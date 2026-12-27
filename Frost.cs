@@ -482,6 +482,18 @@ namespace DoggoLeveling
             c.height = height;
         }
 
+        /// <summary>The same between two points of a part, however it lies.</summary>
+        internal static void Capsule(Transform on, Vector3 a, Vector3 b, float radius)
+        {
+            var o = new GameObject("body") { layer = HookLayer() };
+            o.transform.SetParent(on, false);
+            o.transform.localPosition = (a + b) * 0.5f;
+            if ((b - a).sqrMagnitude > 0.000001f) o.transform.localRotation = Quaternion.FromToRotation(Vector3.up, b - a);
+            var c = o.AddComponent<CapsuleCollider>();
+            c.radius = radius;
+            c.height = (b - a).magnitude + radius * 2f;
+        }
+
         /// <summary>Part of the boss, so thunder spears explode on it.</summary>
         internal static bool Is(Collider c) => Beasts.Is(c) || root != null && c != null && c.transform.IsChildOf(root.transform);          // the Mountain Titan is one of the game's own
 

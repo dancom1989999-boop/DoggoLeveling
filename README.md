@@ -8,6 +8,8 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 ## Download
 **[Download DoggoLeveling-1.27.0.zip](../../raw/main/DoggoLeveling-1.27.0.zip)** (version 1.27.0, test version)
 
+The code here is already version 1.28.0 (the four new bosses redone, see *Bosses* below). The download follows as soon as it is built.
+
 ## Install
 1. Install BepInEx 5 (x64) and start the game once.
 2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Shop, Pets, Awards, Games and Settings.
@@ -104,18 +106,21 @@ a swipe, a frost burst and cold breath. At half health it gets faster and three 
 Boulders, roots out of the ground, thorns when you hang on to it for too long, a ring when it falls on its knees, and other titans that it calls.
 At half health it gets faster and two knots grow back. Players without the mod see a giant titan without the forest; the players with the mod decide the fight.
 
-The next four are new in 1.27. Only players with DoggoLeveling 1.27 see them. Each has four weak spots to cut first, and then one that ends the fight.
+The next four were redone in 1.28: new shapes with elbows, knees, wings that bend and jaws that open, and blades, hooks and spears now touch every part of them
+instead of one tube in the middle. Every player needs 1.28 for them: with 1.27 the trees and attacks are not the same. Each has four weak spots to cut first, and then one that ends the fight.
 At half health they get furious: faster, and two weak spots grow back. Circles on the ground show where something is about to hit.
 
-**Monkey King:** a giant ape with a crown. He runs in from the edge of the map and slams the ground, and giant jungle trees shoot up; you can hook on to them.
-He goes to a tree, picks its bananas and throws them at you, where they burst. He also leaps at you, sweeps his tail around him, and beats his chest,
-which sends rings over the ground. Cut the 4 golden rings on his wrists and ankles, then the red jewel on his crown.
+**Monkey King:** a giant ape with a crown. He runs in from the edge of the map and slams the ground. That one time, nine giant jungle trees (32 to 42 metres)
+shoot up around his place, and they stay for the whole fight; you can hook on to their trunks, branches and crowns.
+He swings from tree to tree by one arm, throws bananas from above and dives at you. He goes to a tree, picks its bananas and throws them, where they burst.
+His slam shakes the bananas out of all the trees. He also leaps at you, spins with his arms out, and beats his chest, which sends rings over the ground.
+Cut the 4 golden rings on his wrists and ankles, then the red jewel on his crown.
 
-**Storm Roc:** a giant bird that circles above its place. It dives at you, shoots feathers, calls lightning and blows you away.
+**Storm Roc:** a giant bird that circles above its place, with sparks around its wings. It dives at you, shoots feathers, calls lightning and blows you away.
 Cut the feathers on both wings, its tail and its crest, then the storm stone on its back. Each time you cut some off, it falls to the ground for a few seconds.
 
-**Sand Wyrm:** a worm as long as a train that swims under the ground; the dust shows where it is. It bursts out under you, spits rocks, circles you
-and makes the ground fall in. Cut its 4 glowing plates when it is out, then the purple stone on its tail.
+**Sand Wyrm:** a worm of about 60 metres that swims under the ground; the dust shows where it is. It bursts out under you with its four jaws open, spits rocks, circles you
+and makes the ground fall in. Cut its 4 glowing rings when it is out, then the purple stone on its tail.
 
 **Widow Queen:** a giant spider that comes down on a thread. Her webs do not kill, but you can hardly move, and then she jumps on you.
 She stabs with her legs when you are close and leaves pools of poison. Cut her 4 legs with the red bands, then the red mark on her back.

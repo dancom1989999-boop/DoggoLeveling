@@ -4,6 +4,7 @@
 // Also in here: the dangers on the ground and in the air that they, and the monsters of the dungeon, make.
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using AoQShared;
 using Photon.Pun;
 using UnityEngine;
@@ -15,22 +16,33 @@ namespace DoggoLeveling
     internal static class Beasts
     {
         internal const int Monkey = 0, Roc = 1, Wyrm = 2, Widow = 3;
-        private const int Arrive = 0, HurtAct = 1, Roar = 2, A1 = 3, A2 = 4, A3 = 5, A4 = 6, Acts = 7, Core = 4, Segs = 9;
+        private const int Arrive = 0, HurtAct = 1, Roar = 2, A1 = 3, A2 = 4, A3 = 5, A4 = 6, A5 = 7, Acts = 8, Core = 4, Segs = 12;
         internal const int Tree = 1, Shot = 2, Ring = 3, Zone = 4;
-        // Monkey King: slam, bananas, leap, spin.  Storm Roc: dive, feathers, lightning, gust.  Sand Wyrm: erupt, spit, circle, sinkhole.  Widow Queen: webs, pounce, stabs, poison.
+        // Monkey King: slam, bananas, leap, spin, swinging through his trees.  Storm Roc: dive, feathers, lightning, gust.
+        // Sand Wyrm: erupt, spit, circle, sinkhole.  Widow Queen: webs, pounce, stabs, poison.
         private static readonly float[][] Length =
         {
-            new[] { 6.2f, 2f, 2.6f, 2.6f, 3.2f, 2.4f, 1.9f }, new[] { 4f, 6f, 2f, 3.4f, 2.6f, 3.6f, 2.6f },
-            new[] { 3.8f, 5f, 2f, 3.8f, 3f, 4.2f, 3f }, new[] { 4.5f, 2.2f, 2f, 2.4f, 2.4f, 2.6f, 3f }
+            new[] { 6.2f, 2f, 2.6f, 2.6f, 3.2f, 2.4f, 1.9f, 6.6f }, new[] { 4f, 6f, 2f, 3.4f, 2.6f, 3.6f, 2.6f, 0f },
+            new[] { 3.8f, 5f, 2f, 3.8f, 3f, 4.2f, 3f, 0f }, new[] { 4.5f, 2.2f, 2f, 2.4f, 2.4f, 2.6f, 3f, 0f }
+        };
+        private static readonly int[] GuardSeg = { 2, 5, 7, 9 };          // which parts of the wyrm's body carry a glowing ring
+
+        // art/beasthits.txt: which part hangs on which, where blades and hooks can touch each part, and where the weak spots are.
+        private struct HitShape { internal char G; internal Vector3 A, B; internal float R; }
+        private struct Weak { internal char G; internal Vector3 At; internal float Reach; }
+        private static readonly Dictionary<string, string> parents = new Dictionary<string, string>();
+        private static readonly Dictionary<string, List<HitShape>> hits = new Dictionary<string, List<HitShape>>();
+        private static readonly Dictionary<string, Weak[]> spots = new Dictionary<string, Weak[]>();
+        private static readonly Weak[] WyrmSpots =
+        {
+            new Weak { G = 'b', Reach = 3.6f }, new Weak { G = 'b', Reach = 3.6f }, new Weak { G = 'b', Reach = 3.6f }, new Weak { G = 'b', Reach = 3.6f },
+            new Weak { G = 'b', At = new Vector3(0f, 0f, -2.5f), Reach = 3f }
         };
 
         private sealed class Kind
         {
-            internal string Name, Stat, Arrives, Guards, Hit, Open, Furious, Got, Model, Bar, Groups, SpotGroups, About;
+            internal string Name, Stat, Arrives, Guards, Hit, Open, Furious, Got, Model, Bar, Groups;
             internal float Scale, Top, Pitch, Wide, Middle;
-            internal Vector3[] Spot;                     // seen from that part's turning point, in the model's own size
-            internal float[] Reach;
-            internal float[] Body;                       // something for the hooks to hold on to: x y z, how wide, how high
         }
 
         private static readonly Kind[] kinds =
@@ -39,39 +51,32 @@ namespace DoggoLeveling
             {
                 Name = "Monkey King", Stat = "monkey", Arrives = "The Monkey King is coming! Cut the golden rings on his wrists and ankles", Guards = "golden rings left: wrists and ankles", Hit = "Ring hit!",
                 Open = "His crown is open! Cut the red jewel on top of his head", Furious = "The Monkey King is furious! Two rings grew back", Got = "The Monkey King got you",
-                Model = "monkey", Bar = "FFC83D", Scale = 6.5f, Top = 19f, Pitch = 0.8f, Wide = 6f, Middle = 8f, Groups = "bhlr12t", SpotGroups = "rl12h",
-                Spot = new[] { new Vector3(0.17f, -0.97f, 0.41f), new Vector3(-0.17f, -0.97f, 0.41f), new Vector3(0.06f, -0.71f, 0.09f), new Vector3(-0.06f, -0.71f, 0.09f), new Vector3(0f, 0.7f, 0.06f) },
-                Reach = new[] { 2.4f, 2.4f, 2.2f, 2.2f, 2f }, Body = new[] { 0f, 1.45f, 0f, 0.6f, 1.5f }
+                Model = "monkey", Bar = "FFC83D", Scale = 7f, Top = 21f, Pitch = 0.8f, Wide = 7f, Middle = 9f, Groups = "bhtlr12uv34"
             },
             new Kind
             {
-                Name = "Storm Roc", Stat = "roc", Arrives = "The Storm Roc is here! Cut its wings, its tail and its crest", Guards = "bunches of feathers left: both wings, the tail and the crest", Hit = "Feathers hit!",
+                Name = "Storm Roc", Stat = "roc", Arrives = "The Storm Roc is here! Cut the bright feathers on its wings, its tail and its crest", Guards = "bunches of feathers left: both wings, the tail and the crest", Hit = "Feathers hit!",
                 Open = "The storm stone on its back is open! Cut it", Furious = "The Storm Roc is furious! Its wings healed", Got = "The Storm Roc got you",
-                Model = "roc", Bar = "6FD8FF", Scale = 5f, Top = 9f, Pitch = 1.9f, Wide = 6f, Middle = 0f, Groups = "bhlrt", SpotGroups = "rlthb",
-                Spot = new[] { new Vector3(1.38f, 0f, -0.1f), new Vector3(-1.38f, 0f, -0.1f), new Vector3(0f, 0f, -0.5f), new Vector3(0f, 0.57f, 0.25f), new Vector3(0f, 0.52f, -0.1f) },
-                Reach = new[] { 3.4f, 3.4f, 2.6f, 2.2f, 2f }, Body = new[] { 0f, 0f, 0f, 0.5f, 2f }
+                Model = "roc", Bar = "6FD8FF", Scale = 6.5f, Top = 11f, Pitch = 1.9f, Wide = 8f, Middle = 0f, Groups = "bhtlr12uv"
             },
             new Kind
             {
-                Name = "Sand Wyrm", Stat = "wyrm", Arrives = "The Sand Wyrm is coming! Cut its four glowing plates when it comes out of the ground", Guards = "glowing plates left on its body", Hit = "Plate hit!",
-                Open = "Its tail is open! Cut the purple stone at the end of it", Furious = "The Sand Wyrm is furious! Two plates grew back", Got = "The Sand Wyrm got you",
-                Model = "wyrmhead", Bar = "E0A84A", Scale = 2.3f, Top = 8f, Pitch = 0.6f, Wide = 3.2f, Middle = 0f, Groups = "b", SpotGroups = "bbbbb",
-                Spot = new[] { Vector3.zero, Vector3.zero, Vector3.zero, Vector3.zero, new Vector3(0f, 0f, -2.3f) },
-                Reach = new[] { 3f, 3f, 3f, 3f, 2.4f }, Body = new[] { 0f, 0f, 0f, 1f, 2.2f }
+                Name = "Sand Wyrm", Stat = "wyrm", Arrives = "The Sand Wyrm is coming! Cut its four glowing rings when it comes out of the ground", Guards = "glowing rings left on its body", Hit = "Ring hit!",
+                Open = "Its tail is open! Cut the purple stone at the end of it", Furious = "The Sand Wyrm is furious! Two rings grew back", Got = "The Sand Wyrm got you",
+                Model = "wyrmhead", Bar = "E0A84A", Scale = 3.2f, Top = 10f, Pitch = 0.6f, Wide = 4.6f, Middle = 0f, Groups = "blr12"
             },
             new Kind
             {
-                Name = "Widow Queen", Stat = "widow", Arrives = "The Widow Queen is coming down! Cut her four legs with the red bands", Guards = "legs with a red band left", Hit = "Leg hit!",
+                Name = "Widow Queen", Stat = "widow", Arrives = "The Widow Queen is coming down! Cut her four legs with the red bands", Guards = "legs with red bands left", Hit = "Leg hit!",
                 Open = "The red mark on her back is open! Cut it", Furious = "The Widow Queen is furious! Two legs grew back, and she calls her brood", Got = "The Widow Queen got you",
-                Model = "spider", Bar = "E5383B", Scale = 4.5f, Top = 10f, Pitch = 1.4f, Wide = 5f, Middle = 4f, Groups = "b1234uvfg", SpotGroups = "1234b",
-                Spot = new[] { new Vector3(0.475f, 0.425f, 0.337f), new Vector3(-0.475f, 0.425f, 0.337f), new Vector3(0.475f, 0.425f, 0.157f), new Vector3(-0.475f, 0.425f, 0.157f), new Vector3(0f, 1.6f, -0.88f) },
-                Reach = new[] { 2.4f, 2.4f, 2.4f, 2.4f, 2.2f }, Body = new[] { 0f, 0.95f, -0.5f, 0.75f, 2.4f }
+                Model = "spider", Bar = "E5383B", Scale = 5.5f, Top = 15f, Pitch = 1.4f, Wide = 7f, Middle = 5.5f, Groups = "bthlr1234uvfgABCDEFGN"
             }
         };
 
         private static Dictionary<string, Pet> models;
         private static int kind;
         private static Kind K => kinds[kind];
+        private static Weak[] Spots => kind != Wyrm && spots.TryGetValue(K.Model, out var found) ? found : WyrmSpots;
 
         // What the host decides, and everyone hears.
         private static bool on, raged;
@@ -80,13 +85,16 @@ namespace DoggoLeveling
         private static readonly HashSet<int> helped = new HashSet<int>();
         private static int act = -1, cues, seq, lastAct = -1, target = -1, want = -1;
         private static Vector3 pos, shown, aim, home, from, flat = Vector3.forward;
+        private static readonly Vector3[] sw = new Vector3[3];        // the three trees he swings through
+        private static bool groveMade;
         private static float yaw, facing, strength = 1f, orbit, stride, gy, moved;
         private static float born, actAt, heard, nextSend, nextFull, nextAttack, nextTarget, dying, quiet, safeUntil, slowUntil, nextThrown, nextDust, nextGround, nextStep;
         private static readonly float[] nextCut = new float[2];
+        private static float nextExtra;
         private static uint rs;
 
         // What I see.
-        private static GameObject root, bar;
+        private static GameObject root, bar, thread;
         private static Transform barFill;
         private static readonly Dictionary<char, Transform> part = new Dictionary<char, Transform>();
         private static readonly GameObject[] seg = new GameObject[Segs];
@@ -107,7 +115,28 @@ namespace DoggoLeveling
         {
             models = new Dictionary<string, Pet>();
             foreach (var p in Pets.Read(Pics.Lines("beasts.txt"))) models[p.Id] = p;
+            parents.Clear(); hits.Clear(); spots.Clear();
+            foreach (var raw in Pics.Lines("beasthits.txt"))
+            {
+                var a = raw.Trim().Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+                if (a.Length < 2 || a[0][0] == '#') continue;
+                if (a[0] == "parent") parents[a[1]] = a.Length > 2 ? a[2] : "";
+                else if (a[0] == "hit" && a.Length > 9)
+                {
+                    if (!hits.TryGetValue(a[1], out var shapes)) hits[a[1]] = shapes = new List<HitShape>();
+                    shapes.Add(new HitShape { G = a[2][0], A = new Vector3(F(a[3]), F(a[4]), F(a[5])), B = new Vector3(F(a[6]), F(a[7]), F(a[8])), R = F(a[9]) });
+                }
+                else if (a[0] == "spot" && a.Length > 7)
+                {
+                    if (!spots.TryGetValue(a[1], out var weak)) spots[a[1]] = weak = new Weak[5];
+                    int which = int.Parse(a[2], CultureInfo.InvariantCulture);
+                    if (which >= 0 && which < 5) weak[which] = new Weak { G = a[3][0], At = new Vector3(F(a[4]), F(a[5]), F(a[6])), Reach = F(a[7]) };
+                }
+            }
         }
+
+        private static float F(string text) => float.Parse(text, CultureInfo.InvariantCulture);
+        private static Vector3 PivotOf(Pet pet, char g) => pet.Pivots.TryGetValue(g, out var pivot) ? pivot : Vector3.zero;
 
         internal static Pet Model(string id) => models != null && id != null && models.TryGetValue(id, out var p) ? p : null;
 
@@ -118,7 +147,7 @@ namespace DoggoLeveling
             return p != null ? Frost.Thing(p) : null;
         }
 
-        /// <summary>A model with parts that can turn: one object for each of these groups, under one root.</summary>
+        /// <summary>A model with parts that can turn: one object for each of these groups, under one root. Parts can hang on other parts (a forearm on an upper arm).</summary>
         internal static GameObject Build(string id, string groups, Dictionary<char, Transform> parts)
         {
             var pet = Model(id);
@@ -134,6 +163,15 @@ namespace DoggoLeveling
                 o.AddComponent<MeshRenderer>().sharedMaterial = mat;
                 parts[g] = o.transform;
             }
+            if (parents.TryGetValue(id, out var pairs))
+                for (int i = 0; i + 1 < pairs.Length; i += 2)
+                {
+                    if (!parts.TryGetValue(pairs[i], out var child) || !parts.TryGetValue(pairs[i + 1], out var holder)) continue;
+                    child.SetParent(holder, false);
+                    child.localPosition = PivotOf(pet, pairs[i]) - PivotOf(pet, pairs[i + 1]);
+                }
+            if (hits.TryGetValue(id, out var touch))             // something for hooks, spears and blades to touch, on every part
+                foreach (var h in touch) if (parts.TryGetValue(h.G, out var owner)) Frost.Capsule(owner, h.A, h.B, h.R);
             return go;
         }
 
@@ -142,8 +180,9 @@ namespace DoggoLeveling
             on = false;
             act = -1;
             dying = 0f;
-            root = bar = null;
+            root = bar = thread = null;
             barFill = null;
+            groveMade = false;
             part.Clear(); trail.Clear(); helped.Clear(); bits.Clear(); hz.Clear();
             for (int i = 0; i < Segs; i++) { seg[i] = null; segModel[i] = null; }
         }
@@ -170,6 +209,7 @@ namespace DoggoLeveling
         private static bool Cue(int n, float when) { if (Time.time - actAt < when || (cues & (1 << n)) != 0) return false; cues |= 1 << n; Seed(n); return true; }
         private static void Turn(char g, float x, float y, float z) { if (part.TryGetValue(g, out var tr) && tr != null) tr.localRotation = Quaternion.Euler(x, y, z); }
         private static void Away(GameObject g) { if (g != null) Object.Destroy(g); }
+        private static float Sm(float x) => Mathf.SmoothStep(0f, 1f, x);
 
         // ---- dust, leaves and sparks ----
 
@@ -275,16 +315,20 @@ namespace DoggoLeveling
                         z.Go = Thing(z.Model);
                         if (z.Go != null)
                         {
-                            z.Go.transform.SetPositionAndRotation(z.A, Quaternion.Euler(0f, UnityEngine.Random.Range(0f, 360f), 0f));
-                            Frost.Capsule(z.Go.transform, new Vector3(0f, 0.42f, 0f), 0.06f, 0.9f);
+                            z.Go.transform.SetPositionAndRotation(z.A, Quaternion.Euler(0f, Mathf.Repeat(Mathf.Abs(z.A.x * 37f + z.A.z * 91f), 360f), 0f));       // turned the same way for everyone
+                            if (hits.TryGetValue(z.Model, out var wood)) foreach (var h in wood) Frost.Capsule(z.Go.transform, h.A, h.B, h.R);       // the trunk, the branches and the crown: all of it can be hooked
                         }
-                        Sfx.Play("spikes", z.A, 1f, 20f, 0.6f);
-                        Burst("bleaf", Up(z.A, 3f), 5, 9f, 1.2f);
-                        Dust(z.A, 6f);
+                        Sfx.Play("spikes", z.A, 1f, 40f, 0.5f);
+                        Sfx.Play("rumble", z.A, 1f, 40f, 1.3f);
+                        Burst("bleaf", Up(z.A, 4f), 8, 14f, 1.6f);
+                        Burst("brock", Up(z.A, 1f), 4, 10f, 0.5f);
+                        Dust(z.A, 9f);
                     }
-                    float k = Mathf.Clamp01((now - z.T1) / 0.35f), gone = Mathf.Clamp01((now - z.T2) / 1.5f);
-                    if (z.Go != null) z.Go.transform.localScale = new Vector3(z.H * (1f - gone), z.H * (0.05f + 0.95f * k) * (1f - gone), z.H * (1f - gone));
-                    if (have && now < z.T1 + 0.4f && d < z.R && head.y < z.A.y + z.H * 0.9f && head.y > z.A.y - 2f) HurtMe(z.Fx);
+                    float k = Mathf.Clamp01((now - z.T1) / 0.9f), gone = Mathf.Clamp01((now - z.T2) / 1.5f), wide = z.H * (0.35f + 0.65f * Sm(k)) * (1f - gone);
+                    k = 1f - (1f - k) * (1f - k) * (1f - k);     // fast at first, then it settles, with a little shake
+                    float tall = z.H * (0.04f + 0.96f * k + (k < 1f ? 0.03f * Mathf.Sin(k * 30f) * (1f - k) : 0f)) * (1f - gone);
+                    if (z.Go != null) z.Go.transform.localScale = new Vector3(wide, tall, wide);
+                    if (have && now < z.T1 + 0.5f && d < z.R && head.y < z.A.y + z.H * 0.9f && head.y > z.A.y - 2f) HurtMe(z.Fx);
                     done = now > z.T2 + 1.5f;
                 }
                 else if (z.Type == Shot)
@@ -341,15 +385,59 @@ namespace DoggoLeveling
             act = -1;
             dying = 0f;
             quiet = Time.time + 3f;                      // late messages must not bring it back
-            Away(root); Away(bar);
-            root = bar = null;
+            Away(root); Away(bar); Away(thread);
+            root = bar = thread = null;
             barFill = null;
             part.Clear();
             for (int i = 0; i < Segs; i++) { Away(seg[i]); seg[i] = null; segModel[i] = null; }
-            foreach (var z in hz) if (z.Type == Tree && z.T2 > Time.time) z.T2 = Time.time;        // his trees go back into the ground
+            FellTrees();
         }
 
-        private static string SegWants(int i) => i == Segs - 1 ? "wyrmtail" : i % 2 == 1 && health[i / 2] > 0 ? "wyrmarm" : "wyrmseg";
+        /// <summary>His trees go back into the ground.</summary>
+        private static void FellTrees()
+        {
+            foreach (var z in hz) if (z.Type == Tree && z.T2 > Time.time) z.T2 = Time.time;
+            groveMade = false;
+        }
+
+        private static string SegWants(int i)
+        {
+            if (i == Segs - 1) return "wyrmtail";
+            for (int k = 0; k < 4; k++) if (GuardSeg[k] == i) return health[k] > 0 ? "wyrmarm" : "wyrmseg";
+            return "wyrmseg";
+        }
+
+        /// <summary>His jungle: nine giant trees around his place. Everyone works out the same ones from where that is.</summary>
+        private static void Grove(float when, bool erupt)
+        {
+            if (groveMade) return;
+            groveMade = true;
+            rs = unchecked((uint)Mathf.FloorToInt(home.x) * 73856093u ^ (uint)Mathf.FloorToInt(home.z) * 19349663u);
+            for (int i = 0; i < 9; i++)
+            {
+                float a = (i * 40f + Rr() * 22f) * Mathf.PI / 180f, d = 24f + Rr() * 22f, h = 32f + Rr() * 10f;
+                var p = new Vector3(home.x + Mathf.Sin(a) * d, home.y, home.z + Mathf.Cos(a) * d);
+                p.y = FloorAt(p, home.y);
+                Hazard(Tree, "jtree", p, p, Time.time, erupt ? when + 0.2f + i * 0.16f : when - 5f, Time.time + 1e6f, 4.5f, h, Vector3.one, "bmark", 0);
+            }
+        }
+
+        /// <summary>Three of his trees to swing through: the one closest to him, one on the way, and the one closest to you. False = not enough trees.</summary>
+        private static bool SwingPlan(Vector3 to)
+        {
+            var pick = new Hz[3];
+            var goal = new[] { pos, Vector3.Lerp(pos, to, 0.5f), to };
+            for (int k = 0; k < 3; k++)
+                foreach (var z in hz)
+                {
+                    if (z.Type != Tree || Time.time < z.T1 + 2f || Time.time > z.T2 || z == pick[0] || z == pick[1]) continue;
+                    if (pick[k] == null || Flat(z.A, goal[k]) < Flat(pick[k].A, goal[k])) pick[k] = z;
+                }
+            if (pick[1] == null) return false;
+            if (pick[2] == null) pick[2] = pick[0];
+            for (int k = 0; k < 3; k++) sw[k] = Up(pick[k].A, pick[k].H * 0.8f - 21f);      // he hangs under a branch by one arm
+            return true;
+        }
 
         private static bool BuildIt()
         {
@@ -358,7 +446,6 @@ namespace DoggoLeveling
             if (root == null) return false;
             root.transform.position = shown;
             root.transform.localScale = Vector3.one * K.Scale;
-            Frost.Capsule(root.transform, new Vector3(K.Body[0], K.Body[1], K.Body[2]), K.Body[3], K.Body[4]);
             bar = Frost.Bar(K.Bar, out barFill);
             for (int i = 0; i < 4; i++) legShown[i] = true;
             trail.Clear();
@@ -367,12 +454,13 @@ namespace DoggoLeveling
 
         private static Vector3 SpotAt(int i)
         {
+            var w = Spots[i];
             if (kind == Wyrm)
             {
-                var s = seg[i == Core ? Segs - 1 : 1 + 2 * i];
-                return s != null ? s.transform.TransformPoint(K.Spot[i]) : Up(shown, -50f);
+                var s = seg[i == Core ? Segs - 1 : GuardSeg[i]];
+                return s != null ? s.transform.TransformPoint(w.At) : Up(shown, -50f);
             }
-            return part.TryGetValue(K.SpotGroups[i], out var tr) && tr != null ? tr.TransformPoint(K.Spot[i]) : shown;
+            return part.TryGetValue(w.G, out var tr) && tr != null ? tr.TransformPoint(w.At) : shown;
         }
 
         // ---- what the host decides ----
@@ -419,10 +507,11 @@ namespace DoggoLeveling
             pos = shown = home;
             if (which == Monkey) { pos = home + away * 150f; pos.y = FloorAt(pos, home.y); shown = pos; }
             if (which == Roc || which == Widow) pos = shown = Up(home, which == Roc ? 150f : 70f);
-            if (which == Wyrm) pos = shown = Up(home, -7f);
+            if (which == Wyrm) pos = shown = Up(home, -10f);
             yaw = facing = YawOf(-away);
             Away(root); Away(bar);
             root = bar = null;
+            FellTrees();
             Begin(Arrive, home);
             nextAttack = born + Length[kind][Arrive] + 1f;
             Link.Announce(K.Arrives);
@@ -541,6 +630,17 @@ namespace DoggoLeveling
                     else { float q = (t - 4.4f) / 0.8f; pos = Up(home, t < 5.2f ? 56f * q * (1f - q) : 0f); }
                 }
                 else if (a == A3) { float q = Mathf.Clamp01((t - 0.5f) / 1.1f); pos = Up(Vector3.Lerp(from, aim, q), 40f * q * (1f - q)); }
+                else if (a == A5)                        // up into a tree, from tree to tree like on a rope, and down on you
+                {
+                    var was = pos;
+                    if (t < 1f) { float q = Sm(t); pos = Up(Vector3.Lerp(from, sw[0], q), 32f * q * (1f - q)); }
+                    else if (t < 3.6f) { int k = t < 2.3f ? 0 : 1; float q = Sm((t - (k == 1 ? 2.3f : 1f)) / 1.3f); pos = Up(Vector3.Lerp(sw[k], sw[k + 1], q), -9f * Mathf.Sin(q * Mathf.PI)); }
+                    else if (t < 4.8f) pos = Up(sw[2], Mathf.Sin((t - 3.6f) * 4f) * 0.6f);
+                    else { float q = Mathf.Clamp01(t - 4.8f); pos = Up(Vector3.Lerp(sw[2], aim, q * q), 24f * q * (1f - q)); }
+                    var way = t > 3.6f && t < 4.8f ? aim - pos : pos - was;
+                    way.y = 0f;
+                    if (way.magnitude > 0.02f) yaw = YawOf(way);
+                }
                 else if (a < 0)
                 {
                     pos.y = gy;
@@ -549,14 +649,15 @@ namespace DoggoLeveling
                     {
                         var tree = NearestTree(pos);
                         if (tree == null) want = -1;
-                        else if (Flat(tree.A, pos) > 11f) WalkTo(tree.A, 11f * speed, dt);
+                        else if (Flat(tree.A, pos) > 11f) WalkTo(tree.A, 12f * speed, dt);
                         else { want = -1; pick = A2; }
                     }
                     else if (now < nextAttack || !has) { if (has && d > 22f) WalkTo(T, 9f * speed, dt); }
-                    else if (d < 15f && lastAct != A4 && r < 0.6f) pick = A4;
-                    else if (d > 26f && r < 0.4f) pick = A3;
-                    else if (Trees > 0 && lastAct != A2 && r < 0.75f) want = A2;
-                    else pick = Trees < 12 ? A1 : raged ? Roar : A3;
+                    else if (d < 15f && lastAct != A4 && r < 0.5f) pick = A4;
+                    else if (lastAct != A5 && UnityEngine.Random.value < 0.4f && SwingPlan(T)) pick = A5;
+                    else if (Trees > 0 && lastAct != A2 && r < 0.6f) want = A2;
+                    else if (d > 26f && r < 0.85f) pick = A3;
+                    else pick = lastAct != A1 ? A1 : raged ? Roar : A3;
                 }
             }
             else if (kind == Roc)
@@ -586,27 +687,27 @@ namespace DoggoLeveling
             {
                 if (a == Arrive || a == A1)
                 {
-                    if (t < 1.2f) { var p = Vector3.Lerp(from, aim, Mathf.SmoothStep(0f, 1f, t)); pos = new Vector3(p.x, gy - 7f, p.z); }
-                    else if (t < 2f) pos = Up(aim, -7f + 29f * Mathf.SmoothStep(0f, 1f, (t - 1.2f) / 0.8f));
-                    else { float q = Mathf.Clamp01((t - 2f) / 1.4f); pos = Up(aim + flat * (24f * q), 22f - 29f * q * q); }
+                    if (t < 1.2f) { var p = Vector3.Lerp(from, aim, Mathf.SmoothStep(0f, 1f, t)); pos = new Vector3(p.x, gy - 10f, p.z); }
+                    else if (t < 2f) pos = Up(aim, -10f + 42f * Mathf.SmoothStep(0f, 1f, (t - 1.2f) / 0.8f));
+                    else { float q = Mathf.Clamp01((t - 2f) / 1.4f); pos = Up(aim + flat * (34f * q), 32f - 42f * q * q); }
                     yaw = YawOf(flat);
                 }
                 else if (a == A2)
                 {
-                    pos.y = gy + (t < 0.6f ? -7f + 18f * Mathf.SmoothStep(0f, 1f, t / 0.6f) : t < 2.3f ? 11f : 11f - 18f * Mathf.SmoothStep(0f, 1f, (t - 2.3f) / 0.7f));
+                    pos.y = gy + (t < 0.6f ? -10f + 26f * Mathf.SmoothStep(0f, 1f, t / 0.6f) : t < 2.3f ? 16f : 16f - 26f * Mathf.SmoothStep(0f, 1f, (t - 2.3f) / 0.7f));
                     yaw = YawOf(aim - pos);
                 }
                 else if (a == A3)
                 {
                     float a0 = Mathf.Atan2(from.z - aim.z, from.x - aim.x) + 1.2f * t;
-                    var c = new Vector3(aim.x + Mathf.Cos(a0) * 22f, gy - 0.5f, aim.z + Mathf.Sin(a0) * 22f);
+                    var c = new Vector3(aim.x + Mathf.Cos(a0) * 26f, gy - 0.5f, aim.z + Mathf.Sin(a0) * 26f);
                     yaw = YawOf(c - pos);
                     pos = Vector3.Lerp(from, c, Mathf.SmoothStep(0f, 1f, t / 0.6f));
                 }
-                else if (a == HurtAct) { WalkTo(pos + flat * 10f, 4f, dt); pos.y = Mathf.Lerp(pos.y, gy + 1.5f, 3f * dt); }
+                else if (a == HurtAct) { WalkTo(pos + flat * 10f, 4f, dt); pos.y = Mathf.Lerp(pos.y, gy + 2.5f, 3f * dt); }
                 else if (a < 0)
                 {
-                    pos.y = Mathf.Lerp(pos.y, gy - 7f, 3f * dt);
+                    pos.y = Mathf.Lerp(pos.y, gy - 10f, 3f * dt);
                     if (has && d > 12f) WalkTo(T, 12f * speed, dt);
                     if (now > nextAttack && has && d < 34f) pick = r < 0.4f ? A1 : r < 0.6f ? A2 : r < 0.85f ? A3 : A4;
                 }
@@ -668,26 +769,34 @@ namespace DoggoLeveling
             {
                 if (act == Arrive)
                 {
-                    if (Cue(0, 0f)) Sfx.Play("roar", body, 1f, 200f, K.Pitch);
+                    if (Cue(0, 0f)) Sfx.Play("roar", body, 1f, 250f, K.Pitch);
+                    if (Cue(2, 3f)) Grove(actAt + 5.2f, true);   // the circles show where his trees will come up
                     if (Cue(1, 5.2f))
                     {
                         RingAt(home);
-                        Sfx.Play("slam", home, 1f, 60f, 0.7f);
-                        for (int i = 0; i < 6; i++) { var p = Around(home, 14f, 34f); p.y = FloorAt(p, home.y); Hazard(Tree, "jtree", p, p, now, now + 0.5f + i * 0.12f, now + 60f, 3.4f, 20f + Rr() * 6f, Vector3.one, "bmark", 0); }
+                        Sfx.Play("slam", home, 1f, 80f, 0.6f);
+                        Sfx.Play("blast", home, 1f, 80f, 0.5f);
+                        for (int i = 0; i < 10; i++) Dust(home + Ahead(i * 36f) * 9f, 9f);
+                        Burst("brock", home, 10, 16f, 0.8f);
                     }
                 }
                 else if (act == Roar) { for (int i = 0; i < 3; i++) if (Cue(i, 0.7f + i * 0.5f)) { RingAt(shown); Sfx.Play("slam", shown, 1f, 50f, 0.9f); } }
-                else if (act == A1)
+                else if (act == A1)                      // a slam shakes the bananas out of his trees
                 {
-                    n = raged ? 9 : 6;
                     if (Cue(0, 0.25f))
-                        for (int i = 0; i < n; i++)
+                        foreach (var z in hz.ToArray())
                         {
-                            var p = i == 0 ? aim : i % 3 == 2 ? Around(shown, 12f, 30f) : Around(aim, 6f, 26f);
-                            p.y = FloorAt(p, aim.y);
-                            Hazard(Tree, "jtree", p, p, now, actAt + 1.15f + i * 0.1f, now + 55f, 3.4f, 20f + Rr() * 6f, Vector3.one, "bmark", 0);
+                            if (z.Type != Tree || now < z.T1 + 1f || now > z.T2) continue;
+                            rs = unchecked((uint)(seq * 7919) + (uint)Mathf.FloorToInt(z.A.x) * 31u + (uint)Mathf.FloorToInt(z.A.z) * 17u);
+                            for (int k = 0; k < (raged ? 3 : 2); k++)
+                            {
+                                Vector3 to = Around(z.A, 4f, 16f), top = Up(Vector3.Lerp(z.A, to, 0.4f), z.H * 0.72f);
+                                float wait = 1.1f + Rr() * 0.9f;
+                                to.y = FloorAt(to, z.A.y);
+                                Hazard(Shot, "banana", top, to, actAt + wait, actAt + wait + 1.1f, 0f, 4.5f, 1f, Vector3.one * 2.6f, "bmark", 0);
+                            }
                         }
-                    if (Cue(1, 1.1f)) { RingAt(shown); Sfx.Play("slam", shown, 1f, 60f, 0.7f); Dust(shown, 12f); }
+                    if (Cue(1, 1.1f)) { RingAt(shown); Sfx.Play("slam", shown, 1f, 60f, 0.7f); Dust(shown, 12f); Burst("brock", shown, 6, 12f, 0.6f); }
                 }
                 else if (act == A2)
                 {
@@ -705,17 +814,24 @@ namespace DoggoLeveling
                     for (int i = 0; i < 8; i++) Dust(shown + Ahead(i * 45f) * 11f, 5f);
                     if (have && Flat(head, shown) < 14f && head.y < shown.y + 5.5f) HurtMe(0);
                 }
+                else if (act == A5)
+                {
+                    if (Cue(0, 0f)) { Hazard(Zone, null, aim, aim, now, actAt + 5.8f, actAt + 6.05f, 8f, 8f, Vector3.one, "bmark", 0); Sfx.Play("roar", body, 1f, 120f, 1.1f); }
+                    for (int i = 0; i < 3; i++) if (Cue(1 + i, 3.8f + i * 0.35f)) Throw("banana", SpotAt(0), i == 0 ? aim : Around(aim, 3f, 10f), 1.2f, 5.5f, 6f, 2.6f, "bmark", 0);
+                    for (int i = 0; i < 3; i++) if (Cue(4 + i, 1f + i * 1.3f)) { Burst("bleaf", Up(shown, 20f), 6, 10f, 1.4f); Sfx.Play("throw", body, 0.8f, 40f, 0.5f); }
+                    if (Cue(8, 5.8f)) { RingAt(aim); Sfx.Play("slam", aim, 1f, 60f, 0.7f); Dust(aim, 12f); }
+                }
                 if (moved > 3f && shown.y < gy + 1f && now > nextStep) { nextStep = now + 0.32f; Sfx.Play("step", shown, 0.8f, 25f, 0.8f); Dust(shown, 4f); }
             }
             else if (kind == Roc)
             {
                 if (act == Arrive && Cue(0, 0f)) Sfx.Play("roar", shown, 1f, 250f, K.Pitch);
-                if (act == A1) { if (Cue(0, 0.4f)) Sfx.Play("launch", shown, 1f, 80f, 0.7f); if (have && t > 1f && t < 2.3f && Vector3.Distance(head, shown) < 7f) HurtMe(0); }
-                else if (act == A2) { n = raged ? 8 : 5; for (int i = 0; i < n; i++) if (Cue(i, 0.8f + i * 0.2f)) Throw("feather", shown, i == 0 ? aim : Around(aim, 2f, 10f), 0.8f, 3.2f, 1.5f, 4f, "zmark", 0); }
+                if (act == A1) { if (Cue(0, 0.4f)) Sfx.Play("launch", shown, 1f, 80f, 0.7f); if (have && t > 1f && t < 2.3f && Vector3.Distance(head, shown) < 9f) HurtMe(0); }
+                else if (act == A2) { n = raged ? 10 : 7; for (int i = 0; i < n; i++) if (Cue(i, 0.8f + i * 0.16f)) Throw("feather", shown, i == 0 ? aim : Around(aim, 2f, 10f), 0.8f, 3.2f, 1.5f, 4f, "zmark", 0); }
                 else if (act == A3)
                 {
-                    n = raged ? 9 : 6;
-                    if (Cue(0, 0.3f)) { Sfx.Play("charge", shown, 1f, 120f, 1f); for (int i = 0; i < n; i++) Place("bolt", i == 0 ? aim : Around(aim, 5f, 23f), actAt + 1.6f + i * 0.22f, 0.45f, 4.5f, 90f, new Vector3(2.2f, 1f, 2.2f), "zmark"); }
+                    n = raged ? 12 : 8;
+                    if (Cue(0, 0.3f)) { Sfx.Play("charge", shown, 1f, 120f, 1f); for (int i = 0; i < n; i++) Place("bolt", i == 0 ? aim : Around(aim, 5f, 23f), actAt + 1.6f + i * 0.22f, 0.45f, 4.5f, 90f, new Vector3(3f, 1.6f, 3f), "zmark"); }
                 }
                 else if (act == A4 && t > 0.8f && t < 2.2f)
                 {
@@ -727,13 +843,13 @@ namespace DoggoLeveling
             }
             else if (kind == Wyrm)
             {
-                bool under = shown.y < gy - 2f;
+                bool under = shown.y < gy - 3f;
                 if (under && moved > 2f && now > nextDust) { nextDust = now + 0.22f; Dust(new Vector3(shown.x, gy + 0.3f, shown.z), 5f); }
-                if (have && !under && Vector3.Distance(head, shown) < 4.8f) HurtMe(0);
+                if (have && !under && Vector3.Distance(head, shown) < 6f) HurtMe(0);
                 if (act == Arrive || act == A1)
                 {
-                    if (Cue(0, 0f)) { Hazard(Zone, null, aim, aim, now, actAt + 1.2f, actAt + 1.7f, 5.5f, 26f, Vector3.one, "bmark", 0); Sfx.Play("rumble", aim, 1f, 60f, 1f); }
-                    if (Cue(1, 1.2f)) { Sfx.Play("blast", aim, 1f, 60f, 0.7f); Burst("brock", aim, 6, 12f, 0.5f); }
+                    if (Cue(0, 0f)) { Hazard(Zone, null, aim, aim, now, actAt + 1.2f, actAt + 1.7f, 7.5f, 36f, Vector3.one, "bmark", 0); Sfx.Play("rumble", aim, 1f, 60f, 1f); }
+                    if (Cue(1, 1.2f)) { Sfx.Play("blast", aim, 1f, 80f, 0.6f); Sfx.Play("roar", aim, 1f, 80f, K.Pitch); Burst("brock", aim, 14, 18f, 0.9f); for (int i = 0; i < 8; i++) Dust(aim + Ahead(i * 45f) * 6f, 10f); }
                 }
                 else if (act == A2) { n = raged ? 5 : 3; for (int i = 0; i < n; i++) if (Cue(i, 1.1f + i * 0.3f)) Throw("brock", Up(shown, 2f), i == 0 ? aim : Around(aim, 3f, 12f), 1.2f, 5f, 8f, 2.2f, "bmark", 0); }
                 else if (act == A4 && Cue(0, 0f)) { Hazard(Zone, null, aim, aim, now, actAt + 1.8f, actAt + 2.4f, 10f, 3.2f, Vector3.one, "bmark", 0); Sfx.Play("rumble", aim, 1f, 60f, 1.2f); }
@@ -757,68 +873,135 @@ namespace DoggoLeveling
             }
         }
 
+        /// <summary>What makes them look alive between attacks: sparks around the Roc, the thread of the Widow, sand that runs off the Wyrm.</summary>
+        private static void Extras()
+        {
+            float now = Time.time;
+            if (kind == Widow)                           // she comes down on a thread
+            {
+                bool hangs = act == Arrive && now - actAt < 3.6f;
+                if (hangs && thread == null) thread = Thing("bfluff");
+                if (!hangs && thread != null) { Away(thread); thread = null; }
+                if (hangs && thread != null)
+                {
+                    float len = home.y + 80f - shown.y;
+                    thread.transform.SetPositionAndRotation(Up(shown, 8f + len / 2f), Quaternion.identity);
+                    thread.transform.localScale = new Vector3(0.35f, len, 0.35f);
+                }
+            }
+            if (now < nextExtra) return;
+            nextExtra = now + (raged ? 0.09f : 0.16f);
+            if (kind == Roc)                             // the storm it carries
+            {
+                if (part.TryGetValue(UnityEngine.Random.value < 0.5f ? 'v' : 'u', out var wing) && wing != null)
+                    AddBit("bspark", wing.TransformPoint(new Vector3(UnityEngine.Random.Range(-1.5f, 1.5f), 0f, UnityEngine.Random.Range(-0.6f, 0.2f))), Up(UnityEngine.Random.insideUnitSphere * 3f, -4f), 0.7f, raged ? 1.3f : 0.8f, 0.02f, true);
+                if (raged && UnityEngine.Random.value < 0.33f) AddBit("bfluff", shown + UnityEngine.Random.insideUnitSphere * 9f, UnityEngine.Random.insideUnitSphere * 6f, 0.8f, 2f, 3f, false);
+            }
+            else if (kind == Wyrm && shown.y > gy - 1f && moved > 2f)
+            {
+                var s = seg[UnityEngine.Random.Range(0, Segs)];
+                if (s != null) Dust(Up(s.transform.position, -1f), 5f);
+            }
+            else if (kind == Monkey && raged && UnityEngine.Random.value < 0.5f) AddBit("bspark", SpotAt(4) + UnityEngine.Random.insideUnitSphere * 2f, new Vector3(0f, 3f, 0f), 0.6f, 0.9f, 0.02f, false);
+            else if (kind == Widow && raged) AddBit("bgoo", Up(shown, 3f) + UnityEngine.Random.insideUnitSphere * 4f, new Vector3(0f, -6f, 0f), 0.7f, 0.7f, 0.02f, true);
+        }
+
         private static void Pose(float dt)
         {
-            float t = act >= 0 ? Time.time - actAt : 0f, w = Time.time * 6.283f, pitch = 0f, roll = 0f, lift = 0f;
-            stride += moved * dt * (kind == Widow ? 1.1f : 0.35f);
+            float t = act >= 0 ? Time.time - actAt : 0f, w = Mathf.Repeat(Time.time * 6.283f, 6283f), pitch = 0f, roll = 0f, lift = 0f;
+            stride += moved * dt * (kind == Widow ? 0.8f : 0.3f);
             float s = Mathf.Sin(stride), walking = Mathf.Clamp01(moved / 4f);
-            if (kind == Monkey)
+            if (kind == Monkey)                          // shoulders and elbows, hips and knees
             {
-                float al = s * 30f * walking, ar = -s * 30f * walking;
-                bool air = shown.y > gy + 2f;
-                if (act == A1)
+                float sl = s * 26f * walking, sr = -sl, el = -8f - 14f * Mathf.Max(s, 0f) * walking, er = -8f - 14f * Mathf.Max(-s, 0f) * walking, zl = 0f, zr = 0f;
+                float hl = -sl * 0.8f, hr = -sr * 0.8f, kl = 20f * Mathf.Max(-s, 0f) * walking, kr = 20f * Mathf.Max(s, 0f) * walking, nod = Mathf.Sin(w * 0.25f) * 4f, tail = Mathf.Sin(w * 0.5f) * 18f;
+                bool air = shown.y > gy + 2.5f;
+                if (act == Arrive && t < 4.4f)           // he gallops in on all fours
                 {
-                    float up = t < 1.1f ? Mathf.SmoothStep(0f, 1f, t / 0.9f) : 0f, down = Mathf.Clamp01((t - 1.1f) / 0.12f);
-                    al = ar = -150f * up + 25f * down;
-                    pitch = -22f * up + (t < 1.6f ? 12f * down : 0f);
+                    float g = Mathf.Sin(stride * 1.4f);
+                    sl = sr = 42f * g; el = er = -18f - 22f * Mathf.Max(g, 0f); hl = hr = -46f * g; kl = kr = 12f + 44f * Mathf.Max(-g, 0f); pitch = 9f * g; lift = 0.12f * Mathf.Abs(g);
+                }
+                else if (act == A1)
+                {
+                    float up = t < 1.1f ? Sm(t / 0.9f) : 0f, down = Mathf.Clamp01((t - 1.1f) / 0.12f);
+                    sl = sr = -165f * up + 16f * down; el = er = -28f * up; pitch = -24f * up + (t < 1.7f ? 14f * down : 0f); nod = -25f * up;
                 }
                 else if (act == A2)
                 {
-                    float thrown = Mathf.Repeat(Mathf.Max(t - 0.55f, 0f), 0.45f) / 0.45f;
-                    ar = t < 0.55f ? -170f * Mathf.SmoothStep(0f, 1f, t / 0.55f) : -170f + (thrown < 0.6f ? 140f * Mathf.SmoothStep(0f, 1f, thrown * 2.2f) : 0f);
-                    pitch = -8f;
+                    float go = Mathf.Repeat(Mathf.Max(t - 0.55f, 0f), 0.45f) / 0.45f, th = t < 0.55f || go >= 0.6f ? 0f : Sm(go * 2.2f);
+                    sr = t < 0.55f ? -165f * Sm(t / 0.55f) : -165f + 120f * th; er = t < 0.55f ? -70f * Sm(t / 0.55f) : -70f + 62f * th; pitch = -8f; nod = -10f;
                 }
-                else if (act == Roar) { al = -75f + 28f * Mathf.Sin(w * 5f); ar = -75f - 28f * Mathf.Sin(w * 5f); pitch = -14f; }
-                if (air) { al = ar = -120f; pitch = -18f; }
-                Turn('l', al, 0f, act == Roar ? 25f : 0f); Turn('r', ar, 0f, act == Roar ? -25f : 0f);
-                Turn('1', air ? -50f : -s * 24f * walking, 0f, 0f); Turn('2', air ? -50f : s * 24f * walking, 0f, 0f);
-                Turn('t', 0f, Mathf.Sin(w * 0.5f) * 18f, 0f); Turn('h', act == Roar ? -20f : Mathf.Sin(w * 0.25f) * 4f, 0f, 0f);
-                lift = Mathf.Abs(s) * 0.25f * walking;
-                if (act == A4 && t > 0.4f && t < 1.4f) facing += 720f * dt;
-                if (act == HurtAct) { pitch = 14f * Mathf.Sin(t * 9f) * (1f - t / 2f); roll = 10f * Mathf.Sin(t * 7f); }
+                else if (act == Roar) { sl = sr = -38f; zl = 24f; zr = -24f; el = -105f + 32f * Mathf.Sin(w * 5f); er = -105f - 32f * Mathf.Sin(w * 5f); pitch = -16f; nod = -28f; }
+                else if (act == A4)
+                {
+                    float k = t < 1.5f ? Sm((t - 0.3f) / 0.3f) : 0f;
+                    zl = -72f * k; zr = 72f * k; sl = sr = -20f * k; tail = 60f;
+                    if (t > 0.4f && t < 1.4f) facing += 720f * dt;
+                }
+                else if (act == A5 && t < 4.8f)          // hanging by one arm, the other one free
+                {
+                    bool right = t < 1f || (t >= 2.3f && t < 3.6f);
+                    float swing = t < 3.6f ? Mathf.Sin(w * 0.75f) * 14f : Mathf.Sin(w * 1.2f) * 6f, th = 0f;
+                    for (int i = 0; i < 3; i++) { float q = t - (3.8f + i * 0.35f); if (q > -0.25f && q < 0.3f) th = 1f - Mathf.Abs(q - 0.02f) * 3.5f; }
+                    if (right) { sr = -176f; er = -4f; sl = -50f - 90f * th; el = -85f + 60f * th; zr = -6f; } else { sl = -176f; el = -4f; sr = -50f - 90f * th; er = -85f + 60f * th; zl = 6f; }
+                    hl = 18f + swing; hr = 18f - swing; kl = 55f + swing; kr = 55f - swing; roll = (right ? -20f : 20f) + swing * 0.6f; nod = -15f; tail = swing * 3f; air = false;
+                }
+                else if (act == HurtAct) { pitch = 14f * Mathf.Sin(t * 9f) * (1f - t / 2f); roll = 10f * Mathf.Sin(t * 7f); sl = sr = -60f; el = er = -100f; nod = -30f; }
+                if (air) { sl = sr = -150f; el = er = -30f; hl = hr = -70f; kl = kr = 95f; pitch = -15f; }
+                Turn('l', sl, 0f, zl); Turn('u', el, 0f, 0f); Turn('r', sr, 0f, zr); Turn('v', er, 0f, 0f);
+                Turn('2', hl, 0f, 0f); Turn('4', kl, 0f, 0f); Turn('1', hr, 0f, 0f); Turn('3', kr, 0f, 0f);
+                Turn('t', 0f, tail, 0f); Turn('h', nod, Mathf.Sin(w * 0.13f) * 8f, 0f);
+                lift += Mathf.Abs(s) * 0.06f * walking;
             }
-            else if (kind == Roc)
+            else if (kind == Roc)                        // each wing bends in the middle, and the tips follow a moment later
             {
-                bool dive = act == A1 && t > 0.6f && t < 1.8f;
-                float flap = dive ? -12f : act == HurtAct ? 10f + 6f * Mathf.Sin(w * 2f) : Mathf.Sin(w * (act == A4 ? 2.2f : 0.9f)) * (act == A4 ? 42f : 30f);
-                Turn('r', 0f, dive ? 35f : 0f, flap); Turn('l', 0f, dive ? -35f : 0f, -flap);
-                Turn('t', Mathf.Sin(w * 0.9f) * 8f, 0f, 0f); Turn('h', act == A2 || act == A3 ? 25f : 0f, 0f, 0f);
-                pitch = act == A1 ? (dive ? 35f : t >= 1.8f ? -25f : 0f) : act == A4 ? -30f : 0f;
-                roll = act < 0 || act == A2 || act == A3 ? -14f : 0f;
+                bool dive = act == A1 && t > 0.6f && t < 1.8f, down = act == HurtAct;
+                float beat = act == A4 ? 2.4f : 0.9f, flap = Mathf.Sin(w * beat) * (act == A4 ? 40f : 28f), tip = Mathf.Sin(w * beat - 1.1f) * (act == A4 ? 34f : 24f) - 6f;
+                if (dive) { flap = -8f; tip = -30f; }
+                if (down) { flap = -22f + 5f * Mathf.Sin(w * 2f); tip = 48f + 8f * Mathf.Sin(w * 2.3f); }
+                Turn('r', 0f, dive ? 38f : 0f, flap); Turn('l', 0f, dive ? -38f : 0f, -flap);
+                Turn('v', 0f, dive ? 30f : 0f, tip); Turn('u', 0f, dive ? -30f : 0f, -tip);
+                Turn('t', Mathf.Sin(w * 0.9f) * 8f + (dive ? -10f : 0f), 0f, 0f); Turn('h', act == A2 || act == A3 ? 28f : dive ? 12f : Mathf.Sin(w * 0.3f) * 6f, Mathf.Sin(w * 0.2f) * 10f, 0f);
+                Turn('1', dive ? -75f : down ? 0f : 40f, 0f, 0f); Turn('2', dive ? -75f : down ? 0f : 40f, 0f, 0f);
+                pitch = act == A1 ? (dive ? 38f : t >= 1.8f ? -28f : 0f) : act == A4 ? -32f : 0f;
+                roll = act < 0 || act == A2 || act == A3 ? -16f : 0f;
+                lift = down ? 0.9f : 0f;
             }
-            else if (kind == Widow)
+            else if (kind == Widow)                      // eight legs, each with a knee
             {
-                const string legs = "1234uvfg";
+                const string upper = "1234uvfg", lower = "ABCDEFGN";
                 for (int i = 0; i < 8; i++)
                 {
-                    float ph = (i % 2 == i / 2 % 2 ? s : -s) * walking, side = i % 2 == 1 ? -1f : 1f, y = ph * 16f * side, z = side * Mathf.Max(ph, 0f) * 14f;
+                    float ph = (i % 2 == i / 2 % 2 ? s : -s) * walking, side = i % 2 == 1 ? -1f : 1f, up = Mathf.Max(ph, 0f) * 16f, y = ph * 14f * side, z = side * up, knee = -side * up * 0.7f;
                     if (act == A3 && i < 2)
                     {
-                        float up = t < 1f ? Mathf.SmoothStep(0f, 1f, t / 0.8f) : 0f, down = t < 2.2f ? Mathf.Clamp01((t - 1f) / 0.1f) : 0f;
-                        z = side * (55f * up - 20f * down);
+                        float rise = t < 1f ? Sm(t / 0.8f) : 0f, strike = t < 2.2f ? Mathf.Clamp01((t - 1f) / 0.1f) : 0f;
+                        z = side * (48f * rise - 14f * strike); knee = side * (-55f * rise + 62f * strike);
                     }
-                    if (act == A2 && shown.y > gy + 1.5f) z = side * -28f;
-                    if (act == HurtAct) z = side * 8f * Mathf.Sin(t * 12f + i);
-                    Turn(legs[i], 0f, y, z);
+                    if (act == A2 && shown.y > gy + 1.5f) { z = side * -24f; knee = side * 40f; }
+                    if (act == Arrive && t < 3.5f) { z = side * (-18f + 6f * Mathf.Sin(w * 2f + i)); knee = side * 34f; }
+                    if (act == HurtAct) { z = side * 10f * Mathf.Sin(t * 12f + i); knee = side * 14f * Mathf.Sin(t * 9f + i); }
+                    Turn(upper[i], 0f, y, z); Turn(lower[i], 0f, 0f, knee);
                 }
-                lift = act == A3 ? (t < 1f ? 0.6f * Mathf.SmoothStep(0f, 1f, t / 0.8f) : 0f) : Mathf.Sin(w * 0.6f) * 0.12f;
-                pitch = act == A1 || act == A4 ? -16f * Mathf.Clamp01(t / 0.5f) : act == A3 ? -10f : 0f;
+                Turn('t', act == A4 ? (t < 2.4f ? -24f * Sm(t / 0.6f) : 0f) : Mathf.Sin(w * 0.6f) * 4f, 0f, 0f);
+                Turn('h', act == A1 ? -26f : Mathf.Sin(w * 0.8f) * 6f, 0f, 0f);
+                Turn('l', Mathf.Sin(w * 3f) * 12f, 0f, 0f); Turn('r', -Mathf.Sin(w * 3f) * 12f, 0f, 0f);
+                lift = act == A3 ? (t < 1f ? 0.5f * Sm(t / 0.8f) : 0f) : Mathf.Sin(w * 0.6f) * 0.1f;
+                pitch = act == A1 || act == A4 ? -14f * Mathf.Clamp01(t / 0.5f) : act == A3 ? -10f : 0f;
+            }
+            else                                         // the wyrm's four jaws
+            {
+                float open = 10f + 6f * Mathf.Sin(w * 0.7f);
+                if ((act == Arrive || act == A1) && t > 1f && t < 2.8f) open = 46f;
+                if (act == A2 && t > 0.8f && t < 2.3f) open = 30f + 16f * Mathf.Sin(w * 2.4f);
+                if (act == HurtAct) open = 28f + 10f * Mathf.Sin(t * 10f);
+                Turn('r', 0f, open, 0f); Turn('l', 0f, -open, 0f); Turn('1', -open, 0f, 0f); Turn('2', open, 0f, 0f);
             }
             if (dying > 0f)
             {
                 float k = Mathf.Clamp01((Time.time - dying) / 3.5f);
                 if (kind != Wyrm) roll += 80f * k;
-                lift -= K.Wide * 1.2f * k * k;
+                lift -= K.Wide * 0.17f * k * k;
                 pitch += 20f * k;
             }
             if (root == null) return;
@@ -826,19 +1009,23 @@ namespace DoggoLeveling
             {
                 Vector3 way = trail.Count > 1 ? trail[0] - trail[1] : Ahead(facing);
                 root.transform.SetPositionAndRotation(shown, way.sqrMagnitude > 0.0025f ? Look(way) : Quaternion.Euler(0f, facing, 0f));
-                for (int i = 0; i < Segs; i++)           // each part of its body follows the way its head went
+                for (int i = 0; i < Segs; i++)           // each part of its body follows the way its head went, thinner towards the tail
                 {
                     string model = SegWants(i);
                     if (seg[i] == null || segModel[i] != model)
                     {
-                        if (seg[i] != null && segModel[i] == "wyrmarm") Burst("brock", seg[i].transform.position, 6, 9f, 0.5f);
+                        if (seg[i] != null && segModel[i] == "wyrmarm") Burst("brock", seg[i].transform.position, 8, 10f, 0.6f);
                         Away(seg[i]);
                         seg[i] = Thing(model);
                         segModel[i] = model;
-                        if (seg[i] != null) { seg[i].transform.localScale = Vector3.one * K.Scale; Frost.Capsule(seg[i].transform, Vector3.zero, 1f, 2.2f); }
+                        if (seg[i] != null)
+                        {
+                            seg[i].transform.localScale = Vector3.one * (K.Scale * (1f - 0.03f * (i + 1)));
+                            if (hits.TryGetValue(model == "wyrmtail" ? "wyrmtail" : "wyrmseg", out var ring)) foreach (var h in ring) Frost.Capsule(seg[i].transform, h.A, h.B, h.R);
+                        }
                     }
                     if (seg[i] == null) continue;
-                    float wantD = (i + 1) * 4f, d = 0f;
+                    float wantD = (i + 1) * 5.2f * (1f - 0.014f * i), d = 0f;
                     Vector3 p = shown, q = shown;
                     for (int j = 0; j + 1 < trail.Count; j++)
                     {
@@ -848,7 +1035,7 @@ namespace DoggoLeveling
                         p = trail[j + 1];
                         q = trail[j];
                     }
-                    seg[i].transform.SetPositionAndRotation(Up(p, dying > 0f ? lift : 0f), (q - p).sqrMagnitude > 0.0025f ? Look(q - p) : Quaternion.Euler(0f, facing, 0f));
+                    seg[i].transform.SetPositionAndRotation(Up(p, dying > 0f ? lift * K.Scale : 0f), (q - p).sqrMagnitude > 0.0025f ? Look(q - p) : Quaternion.Euler(0f, facing, 0f));
                 }
                 return;
             }
@@ -874,7 +1061,7 @@ namespace DoggoLeveling
             for (int i = 0; i <= Core; i++)
             {
                 if (health[i] <= 0 || (i == Core) != open) continue;
-                float d = Vector3.Distance(p, SpotAt(i)) - K.Reach[i];
+                float d = Vector3.Distance(p, SpotAt(i)) - Spots[i].Reach;
                 if (d < reach) { reach = d; best = i; }
             }
             return best;
@@ -941,16 +1128,18 @@ namespace DoggoLeveling
             facing += Mathf.DeltaAngle(facing, yaw) * (1f - Mathf.Exp(-8f * dt));
             moved = Mathf.Lerp(moved, Vector3.Distance(shown, before) / Mathf.Max(dt, 0.001f), 6f * dt);
             if (!Games.Host && Time.time > nextGround) { nextGround = Time.time + 0.3f; gy = FloorAt(shown, kind == Roc || kind == Wyrm ? home.y : shown.y); }
-            if (kind == Wyrm && (trail.Count == 0 || Vector3.Distance(trail[0], shown) > 0.6f)) { trail.Insert(0, shown); if (trail.Count > 160) trail.RemoveAt(trail.Count - 1); }
+            if (kind == Wyrm && (trail.Count == 0 || Vector3.Distance(trail[0], shown) > 0.6f)) { trail.Insert(0, shown); if (trail.Count > 200) trail.RemoveAt(trail.Count - 1); }
             for (int i = 0; i < Core; i++)               // something was cut off
             {
                 bool still = health[i] > 0;
                 if (had[i] && !still) { Sfx.Play("break", SpotAt(i), 1f, 20f, K.Pitch); Burst(kind == Roc ? "bfluff" : kind == Wyrm ? "brock" : "bspark", SpotAt(i), 8, 9f, 1f); }
                 had[i] = still;
-                if (kind == Widow && still != legShown[i]) { legShown[i] = still; if (part.TryGetValue(K.SpotGroups[i], out var leg) && leg != null) leg.gameObject.SetActive(still); }
+                if (kind == Widow && still != legShown[i]) { legShown[i] = still; if (part.TryGetValue(Spots[i].G, out var leg) && leg != null) leg.gameObject.SetActive(still); }
             }
+            if (kind == Monkey && !groveMade && Time.time - born > 6.6f) Grove(Time.time, false);        // I came later: his trees stand already
             Pose(dt);
             Acting(head, have, dt);
+            Extras();
             float all = 0f, left = 0f;
             for (int i = 0; i < 5; i++) { left += health[i]; all += Most(i); }
             if (bar != null && have)
@@ -974,11 +1163,12 @@ namespace DoggoLeveling
                 if (!from.IsMasterClient || Games.Host || Time.time < quiet || d.Length < 12 || !(d[1] is int k) || !(d[2] is Vector3 p) || !(d[3] is float y) || !(d[4] is int[] hp) || !(d[5] is float s)
                     || !(d[6] is float age) || !(d[7] is int a) || !(d[8] is float actAge) || !(d[9] is Vector3 to) || !(d[10] is int q) || !(d[11] is Vector3 hm)) return true;
                 if (k < 0 || k >= kinds.Length || hp.Length != 5 || !Ok(p) || !Ok(to) || !Ok(hm) || !Ok(y) || !Ok(s) || !Ok(age) || !Ok(actAge) || a < -1 || a >= Acts) return true;
-                bool first = !on || k != kind;
+                bool first = !on || k != kind || Vector3.Distance(hm, home) > 1f;       // another place: it was called again
                 if (first)
                 {
                     Away(root); Away(bar);
                     root = bar = null;
+                    FellTrees();
                     for (int i = 0; i < Segs; i++) { Away(seg[i]); seg[i] = null; }
                     kind = k; shown = p; facing = y % 360f; gy = hm.y; born = Time.time - age; seq = q - 1; dying = 0f;
                     trail.Clear();

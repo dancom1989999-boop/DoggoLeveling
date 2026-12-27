@@ -464,13 +464,14 @@ namespace DoggoLeveling
                 .Trigger("Back to the game's place", () => Frost.SetPlace(false), "Back")
                 .Header("How to beat it");
             if (which == Beasts.Monkey)
-                p.Text("A giant ape with a crown. He runs in from the edge of the map and slams the ground, and giant jungle trees shoot up.")
+                p.Text("A giant ape with a crown. He runs in from the edge of the map and slams the ground. Nine giant jungle trees shoot up around his place, and they stay for the whole fight.")
                     .Text("<b>1.</b> Cut the 4 golden rings: both wrists and both ankles. A boomerang or thunder spear works too.")
                     .Text("<b>2.</b> Then cut the red jewel on top of his crown. At half health he gets furious, and two rings grow back.")
-                    .Text("You can hook on to his trees.")
+                    .Text("You can hook on to his trees: the trunk, the branches and the crown. And on to him: arms, legs, body and head.")
                     .Header("His attacks")
-                    .Text("<b>Slam:</b> trees shoot out of the glowing circles, and a ring runs over the ground. Be in the air, and not over a circle.")
+                    .Text("<b>Slam:</b> a ring runs over the ground, and the bananas fall out of all his trees. They burst where the circles are. Be in the air, and not over a circle.")
                     .Text("<b>Bananas:</b> he goes to a tree, picks its bananas and throws them. They burst where the circles are.")
+                    .Text("<b>Tree swing:</b> he jumps into a tree and swings from tree to tree. From the last one he throws bananas, and then he dives at the big circle.")
                     .Text("<b>Leap:</b> he jumps to where you are. Leave the big circle, and be off the ground when he lands.")
                     .Text("<b>Spin:</b> when you are close, his tail sweeps around him. Go up.")
                     .Text("<b>Chest beating:</b> three rings over the ground, one after another. Stay in the air.");
@@ -485,9 +486,9 @@ namespace DoggoLeveling
                     .Text("<b>Gust:</b> it comes down low and blows you away. That does not hurt, but it costs you your place.");
             else if (which == Beasts.Wyrm)
                 p.Text("A worm as long as a train that swims under the ground. The dust shows where it is.")
-                    .Text("<b>1.</b> Cut the 4 glowing plates on its body when it is out of the ground.")
+                    .Text("<b>1.</b> Cut the 4 glowing rings on its body when it is out of the ground.")
                     .Text("<b>2.</b> Then cut the purple stone at the end of its tail.")
-                    .Text("When a plate breaks, it crawls over the ground for a few seconds: that is your chance.")
+                    .Text("When a ring breaks, it crawls over the ground for a few seconds: that is your chance.")
                     .Header("Its attacks")
                     .Text("<b>Burst:</b> it comes up right under you, in an arc, and dives back in. Leave the circle. Its head hurts when you touch it.")
                     .Text("<b>Rocks:</b> it sticks its head out and spits rocks at the circles.")
@@ -505,7 +506,7 @@ namespace DoggoLeveling
             p.Text("<b>One hit and you are dead.</b> Harder cuts do more damage, with no limit.")
                 .Header("Reward")
                 .Text($"Everyone who hurt it gets {Paint(Frost.WinCoins + " coins", Gold)} and {Paint(Frost.WinXp + " XP", Green)}.")
-                .Text(Small("It has more health when more players have DoggoLeveling 1.27 or newer. Only they can see it."));
+                .Text(Small("It has more health when more players have DoggoLeveling. For these four bosses everyone needs 1.28 or newer, or they see something else than you."));
         }
 
         private static void DungeonPage(PageBuilder p)
