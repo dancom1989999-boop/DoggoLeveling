@@ -78,6 +78,7 @@ namespace DoggoLeveling
             for (int i = 0; i < 4; i++) { Away(pillarGo[i]); pillarGo[i] = null; }
             for (int i = 0; i < 3; i++) { Away(twin[i]); twin[i] = null; }
             Away(glow); Away(shade);
+            RipperGone();
             glow = shade = null;
         }
 
@@ -717,7 +718,7 @@ namespace DoggoLeveling
         /// <summary>Golem and samurai: arms, legs and how they stand.</summary>
         private static void OwnLimbs(float t, float w, ref float sl, ref float sr, ref float el, ref float er, ref float zl, ref float zr, ref float hl, ref float hr, ref float kl, ref float kr, ref float pitch, ref float roll, ref float lift, ref float nod)
         {
-            if (kind == Ripper) { RipperLimbs(t, ref sl, ref sr, ref el, ref er, ref zl, ref zr, ref hr, ref kr, ref pitch, ref roll, ref nod); return; }
+            if (kind == Ripper) { RipperLimbs(t, w, ref sl, ref sr, ref el, ref er, ref zl, ref zr, ref hl, ref hr, ref kl, ref kr, ref pitch, ref roll, ref lift, ref nod); return; }
             if (kind == Golem)
             {
                 if (act == A1 || act == A4)

@@ -13,7 +13,13 @@ namespace DoggoLeveling
     internal static class Rip
     {
         private const float Flight = 2.2f, HingeX = 400f, HingeZ = -454f;
-        private sealed class House { internal Transform T; internal Collider Col; internal Renderer Rend; internal GameObject Copy; internal Vector3 P0, P1; internal Quaternion Q0, Q1; internal float U, Delay, High; }
+        private sealed class House { internal Transform T; internal Collider Col; internal Renderer Rend; internal GameObject Copy; internal Vector3 P0, P1; internal Quaternion Q0, Q1; internal float U, Delay, High; internal int Tower = -1; }
+        // Some houses do not fly to the walls: they pile up into ten towers in the town, as high as the Wall Ripper. You hook on to them.
+        private const int Towers = 10, TowerHouses = 11;
+        private static readonly float[,] TowerAt = { { -110f, -310f }, { 110f, -310f }, { 0f, -225f }, { -205f, -190f }, { 205f, -190f }, { -95f, -105f }, { 95f, -105f }, { 0f, 10f }, { -190f, 40f }, { 190f, 40f } };
+        private static readonly float[] towerY = new float[Towers];
+        private static float shakeAt;
+        private static bool wasShaking;
         private sealed class Shape { internal Vector3[] Pos; internal Vector2[] Uv; internal int[] Tri; }
 
         private static readonly List<House> hs = new List<House>();
@@ -37,8 +43,31 @@ namespace DoggoLeveling
         {
             var count = new int[2, 400];
             dice = 20261227;
+            foreach (var h in hs) h.Tower = -1;
+            for (int t = 0; t < Towers && hs.Count > Towers * TowerHouses; t++)
+                for (int k = 0; k < TowerHouses; k++)        // the closest houses that are still free
+                {
+                    House best = null;
+                    float near = 1e9f;
+                    foreach (var o in hs)
+                    {
+                        float dx = o.P0.x - TowerAt[t, 0], dz = o.P0.z - TowerAt[t, 1], d = Mathf.Sqrt(dx * dx + dz * dz);
+                        if (o.Tower < 0 && d < near) { near = d; best = o; }
+                    }
+                    if (best == null) break;
+                    int level = k < 8 ? k / 2 : k - 4;
+                    float turn = level * 1.5708f + Roll() * 0.5f, away = k < 8 ? (k % 2 == 1 ? 6f : -6f) : 0f;
+                    best.Tower = t;
+                    if (k == 0) towerY[t] = best.P0.y;
+                    best.P1 = new Vector3(TowerAt[t, 0] + Mathf.Cos(turn) * away, towerY[t] + level * 12.5f, TowerAt[t, 1] + Mathf.Sin(turn) * away);
+                    float ax = (Roll() - 0.5f) * 14f, ay = Roll() * 360f, az = (Roll() - 0.5f) * 14f;
+                    best.Q1 = Quaternion.Euler(ax, ay, az);
+                    best.Delay = Mathf.Sqrt(best.P0.x * best.P0.x + (best.P0.z + 400f) * (best.P0.z + 400f)) / 170f + level * 0.25f;
+                    best.High = 70f + level * 8f;
+                }
             foreach (var h in hs)
             {
+                if (h.Tower >= 0) continue;
                 Vector3 p = h.P0;
                 int side = p.x >= 0f ? 1 : 0;
                 float s, wx, wz, nx, nz, sg = side == 1 ? 1f : -1f;
@@ -83,11 +112,14 @@ namespace DoggoLeveling
             float now = Time.time;
             int fresh = 0;
             if (hs.Count == 0 || hs[0].T == null) return;
+            float since = now - shakeAt, shake = shakeAt > 0f && since > 0f && since < 3.2f ? Mathf.Sin(since / 3.2f * Mathf.PI) : 0f;
+            bool still = wasShaking;
+            wasShaking = shake > 0f;
             for (int i = 0; i < hs.Count; i++)
             {
                 var h = hs[i];
                 float u = thrown > 0f ? Mathf.Clamp01((now - thrown - h.Delay) / Flight) : Mathf.Clamp01(h.U - dt / 1.6f);
-                if (u == h.U || h.T == null) continue;
+                if (h.T == null || (u == h.U && !(u >= 1f && (shake > 0f || still)))) continue;
                 if (h.Copy == null)                      // the game draws all houses as one piece that can't move: this one gets its own picture
                 {
                     if (fresh++ >= 50) continue;         // not all in the same moment
@@ -113,7 +145,9 @@ namespace DoggoLeveling
                     h.Col.enabled = true;
                     continue;
                 }
-                h.T.SetPositionAndRotation(Vector3.Lerp(h.P0, h.P1, e) + Vector3.up * (h.High * air), Quaternion.Slerp(h.Q0, h.Q1, e) * Quaternion.Euler(air * 140f, 0f, air * 100f));
+                float hop = u >= 1f ? shake * Mathf.Abs(Mathf.Sin(since * 13f + i * 1.7f)) : 0f;       // the quake: everything that lies there hops
+                h.T.SetPositionAndRotation(Vector3.Lerp(h.P0, h.P1, e) + Vector3.up * (h.High * air + hop * (h.Tower >= 0 ? 0.7f : 2.2f)),
+                    Quaternion.Slerp(h.Q0, h.Q1, e) * Quaternion.Euler(air * 140f + hop * 5f * Mathf.Sin(i * 2.3f), 0f, air * 100f + hop * 5f * Mathf.Cos(i * 1.9f)));
                 if (u >= 1f && was < 1f)                 // it lies there now: you can stand on it and hook it
                 {
                     h.Col.enabled = true;
@@ -304,6 +338,21 @@ namespace DoggoLeveling
             if (!looked && Map) Look();
         }
 
+        /// <summary>Which tower of rubble this point is in or on, -1 = none. Only once they stand.</summary>
+        internal static int Tower(Vector3 p)
+        {
+            if (thrown <= 0f || Time.time - thrown < Flight + 7f || hs.Count <= Towers * TowerHouses) return -1;
+            for (int t = 0; t < Towers; t++)
+            {
+                float dx = p.x - TowerAt[t, 0], dz = p.z - TowerAt[t, 1];
+                if (dx * dx + dz * dz < 19f * 19f && p.y < towerY[t] + 96f && p.y > towerY[t] - 2f) return t;
+            }
+            return -1;
+        }
+        internal static Vector3 TowerTop(int t) => t >= 0 && t < Towers ? new Vector3(TowerAt[t, 0], towerY[t] + 80f, TowerAt[t, 1]) : Vector3.zero;
+        /// <summary>Everything that was thrown hops for a few seconds.</summary>
+        internal static void Shake() { shakeAt = Time.time; }
+
         internal static void Tick()
         {
             if (!looked && !made) return;
@@ -322,6 +371,7 @@ namespace DoggoLeveling
             oldWalls = oldBrick = null;
             looked = made = failed = false;
             wallU = wantWall = thrown = driven = 0f;
+            shakeAt = 0f; wasShaking = false;
         }
     }
 }

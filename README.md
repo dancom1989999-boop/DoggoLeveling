@@ -13,6 +13,25 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Games, Bosses, Shop, Pets, Awards and Settings.
 3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. Delete any older DoggoLeveling folder there, so there is only one copy.
 
+## New in 1.36
+**The Wall Ripper is a whole fight now**, and three fixes for the mini games.
+
+**Wall Ripper**
+- **Three parts.** It tears the wall open and roars. Then it **stays outside** and sends its own titans in through the hole. Cut down enough of them (8 to 16, more with more players), and it gets **angry**: a roar that shakes the whole town, and it comes in.
+- **Its own titans, the Wallborn.** New models made for this boss, in two sizes, with their own way of walking and striking. They are rock: only the **glowing nape** can be cut. The big ones carry a piece of the wall and need more than one cut.
+- **Towers of rubble.** When the houses fly, some of them pile up into ten towers in the town, as high as the boss. You can hook on to them.
+- **A new way to tear its armour off.** Put **one hook into a slab** on it and **the other into a tower of rubble**, and hold on for two seconds. The slab is torn off and flies to the tower, and the boss is pulled after it.
+- **Eight attacks instead of three.** New: rocks from the sky, three rings from its fists, fire from its chest, spikes of rock that shoot out of the ground in rows, and **the keep**: it tears a keep out of the ground, jumps, and throws it down, and pieces fly everywhere.
+- **New sounds**: its roar, its steps, the wall tearing, a slab coming off, the quake, the keep landing, the spikes, and the voices of its titans.
+- **Night (PC only).** While it is there it is night over Shiganshina, with the night sky of Utgard Keep. The sky is read from your own game files, like the wall. The Quest version of the game has no way left to change the sky, so on Quest it stays day.
+
+**Mini games**
+- **Dungeon:** every room has twelve clay pots, and anything of yours **smashes** them. In one of four is a heart.
+- **Dungeon, castle, lobby and sports hall:** the carpets and paths that flickered are fixed.
+- **No jumping** in the dungeon, zombies, castle, paintball, flags and colosseum, so the walls of the zombies can't be jumped over. In the parkour, the gym, the sports hall and the lobby you still jump.
+
+Every player needs 1.36 for this boss and to see the same pots.
+
 ## New in 1.35
 **The Wall Ripper was made again.**
 - **A new look:** a hunched giant of black rock with a fire between its ribs, a horned skull, a row of spikes down its back and claws as long as houses. The pieces of wall it wears still have their battlements, and the one on its chest still has the gate in it.

@@ -207,3 +207,5 @@ spot ripper 1 l -0.18 -0.14 0 9
 spot ripper 2 b 0 1.86 0.4 10
 spot ripper 3 b 0 1.86 -0.4 10
 spot ripper 4 h 0 0.24 0.02 6
+parent wallborn ulvr3142
+parent wallbrute ulvr3142

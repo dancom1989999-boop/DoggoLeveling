@@ -30,7 +30,7 @@ namespace DoggoLeveling
             new[] { 3.8f, 5f, 2f, 3.8f, 3f, 4.2f, 3f, 0f, 4.2f }, new[] { 4.5f, 2.2f, 2f, 2.4f, 2.4f, 2.6f, 3f, 0f, 5.4f },
             new[] { 4f, 2.2f, 2f, 2.8f, 3.2f, 2.8f, 2.4f, 4.4f, 3.6f }, new[] { 4f, 9f, 2f, 3.4f, 3.4f, 4.4f, 2.8f, 0f, 6f },
             new[] { 4f, 3f, 2.6f, 2.8f, 3.6f, 3f, 2.4f, 6f, 17f }, new[] { 3f, 6f, 2.4f, 2.6f, 2.4f, 2.8f, 3f, 8f, 0f },
-            new[] { 19f, 3f, 5f, 3.4f, 3.2f, 3.6f, 0f, 0f, 0f }
+            new[] { 17.5f, 3f, 5f, 3.6f, 4.2f, 3.9f, 6.5f, 4.4f, 6f }
         };
         private static readonly int[] GuardSeg = { 2, 5, 7, 9 };          // which parts of the wyrm's body carry a glowing ring
 
@@ -106,7 +106,7 @@ namespace DoggoLeveling
             new Kind
             {
                 Name = "Wall Ripper", Stat = "ripper", Arrives = "Something huge is behind the back wall of Shiganshina! Get away from the wall", Guards = "", Hit = "Wound hit!",
-                Open = "", Furious = "The Wall Ripper is furious! It tears new slabs out of the wall, and more titans come", Got = "The Wall Ripper got you",
+                Open = "", Furious = "The Wall Ripper is furious!", Got = "The Wall Ripper got you",
                 Model = "ripper", Bar = "E5383B", Scale = 26f, Top = 86f, Pitch = 0.35f, Wide = 22f, Middle = 40f, Groups = "bhtlr12uv345678", Like = Monkey
             }
         };
@@ -444,6 +444,7 @@ namespace DoggoLeveling
                         if (z.Model != null) { z.Go = Thing(z.Model); if (z.Go != null) z.Go.transform.SetPositionAndRotation(z.A, Quaternion.Euler(0f, UnityEngine.Random.Range(0f, 360f), 0f)); }
                         if (z.Model == "bolt") { Sfx.Play("blast", z.A, 1f, 30f, 1.8f); Burst("bspark", Up(z.A, 1f), 5, 10f, 1f); }
                         else if (z.Model == "bstab") Sfx.Play("spikes", z.A, 0.9f, 12f, 1.2f);
+                        else if (z.Model == "earthspike") { Sfx.Play("stonespike", z.A, 1f, 70f, UnityEngine.Random.Range(0.8f, 1.15f)); Burst("brock", Up(z.A, 2f), 5, 16f, 2.2f); Dust(z.A, z.R * 1.5f); }
                         else if (z.Model == "bpool") Sfx.Play("sizzle", z.A, 0.8f, 10f, 1f);
                         else if (z.Fx >= 2 && z.R < 3f) Sfx.Play("throw", z.A, 0.6f, 4f, 1.6f);
                         else { Sfx.Play("slam", z.A, 1f, 20f, 0.8f); for (int k = 0; k < 5; k++) Dust(z.A + UnityEngine.Random.insideUnitSphere * (z.R * 0.7f), z.R * 0.6f); }
@@ -1399,6 +1400,7 @@ namespace DoggoLeveling
         {
             if (!what.StartsWith("beast", StringComparison.Ordinal)) return false;
             if (what == "beastruin") { Ruins.Message(from, d); return true; }
+            if (what == "beastrip" || what == "beastwb") { RipperMessage(from, what, d); return true; }
             if (what == "beast")
             {
                 if (!from.IsMasterClient || Games.Host || Time.time < quiet || d.Length < 12 || !(d[1] is int k) || !(d[2] is Vector3 p) || !(d[3] is float y) || !(d[4] is int[] hp) || !(d[5] is float s)

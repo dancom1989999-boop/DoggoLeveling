@@ -251,6 +251,7 @@ namespace DoggoLeveling
             if (f.Kind == Fire || f.Kind == Knife) f.Way += Vector3.down * (2f * dt);
             if (f.Kind == Bomb) f.Way += Vector3.down * (11f * dt);
             Vector3 to = f.At + f.Way * dt;
+            if (f.Mine) Dungeon.PotsHit(f.At, to, 0.2f);
             bool wall = Paintball.Wall(f.At, to, out var hit);
             if (wall) to = hit.point;
             int steps = Mathf.Clamp(Mathf.CeilToInt((to - f.At).magnitude / 0.3f), 1, 12);
@@ -328,6 +329,7 @@ namespace DoggoLeveling
         /// <summary>Everything between a and b that is not further away than this. Each monster once in a while.</summary>
         private static void Swing(int h, Vector3 a, Vector3 b, float thick, int amount, int effect, float wait)
         {
+            Dungeon.PotsHit(a, b, thick);
             foreach (var v in Dungeon.Views.ToArray())
             {
                 if (!v.Stands || cutAt[h].TryGetValue(v.Id, out float until) && Time.time < until) continue;

@@ -60,7 +60,7 @@ namespace DoggoLeveling
             UnityEngine.SceneManagement.SceneManager.sceneLoaded += (s, m) => 
             {
                 if (m == UnityEngine.SceneManagement.LoadSceneMode.Additive) return;
-                Arms.Forget(); Ruins.Clear(); Rip.Clear(); Rooms.Clear(); Boomerang.Clear(); Link.Clear(); Spears.Clear(); Skins.Clear(); Wear.Clear(); Pets.Clear(); Extra.Clear(); AwardPopup.Clear(); Gym.Clear(); Dungeon.Clear(); Frost.Clear(); Spawner.Clear(); Games.Clear();
+                Arms.Forget(); Ruins.Clear(); Rip.Clear(); Night.Clear(); Rooms.Clear(); Boomerang.Clear(); Link.Clear(); Spears.Clear(); Skins.Clear(); Wear.Clear(); Pets.Clear(); Extra.Clear(); AwardPopup.Clear(); Gym.Clear(); Dungeon.Clear(); Frost.Clear(); Spawner.Clear(); Games.Clear();
                 Try("race course", Races.OnScene);
                 Try("graphics", Detail.Game);
             };
@@ -128,11 +128,21 @@ namespace DoggoLeveling
         {
             __state = Safe.Get(__instance, fMove, 1f);
             if (Progress.RunMult != 1f) Safe.Set(__instance, fMove, __state * Progress.RunMult);
+            NoJump(__instance);
+        }
+
+        /// <summary>In the games where you fight, nobody jumps: or the walls of the zombies cost nothing.</summary>
+        private static void NoJump(OVRPlayerController walker)
+        {
+            if (walker == null || !walker.jumping || !Gym.Here || !Gym.Inside) return;
+            string k = Gym.Kind;
+            if (k == "dungeon" || k == "zombies" || k == "castle" || k == "paint" || k == "fort" || k == "flags" || k == "colosseum") walker.jumping = false;
         }
 
         private static Exception AfterMove(OVRPlayerController __instance, float __state, Exception __exception)
         {
             if (Progress.RunMult != 1f) Safe.Set(__instance, fMove, __state);
+            try { NoJump(__instance); } catch { }
             return __exception;
         }
 
@@ -158,6 +168,7 @@ namespace DoggoLeveling
             try { Detail.Tick(); } catch (Exception e) { Safe.WarnOnce("detail", "graphics: " + e); }
             try { Ruins.Tick(); } catch (Exception e) { Safe.WarnOnce("ruins", "houses: " + e); }
             try { Spawner.PlaceTick(); } catch (Exception e) { Safe.WarnOnce("place", "titans through the wall: " + e); }
+            try { Night.Tick(); } catch (Exception e) { Safe.WarnOnce("nighttick", "night over Shiganshina: " + e); }
             try { Rip.Tick(); } catch (Exception e) { Safe.WarnOnce("rip", "the wall of Shiganshina: " + e); }
             try { Dungeon.Tick(); Games.Tick(); } catch (Exception e) { Safe.WarnOnce("dungeon", "dungeon and games: " + e); }
             try { NewGames.Tick(); Arms.StopBuzz(); } catch (Exception e) { Safe.WarnOnce("party", "new games: " + e); }

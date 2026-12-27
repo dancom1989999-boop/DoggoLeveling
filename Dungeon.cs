@@ -99,6 +99,8 @@ namespace DoggoLeveling
             Views.Clear();
             pending.Clear();
             seenPhase = 2;
+            for (int i = 0; i < Pots; i++) potGo[i] = null;      // they went with the level
+            potsRoom = -1; potsLeft = 0;
             Arms.Clear();
         }
 
@@ -695,9 +697,78 @@ namespace DoggoLeveling
         internal static Vector3 Near(View v, Vector3 p) { var f = v.Feet; f.y += Mathf.Clamp(p.y - f.y, 0f, v.Tall); return f; }
 
         /// <summary>Something wide that I threw: everything it touches is hit once in a while.</summary>
+        // ---- the pots: twelve in every room of the dungeon, in other places each time. Anything of yours smashes them; in one of four is a heart ----
+        private const int Pots = 12;
+        private static readonly float[,] PotSpots = { { -21.5f, -21.5f }, { 21.5f, -21.5f }, { -21.5f, 21.5f }, { 21.5f, 21.5f }, { -20f, -22.3f }, { 20f, -22.3f }, { -22.3f, -19.6f }, { 22.3f, -19.6f }, { -22.3f, -15.5f }, { 22.3f, -15.5f },
+            { -22.3f, 0f }, { 22.3f, 0f }, { -22.3f, 13f }, { 22.3f, 13f }, { -6f, -22.3f }, { 6f, -22.3f }, { -15f, -22.3f }, { 15f, -22.3f }, { -18f, 22.3f }, { 18f, 22.3f }, { -6f, 22.3f }, { 6f, 22.3f } };
+        private static readonly GameObject[] potGo = new GameObject[Pots];
+        private static int potsRoom = -1, potsLeft;          // potsLeft: one bit for each pot that still stands
+
+        private static Vector3 PotAt(int n, int i, out float size)
+        {
+            uint r = unchecked((uint)n * 2654435761u + 977u);
+            int k = (int)(((r >> 7) % 22 + (uint)i * 7) % 22);
+            size = 1f + (r >> (i % 9 + 3)) % 5 * 0.14f;
+            return World(PotSpots[k, 0], 0f, PotSpots[k, 1]);
+        }
+
+        private static void PotsGone()
+        {
+            for (int i = 0; i < Pots; i++) { if (potGo[i] != null) Object.Destroy(potGo[i]); potGo[i] = null; }
+            potsRoom = -1; potsLeft = 0;
+        }
+
+        private static void PotBreak(int i, bool mine)
+        {
+            if ((potsLeft >> i & 1) == 0) return;
+            Vector3 p = PotAt(potsRoom, i, out float size);
+            potsLeft &= ~(1 << i);
+            if (potGo[i] != null) Object.Destroy(potGo[i]);
+            potGo[i] = null;
+            Sfx.Play("potbreak", p, 1f, 5f, UnityEngine.Random.Range(0.85f, 1.2f));
+            for (int k = 0; k < 7; k++) Beasts.AddBit("potshard", p + Vector3.up * (0.4f * size), UnityEngine.Random.insideUnitSphere * 3.5f + Vector3.up * 2.5f, 1.3f, 0.32f * size, 0.02f, true);
+            Beasts.AddBit("bdust", p + Vector3.up * 0.3f, new Vector3(0f, 0.6f, 0f), 0.7f, 0.5f, 1.2f, false);
+            if (!mine) return;
+            Link.SendOwn("dunpot", potsRoom, i);
+            if ((potsRoom * 31 + i * 17) % 4 != 0) return;
+            if (myHealth < MostHealth) { Heal(1); Plugin.Show("There was a heart in the pot!"); }
+            else Plugin.Show("There was a heart in the pot, but your health is full");
+        }
+
+        private static void PotsTick()
+        {
+            int want = Mode == 0 && Gym.Kind == "dungeon" && seenPhase != 2 && seenPhase != 3 && seenRoom > 0 ? seenRoom : -1;
+            if (want != potsRoom) { PotsGone(); potsRoom = want; potsLeft = want > 0 ? (1 << Pots) - 1 : 0; }
+            if (potsRoom <= 0) return;
+            for (int i = 0; i < Pots; i++)
+            {
+                if ((potsLeft >> i & 1) == 0 || potGo[i] != null) continue;
+                Vector3 p = PotAt(potsRoom, i, out float size);
+                var go = Beasts.Thing("pot");
+                if (go == null) return;                  // not ready yet
+                potGo[i] = go;
+                go.transform.SetPositionAndRotation(p, Quaternion.Euler(0f, i * 67 % 360, 0f));
+                go.transform.localScale = Vector3.one * (1.3f * size);
+            }
+        }
+
+        /// <summary>Something of mine went from a to b: the pots in its way are smashed.</summary>
+        internal static void PotsHit(Vector3 a, Vector3 b, float reach)
+        {
+            if (potsRoom <= 0 || potsLeft == 0) return;
+            for (int i = 0; i < Pots; i++)
+            {
+                if ((potsLeft >> i & 1) == 0) continue;
+                Vector3 c = PotAt(potsRoom, i, out float size) + Vector3.up * (0.45f * size), ab = b - a;
+                float l2 = ab.sqrMagnitude, k = l2 > 1e-6f ? Mathf.Clamp01(Vector3.Dot(c - a, ab) / l2) : 0f;
+                if (Vector3.Distance(c, a + ab * k) < reach + 0.45f * size) PotBreak(i, true);
+            }
+        }
+
         internal static void Thrown(Vector3 at, float reach, int amount, int effect)
         {
             if (!Here) return;
+            PotsHit(at, at, reach);
             foreach (var v in Views.ToArray())
             {
                 if (!v.Stands || Time.time < v.ThrownAt || Vector3.Distance(at, Near(v, at)) > reach + v.Wide) continue;
@@ -775,11 +846,13 @@ namespace DoggoLeveling
                 if (Views.Count > 0) { foreach (var v in Views) Gone(v); Views.Clear(); }
                 seenPhase = 2;
                 myHealth = 0;
+                if (potsRoom != -1) PotsGone();
                 Arms.Away();
                 return;
             }
             if (!Games.Host && now - heard > 8f && Views.Count > 0) { foreach (var v in Views) Gone(v); Views.Clear(); }
             if (myHealth <= 0) myHealth = MostHealth;
+            PotsTick();
             Flush();
             if (Mode == 0) Rooms.Tick(dt, seenPhase);
             float pace = Arms.Class == Arms.Healer ? 25f : Extra.Skill(Extra.Life) >= 4 ? 40f : 0f;
@@ -874,6 +947,7 @@ namespace DoggoLeveling
                 if (seenRoom == 1 && before == 2 && was != 1) { myHealth = 0; Cash = 0; Arms.NewGame(); }                                                // a new game: full health
                 if (Mode == 0 && (seenRoom != was && was != 0 || seenPhase == 3 && before != 3) && Fight) Gym.GoTo(Gym.Spot(0, Me % 10));                      // a new room: back to the door
             }
+            else if (what == "dunpot") { if (!from.IsLocal && d.Length > 2 && d[1] is int potRoom && d[2] is int pot && potRoom == potsRoom && pot >= 0 && pot < Pots) PotBreak(pot, false); }
             else if (what == "dunatk")
             {
                 if (host && !Games.Host && Here && d.Length > 4 && d[1] is int id && id > 0 && d[2] is int kind && d[3] is Vector3 a && d[4] is Vector3 b && a.sqrMagnitude < 3600f && b.sqrMagnitude < 3600f) Show(id, kind, a, b);
