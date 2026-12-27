@@ -30,7 +30,7 @@ namespace DoggoLeveling
             new[] { 3.8f, 5f, 2f, 3.8f, 3f, 4.2f, 3f, 0f, 4.2f }, new[] { 4.5f, 2.2f, 2f, 2.4f, 2.4f, 2.6f, 3f, 0f, 5.4f },
             new[] { 4f, 2.2f, 2f, 2.8f, 3.2f, 2.8f, 2.4f, 4.4f, 3.6f }, new[] { 4f, 9f, 2f, 3.4f, 3.4f, 4.4f, 2.8f, 0f, 6f },
             new[] { 4f, 3f, 2.6f, 2.8f, 3.6f, 3f, 2.4f, 6f, 17f }, new[] { 3f, 6f, 2.4f, 2.6f, 2.4f, 2.8f, 3f, 8f, 0f },
-            new[] { 17.5f, 3f, 5f, 3.6f, 4.2f, 3.9f, 6.5f, 4.4f, 6f }
+            new[] { 17.5f, 3f, 5f, 3.6f, 4.2f, 3.9f, 7.5f, 4.4f, 6f }
         };
         private static readonly int[] GuardSeg = { 2, 5, 7, 9 };          // which parts of the wyrm's body carry a glowing ring
 
@@ -322,6 +322,9 @@ namespace DoggoLeveling
         // ---- being hit ----
 
         /// <summary>fx: 0 = a boss got you, 1 = a web, 2 = something in the dungeon (one health), 3 = the same, two. from = where it came from.</summary>
+        /// <summary>Something of the boss hit me.</summary>
+        internal static void Struck(Vector3 from) => HurtMe(0, from);
+
         private static void HurtMe(int fx, Vector3 from = default(Vector3))
         {
             var pm = PlayerManager.instance;

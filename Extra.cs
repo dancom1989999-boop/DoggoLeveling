@@ -247,7 +247,12 @@ namespace DoggoLeveling
             if (title >= Looks[Title].Length) title = 0;
             if (hat != s.Hat) { if (s.Go != null) Object.Destroy(s.Go); s.Go = null; s.Hat = hat; }
             if (hat > 0 && s.Go == null) { s.Go = Beasts.Thing(Looks[Hat][hat].Model); if (s.Go != null) s.Go.transform.localScale = Vector3.one * 1.25f; }
-            if (s.Go != null) { s.Go.SetActive(true); s.Go.transform.SetPositionAndRotation(head + Vector3.up * 0.16f, Quaternion.Euler(0f, s.Who.transform.eulerAngles.y, 0f)); }
+            if (s.Go != null)
+            {
+                s.Go.SetActive(true);
+                if (Link.HeadPose(s.Who, out var top, out var turned)) s.Go.transform.SetPositionAndRotation(top + turned * new Vector3(0f, 0.12f, 0f), turned);      // on the head itself, turned and tilted with it
+                else s.Go.transform.SetPositionAndRotation(head + Vector3.up * 0.16f, Quaternion.Euler(0f, s.Who.transform.eulerAngles.y, 0f));
+            }
 
             string text = (stars > 0 ? $"<color=#C58AFF>*{stars}</color> " : "") + (s.Clan != null ? $"<color=#6BC5FF>[{s.Clan}]</color> " : "") + (title > 0 ? $"<color=#FFC83D>{Looks[Title][title].Name}</color>" : "");
             if (text.Length > 0 && s.Sign == null) { s.Sign = NewSign(); s.Text = ""; }

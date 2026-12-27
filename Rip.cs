@@ -115,6 +115,9 @@ namespace DoggoLeveling
             if (hs.Count == 0 || hs[0].T == null) return;
             float since = now - shakeAt, shake = shakeAt > 0f && since > 0f && since < 3.2f ? Mathf.Sin(since / 3.2f * Mathf.PI) : 0f;
             bool still = wasShaking;
+            var pm = PlayerManager.instance;
+            bool haveMe = pm != null && pm.centerEyeAnchor != null;
+            Vector3 me = haveMe ? pm.centerEyeAnchor.transform.position : Vector3.zero;
             wasShaking = shake > 0f;
             for (int i = 0; i < hs.Count; i++)
             {
@@ -145,6 +148,11 @@ namespace DoggoLeveling
                     h.Rend.enabled = true;
                     h.Col.enabled = true;
                     continue;
+                }
+                if (thrown > 0f && u > 0.1f && u < 0.97f && haveMe)       // a house in flight
+                {
+                    Vector3 mid = Vector3.Lerp(h.P0, h.P1, e) + Vector3.up * (h.High * air + 5f);
+                    if ((mid - me).sqrMagnitude < 8.5f * 8.5f) Beasts.Struck(mid);
                 }
                 float hop = u >= 1f ? shake * Mathf.Abs(Mathf.Sin(since * 13f + i * 1.7f)) : 0f;       // the quake: everything that lies there hops
                 h.T.SetPositionAndRotation(Vector3.Lerp(h.P0, h.P1, e) + Vector3.up * (h.High * air + hop * (h.Tower >= 0 ? 0.7f : 2.2f)),
@@ -438,6 +446,57 @@ namespace DoggoLeveling
             if (!looked && Map) Look();
         }
 
+        // ---- the three bridges with their towers over the river: the Wall Ripper tears one out and throws it ----
+
+        private static readonly string[] BridgeNames = { "ShigBridge", "ShigBridge (1)", "ShigBridge (2)" };
+        private static readonly GameObject[] bridgeGo = new GameObject[3];
+        private static readonly Vector3[] bridgeP0 = new Vector3[3];
+        private static readonly Quaternion[] bridgeQ0 = new Quaternion[3];
+        private static bool bridgeLooked;
+        private static int bridgeGone;                   // one bit for each that was thrown
+
+        private static void BridgesLook()
+        {
+            bridgeLooked = true;
+            for (int i = 0; i < 3; i++)
+            {
+                bridgeGo[i] = GameObject.Find(BridgeNames[i]);
+                if (bridgeGo[i] != null) { bridgeP0[i] = bridgeGo[i].transform.position; bridgeQ0[i] = bridgeGo[i].transform.rotation; }
+            }
+        }
+
+        /// <summary>The bridge closest to this place that still stands, -1 = none.</summary>
+        internal static int BridgeNear(Vector3 p)
+        {
+            if (!Map) return -1;
+            if (!bridgeLooked) BridgesLook();
+            int best = -1;
+            float near = 1e9f;
+            for (int i = 0; i < 3; i++)
+                if ((bridgeGone >> i & 1) == 0 && bridgeGo[i] != null && Vector3.Distance(p, bridgeP0[i]) < near) { near = Vector3.Distance(p, bridgeP0[i]); best = i; }
+            return best;
+        }
+        internal static Vector3 BridgeAt(int i) => i >= 0 && i < 3 ? bridgeP0[i] : Vector3.zero;
+        /// <summary>Where it is right now: in its claws, or in the air.</summary>
+        internal static void BridgePut(int i, Vector3 at, Quaternion turn) { if (i >= 0 && i < 3 && bridgeGo[i] != null) bridgeGo[i].transform.SetPositionAndRotation(at, turn); }
+        /// <summary>It was thrown and broke: it is not there until the boss is gone.</summary>
+        internal static void BridgeBroke(int i)
+        {
+            if (i < 0 || i >= 3 || bridgeGo[i] == null) return;
+            bridgeGone |= 1 << i;
+            bridgeGo[i].SetActive(false);
+        }
+        private static void BridgesBack()
+        {
+            for (int i = 0; i < 3 && bridgeLooked; i++)
+            {
+                if (bridgeGo[i] == null) continue;
+                bridgeGo[i].SetActive(true);
+                bridgeGo[i].transform.SetPositionAndRotation(bridgeP0[i], bridgeQ0[i]);
+            }
+            bridgeGone = 0;
+        }
+
         /// <summary>Which tower of rubble this point is in or on, -1 = none. Only once they stand.</summary>
         internal static int Tower(Vector3 p)
         {
@@ -457,7 +516,7 @@ namespace DoggoLeveling
         {
             if (!looked && !made) return;
             if (hs.Count > 0 && hs[0].T == null || where != Plugin.Map) { Clear(); return; }
-            if (driven > 0f && Time.time - driven > 0.6f) { driven = 0f; wantWall = 0f; thrown = 0f; }      // it is gone
+            if (driven > 0f && Time.time - driven > 0.6f) { driven = 0f; wantWall = 0f; thrown = 0f; BridgesBack(); }      // it is gone
             float dt = Mathf.Min(Time.deltaTime, 0.1f);
             Wall(dt);
             Houses(dt);
@@ -478,6 +537,8 @@ namespace DoggoLeveling
             looked = made = failed = told = false;
             wallU = wantWall = thrown = driven = 0f;
             shakeAt = 0f; wasShaking = false;
+            for (int i = 0; i < 3; i++) bridgeGo[i] = null;
+            bridgeLooked = false; bridgeGone = 0;
         }
     }
 }

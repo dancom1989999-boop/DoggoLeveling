@@ -614,7 +614,7 @@ namespace DoggoLeveling
         /// <summary>The floor at this place that is closest to this height.</summary>
         internal static float Ground(Vector3 where, float near)
         {
-            int n = Physics.RaycastNonAlloc(new Vector3(where.x, near + 40f, where.z), Vector3.down, hits, 120f, ~0, QueryTriggerInteraction.Ignore);
+            int n = Physics.RaycastNonAlloc(new Vector3(where.x, near + 40f, where.z), Vector3.down, hits, Mathf.Max(120f, near + 80f), ~0, QueryTriggerInteraction.Ignore);       // from high up too: never in mid air
             float best = near, off = float.MaxValue;
             for (int i = 0; i < n; i++)
             {

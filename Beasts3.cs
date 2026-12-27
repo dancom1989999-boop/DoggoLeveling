@@ -8,7 +8,8 @@
 // health[0..3]: 1 = that slab is on. A wound stays open for a while, then it slams a new piece of the wall on it. At three quarters, half and
 // a quarter of its health the quake comes again, all four slabs are back, and more Wallborn come in.
 // Its attacks. A1: pieces of the wall, or rocks from the sky. A2: a stamp, or three rings that run over the ground. A3: its claws, or
-// fire from its chest. A4: it tears a keep out of the ground, jumps and throws it down. A5: it slams its hands down, and spikes of rock
+// fire from its chest. A4: it leaps to one of the bridges of the map, tears it out, jumps and throws it down (when all three are gone:
+// a keep out of the ground), or it runs you down. A5: it slams its hands down, and spikes of rock
 // shoot out of the ground. A6: the quake. Which of the two it is: by the number of the act, so everyone sees the same.
 // The same as beasts3.inc of the Quest version.
 using System.Collections.Generic;
@@ -43,7 +44,8 @@ namespace DoggoLeveling
         private static int ripLatch = -1, ripTower = -1, ripRegrown, ripStage, ripKills, ripNeed = 8, ripNextId = 1, ripBorn;
         private static float ripHold, ripNextSpawn, ripSaid, ripNextSend, ripNextThrow, ripGrowl, ripStrain;
         private static GameObject ripProp;
-        private static Vector3 ripWas;
+        private static Vector3 ripWas, ripFrom, ripEnd, ripStand, ripFlung;
+        private static int ripPick = -1, ripPlanned = -1;
         private static bool Alt => (seq & 1) != 0;
 
         /// <summary>Where it stands when it is through the wall.</summary>
@@ -268,7 +270,7 @@ namespace DoggoLeveling
             {
                 if (v.Hp <= 0) continue;
                 float size = WbSize(v.Id, v.Type);
-                if (Vector3.Distance(p, WbNape(v)) < 1.6f + size * 0.3f + reach)
+                if (Vector3.Distance(p, WbNape(v)) < 1f + size * 0.24f + reach)
                 {
                     if (Time.time - v.Cut < 0.3f) return false;
                     v.Cut = Time.time;
@@ -282,7 +284,7 @@ namespace DoggoLeveling
             }
             for (int k = 0; k < 4; k++)
             {
-                if (Vector3.Distance(p, SpotAt(k)) > 9f + reach) continue;
+                if (Vector3.Distance(p, SpotAt(k)) > (health[k] > 0 ? 9.5f : 7.5f) + reach) continue;       // the slab is bigger than the wound under it
                 if (health[k] > 0) { Word(ripStage < 2 ? "Your blade bounces off the stone! First cut down its titans" : "Your blade bounces off the stone! One hook into this slab and the other into a tower of rubble, and hold on"); return false; }
                 Plugin.Show("Wound hit! " + amount);
                 Burst("bspark", p, 5, 9f, 1.4f);
@@ -327,6 +329,43 @@ namespace DoggoLeveling
             if (what >= 0 && what < 4 && health[what] <= 0 && ripStage == 2) Damage(Core, amount, by);
         }
 
+        /// <summary>Once for each A4, on every machine: where the run ends, or which bridge it takes and where it stands to take it.</summary>
+        private static void RipPlan(Vector3 start)
+        {
+            if (act != A4 || ripPlanned == seq) return;
+            ripPlanned = seq;
+            ripFrom = new Vector3(start.x, gy, start.z);
+            Vector3 way = new Vector3(aim.x - start.x, 0f, aim.z - start.z);
+            way = way.magnitude > 1f ? way.normalized : Ahead(facing);
+            ripEnd = new Vector3(Mathf.Clamp(aim.x + way.x * 50f, -300f, 300f), gy, Mathf.Clamp(aim.z + way.z * 50f, -395f, 380f));
+            ripPick = Alt ? -1 : Rip.BridgeNear(start);
+            if (ripPick >= 0)
+            {
+                Vector3 b = Rip.BridgeAt(ripPick), off = new Vector3(start.x - b.x, 0f, start.z - b.z);
+                off = off.magnitude > 1f ? off.normalized : Vector3.right;
+                ripStand = new Vector3(b.x + off.x * 34f, gy, b.z + off.z * 34f);
+            }
+        }
+
+        /// <summary>Everyone: what it threw comes down. Pieces fly everywhere, and a ring runs out.</summary>
+        private static void BigLanding()
+        {
+            float now = Time.time;
+            Sfx.Play("crash", aim, 1f, 1200f, 0.7f); Sfx.Play("blast", aim, 1f, 900f, 0.6f);
+            ShakeHands(1f, 1f);
+            QuakeWave(aim, 30, 70f, 16f);
+            Burst("lump", Up(aim, 6f), 14, 40f, 6f); Burst("brock", Up(aim, 6f), 24, 50f, 5f);
+            Hazard(Ring, null, aim, aim, now, now, now + 2.5f, 40f, 4f, Vector3.one, null, 0);
+            for (int i = 0; i < 16; i++)
+            {
+                float w = i * 22.5f + Rr() * 15f, far = 85f + Rr() * 80f;
+                Vector3 b = aim + Ahead(w) * far;
+                b.y = FloorAt(b, aim.y);
+                float takes = 1.5f + Rr() * 0.7f;
+                Hazard(Shot, i % 3 != 0 ? "lump" : "brock", Up(aim, 8f), b, now, now + takes, 0f, 10f, 45f, Vector3.one * 7f, "bmark", 0);
+            }
+        }
+
         // ---- host: what it does ----
 
         private static int RipperLead(float dt, Vector3 T, bool has, float d, float speed, ref Vector3 goal)
@@ -363,7 +402,7 @@ namespace DoggoLeveling
                     goal = pos;
                     return A6;
                 }
-                if (has && now > ripNextThrow) { ripNextThrow = now + 9f; goal = new Vector3(T.x, gy, T.z); return A1; }
+                if (has && now > ripNextThrow) { ripNextThrow = now + 9f; goal = new Vector3(T.x, FloorAt(T, T.y - 1.6f), T.z); return A1; }       // where they stand: on the ground, a roof or the wall
                 return -1;
             }
             if (a < 0 && has && d > 6f) yaw = YawOf(T - pos);
@@ -384,6 +423,22 @@ namespace DoggoLeveling
                 goal = pos;
                 return A6;
             }
+            if (a == A4)
+            {
+                RipPlan(pos);
+                if (Alt)                                 // the run
+                {
+                    pos = Vector3.Lerp(ripFrom, ripEnd, Mathf.Clamp01((t - 1.5f) / 2.6f));
+                    yaw = YawOf(ripEnd - ripFrom);
+                    if (t > 5.2f) { lastAct = A4; act = -1; nextAttack = now + 1.2f; SendState(true); }
+                }
+                else if (ripPick >= 0)                   // the leap to the bridge; then it turns to where it throws
+                {
+                    pos = Vector3.Lerp(ripFrom, ripStand, Sm(t / 1.4f));
+                    yaw = t < 2.6f ? YawOf(Rip.BridgeAt(ripPick) - pos) : YawOf(aim - pos);
+                }
+                return -1;
+            }
             if (a >= 0) return -1;
             if (pos.z < -398f) { WalkTo(new Vector3(0f, gy, -390f), 17f, dt); yaw = 0f; return -1; }       // through the hole first
             float wait = ripRegrown >= 2 ? 0.5f : 1.2f;
@@ -393,8 +448,8 @@ namespace DoggoLeveling
                 if (has && d > 55f) { WalkTo(T, 10f * speed, dt); pos.x = Mathf.Clamp(pos.x, -300f, 300f); pos.z = Mathf.Clamp(pos.z, -395f, 380f); }
                 return -1;
             }
-            goal = new Vector3(T.x, gy, T.z);
-            if (lastAct != A4 && d > 60f && r < 0.2f) return A4;
+            goal = new Vector3(T.x, FloorAt(T, T.y - 1.6f), T.z);       // where they stand: on the ground, a roof or the wall
+            if (lastAct != A4 && d > 60f && r < 0.3f) return A4;
             if (lastAct != A5 && d > 30f && r < 0.45f) return A5;
             if (d < 70f) return lastAct != A2 && r < 0.72f ? A2 : A3;
             if (d < 120f) return lastAct != A3 && r < 0.75f ? A3 : A1;
@@ -412,6 +467,7 @@ namespace DoggoLeveling
             bool have = MyHead(out var head);
             Vector3 gap = new Vector3(0f, home.y, -447f), chest = Up(shown, K.Middle), feet = new Vector3(shown.x, gy, shown.z), mouth = Up(shown, K.Top * 0.9f) + Ahead(facing) * 12f;
             if (act != A4 && ripProp != null) { Object.Destroy(ripProp); ripProp = null; }
+            RipPlan(shown);
             if (act != Arrive && Flat(shown, ripWas) > 0.12f && now > nextStep)       // its steps
             {
                 float near = have ? Mathf.Clamp01(1f - Flat(head, shown) / 400f) : 0f;
@@ -456,7 +512,7 @@ namespace DoggoLeveling
                     }
                     if (Random.value < 0.3f) Sfx.Play("rumble", gap, 0.9f, 500f, Random.Range(0.5f, 0.9f));
                 }
-                if (Cue(5, RipOpen)) { Sfx.Play("crash", gap, 1f, 800f, 0.8f); ShakeHands(1f, 0.5f); }
+                if (Cue(5, RipOpen)) { Sfx.Play("crash", gap, 1f, 800f, 0.8f); ShakeHands(1f, 0.5f); if (Games.Host) Link.Announce("The houses are about to fly, and they kill! Get up on the wall, or high above the roofs"); }
                 if (Cue(3, RipIn))                       // the roar that throws the houses
                 {
                     Sfx.Play("riproar", Up(gap, 60f), 1f, 1000f, 0.9f);
@@ -490,7 +546,7 @@ namespace DoggoLeveling
                     if (Random.Range(0, 3) == 0) Dust(new Vector3(me.x + Random.Range(-90f, 90f), gy + 1f, me.z + Random.Range(-90f, 90f)), 12f);
                 }
             }
-            else if (act == A1 && !Alt)                  // it throws pieces of the wall
+            else if (act == A1 && !Alt)                  // it throws houses: they land where you stand, on the ground, on a roof or on the wall
             {
                 if (!Cue(0, 0.7f)) return;
                 Sfx.Play("slabrip", chest, 1f, 400f, 1.2f);
@@ -498,7 +554,8 @@ namespace DoggoLeveling
                 {
                     float w = Rr() * 2f * Mathf.PI, far = i > 0 ? 12f + Rr() * 34f : 0f;
                     var b = new Vector3(aim.x + Mathf.Sin(w) * far, aim.y, aim.z + Mathf.Cos(w) * far);
-                    Hazard(Shot, "lump", Up(shown, 62f), b, now + i * 0.16f, now + 2.6f + i * 0.16f, 0f, 9f, 60f, Vector3.one * 6f, "bmark", 0);
+                    b.y = FloorAt(b, aim.y);
+                    Hazard(Shot, "flyhouse", Up(shown, 62f), b, now + i * 0.16f, now + 2.6f + i * 0.16f, 0f, 10f, 60f, Vector3.one * 11f, "bmark", 0);
                 }
             }
             else if (act == A1)                          // it roars at the sky, and rocks come down
@@ -510,7 +567,9 @@ namespace DoggoLeveling
                         float w = Rr() * 2f * Mathf.PI, far = i < 2 ? 0f : 14f + Rr() * 60f;
                         var b = new Vector3(aim.x + Mathf.Sin(w) * far, aim.y, aim.z + Mathf.Cos(w) * far);
                         float ox = Rr() * 40f - 20f, oz = Rr() * 40f - 20f;
-                        Hazard(Shot, "lump", new Vector3(b.x + ox, b.y + 240f, b.z + oz), b, now + i * 0.22f, now + 2f + i * 0.22f, 0f, 12f, 0f, Vector3.one * 8f, "bmark", 0);
+                        var top = new Vector3(b.x + ox, b.y + 240f, b.z + oz);
+                        b.y = FloorAt(b, aim.y);
+                        Hazard(Shot, "lump", top, b, now + i * 0.22f, now + 2f + i * 0.22f, 0f, 12f, 0f, Vector3.one * 8f, "bmark", 0);
                     }
             }
             else if (act == A2 && !Alt)                  // it stamps: be off the ground
@@ -537,6 +596,7 @@ namespace DoggoLeveling
                     for (int i = 0; i < 9; i++)
                     {
                         Vector3 p = feet + Ahead(mid - 64f + i * 16f) * (50f + i % 2 * 22f);
+                        p.y = aim.y;
                         Place(null, p, actAt + 1.5f + i * 0.07f, 0.3f, 15f, 34f, Vector3.one, "bmark");
                     }
                 }
@@ -550,7 +610,7 @@ namespace DoggoLeveling
                     Sfx.Play("flame", chest, 1f, 500f, 0.8f);
                     for (int i = 0; i < 11; i++)
                         for (int k = 0; k < 3; k++)
-                            Place(null, feet + Ahead(mid - 55f + i * 11f) * (42f + k * 30f), actAt + 1.2f + i * 0.16f, 0.4f, 14f, 16f, Vector3.one, "bmark");
+                            Place(null, new Vector3(0f, aim.y - feet.y, 0f) + feet + Ahead(mid - 55f + i * 11f) * (42f + k * 30f), actAt + 1.2f + i * 0.16f, 0.4f, 14f, 16f, Vector3.one, "bmark");
                 }
                 if (Cue(1, 1.9f)) Sfx.Play("flame", chest, 1f, 500f, 1f);
                 if (t > 1.1f && t < 3.1f)
@@ -563,7 +623,47 @@ namespace DoggoLeveling
                     }
                 }
             }
-            else if (act == A4)                          // it tears a keep out of the ground, jumps, and throws it down
+            else if (act == A4 && Alt)                   // it runs you down: get out of its way, or very high up
+            {
+                float far = Flat(ripEnd, ripFrom);
+                if (Cue(0, 0f))
+                {
+                    int n = Mathf.Min(13, (int)(far / 34f) + 1);
+                    Sfx.Play("riproar", mouth, 1f, 900f, 1.25f);
+                    for (int i = 0; i <= n; i++)
+                    {
+                        Vector3 p = Vector3.Lerp(ripFrom, ripEnd, i / (float)n);
+                        float when = actAt + 1.5f + 2.6f * i / n;
+                        Hazard(Zone, null, p, p, now, when - 0.15f, when + 0.5f, 30f, 62f, Vector3.one, "bmark", 0);
+                    }
+                }
+                if (t < 1.5f && now > nextDust) { nextDust = now + 0.12f; Dust(feet + Ahead(facing + 180f) * 14f, 18f); Burst("brock", feet, 2, 14f, 2.5f); }       // it paws the ground
+                if (Cue(1, 1.5f)) { Sfx.Play("crash", feet, 1f, 800f, 1f); Sfx.Play("ripgrowl", mouth, 1f, 700f, 1.4f); ShakeHands(1f, 0.5f); QuakeWave(feet, 16, 50f, 12f); }
+                if (t > 1.5f && t < 4.2f && now > nextDust)
+                {
+                    nextDust = now + 0.07f;
+                    Dust(feet + Random.insideUnitSphere * 16f, 26f);
+                    AddBit("brock", feet, Up(Random.insideUnitSphere * 22f, 14f), 1.6f, Random.Range(1.5f, 3.5f), 0.02f, true);
+                    ShakeHands(0.6f, 0.1f);
+                }
+                if (Cue(2, 4.1f)) { Sfx.Play("crash", feet, 1f, 800f, 0.8f); QuakeWave(feet, 24, 70f, 14f); ShakeHands(1f, 0.5f); }
+            }
+            else if (act == A4 && ripPick >= 0)          // it leaps to a bridge of the map, tears it out with its towers, jumps, and throws it down
+            {
+                Vector3 b0 = Rip.BridgeAt(ripPick);
+                float jump = t > 2.6f && t < 4.5f ? Mathf.Sin(Mathf.Clamp01((t - 2.6f) / 1.9f) * Mathf.PI) : 0f;
+                Vector3 hands = Up(shown + Ahead(facing) * 6f, K.Top + 4f + 2.2f * K.Scale * jump);
+                if (Cue(0, 0f)) { Sfx.Play("riproar", mouth, 1f, 900f, 1.2f); Sfx.Play("launch", feet, 1f, 500f, 0.5f); QuakeWave(feet, 16, 50f, 12f); }
+                if (Cue(1, 1.4f)) { Sfx.Play("crash", feet, 1f, 800f, 0.9f); Sfx.Play("tear", b0, 1f, 700f, 1.2f); ShakeHands(1f, 0.4f); QuakeWave(feet, 20, 60f, 14f); }
+                if (t > 1.4f && t < 2.3f && now > nextDust) { nextDust = now + 0.08f; Dust(b0 + Random.insideUnitSphere * 22f, 16f); Burst("brock", b0 + Random.insideUnitSphere * 20f, 2, 16f, 3f); }
+                if (t >= 1.6f && t < 3.6f) Rip.BridgePut(ripPick, t < 2.4f ? Vector3.Lerp(b0, hands, Sm((t - 1.6f) / 0.8f)) : hands, Quaternion.Euler(10f * Mathf.Sin(t * 5f), facing + 90f, 8f * Mathf.Cos(t * 4f)));
+                if (Cue(2, 2.6f)) { Sfx.Play("riproar", mouth, 1f, 800f, 1.2f); QuakeWave(feet, 20, 50f, 12f); Sfx.Play("launch", feet, 1f, 400f, 0.5f); }
+                if (Cue(3, 3.6f)) { ripFlung = hands; Hazard(Shot, "lump", hands, aim, now, now + 1.3f, 0f, 72f, 0f, Vector3.one * 0.01f, "bmark", 0); Sfx.Play("throw", hands, 1f, 600f, 0.4f); }
+                if (t >= 3.6f && t < 4.9f) Rip.BridgePut(ripPick, Vector3.Lerp(ripFlung, aim, (t - 3.6f) / 1.3f), Quaternion.Euler(t * 300f, facing + 90f, t * 140f));
+                if (Cue(4, 4.5f)) { Sfx.Play("ripstep", feet, 1f, 600f, 0.6f); QuakeWave(feet, 20, 50f, 12f); ShakeHands(0.8f, 0.3f); }
+                if (Cue(5, 4.9f)) { Rip.BridgeBroke(ripPick); BigLanding(); }
+            }
+            else if (act == A4)                          // no bridge is left: it tears a keep out of the ground, jumps, and throws it down
             {
                 Vector3 hands = Up(shown + Ahead(facing) * 6f, K.Top + 18f + (t > 2f && t < 3.9f ? 2.2f * K.Scale * Mathf.Sin(Mathf.Clamp01((t - 2f) / 1.9f) * Mathf.PI) : 0f));
                 if (Cue(0, 0f)) { Sfx.Play("tear", feet, 1f, 600f, 1.2f); Sfx.Play("rumble", feet, 1f, 400f, 0.7f); }
@@ -586,22 +686,7 @@ namespace DoggoLeveling
                     Sfx.Play("throw", hands, 1f, 600f, 0.4f);
                 }
                 if (Cue(4, 3.9f)) { Sfx.Play("ripstep", feet, 1f, 600f, 0.6f); QuakeWave(feet, 20, 50f, 12f); ShakeHands(0.8f, 0.3f); }
-                if (Cue(5, 4.3f))                        // it lands: pieces fly everywhere, and a ring runs out
-                {
-                    Sfx.Play("crash", aim, 1f, 1200f, 0.7f); Sfx.Play("blast", aim, 1f, 900f, 0.6f);
-                    ShakeHands(1f, 1f);
-                    QuakeWave(aim, 30, 70f, 16f);
-                    Burst("lump", Up(aim, 6f), 14, 40f, 6f); Burst("brock", Up(aim, 6f), 24, 50f, 5f);
-                    Hazard(Ring, null, aim, aim, now, now, now + 2.5f, 40f, 4f, Vector3.one, null, 0);
-                    for (int i = 0; i < 16; i++)
-                    {
-                        float w = i * 22.5f + Rr() * 15f, far = 85f + Rr() * 80f;
-                        Vector3 b = aim + Ahead(w) * far;
-                        b.y = aim.y;
-                        float takes = 1.5f + Rr() * 0.7f;
-                        Hazard(Shot, i % 3 != 0 ? "lump" : "brock", Up(aim, 8f), b, now, now + takes, 0f, 10f, 45f, Vector3.one * 7f, "bmark", 0);
-                    }
-                }
+                if (Cue(5, 4.3f)) BigLanding();
             }
             else if (act == A5)                          // both hands on the ground, and spikes of rock shoot out, row after row
             {
@@ -617,7 +702,7 @@ namespace DoggoLeveling
                         for (int k = 0; k < 7; k++)
                         {
                             float turn = mid + (i - (rows - 1) * 0.5f) * 17f + Rr() * 5f - 2.5f, high = 22f + Rr() * 12f;
-                            Place("earthspike", feet + Ahead(turn) * (34f + k * 22f), now + 0.5f + k * 0.14f, 1.1f, 9f, high, new Vector3(17f, high, 17f), "bmark");
+                            Place("earthspike", new Vector3(0f, aim.y - feet.y, 0f) + feet + Ahead(turn) * (34f + k * 22f), now + 0.5f + k * 0.14f, 1.1f, 9f, high, new Vector3(17f, high, 17f), "bmark");
                         }
                     for (int i = 0; i < 6; i++)
                     {
@@ -747,12 +832,21 @@ namespace DoggoLeveling
                 float k = Sm(t / 0.9f) * (1f - Sm((t - 3.1f) / 0.6f)), turn = Mathf.Clamp01((t - 1.2f) / 1.76f) * 2f - 1f;
                 pitch = 30f * k; sl = sr = 50f * k; zl = -30f * k; zr = 30f * k; el = er = -30f * k; nod = -22f * k; roll = -12f * turn * k; kl = kr = 16f * k; hl = hr = -14f * k;
             }
-            else if (act == A4)                          // down to the ground, up with the keep, the jump, the throw
+            else if (act == A4 && Alt)                   // head down, arms back, and it runs
             {
+                float k = Sm(t / 1.2f) * (1f - Sm((t - 4.2f) / 0.8f)), run = t > 1.5f && t < 4.1f ? 1f : 0f, paw = t < 1.5f ? Mathf.Max(0f, Mathf.Sin(t * 9f)) : 0f, s = Mathf.Sin(t * 11f);
+                pitch = 34f * k; nod = -26f * k; sl = sr = 60f * k; zl = -24f * k; zr = 24f * k; el = er = -50f * k;
+                hl = -38f * s * run - 10f * k; hr = 38f * s * run - 10f * k - 40f * paw; kl = 30f * run + 24f * Mathf.Max(0f, s) * run; kr = 30f * run + 24f * Mathf.Max(0f, -s) * run + 60f * paw;
+                lift = 0.08f * Mathf.Abs(s) * run; roll = 3f * s * run;
+            }
+            else if (act == A4)                          // (the leap to the bridge,) down to the ground, up with it, the jump, the throw
+            {
+                float leap = ripPick >= 0 && t < 1.4f ? Mathf.Sin(t / 1.4f * Mathf.PI) : 0f;
+                if (ripPick >= 0) t -= 0.6f;
                 float down = Sm(t / 0.6f) * (1f - Sm((t - 1.2f) / 0.7f)), hold = Sm((t - 1.3f) / 0.7f) * (1f - Sm((t - 3f) / 0.15f)), jump = t > 2f && t < 3.9f ? Mathf.Sin(Mathf.Clamp01((t - 2f) / 1.9f) * Mathf.PI) : 0f;
                 float thrown = Sm((t - 3f) / 0.15f) * (1f - Sm((t - 3.6f) / 0.8f)), land = Sm((t - 3.8f) / 0.12f) * (1f - Sm((t - 4.2f) / 1.2f)), crouch = Sm((t - 1.6f) / 0.4f) * (1f - Sm((t - 2f) / 0.12f));
                 pitch = 42f * down - 10f * hold + 30f * thrown + 10f * land; sl = sr = -60f * down - 172f * hold - 60f * thrown; el = er = -30f * down - 10f * hold; zl = -14f * hold; zr = 14f * hold;
-                kl = kr = 50f * down + 46f * crouch + 44f * land - 20f * jump; hl = hr = -44f * down - 40f * crouch - 38f * land + 10f * jump; lift = 2.2f * jump - 0.16f * (down + crouch + land); nod = -10f * hold + 16f * thrown;
+                kl = kr = 50f * down + 46f * crouch + 44f * land - 20f * jump; hl = hr = -44f * down - 40f * crouch - 38f * land + 10f * jump; lift = 2.2f * jump - 0.16f * (down + crouch + land) + 1.1f * leap; nod = -10f * hold + 16f * thrown;
             }
             else if (act == A5)                          // both arms up, and down on the ground
             {

@@ -46,7 +46,7 @@ namespace DoggoLeveling
         private static readonly Dictionary<int, float> nextHit = new Dictionary<int, float>();
         private static readonly List<KeyValuePair<GameObject, float>> booms = new List<KeyValuePair<GameObject, float>>();
         private static readonly GameObject[] poles = new GameObject[2];
-        private static System.Reflection.FieldInfo fTag;
+        private static System.Reflection.FieldInfo fTag, fHeadShown;
 
         // The test build (build-test.bat) has everything on and no switches. The release build always asks the switch.
 #if DOGGO_TEST
@@ -74,6 +74,7 @@ namespace DoggoLeveling
             foreach (var e in new[] { See, Help, Rules, Party, EmptyGas, Chase, Race, Bring }) AoQMM.ModMenu.HideInAutoConfig(e);
 #endif
             fTag = Safe.Field(typeof(NetworkAssign), "nameTag");
+            fHeadShown = Safe.Field(typeof(NetworkAssign), "headPrefab");
             var me = typeof(Link);
             foreach (var t in new[] { typeof(TitanAI_Multi), typeof(CrawlerAIMulti) })
             {
@@ -353,6 +354,17 @@ namespace DoggoLeveling
         }
 
         private static bool Foes(int a, int b) { int x = Team(a); return a != b && (x < 0 || x != Team(b)); }
+
+        /// <summary>Another player's head as the game shows it: where it is and how it is turned.</summary>
+        internal static bool HeadPose(NetworkAssign na, out Vector3 pos, out Quaternion turn)
+        {
+            pos = Vector3.zero; turn = Quaternion.identity;
+            var head = fHeadShown != null ? Safe.Get<GameObject>(na, fHeadShown) : null;
+            if (head == null || !Head(na, out var near) || (head.transform.position - near).sqrMagnitude > 2.25f) return false;      // not the head that is shown: it is somewhere else
+            pos = head.transform.position;
+            turn = head.transform.rotation;
+            return true;
+        }
 
         internal static bool Head(NetworkAssign na, out Vector3 pos)
         {
