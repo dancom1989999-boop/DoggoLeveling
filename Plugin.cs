@@ -50,6 +50,7 @@ namespace DoggoLeveling
             Try("paintball", Paintball.Init);
             Try("capture the flag", Ctf.Init);
             Try("bosses", () => { Frost.Init(); Mountain.Init(h); Beasts.Init(); });
+            Try("better Titan Forest", Forest.Init);
             Try("handles", Skins.Init);
             Try("blades and capes", Wear.Init);
             Try("graphics", Detail.Init);
@@ -60,7 +61,7 @@ namespace DoggoLeveling
             UnityEngine.SceneManagement.SceneManager.sceneLoaded += (s, m) => 
             {
                 if (m == UnityEngine.SceneManagement.LoadSceneMode.Additive) return;
-                Arms.Forget(); Ruins.Clear(); Rip.Clear(); Night.Clear(); Rooms.Clear(); Boomerang.Clear(); Link.Clear(); Spears.Clear(); Skins.Clear(); Wear.Clear(); Pets.Clear(); Extra.Clear(); AwardPopup.Clear(); Gym.Clear(); Dungeon.Clear(); Frost.Clear(); Spawner.Clear(); Games.Clear();
+                Arms.Forget(); Ruins.Clear(); Rip.Clear(); Forest.Clear(); Night.Clear(); Rooms.Clear(); Boomerang.Clear(); Link.Clear(); Spears.Clear(); Skins.Clear(); Wear.Clear(); Pets.Clear(); Extra.Clear(); AwardPopup.Clear(); Gym.Clear(); Dungeon.Clear(); Frost.Clear(); Spawner.Clear(); Games.Clear();
                 Try("race course", Races.OnScene);
                 Try("graphics", Detail.Game);
             };
@@ -169,6 +170,7 @@ namespace DoggoLeveling
             try { Ruins.Tick(); } catch (Exception e) { Safe.WarnOnce("ruins", "houses: " + e); }
             try { Spawner.PlaceTick(); } catch (Exception e) { Safe.WarnOnce("place", "titans through the wall: " + e); }
             try { Night.Tick(); } catch (Exception e) { Safe.WarnOnce("nighttick", "night over Shiganshina: " + e); }
+            try { Forest.Tick(); } catch (Exception e) { Safe.WarnOnce("forest", "better Titan Forest: " + e); }
             try { Rip.Tick(); } catch (Exception e) { Safe.WarnOnce("rip", "the wall of Shiganshina: " + e); }
             try { Dungeon.Tick(); Games.Tick(); } catch (Exception e) { Safe.WarnOnce("dungeon", "dungeon and games: " + e); }
             try { NewGames.Tick(); Arms.StopBuzz(); } catch (Exception e) { Safe.WarnOnce("party", "new games: " + e); }

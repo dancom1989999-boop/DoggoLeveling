@@ -13,6 +13,17 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Games, Bosses, Shop, Pets, Awards and Settings.
 3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. Delete any older DoggoLeveling folder there, so there is only one copy.
 
+## New in 1.39
+**Better Titan Forest: a switch.** Off = the map as it always was. In a server the host switches it, and everyone with the mod sees it, also players who join later. Menu: *Games*, *The Titan Forest*. It also works alone, without a server.
+- **The old edge is gone.** The forest goes on in every direction, more than twice as far from the middle as before, with about 650 new trees. They are the game's own trees, so you hook on to them the same way.
+- **Better pictures** on all trees: new bark with moss, and new leaves.
+- **Titans begin out there too** and walk around between the new trees. Near the cabin there are as many places as before.
+- **A lodge instead of the cabin:** a hall with a fireplace, a bunk room, an armoury, a kitchen, a map room, an upper floor and a balcony to jump off. You still begin in the same place.
+- **67 more buildings:** watchtowers, villages in the trees with rope bridges, ruins, camps, stone gates, hollow logs and small refill huts. A few are inside the old part, most are outside.
+- **74 more refill stations**, in the buildings and in the huts.
+
+Good to know: only players with 1.39 can go out there. Players without the mod still have the old edge: they see you and the titans walk off into the dark. When the host switches it off, everyone outside is put back at the start.
+
 ## New in 1.38
 **Wall Ripper**
 - **Its attacks come to where you are.** Houses, rocks, claws, fire and spikes land on what you stand on: the ground, a roof, a tower of rubble or the top of the wall. Nothing lands in mid air any more.
