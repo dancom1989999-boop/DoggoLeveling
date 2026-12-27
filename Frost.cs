@@ -402,6 +402,15 @@ namespace DoggoLeveling
             return m;
         }
 
+        /// <summary>Other graphics: it is built again.</summary>
+        internal static void Redo()
+        {
+            if (!on || root == null || dying > 0f) return;
+            Object.Destroy(root);
+            if (bar != null) Object.Destroy(bar);
+            root = bar = null;
+        }
+
         private static void Build()
         {
             var mat = Pets.Paint(S.Look);
@@ -856,6 +865,27 @@ namespace DoggoLeveling
             }
         }
 
+        /// <summary>Where a boomerang should bend to: the open weak spot closest to where I point.</summary>
+        internal static bool Aim(Vector3 start, Vector3 dir, float far, out Vector3 found)
+        {
+            if (Beasts.Here) return Beasts.Aim(start, dir, far, out found);
+            if (Mountain.Here) return Mountain.Aim(start, dir, far, out found);
+            found = Vector3.zero;
+            if (!Ice || bone.Count == 0) return false;
+            bool open = PlatesLeft == 0, any = false;
+            float least = 0.8f;
+            for (int i = 0; i <= Nape; i++)
+            {
+                if (health[i] <= 0 || (i == Nape) != open) continue;
+                Vector3 p = bone[i == Nape ? 'K' : Plates[i]].position, way = p - start;
+                if (way.magnitude > far || Vector3.Dot(way.normalized, dir) < least) continue;
+                least = Vector3.Dot(way.normalized, dir);
+                found = p;
+                any = true;
+            }
+            return any;
+        }
+
         /// <summary>My boomerang or thunder spear came by here.</summary>
         internal static void Thrown(Vector3 p, float reach, int amount)
         {
@@ -945,6 +975,7 @@ namespace DoggoLeveling
                     released = true;
                     waves.Add(new Wave { At = attackTo, From = Time.time });
                     Sfx.Play("slam", attackTo, 1f, 30f, S.Pitch);
+                    Ruins.Smash(attackTo + Vector3.up * 2f, 10f, 5);
                     for (int i = 0; i < 26; i++) Cloud(attackTo + Vector3.up, Quaternion.Euler(0f, i * 13.8f, 0f) * Vector3.forward * WaveSpeed, WaveTime, 2f, 5f);
                     if (Rage) for (int i = 0; i < 10; i++) spikes.Add(new Spike { At = attackTo + Quaternion.Euler(0f, i * 36f, 0f) * Vector3.forward * 9f, From = Time.time + 0.25f });
                 }
@@ -1113,7 +1144,9 @@ namespace DoggoLeveling
             if (mat == null) return null;
             var g = new GameObject("DoggoLeveling_" + p.Id);
             g.AddComponent<MeshFilter>().sharedMesh = Pets.Shape(p, 'b');
-            g.AddComponent<MeshRenderer>().sharedMaterial = mat;
+            var look = g.AddComponent<MeshRenderer>();
+            look.sharedMaterial = mat;
+            Detail.Dress(look);
             return g;
         }
 

@@ -13,7 +13,7 @@ namespace DoggoLeveling
 {
     internal sealed class Pet
     {
-        internal struct Part { internal char Shape, Group; internal Vector3 At, Size, Turn; internal int Colour; }
+        internal struct Part { internal char Shape, Group; internal Vector3 At, Size, Turn; internal int Colour; internal bool Coarse; }
 
         internal string Id, Name, Moves;                 // moves: walk, hop or fly
         internal string Skin;                            // a picture with a strip for each colour, instead of plain colours
@@ -149,6 +149,16 @@ namespace DoggoLeveling
         private static float next;
 
         internal static void Clear() { all.Clear(); next = 0f; }        // the objects go with the level
+
+        /// <summary>Other graphics: all shapes and colours are made again.</summary>
+        internal static void Redo()
+        {
+            foreach (var f in all.Values) if (f.Go != null) Object.Destroy(f.Go);
+            all.Clear();
+            meshes.Clear();
+            paint.Clear();
+            next = 0f;
+        }
 
         /// <summary>My pet is happy about a kill.</summary>
         internal static void Cheer() { if (all.TryGetValue(0, out var f)) f.Cheer = Time.time; }
@@ -307,7 +317,7 @@ namespace DoggoLeveling
         private static List<int> Colours(Pet pet)
         {
             var l = new List<int>();
-            foreach (var p in pet.Parts) if (!l.Contains(p.Colour)) l.Add(p.Colour);
+            foreach (var p in Detail.Parts(pet)) if (!l.Contains(p.Colour)) l.Add(p.Colour);
             return l;
         }
 
@@ -319,11 +329,16 @@ namespace DoggoLeveling
             if (rig == null || rig.handleMat == null || rig.handleMat.Length < 2 || rig.handleMat[1] == null) return null;
             if (pet.Skin != null) return paint[pet.Id] = Painted(rig.handleMat[1], pet.Skin, pet.Skin + "_glow");
             var colours = Colours(pet);
-            int w = colours.Count * 8;
-            var t = new Texture2D(w, 16, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
-            for (int x = 0; x < w; x++)
-                for (int y = 0; y < 16; y++) { var c = Skins.Rgb(colours[x / 8]) * Mathf.Lerp(pet.Glows ? 0.9f : 0.72f, 1f, y / 15f); c.a = !pet.Glows ? 1f : c.r > 0.6f && c.b < 0.72f ? 0.9f : c.b > 0.75f ? 0.6f : 0.04f; t.SetPixel(x, y, c); }
-            t.Apply(false);
+            Texture2D t;
+            if (Detail.Fancy) t = Detail.Strips(colours, pet.Glows);
+            else
+            {
+                int w = colours.Count * 8;
+                t = new Texture2D(w, 16, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
+                for (int x = 0; x < w; x++)
+                    for (int y = 0; y < 16; y++) { var c = Skins.Rgb(colours[x / 8]) * Mathf.Lerp(pet.Glows ? 0.9f : 0.72f, 1f, y / 15f); c.a = !pet.Glows ? 1f : c.r > 0.6f && c.b < 0.72f ? 0.9f : c.b > 0.75f ? 0.6f : 0.04f; t.SetPixel(x, y, c); }
+                t.Apply(false);
+            }
             mat = new Material(rig.handleMat[1]) { name = "DoggoLeveling_Pet_" + pet.Id, hideFlags = HideFlags.HideAndDontSave };
             foreach (var p in new[] { "_MainTex", "_BaseMap" })
                 if (mat.HasProperty(p)) { mat.SetTexture(p, t); mat.SetTextureOffset(p, Vector2.zero); mat.SetTextureScale(p, Vector2.one); }
@@ -352,7 +367,7 @@ namespace DoggoLeveling
             var n = new List<Vector3>();
             var uv = new List<Vector2>();
             var tri = new List<int>();
-            foreach (var part in pet.Parts)
+            foreach (var part in Detail.Parts(pet))
             {
                 if (part.Group != group) continue;
                 int first = v.Count, firstTri = tri.Count;
@@ -365,9 +380,10 @@ namespace DoggoLeveling
                     v.Add(turn * Vector3.Scale(at, part.Size) + part.At - pivot);
                     var outward = turn * new Vector3(normal.x / part.Size.x, normal.y / part.Size.y, normal.z / part.Size.z).normalized;
                     n.Add(outward);
-                    uv.Add(strips ? new Vector2((colours.IndexOf(part.Colour) + 0.03f + 0.94f * on.x) / colours.Count, 0.02f + 0.96f * (down ? 1f - on.y : on.y)) : new Vector2(u, 0.5f + 0.4f * outward.y));
+                    uv.Add(strips ? new Vector2((colours.IndexOf(part.Colour) + 0.03f + 0.94f * on.x) / colours.Count, 0.02f + 0.96f * (down ? 1f - on.y : on.y)) : new Vector2(Detail.Fancy ? (colours.IndexOf(part.Colour) + 0.1f + 0.8f * on.x) / colours.Count : u, 0.5f + 0.4f * outward.y));
                 }
-                if (part.Shape == 'b') Box(Add, tri, first); else Round(Add, tri, first, part.Shape == 'c', strips);
+                if (part.Shape == 'b') { if (Detail.Fancy && !strips && !part.Coarse) Detail.SoftBox(Add, tri, first, part.Size); else Box(Add, tri, first); }
+                else Round(Add, tri, first, part.Shape == 'c', strips, part.Coarse);
                 for (int i = firstTri; i < tri.Count; i += 3)        // every side has to face out, also on the mirrored ones
                 {
                     int a = tri[i], b = tri[i + 1], c = tri[i + 2];
@@ -403,9 +419,9 @@ namespace DoggoLeveling
         }
 
         /// <summary>A ball, or a cone standing on its flat side.</summary>
-        private static void Round(Action<Vector3, Vector3, Vector2> add, List<int> tri, int at, bool cone, bool fine)
+        private static void Round(Action<Vector3, Vector3, Vector2> add, List<int> tri, int at, bool cone, bool fine, bool coarse = false)
         {
-            int around = fine ? 16 : 14, rings = cone ? 4 : fine ? 12 : 10;
+            int around = coarse ? 5 : Detail.Around(cone, fine), rings = cone ? 4 : coarse ? 4 : Detail.Rings(fine);
             for (int i = 0; i < rings; i++)
             {
                 float r, y, nr, ny;

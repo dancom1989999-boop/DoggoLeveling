@@ -209,7 +209,7 @@ namespace DoggoLeveling
             var g = new GameObject("piece");
             g.transform.SetParent(on.transform, false);
             g.transform.localPosition = at;
-            g.AddComponent<MeshFilter>().sharedMesh = Box(half);
+            g.AddComponent<MeshFilter>().sharedMesh = Box(half, Detail.Fancy && colour[0] != '@');
             g.AddComponent<MeshRenderer>().sharedMaterial = Paint(colour);
         }
 
@@ -339,6 +339,7 @@ namespace DoggoLeveling
             if (rig == null || rig.handleMat == null || rig.handleMat.Length < 2 || rig.handleMat[1] == null) return null;
             Texture2D t;
             if (what[0] == '@') t = Pics.Get(what.Substring(1));
+            else if (Detail.Fancy) t = Detail.Wall(Convert.ToInt32(what, 16));
             else
             {
                 t = new Texture2D(4, 4, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave };
@@ -372,13 +373,14 @@ namespace DoggoLeveling
                 if (a.Length == 4 && a[0] == "o") { Obstacles.Add(new Vector3(F(a[1]), F(a[2]), F(a[3]))); continue; }
                 if (a.Length < 13 || a[0] != "b") continue;
                 var half = new Vector3(F(a[4]), F(a[5]), F(a[6]));
+                if (Detail.Level < 2 && a[11] != "1" && a[12] == "-" && Mathf.Max(half.x, Mathf.Max(half.y, half.z)) < (Detail.Level == 0 ? 0.6f : 0.3f)) continue;       // small things that are only to look at
                 var g = new GameObject(a[12] == "-" ? "part" : a[12]);
                 g.transform.SetParent(root.transform, false);
                 g.transform.localPosition = new Vector3(F(a[1]), F(a[2]), F(a[3]));
                 g.transform.localRotation = Quaternion.Euler(F(a[7]), F(a[8]), F(a[9]));
                 if (a[10] != "none")                     // that is a wall you can't see, so nobody falls off
                 {
-                    g.AddComponent<MeshFilter>().sharedMesh = Box(half);
+                    g.AddComponent<MeshFilter>().sharedMesh = Box(half, Detail.Fancy && a[10][0] != '@');
                     var r = g.AddComponent<MeshRenderer>();
                     r.sharedMaterial = Paint(a[10]);
                     r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -407,17 +409,32 @@ namespace DoggoLeveling
                 b.Go.AddComponent<Touch>().Ball = b;
                 balls.Add(b);
             }
+            Detail.Fill(root, Kind, builtRoom, HalfX, HalfZ, Obstacles);
             ShowScore();
+        }
+
+        /// <summary>Other graphics: the same arena is built again, right away, so nobody falls out of it.</summary>
+        internal static void Redo()
+        {
+            paint.Clear();
+            boxes.Clear();
+            if (root == null) return;
+            Object.Destroy(root);
+            root = null;
+            balls.Clear(); named.Clear();
+            Build(place);
         }
 
         private static Vector3 Start(int i) => Dodge.On ? new Vector3(0f, 1.2f, (i - (Balls - 1) / 2) * 3.5f) : new Vector3((i - (Balls - 1) / 2) * 3f, 1.2f, 0f);
 
-        private static readonly Dictionary<Vector3, Mesh> boxes = new Dictionary<Vector3, Mesh>();
+        private static readonly Dictionary<Vector4, Mesh> boxes = new Dictionary<Vector4, Mesh>();
 
-        /// <summary>A box with every picture the right way up, seen from outside and with red always at the +x end.</summary>
-        private static Mesh Box(Vector3 half)
+        /// <summary>A box with every picture the right way up, seen from outside and with red always at the +x end.
+        /// metres = the picture is 2 x 2 metres everywhere, and big sides are cut into pieces, so that torches can light up a part of them.</summary>
+        private static Mesh Box(Vector3 half, bool metres = false)
         {
-            if (boxes.TryGetValue(half, out var m) && m != null) return m;
+            var key = new Vector4(half.x, half.y, half.z, metres ? 1f : 0f);
+            if (boxes.TryGetValue(key, out var m) && m != null) return m;
             var v = new List<Vector3>();
             var n = new List<Vector3>();
             var uv = new List<Vector2>();
@@ -430,6 +447,27 @@ namespace DoggoLeveling
                     a[(axis + 1) % 3] = 1f;
                     b[(axis + 2) % 3] = 1f;
                     int at = v.Count;
+                    if (metres)
+                    {
+                        float cell = Detail.Level == 5 ? 2f : 4f;
+                        int na = Mathf.Clamp(Mathf.CeilToInt(half[(axis + 1) % 3] * 2f / cell), 1, 16), nb = Mathf.Clamp(Mathf.CeilToInt(half[(axis + 2) % 3] * 2f / cell), 1, 16);
+                        for (int i = 0; i <= na; i++)
+                            for (int j = 0; j <= nb; j++)
+                            {
+                                Vector3 q = Vector3.Scale(normal + a * (i * 2f / na - 1f) + b * (j * 2f / nb - 1f), half);
+                                v.Add(q);
+                                n.Add(normal);
+                                uv.Add(new Vector2(axis == 0 ? q.z : q.x, axis == 1 ? q.z : q.y) * 0.5f);
+                            }
+                        bool flip = Vector3.Dot(Vector3.Cross(b, a + b), normal) < 0f;       // which way round faces out
+                        for (int i = 0; i < na; i++)
+                            for (int j = 0; j < nb; j++)
+                            {
+                                int o = at + i * (nb + 1) + j, up = o + 1, on = o + nb + 1;
+                                tri.AddRange(flip ? new[] { o, on + 1, up, o, on, on + 1 } : new[] { o, up, on + 1, o, on + 1, on });
+                            }
+                        continue;
+                    }
                     foreach (var corner in new[] { normal - a - b, normal - a + b, normal + a + b, normal + a - b })
                     {
                         v.Add(Vector3.Scale(corner, half));
@@ -445,7 +483,7 @@ namespace DoggoLeveling
             m.SetUVs(0, uv);
             m.SetTriangles(tri, 0);
             m.RecalculateBounds();
-            return boxes[half] = m;
+            return boxes[key] = m;
         }
 
         // ---- every frame ----

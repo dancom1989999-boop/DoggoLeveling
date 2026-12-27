@@ -8,12 +8,44 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 ## Download
 **[Download DoggoLeveling-1.28.0.zip](../../raw/main/DoggoLeveling-1.28.0.zip)** (version 1.28.0, test version)
 
-The code here is already version 1.29.0 (the coins redone, see *Coins* below). The download follows as soon as it is built.
+The code here is already version 1.30.0 (see below). The download follows as soon as it is built.
 
 ## Install
 1. Install BepInEx 5 (x64) and start the game once.
 2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Shop, Pets, Awards, Games and Settings.
 3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. Delete any older DoggoLeveling folder there, so there is only one copy.
+
+## New in 1.30
+**The dungeon was rebuilt.**
+- You have 3 health now (more with armour) instead of going back at every hit. At 0 you go back to the door and the team loses a heart. A cleared room makes you healthy again.
+- A dead monster can't hit you any more. Hit a small monster while it swings and its attack stops.
+- Fewer monsters strike at the same time, and how many come depends on how many players there are. You can play it alone too.
+- New monsters: slimes that fall apart into two small ones, mages with magic circles, and a third boss, the Slime King. Bosses get dizzy at every quarter of their health.
+- The boomerang stuns monsters, and thunder spears work in there as well.
+
+**Weapons and spells for the dungeon** (*Games*, *Dungeon*, *Weapons, shield and armour*). You keep them for ever, and take one at a time.
+
+| | Coins | |
+|---|---|---|
+| Long sword | 2,000 | Twice as long as a blade. Cuts everything it goes through |
+| War hammer | 3,000 | Slow and heavy. Stuns, and hurts what stands next to it |
+| Bow | 3,500 | Hold the trigger, pull back, let go. Heads count double |
+| Healing staff | 3,000 | A bolt of light, and health for everyone near you |
+| Ice staff | 4,000 | Fast shards that make monsters slow |
+| Fire staff | 4,500 | A ball of fire that bursts |
+| Storm staff | 6,000 | Lightning that jumps to 3 more monsters |
+| Shield | 2,500 | Hold it towards an attack and nothing happens to you |
+| Armour | 1,500, 3,000, 5,000 | One more health each |
+
+**Bosses use the map.** The Monkey King tears out houses and trees and throws them, walks right through houses, and swings through the map's own trees.
+The Storm Roc lands on the highest roof, the Sand Wyrm bursts up through a house, the Widow Queen shoots webs from a roof, and the slams of the Frost and Mountain Titan
+break houses. Everything comes back after a while. The boomerang now bends towards the weak spots of these bosses.
+
+**Graphics levels** (*Settings*, *Graphics*): Worse, Bad, Fair, Good, Very good and The best. Good is how it always looked.
+Lower means simpler shapes and less dust, for a slow PC. Higher means rounder shapes, fur, leaves and warts, stone and wood on the walls, things lying around, and torches in the dungeon.
+The level also changes the game's own shadows, sharpness and distance; you can switch that off.
+
+Every player needs 1.30 for the dungeon and the bosses.
 
 ## Coins
 Redone in 1.29, so that what you earn fits what things cost.
@@ -34,7 +66,7 @@ Redone in 1.29, so that what you earn fits what things cost.
 **Bosses and the dungeon pay everyone.** When a boss falls, every player in the server who has DoggoLeveling gets the reward, also those who did not get a cut in.
 Every player who is in the dungeon gets the coins for each room.
 
-What things cost: a perk level 100 to 500, handles and grips 250, blades and capes 800 to 3,000, pets 1,500 to 12,000, paint guns 1,000 to 5,000,
+What things cost: a perk level 100 to 500, handles and grips 250, blades and capes 800 to 3,000, pets 1,500 to 12,000, paint guns 1,000 to 5,000, dungeon weapons 2,000 to 6,000,
 the boomerang and the thunder spears 6,000 each. Coins and things you already have stay as they are.
 
 ## Perks and starting over
@@ -46,7 +78,7 @@ You get three at a time, and three new ones at midnight and at noon. Each gives 
 Don't like them? Swap all three for 150 coins.
 
 ## Awards
-181 of them, shown with the same pop-up as the achievements of the game. Each pays coins once, from 100 for an easy one to 10,000 for unlocking every other award.
+196 of them, shown with the same pop-up as the achievements of the game. Each pays coins once, from 100 for an easy one to 10,000 for unlocking every other award.
 
 ## Pets
 25 pets that follow you: 21 to buy for 1,500 to 12,000 coins, and 4 you get for 40, 80, 120 and 160 awards. They walk, hop or fly beside you
@@ -54,7 +86,7 @@ and keep up while you swing. They are only for looks. Players with DoggoLeveling
 
 ## Boomerang
 Costs 6,000 coins. Hold the left stick in and press Y to throw it (any button or stick works, see Settings). It cuts napes on the way out and back.
-It doesn't hurt bosses. Other players with DoggoLeveling see it fly.
+It doesn't hurt the game's own bosses, but it does hurt the bosses of this mod and the monsters in the dungeon. Other players with DoggoLeveling see it fly.
 
 ## Thunder spears
 Cost 6,000 coins. Hold the left stick in and press X to fire one (any button or stick works, see Settings). It explodes when it hits a titan, kills titans close by
@@ -76,11 +108,12 @@ New in 1.27, and every player needs 1.27 for them:
 The winner of these gets 500 coins and 300 XP. The host sets the points and kills on the Games page.
 
 ## Dungeon
-*Games*, *Dungeon*: a game for everyone together, on foot, with blades. **Each round is a new room**, and there are six different ones.
-Goblins run at you and stab; skeletons keep their distance and throw bones. **Every third room has a mini boss:** the Goblin Chief, who slams his club
-and charges, or the Bone Knight, who spins his sword and throws bones. Red circles show where something is about to hit.
-A hit sends you back to the door and costs the team a heart. A beaten mini boss gives 2 hearts back. With no hearts left, the dungeon wins.
-Every room pays coins and XP to everyone in the dungeon: 80 coins for the first room, 20 more for each next one, and three times as much for a room with a mini boss. The monsters get stronger each room.
+*Games*, *Dungeon*: for one player or everyone together, on foot. **Each round is a new room**, and there are six different ones.
+Goblins run at you and stab, skeletons throw bones, slimes hop on you and fall apart into two, mages put magic circles under you.
+**Every third room has a boss:** the Goblin Chief, the Bone Knight or the Slime King. Red circles show where something is about to hit.
+You have 3 health, and up to 6 with armour. At 0 you go back to the door and the team loses a heart; a beaten boss gives one back. With no hearts left, the dungeon wins.
+Every room pays coins and XP to everyone in the dungeon: 80 coins for the first room, 20 more for each next one, and three times as much for a room with a boss.
+Weapons, spells, a shield and armour are on the page *Weapons, shield and armour*, see *New in 1.30*.
 
 ## Gym
 The host can open a gym with a basketball court, high above the map (*Games*, *Gym with basketball*). Go in and out from that page.
@@ -129,7 +162,7 @@ Boulders, roots out of the ground, thorns when you hang on to it for too long, a
 At half health it gets faster and two knots grow back. Players without the mod see a giant titan without the forest; the players with the mod decide the fight.
 
 The next four were redone in 1.28: new shapes with elbows, knees, wings that bend and jaws that open, and blades, hooks and spears now touch every part of them
-instead of one tube in the middle. Every player needs 1.28 for them: with 1.27 the trees and attacks are not the same. Each has four weak spots to cut first, and then one that ends the fight.
+instead of one tube in the middle. Every player needs 1.30 for them, because older versions do not know the newest attacks. Each has four weak spots to cut first, and then one that ends the fight.
 At half health they get furious: faster, and two weak spots grow back. Circles on the ground show where something is about to hit.
 
 **Monkey King:** a giant ape with a crown. He runs in from the edge of the map and slams the ground. That one time, nine giant jungle trees (32 to 42 metres)

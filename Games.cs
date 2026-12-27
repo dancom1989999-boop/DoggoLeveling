@@ -143,7 +143,7 @@ namespace DoggoLeveling
             if (Pick >= 5)
             {
                 l = Players(Everyone.Value && (pick == Tag || pick == Hide));
-                if (l.Count < 2)
+                if (l.Count < (pick == Crawl ? 1 : 2))       // you can go into the dungeon alone
                 {
                     Plugin.Say(Link.ExtrasHere && !Link.Playing(PhotonNetwork.LocalPlayer) ? "Switch on Join Party Games in Doggo Extras first" : "Needs at least 2 players who have the mod", true);
                     return;
@@ -155,9 +155,9 @@ namespace DoggoLeveling
                 }
                 if (GymGame(pick))
                 {
-                    int needs = pick == Crawl || pick == Hill || pick == Guns && PaintFort.Value ? 27 : pick == Flags ? 26 : pick == Guns ? 21 : 19;
+                    int needs = pick == Crawl ? 30 : pick == Hill || pick == Guns && PaintFort.Value ? 27 : pick == Flags ? 26 : pick == Guns ? 21 : 19;
                     l.RemoveAll(p => !HasGym(p, needs));
-                    if (l.Count < 2) { Plugin.Say($"Needs at least 2 players with DoggoLeveling 1.{needs}.0 or newer", true); return; }
+                    if (l.Count < (pick == Crawl ? 1 : 2)) { Plugin.Say($"Needs at least 2 players with DoggoLeveling 1.{needs}.0 or newer", true); return; }
                     if (!Gym.Here || Gym.Kind != Map(pick))
                     {
                         waiting = pick;

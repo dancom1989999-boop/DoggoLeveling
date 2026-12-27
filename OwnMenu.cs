@@ -49,6 +49,7 @@ namespace DoggoLeveling
             BeastPage(menu.Page("wyrm", "Sand Wyrm"), Beasts.Wyrm);
             BeastPage(menu.Page("widow", "Widow Queen"), Beasts.Widow);
             DungeonPage(menu.Page("dungeon", "Dungeon"));
+            ArmsPage(menu.Page("arms", "Dungeon weapons"));
             ColosseumPage(menu.Page("colosseum", "Colosseum"));
             FortPage(menu.Page("fort", "Paintball fort"));
             Settings(menu.Page("settings", "Settings"));
@@ -88,7 +89,7 @@ namespace DoggoLeveling
                 .Text($"<b>Challenges:</b> {Paint("400", Gold)} each.  <b>The game's own bosses:</b> {Paint(Progress.BossCoins.ToString(), Gold)}.  <b>A new level:</b> {Paint(Progress.LevelCoins.ToString(), Gold)}.")
                 .Text($"<b>Bosses:</b> {Paint(Frost.WinCoins.ToString("N0"), Gold)} for every player in the server.  <b>Dungeon:</b> {Paint(Progress.RoomCoins(1).ToString(), Gold)} to {Paint(Progress.RoomCoins(20).ToString(), Gold)} a room for everyone in it, three times that with a mini boss.")
                 .Text($"<b>Winning a game:</b> {Paint(Progress.WinCoins.ToString(), Gold)}.  <b>Awards:</b> 100 to 5,000 each.")
-                .Text(Small("What things cost: a perk level 100 to 500, handles 250, blades and capes 800 to 3,000, pets 1,500 to 12,000, paint guns 1,000 to 5,000, boomerang and thunder spears 6,000 each."));
+                .Text(Small("What things cost: a perk level 100 to 500, handles 250, blades and capes 800 to 3,000, pets 1,500 to 12,000, paint guns 1,000 to 5,000, boomerang and thunder spears 6,000 each, dungeon weapons and spells 2,000 to 6,000."));
 
             p.Header("Challenges")
                 .Text(() => Small($"Each one gives {Progress.TaskXp} XP and {Progress.TaskCoins} coins. New ones in {Progress.TimeLeft()}.")).Id("ChallengeInfo");
@@ -449,8 +450,8 @@ namespace DoggoLeveling
             p.Text("<b>One hit and you are dead.</b> Harder cuts do more damage, with no limit.")
                 .Header("Reward")
                 .Text($"Every player in the server who has DoggoLeveling gets {Paint(Frost.WinCoins.ToString("N0") + " coins", Gold)} and {Paint(Frost.WinXp.ToString("N0") + " XP", Green)}, also those who did not get a cut in.")
-                .Text(Small(hill ? "It has more health when more players have DoggoLeveling. Others see a giant titan without the forest, and can't hurt it."
-                    : "It has more health when more players have DoggoLeveling. Only they can see it."));
+                .Text(Small(hill ? "It has more health when more players have DoggoLeveling. Its slams break houses, and they come back later. Others see a giant titan without the forest, and can't hurt it."
+                    : "It has more health when more players have DoggoLeveling. Its slams break houses, and they come back later. Only they can see it."));
             if (hill) p.Header("More bosses").When(() => Spawner.Beast != null)
                 .Trigger("Beast Titan", () => Spawner.CallBeast(), "Summon").Flags(host).When(() => Spawner.Beast != null).Tip("Only in game versions that have one.");
         }
@@ -481,7 +482,8 @@ namespace DoggoLeveling
                     .Text("<b>Tree swing:</b> he jumps into a tree and swings from tree to tree. From the last one he throws bananas, and then he dives at the big circle.")
                     .Text("<b>Leap:</b> he jumps to where you are. Leave the big circle, and be off the ground when he lands.")
                     .Text("<b>Spin:</b> when you are close, his tail sweeps around him. Go up.")
-                    .Text("<b>Chest beating:</b> three rings over the ground, one after another. Stay in the air.");
+                    .Text("<b>Chest beating:</b> three rings over the ground, one after another. Stay in the air.")
+                    .Text("<b>Houses and trees of the map:</b> he tears them out and throws them at the big circle, walks right through houses, and swings through the map's own trees too.");
             else if (which == Beasts.Roc)
                 p.Text("A giant bird that circles high above its place.")
                     .Text("<b>1.</b> Cut the feathers on both wings, its tail and the crest on its head. Each time it falls to the ground for a few seconds.")
@@ -490,7 +492,8 @@ namespace DoggoLeveling
                     .Text("<b>Dive:</b> it swoops down at you. Get out of its way.")
                     .Text("<b>Feathers:</b> a volley that hits where the blue circles are.")
                     .Text("<b>Lightning:</b> strikes the blue circles after a moment, all the way up. Leave them.")
-                    .Text("<b>Gust:</b> it comes down low and blows you away. That does not hurt, but it costs you your place.");
+                    .Text("<b>Gust:</b> it comes down low and blows you away. That does not hurt, but it costs you your place.")
+                    .Text("<b>Perch:</b> it lands on the highest roof near you and shakes stones loose. That is a good moment to cut it.");
             else if (which == Beasts.Wyrm)
                 p.Text("A worm as long as a train that swims under the ground. The dust shows where it is.")
                     .Text("<b>1.</b> Cut the 4 glowing rings on its body when it is out of the ground.")
@@ -500,7 +503,8 @@ namespace DoggoLeveling
                     .Text("<b>Burst:</b> it comes up right under you, in an arc, and dives back in. Leave the circle. Its head hurts when you touch it.")
                     .Text("<b>Rocks:</b> it sticks its head out and spits rocks at the circles.")
                     .Text("<b>Circling:</b> it swims around you, half out of the ground. Stay away from its head, and cut its body.")
-                    .Text("<b>Sinkhole:</b> the ground in the big circle falls in. Be in the air or outside it.");
+                    .Text("<b>Sinkhole:</b> the ground in the big circle falls in. Be in the air or outside it.")
+                    .Text("<b>Through a house:</b> it bursts up through a house near you, and the walls fly around. Don't hide next to one.");
             else
                 p.Text("A giant spider that comes down on a thread.")
                     .Text("<b>1.</b> Cut her 4 front legs, the ones with the red bands. A cut leg falls off.")
@@ -509,11 +513,12 @@ namespace DoggoLeveling
                     .Text("<b>Webs:</b> they do not kill, but you can hardly move for 6 seconds. Then she jumps on you.")
                     .Text("<b>Pounce:</b> she jumps to the big circle. Leave it.")
                     .Text("<b>Leg stabs:</b> when you are close, spikes come down on the small circles.")
-                    .Text("<b>Poison:</b> green pools that stay for 9 seconds. Do not land in them.");
+                    .Text("<b>Poison:</b> green pools that stay for 9 seconds. Do not land in them.")
+                    .Text("<b>Roofs:</b> she jumps on a roof and shoots webs from up there.");
             p.Text("<b>One hit and you are dead.</b> Harder cuts do more damage, with no limit.")
                 .Header("Reward")
                 .Text($"Every player in the server who has DoggoLeveling gets {Paint(Frost.WinCoins.ToString("N0") + " coins", Gold)} and {Paint(Frost.WinXp.ToString("N0") + " XP", Green)}, also those who did not get a cut in.")
-                .Text(Small("It has more health when more players have DoggoLeveling. For these four bosses everyone needs 1.28 or newer, or they see something else than you."));
+                .Text(Small("It has more health when more players have DoggoLeveling. Broken houses and trees come back after a while. Everyone needs 1.30 or newer, or they see something else than you."));
         }
 
         private static void DungeonPage(PageBuilder p)
@@ -522,19 +527,48 @@ namespace DoggoLeveling
             p.Text(Dungeon.Status).Id("DungeonStatus")
                 .Trigger("Start the dungeon", () => { Games.Pick = Array.IndexOf(Games.Names, "Dungeon"); Games.Start(); }, "Start").Flags(host)
                 .Trigger("Stop the game", () => Games.Stop("Game stopped"), "Stop").Flags(host)
-                .Text(Small("It opens the dungeon and brings everyone in."))
+                .Text(Small("It opens the dungeon and brings everyone in. You can also play it alone."))
+                .SubPage("Weapons, shield and armour", "arms").Id("ToArms")
                 .Header("How to play")
-                .Text("<b>Everyone plays together</b>, on foot, with blades. Hooks and gas are off inside.")
-                .Text("<b>Each round is a new room.</b> Monsters come out of the dark gates. Cut them all and the next door opens.")
-                .Text("<b>Goblins</b> run at you and stab. <b>Skeletons</b> keep their distance and throw bones: step aside.")
-                .Text("<b>Every third room has a mini boss:</b> the Goblin Chief, who slams his club and charges, or the Bone Knight, who spins his sword and throws bones.")
-                .Text("<b>Red circles</b> show where something is about to hit.")
-                .Text("<b>A hit</b> sends you back to the door and costs the team a heart. A beaten mini boss gives 2 hearts back. No hearts left: the dungeon wins.")
+                .Text("<b>Everyone plays together</b>, on foot. Hooks and gas are off inside. Each round is a new room: beat all monsters and the next door opens.")
+                .Text("<b>You have 3 health</b>, and more with armour. At 0 you go back to the door and the team loses a heart. A cleared room makes you healthy again. No hearts left: the dungeon wins.")
+                .Text("<b>Red circles</b> show where something is about to hit. <b>Hit a small monster while it swings</b> and its attack stops. A dead monster's attack is gone too.")
+                .Text("<b>The boomerang</b> stuns monsters, and <b>thunder spears</b> work in here as well.")
+                .Header("The monsters")
+                .Text("<b>Goblin:</b> runs at you and stabs.  <b>Skeleton:</b> keeps away and throws bones.")
+                .Text("<b>Slime:</b> hops on you. A dead one falls apart into two small ones.  <b>Mage:</b> puts magic circles under you and blinks away.")
+                .Text("<b>Every third room has a boss:</b> the Goblin Chief, the Bone Knight or the Slime King. Every quarter of its health it gets dizzy: that is your chance. A beaten boss gives a heart back.")
                 .Header("Reward")
-                .Text($"Everyone in the dungeon gets coins and XP for every room: {Paint(Progress.RoomCoins(1) + " coins", Gold)} for the first, 20 more for each next one, and three times as much for a room with a mini boss.")
+                .Text($"Everyone in the dungeon gets coins and XP for every room: {Paint(Progress.RoomCoins(1) + " coins", Gold)} for the first, more for each next one, and more again for a boss room.")
                 .Header("The room");
             MapRows(p, "dungeon", "dungeon");
-            p.Text(Warning("Every player needs DoggoLeveling 1.27 or newer."));
+            p.Text(Warning("Every player needs DoggoLeveling 1.30 or newer."));
+        }
+
+        private static void ArmsPage(PageBuilder p)
+        {
+            p.Text("These only work in the dungeon. You keep them for ever, and take one with you at a time.")
+                .Text(() => "You have " + Paint(Progress.Get("coins").ToString("N0") + " coins", Gold)).Id("ArmCoins")
+                .Header("Weapons and spells");
+            for (int i = 0; i < Arms.All.Length; i++)
+            {
+                int w = i;
+                var arm = Arms.All[w];
+                if (w > 0)
+                    p.Trigger(arm.Name, () => Arms.Use(w), $"{arm.Price:N0} coins").Id("BuyArm" + w).Confirm($"Buy the {arm.Name}?").When(() => !Arms.Owns(w)).EnabledWhen(() => Progress.Get("coins") >= arm.Price, "Not enough coins yet");
+                p.Trigger(arm.Name, () => Arms.Use(w), "Take it").Id("TakeArm" + w).When(() => Arms.Owns(w) && Arms.Mine != w)
+                    .Status(arm.Name, () => Paint("In your hand", Green)).Id("HaveArm" + w).When(() => Arms.Owns(w) && Arms.Mine == w)
+                    .Text(Small(arm.About)).Id("AboutArm" + w);
+            }
+            p.Header("Shield")
+                .Trigger("Shield", () => Arms.UseShield(), $"{Arms.ShieldPrice:N0} coins").Id("BuyShield").Confirm("Buy the shield?").When(() => !Arms.HasShield).EnabledWhen(() => Progress.Get("coins") >= Arms.ShieldPrice, "Not enough coins yet")
+                .Trigger("Shield", () => Arms.UseShield(), "Take it").Id("TakeShield").When(() => Arms.HasShield && !Arms.WantsShield)
+                .Trigger("Shield", () => Arms.UseShield(), "Leave it").Id("LeaveShield").When(() => Arms.HasShield && Arms.WantsShield)
+                .Text(Small("On your other arm. Hold it towards an attack and nothing happens to you. It goes with the sword, the hammer and the staffs, not with the blades or the bow."))
+                .Header("Armour")
+                .Text(() => $"Your health: {Paint((3 + Arms.Armour).ToString(), Green)} of 6").Id("ArmourNow")
+                .Trigger("One more health", () => Arms.BuyArmour(), "Buy").Id("BuyArmour").When(() => Arms.Armour < 3).EnabledWhen(() => Progress.Get("coins") >= Arms.ArmourPrice, "Not enough coins yet")
+                .Text(() => Arms.Armour < 3 ? $"The next piece costs {Paint(Arms.ArmourPrice.ToString("N0") + " coins", Gold)}." : "You have all the armour.").Id("ArmourPrice");
         }
 
         private static void ColosseumPage(PageBuilder p)
@@ -663,6 +697,10 @@ namespace DoggoLeveling
             Banner(p, "settings");
             p.Toggle("Pop-up messages", Progress.Messages).Tip("Level-ups, challenges and awards on your screen while you play.")
                 .Float("Loudness of this mod's sounds", Sfx.Volume, 0f, 1f, 0.1f, "0.0").Tip("Bosses, paintball, flags and the shop. 0 = silent.");
+            p.Header("Graphics")
+                .Choice("Graphics level", Detail.Names, () => Detail.Level, Detail.Set).Inputs(ChoiceInput.Cycle | ChoiceInput.Dropdown).Id("Graphics").Tip("For the bosses, monsters, pets and arenas of this mod.")
+                .Text(() => Small(Detail.About[Detail.Level])).Id("GraphicsAbout")
+                .Toggle("Also the game's own graphics", Detail.GameToo).Id("GraphicsGame").Tip("Shadows, sharpness and distance of the whole game go along. Good = the game's own settings.");
             Weapon(p, "Boomerang", Boomerang.On, Boomerang.Use);
             Weapon(p, "Thunder Spears", Spears.On, Spears.Use);
 #if !DOGGO_TEST

@@ -558,6 +558,25 @@ namespace DoggoLeveling
             }
         }
 
+        /// <summary>The weak spot that can be hit now and is closest to where I point.</summary>
+        internal static bool Aim(Vector3 start, Vector3 dir, float far, out Vector3 found)
+        {
+            found = Vector3.zero;
+            if (!Here || neck == null || parts[0] == null || !shown) return false;
+            bool open = RootsLeft == 0, any = false;
+            float least = 0.8f;
+            for (int i = 0; i <= Nape; i++)
+            {
+                if (health[i] <= 0 || (i == Nape) != open) continue;
+                Vector3 p = Spot(i), way = p - start;
+                if (way.magnitude > far || Vector3.Dot(way.normalized, dir) < least) continue;
+                least = Vector3.Dot(way.normalized, dir);
+                found = p;
+                any = true;
+            }
+            return any;
+        }
+
         /// <summary>My boomerang or thunder spear came by here.</summary>
         internal static void Thrown(Vector3 p, float reach, int amount)
         {
@@ -653,6 +672,7 @@ namespace DoggoLeveling
                         Vector3 p = new Vector3(hips.position.x, At.y, hips.position.z);
                         Sfx.Play("slam", p, 1f, 60f, 0.55f);
                         Frost.Ring(p);
+                        Ruins.Smash(p + Vector3.up * 2f, 16f, 6);
                     }
             }
             if (since > Length[attack]) attack = -1;

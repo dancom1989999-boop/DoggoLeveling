@@ -99,11 +99,13 @@ namespace DoggoLeveling
             if (stuck) return;
             Vector3 from = mine.transform.position;
             vel += Vector3.down * Drop * Time.deltaTime;
-            if (!Hits(from, vel * Time.deltaTime, out Vector3 at, out bool titan))
+            bool monster = Dungeon.Touches(from, from + vel * Time.deltaTime, out Vector3 there);
+            if (!Hits(from, vel * Time.deltaTime, out Vector3 at, out bool titan) && !monster)
             {
                 mine.transform.SetPositionAndRotation(from + vel * Time.deltaTime, Quaternion.LookRotation(vel) * Quaternion.Euler(90f, 0f, 0f));
                 return;
             }
+            if (monster) { at = there; titan = true; }
             if (!titan)
             {
                 stuck = true;
@@ -155,6 +157,7 @@ namespace DoggoLeveling
 
         private static void Blast(Vector3 at)
         {
+            if (Dungeon.Fight) { Dungeon.Thrown(at, 3.5f, 800, Dungeon.Stunned); return; }
             Frost.Thrown(at, Radius, 1200);
             int kills = 0;
             foreach (var t in Plugin.Alive())

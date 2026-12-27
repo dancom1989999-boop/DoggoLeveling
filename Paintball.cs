@@ -408,7 +408,7 @@ namespace DoggoLeveling
         }
 
         /// <summary>Only walls and floors of the map, not players or balls.</summary>
-        private static bool Wall(Vector3 from, Vector3 to, out RaycastHit first)
+        internal static bool Wall(Vector3 from, Vector3 to, out RaycastHit first)
         {
             first = default(RaycastHit);
             Vector3 way = to - from;

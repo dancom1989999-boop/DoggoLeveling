@@ -24,7 +24,7 @@ namespace DoggoLeveling
             public Vector3 From, Dir;
             public float Age, Far = Reach, Wide = Cut;
             public int Hits;
-            public bool Mine;
+            public bool Mine, Seeks, Dungeon;
             public Dictionary<Component, Transform> Targets;    // titans not cut yet, with their nape
         }
         private static readonly List<Throw> flying = new List<Throw>();
@@ -75,6 +75,8 @@ namespace DoggoLeveling
             {
                 t.Far *= 1f + 0.1f * Progress.Perk("boomfar");
                 t.Wide *= 1f + 0.1f * Progress.Perk("boomwide");
+                t.Dungeon = DoggoLeveling.Dungeon.Fight;
+                if (t.Dungeon) t.Far = 16f;              // the room is not bigger
                 t.Targets = new Dictionary<Component, Transform>();
                 foreach (var titan in Plugin.Alive()) t.Targets[titan] = Nape(titan);
             }
@@ -83,6 +85,15 @@ namespace DoggoLeveling
 
         private static bool Fly(Throw t, Transform hand)
         {
+            // On the way out it bends to a weak spot of a boss, or to a monster of the dungeon, and turns around there.
+            var goal = Vector3.zero;
+            if (t.Mine && t.Age < Flight * 0.45f && (t.Dungeon ? DoggoLeveling.Dungeon.Aim(t.From, t.Dir, 17f, out goal) : Frost.Aim(t.From, t.Dir, t.Seeks ? 60f : t.Far * 1.1f, out goal)))
+            {
+                float k = Mathf.Min(1f, Time.deltaTime * 9f);
+                t.Seeks = true;
+                t.Dir = Vector3.Lerp(t.Dir, (goal - t.From).normalized, k).normalized;
+                t.Far += ((goal - t.From).magnitude - t.Far) * k;
+            }
             t.Age += Time.deltaTime;
             float f = t.Age / Flight;
             if (f >= 1f || t.Go == null) return false;
@@ -90,7 +101,7 @@ namespace DoggoLeveling
             Vector3 at = origin + t.Dir * Mathf.Sin(f * Mathf.PI) * t.Far;
             t.Go.transform.SetPositionAndRotation(at, Quaternion.Euler(0f, t.Age * 1500f, 0f));
             if (!t.Mine) return true;
-            Frost.Thrown(at, t.Wide, 500);
+            if (t.Dungeon) DoggoLeveling.Dungeon.Thrown(at, 1.2f, 420, DoggoLeveling.Dungeon.Stunned); else Frost.Thrown(at, t.Wide + 1f, 800);
             foreach (var kv in new List<KeyValuePair<Component, Transform>>(t.Targets))
             {
                 if (kv.Key == null) { t.Targets.Remove(kv.Key); continue; }

@@ -52,6 +52,7 @@ namespace DoggoLeveling
             Try("bosses", () => { Frost.Init(); Mountain.Init(h); Beasts.Init(); });
             Try("handles", Skins.Init);
             Try("blades and capes", Wear.Init);
+            Try("graphics", Detail.Init);
             Try("pets", Pets.Init);
             Try("titans for games", () => Spawner.Init(h));
             Try("playing with others", () => { Link.Init(h); linked = true; });
@@ -59,8 +60,9 @@ namespace DoggoLeveling
             UnityEngine.SceneManagement.SceneManager.sceneLoaded += (s, m) => 
             {
                 if (m == UnityEngine.SceneManagement.LoadSceneMode.Additive) return;
-                Boomerang.Clear(); Link.Clear(); Spears.Clear(); Skins.Clear(); Wear.Clear(); Pets.Clear(); AwardPopup.Clear(); Gym.Clear(); Dungeon.Clear(); Frost.Clear(); Spawner.Clear(); Games.Clear();
+                Arms.Forget(); Ruins.Clear(); Boomerang.Clear(); Link.Clear(); Spears.Clear(); Skins.Clear(); Wear.Clear(); Pets.Clear(); AwardPopup.Clear(); Gym.Clear(); Dungeon.Clear(); Frost.Clear(); Spawner.Clear(); Games.Clear();
                 Try("race course", Races.OnScene);
+                Try("graphics", Detail.Game);
             };
             Logger.LogInfo($"{ModInfo.Name} {ModInfo.Version} loaded");
         }
@@ -153,12 +155,15 @@ namespace DoggoLeveling
             try { Ctf.Tick(); } catch (Exception e) { Safe.WarnOnce("flags", "capture the flag: " + e); }
             try { Frost.Tick(); } catch (Exception e) { Safe.WarnOnce("frost", "frost titan: " + e); }
             try { Beasts.Tick(); } catch (Exception e) { Safe.WarnOnce("beasts", "bosses: " + e); }
+            try { Detail.Tick(); } catch (Exception e) { Safe.WarnOnce("detail", "graphics: " + e); }
+            try { Ruins.Tick(); } catch (Exception e) { Safe.WarnOnce("ruins", "houses: " + e); }
             try { Dungeon.Tick(); Games.Tick(); } catch (Exception e) { Safe.WarnOnce("dungeon", "dungeon and games: " + e); }
             try { Pets.Tick(); } catch (Exception e) { Safe.WarnOnce("pets", "pets: " + e); }
             if (Time.unscaledTime < nextSlow) return;
             nextSlow = Time.unscaledTime + 0.5f;
             try { FairPlay.SlowTick(); } catch (Exception e) { Safe.WarnOnce("fairplay-slow", "leaderboard: " + e); }
             try { Gym.SlowTick(); } catch (Exception e) { Safe.WarnOnce("gym-slow", "gym: " + e); }
+            try { Arms.SlowTick(); } catch (Exception e) { Safe.WarnOnce("arms", "dungeon weapons: " + e); }
             try { Paintball.SlowTick(); } catch (Exception e) { Safe.WarnOnce("paintball-slow", "paintball: " + e); }
             try { Races.SlowTick(); } catch (Exception e) { Safe.WarnOnce("races-slow", "races: " + e); }
             try { Skins.Tick(); } catch (Exception e) { Safe.WarnOnce("skins", "grips and handles: " + e); }

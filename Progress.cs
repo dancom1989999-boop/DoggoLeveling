@@ -351,7 +351,7 @@ namespace DoggoLeveling
             File.Copy(SaveFile, Path.Combine(Plugin.DataDir, name), true);
         }
 
-        private static readonly string[] NotStats = { "xp", "coins", "cents", "period", "pick", "goal", "task", "done", "perk_", "own_", "wear_", "got_", "off_", "paid_", "lb_" };
+        private static readonly string[] NotStats = { "xp", "coins", "cents", "period", "pick", "goal", "task", "done", "perk_", "own_", "dg_", "wear_", "got_", "off_", "paid_", "lb_" };
 
         /// <summary>A change by an admin: me with Doggo Control, or a player I allowed (Admin.cs). Returns what happened.</summary>
         internal static string Change(string what, int amount, string award)
