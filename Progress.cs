@@ -223,16 +223,24 @@ namespace DoggoLeveling
         /// <summary>Coins for a room of the dungeon: 80 for the first, 20 more for each next one, up to 460. Three times that with a mini boss.</summary>
         internal static int RoomCoins(int room) => 60 + 20 * Mathf.Clamp(room, 1, 20);
 
+        /// <summary>The best room on easy, normal and nightmare.</summary>
+        internal static readonly string[] Records = { "dg_best_easy", "dg_best_normal", "dg_best_nightmare" };
+
+        /// <summary>Coins from a treasure chest.</summary>
+        internal static void Found(int coins) { Earn(0, coins); CheckAwards(); }
+
         /// <summary>A room of the dungeon is cleared and I was in it.</summary>
-        internal static void DungeonRoom(int room, bool boss)
+        internal static void DungeonRoom(int room, bool boss, int hard)
         {
             if (Time.unscaledTime < nextRoomPay || room < 1) return;
             nextRoomPay = Time.unscaledTime + 8f;
             int k = boss ? 3 : 1, coins = Get("coins"), xp = Get("xp");
             Add("dungeon_rooms", 1);
             Best("dungeon_best", room);
+            Best(Records[Mathf.Clamp(hard, 0, 2)], room);
+            if (room >= Rooms.Last) Add("dragons", 1);
             if (boss) Add("minibosses", 1);
-            Earn((60 + 20 * Mathf.Min(room, 20)) * k, RoomCoins(room) * k);
+            Earn(Rooms.Coins((60 + 20 * Mathf.Min(room, 20)) * k, hard), Rooms.Coins(RoomCoins(room) * k + (room >= Rooms.Last ? 5000 : 0), hard));
             Plugin.Show($"Room {room} cleared! +{Get("coins") - coins:N0} coins, +{Get("xp") - xp:N0} XP");
             CheckAwards();
         }

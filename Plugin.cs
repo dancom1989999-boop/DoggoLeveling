@@ -60,7 +60,7 @@ namespace DoggoLeveling
             UnityEngine.SceneManagement.SceneManager.sceneLoaded += (s, m) => 
             {
                 if (m == UnityEngine.SceneManagement.LoadSceneMode.Additive) return;
-                Arms.Forget(); Ruins.Clear(); Boomerang.Clear(); Link.Clear(); Spears.Clear(); Skins.Clear(); Wear.Clear(); Pets.Clear(); AwardPopup.Clear(); Gym.Clear(); Dungeon.Clear(); Frost.Clear(); Spawner.Clear(); Games.Clear();
+                Arms.Forget(); Ruins.Clear(); Rooms.Clear(); Boomerang.Clear(); Link.Clear(); Spears.Clear(); Skins.Clear(); Wear.Clear(); Pets.Clear(); AwardPopup.Clear(); Gym.Clear(); Dungeon.Clear(); Frost.Clear(); Spawner.Clear(); Games.Clear();
                 Try("race course", Races.OnScene);
                 Try("graphics", Detail.Game);
             };

@@ -330,7 +330,7 @@ namespace DoggoLeveling
             if (pet.Skin != null) return paint[pet.Id] = Painted(rig.handleMat[1], pet.Skin, pet.Skin + "_glow");
             var colours = Colours(pet);
             Texture2D t;
-            if (Detail.Fancy) t = Detail.Strips(colours, pet.Glows);
+            if (Detail.Fancy) t = Detail.Strips(colours, pet.Glows, pet.Id);
             else
             {
                 int w = colours.Count * 8;
@@ -370,6 +370,7 @@ namespace DoggoLeveling
             foreach (var part in Detail.Parts(pet))
             {
                 if (part.Group != group) continue;
+                Detail.Now(pet, part);
                 int first = v.Count, firstTri = tri.Count;
                 Vector3 pivot = Pivot(pet, group);
                 var turn = Quaternion.Euler(part.Turn);

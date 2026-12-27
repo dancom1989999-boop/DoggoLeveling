@@ -155,7 +155,7 @@ namespace DoggoLeveling
                 }
                 if (GymGame(pick))
                 {
-                    int needs = pick == Crawl ? 30 : pick == Hill || pick == Guns && PaintFort.Value ? 27 : pick == Flags ? 26 : pick == Guns ? 21 : 19;
+                    int needs = pick == Crawl ? 31 : pick == Hill || pick == Guns && PaintFort.Value ? 27 : pick == Flags ? 26 : pick == Guns ? 21 : 19;
                     l.RemoveAll(p => !HasGym(p, needs));
                     if (l.Count < (pick == Crawl ? 1 : 2)) { Plugin.Say($"Needs at least 2 players with DoggoLeveling 1.{needs}.0 or newer", true); return; }
                     if (!Gym.Here || Gym.Kind != Map(pick))

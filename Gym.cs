@@ -364,7 +364,7 @@ namespace DoggoLeveling
             root.transform.position = at;
             Obstacles.Clear();
             builtRoom = WantedRoom();
-            int section = 0, mine = Rooms ? (builtRoom + 5) % 6 + 1 : 0;         // the dungeon: only what stands in this room
+            int section = 0, mine = !Rooms ? 0 : builtRoom >= DoggoLeveling.Rooms.Shop ? 99 : (builtRoom + 5) % 6 + 1;         // the dungeon: only what stands in this room
             foreach (var line in Pics.Lines(Kind + ".txt"))
             {
                 var a = line.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
@@ -372,6 +372,7 @@ namespace DoggoLeveling
                 if (section != 0 && section != mine) continue;
                 if (a.Length == 4 && a[0] == "o") { Obstacles.Add(new Vector3(F(a[1]), F(a[2]), F(a[3]))); continue; }
                 if (a.Length < 13 || a[0] != "b") continue;
+                if (Rooms) a[10] = DoggoLeveling.Rooms.Tint(a[10], builtRoom);
                 var half = new Vector3(F(a[4]), F(a[5]), F(a[6]));
                 if (Detail.Level < 2 && a[11] != "1" && a[12] == "-" && Mathf.Max(half.x, Mathf.Max(half.y, half.z)) < (Detail.Level == 0 ? 0.6f : 0.3f)) continue;       // small things that are only to look at
                 var g = new GameObject(a[12] == "-" ? "part" : a[12]);
@@ -409,6 +410,7 @@ namespace DoggoLeveling
                 b.Go.AddComponent<Touch>().Ball = b;
                 balls.Add(b);
             }
+            if (Kind == "dungeon") DoggoLeveling.Rooms.Build(builtRoom); else DoggoLeveling.Rooms.Clear();
             Detail.Fill(root, Kind, builtRoom, HalfX, HalfZ, Obstacles);
             ShowScore();
         }

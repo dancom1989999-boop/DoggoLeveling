@@ -49,7 +49,7 @@ namespace DoggoLeveling
             BeastPage(menu.Page("wyrm", "Sand Wyrm"), Beasts.Wyrm);
             BeastPage(menu.Page("widow", "Widow Queen"), Beasts.Widow);
             DungeonPage(menu.Page("dungeon", "Dungeon"));
-            ArmsPage(menu.Page("arms", "Dungeon weapons"));
+            ArmsPage(menu.Page("arms", "Dungeon gear"));
             ColosseumPage(menu.Page("colosseum", "Colosseum"));
             FortPage(menu.Page("fort", "Paintball fort"));
             Settings(menu.Page("settings", "Settings"));
@@ -89,7 +89,7 @@ namespace DoggoLeveling
                 .Text($"<b>Challenges:</b> {Paint("400", Gold)} each.  <b>The game's own bosses:</b> {Paint(Progress.BossCoins.ToString(), Gold)}.  <b>A new level:</b> {Paint(Progress.LevelCoins.ToString(), Gold)}.")
                 .Text($"<b>Bosses:</b> {Paint(Frost.WinCoins.ToString("N0"), Gold)} for every player in the server.  <b>Dungeon:</b> {Paint(Progress.RoomCoins(1).ToString(), Gold)} to {Paint(Progress.RoomCoins(20).ToString(), Gold)} a room for everyone in it, three times that with a mini boss.")
                 .Text($"<b>Winning a game:</b> {Paint(Progress.WinCoins.ToString(), Gold)}.  <b>Awards:</b> 100 to 5,000 each.")
-                .Text(Small("What things cost: a perk level 100 to 500, handles 250, blades and capes 800 to 3,000, pets 1,500 to 12,000, paint guns 1,000 to 5,000, boomerang and thunder spears 6,000 each, dungeon weapons and spells 2,000 to 6,000."));
+                .Text(Small("What things cost: a perk level 100 to 500, handles 250, blades and capes 800 to 3,000, pets 1,500 to 12,000, paint guns 1,000 to 5,000, boomerang and thunder spears 6,000 each, dungeon weapons, spells and upgrades 2,000 to 6,000."));
 
             p.Header("Challenges")
                 .Text(() => Small($"Each one gives {Progress.TaskXp} XP and {Progress.TaskCoins} coins. New ones in {Progress.TimeLeft()}.")).Id("ChallengeInfo");
@@ -518,7 +518,7 @@ namespace DoggoLeveling
             p.Text("<b>One hit and you are dead.</b> Harder cuts do more damage, with no limit.")
                 .Header("Reward")
                 .Text($"Every player in the server who has DoggoLeveling gets {Paint(Frost.WinCoins.ToString("N0") + " coins", Gold)} and {Paint(Frost.WinXp.ToString("N0") + " XP", Green)}, also those who did not get a cut in.")
-                .Text(Small("It has more health when more players have DoggoLeveling. Broken houses and trees come back after a while. Everyone needs 1.30 or newer, or they see something else than you."));
+                .Text(Small("It has more health when more players have DoggoLeveling. Broken houses and trees come back after a while. Everyone needs 1.31 or newer, or they see something else than you."));
         }
 
         private static void DungeonPage(PageBuilder p)
@@ -528,7 +528,9 @@ namespace DoggoLeveling
                 .Trigger("Start the dungeon", () => { Games.Pick = Array.IndexOf(Games.Names, "Dungeon"); Games.Start(); }, "Start").Flags(host)
                 .Trigger("Stop the game", () => Games.Stop("Game stopped"), "Stop").Flags(host)
                 .Text(Small("It opens the dungeon and brings everyone in. You can also play it alone."))
-                .SubPage("Weapons, shield and armour", "arms").Id("ToArms")
+                .Choice("Difficulty", Dungeon.HardNames, () => Dungeon.NextHard, i => Dungeon.NextHard = i).Id("Hard").Flags(host).Tip("Easy: weaker monsters and more hearts, less coins. Nightmare: the other way round, and traps hurt twice as much.")
+                .Text(() => $"<b>Your best room:</b> easy {Progress.Get(Progress.Records[0])}, normal {Progress.Get(Progress.Records[1])}, nightmare {Progress.Get(Progress.Records[2])}").Id("BestRooms")
+                .SubPage("Class, weapons, upgrades and potions", "arms").Id("ToArms")
                 .Header("How to play")
                 .Text("<b>Everyone plays together</b>, on foot. Hooks and gas are off inside. Each round is a new room: beat all monsters and the next door opens.")
                 .Text("<b>You have 3 health</b>, and more with armour. At 0 you go back to the door and the team loses a heart. A cleared room makes you healthy again. No hearts left: the dungeon wins.")
@@ -537,19 +539,37 @@ namespace DoggoLeveling
                 .Header("The monsters")
                 .Text("<b>Goblin:</b> runs at you and stabs.  <b>Skeleton:</b> keeps away and throws bones.")
                 .Text("<b>Slime:</b> hops on you. A dead one falls apart into two small ones.  <b>Mage:</b> puts magic circles under you and blinks away.")
-                .Text("<b>Every third room has a boss:</b> the Goblin Chief, the Bone Knight or the Slime King. Every quarter of its health it gets dizzy: that is your chance. A beaten boss gives a heart back.")
+                .Text("<b>Every third room has a boss:</b> the Goblin Chief, the Bone Knight or the Slime King. Every quarter of its health it gets dizzy: that is your chance. A beaten boss gives a heart back, and then the merchant comes.")
+                .Text("<b>Room 30:</b> the Dragon. It breathes fire, lets fire fall down and flies at you. Beat it and you beat the dungeon.")
+                .Header("The rooms")
+                .Text("Every 5 rooms it looks different: the old dungeon, the jungle, the ice caves and the lava halls.")
+                .Text("<b>Chests:</b> touch one to open it. Everyone finds their own things: coins, potions, bombs, knives or strength.")
+                .Text("<b>Traps:</b> spikes come out of their plate, axes swing, a cracked floor falls when you stand on it, and pools burn.")
+                .Text("<b>The shop:</b> hold your hand at something and pull the trigger. Ring the bell to go on.")
                 .Header("Reward")
                 .Text($"Everyone in the dungeon gets coins and XP for every room: {Paint(Progress.RoomCoins(1) + " coins", Gold)} for the first, more for each next one, and more again for a boss room.")
                 .Header("The room");
             MapRows(p, "dungeon", "dungeon");
-            p.Text(Warning("Every player needs DoggoLeveling 1.30 or newer."));
+            p.Text(Warning("Every player needs DoggoLeveling 1.31 or newer."));
         }
 
         private static void ArmsPage(PageBuilder p)
         {
             p.Text("These only work in the dungeon. You keep them for ever, and take one with you at a time.")
                 .Text(() => "You have " + Paint(Progress.Get("coins").ToString("N0") + " coins", Gold)).Id("ArmCoins")
-                .Header("Weapons and spells");
+                .Header("My class")
+                .Choice("Class", Arms.Classes, () => Arms.Class, i => Arms.Class = i).Id("Class")
+                .Text(() => Small(Arms.ClassAbout[Arms.Class])).Id("ClassAbout")
+                .Header("Potions, bombs and knives")
+                .Text(Small("In the dungeon, with your other hand: trigger = the next one, hold the grip to take it, let go to throw. Hold a potion to your mouth."));
+            for (int i = 0; i < Arms.Items.Length; i++)
+            {
+                int k = i;
+                var item = Arms.Items[k];
+                p.Trigger($"{item.Name}, {item.N} for {item.Price:N0} coins", () => Arms.BuyItem(k), "Buy").Id("BuyItem" + k).EnabledWhen(() => Arms.Room(k) && Progress.Get("coins") >= item.Price, "Not enough coins, or you can't carry more")
+                    .Text(() => Small($"You have {Arms.Count(k)} of {item.Most}. {item.About}")).Id("HaveItem" + k);
+            }
+            p.Header("Weapons and spells");
             for (int i = 0; i < Arms.All.Length; i++)
             {
                 int w = i;
@@ -559,6 +579,9 @@ namespace DoggoLeveling
                 p.Trigger(arm.Name, () => Arms.Use(w), "Take it").Id("TakeArm" + w).When(() => Arms.Owns(w) && Arms.Mine != w)
                     .Status(arm.Name, () => Paint("In your hand", Green)).Id("HaveArm" + w).When(() => Arms.Owns(w) && Arms.Mine == w)
                     .Text(Small(arm.About)).Id("AboutArm" + w);
+                var up = Arms.Ups[w];
+                p.Trigger("Upgrade: " + up.Name, () => Arms.BuyUp(w), $"{up.Price:N0} coins").Id("BuyUp" + w).Confirm($"Buy {up.Name} for the {arm.Name}?").When(() => Arms.Owns(w) && !Arms.Better(w)).EnabledWhen(() => Progress.Get("coins") >= up.Price, "Not enough coins yet").Tip(up.About)
+                    .Text(() => Small(Paint(up.Name, Green) + ". " + up.About)).Id("HaveUp" + w).When(() => Arms.Better(w));
             }
             p.Header("Shield")
                 .Trigger("Shield", () => Arms.UseShield(), $"{Arms.ShieldPrice:N0} coins").Id("BuyShield").Confirm("Buy the shield?").When(() => !Arms.HasShield).EnabledWhen(() => Progress.Get("coins") >= Arms.ShieldPrice, "Not enough coins yet")

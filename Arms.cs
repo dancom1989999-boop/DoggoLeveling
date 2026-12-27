@@ -13,6 +13,71 @@ namespace DoggoLeveling
     internal static class Arms
     {
         internal const int Blades = 0, Sword = 1, Hammer = 2, Bow = 3, Fire = 4, Ice = 5, Storm = 6, Healing = 7, ShieldPrice = 2500;
+        private const int Knife = 8, Bomb = 9;           // thrown with the other hand
+        // Things you carry and use up. Other hand: trigger = the next one, hold the grip to take it, let go to throw, or hold a potion to your mouth.
+        internal const int Potion = 0, Bombs = 1, Knives = 2;
+        internal struct Item { internal string Name, About, Key, Model; internal int Price, N, Most; }
+        internal static readonly Item[] Items =
+        {
+            new Item { Name = "Potion", About = "Hold it to your mouth: 2 health.", Key = "dg_potion", Model = "potion", Price = 200, N = 1, Most = 10 },
+            new Item { Name = "Bombs", About = "Hurt and stun everything within 3.5 metres.", Key = "dg_bomb", Model = "bomb", Price = 250, N = 2, Most = 10 },
+            new Item { Name = "Throwing knives", About = "Fast and straight. Heads count double.", Key = "dg_knife", Model = "knife", Price = 150, N = 5, Most = 30 }
+        };
+        internal static int Count(int i) => Mathf.Clamp(Progress.Get(Items[i].Key), 0, Items[i].Most);
+        internal static bool Room(int i) => Count(i) < Items[i].Most;
+        internal static void Find(int i, int n) => Progress.Put(Items[i].Key, Mathf.Clamp(Count(i) + n, 0, Items[i].Most));
+        internal static void BuyItem(int i)
+        {
+            if (!Room(i)) { Plugin.Say("You can't carry more of those", true); return; }
+            if (!Pay(Items[i].Price)) return;
+            Find(i, Items[i].N);
+            Plugin.Say($"You have {Count(i)}: {Items[i].Name}");
+        }
+
+        // An upgrade for each weapon, bought once.
+        internal struct Up { internal string Name, About; internal int Price; }
+        internal static readonly Up[] Ups =
+        {
+            new Up { Name = "Poisoned blades", About = "What you cut is poisoned for 5 seconds.", Price = 2500 },
+            new Up { Name = "Burning sword", About = "What you cut burns for 3 seconds.", Price = 3000 },
+            new Up { Name = "Earthquake", About = "The hammer hits everything within 3.6 metres, not 1.8.", Price = 3500 },
+            new Up { Name = "Triple arrows", About = "Three arrows at once.", Price = 4500 },
+            new Up { Name = "Big fire", About = "The ball bursts half as wide again, and sets monsters on fire.", Price = 5000 },
+            new Up { Name = "Deep freeze", About = "Ice stops small monsters completely.", Price = 4500 },
+            new Up { Name = "Thunderstorm", About = "The lightning jumps to 6 more monsters, not 3.", Price = 6000 },
+            new Up { Name = "Holy light", About = "Heals 2 health, every 8 seconds.", Price = 3500 }
+        };
+        internal static bool Better(int w) => Progress.Get("own_up" + w) == 1;
+        internal static void BuyUp(int w)
+        {
+            if (Better(w)) return;
+            if (!Owns(w)) { Plugin.Say("Buy the weapon first", true); return; }
+            if (!Pay(Ups[w].Price)) return;
+            Progress.Unlock("own_up" + w);
+            Plugin.Say(All[w].Name + ": " + Ups[w].Name);
+        }
+
+        // What you are in the dungeon. Free, and you can change it any time.
+        internal const int Knight = 1, Archer = 2, Mage = 3, Healer = 4;
+        internal static readonly string[] Classes = { "No class", "Knight", "Archer", "Mage", "Healer" };
+        internal static readonly string[] ClassAbout =
+        {
+            "Nothing special.", "1 more health, and blades, sword and hammer do 20% more damage.", "The bow does 30% more damage, throwing knives 50% more.",
+            "Fire, ice and storm do 25% more damage, and shoot sooner.", "The healing staff gives 1 more health, and you heal 1 health every 25 seconds."
+        };
+        internal static int Class { get { int c = Progress.Get("dg_class"); return c > 0 && c < Classes.Length ? c : 0; } set { Progress.Put("dg_class", Mathf.Clamp(value, 0, Classes.Length - 1)); } }
+        /// <summary>How much better my class is with this weapon.</summary>
+        private static float Skill(int w)
+        {
+            int c = Class;
+            return c == Knight && w <= Hammer ? 1.2f : c == Archer && w == Bow ? 1.3f : c == Archer && w == Knife ? 1.5f : c == Mage && w >= Fire && w <= Storm ? 1.25f : c == Healer && w == Healing ? 1.3f : 1f;
+        }
+
+        private static int strong;                       // how often I found strength in this dungeon
+        internal static void Stronger() { if (strong < 6) strong++; }
+        internal static void NewGame() { strong = 0; }
+        internal static int Boost(int amount) => strong > 0 && amount < 100000000 ? amount + amount / 4 * strong : amount;
+        private static int Heals => 1 + (Better(Healing) ? 1 : 0) + (Class == Healer ? 1 : 0);
 
         internal sealed class Arm { internal string Name, About, Model, Shot; internal int Price; internal float Wait; }
 
@@ -69,7 +134,12 @@ namespace DoggoLeveling
         private sealed class Held { internal GameObject Weapon, Shield; internal int Kind = -1; internal NetworkCosmetics Look; }
         private sealed class Flying { internal GameObject Go; internal Vector3 At, Way; internal int Kind; internal bool Mine; internal float Ends, Power; }
 
-        private static GameObject weapon, shield, nocked, bar;
+        private static GameObject weapon, shield, nocked, bar, held;
+        private static int heldItem = -1, pick;
+        private static bool wasPull, wasHold;
+        private static Vector3 offLast, offSpeed;
+        private static float toldFull;
+        private static int shotsSeen;
         private static int kind = -1;
         private static bool hadTrigger, hadGrip;
         private static float nextShot, nextHeal, nextHide, nextLook, buzzEnds;
@@ -87,7 +157,8 @@ namespace DoggoLeveling
 
         private static void PutAway()
         {
-            Drop(ref weapon); Drop(ref shield); Drop(ref nocked); Drop(ref bar);
+            Drop(ref weapon); Drop(ref shield); Drop(ref nocked); Drop(ref bar); Drop(ref held);
+            heldItem = -1;
             kind = -1;
             hadTip[0] = hadTip[1] = false;
             nextHide = 0f;
@@ -109,7 +180,7 @@ namespace DoggoLeveling
         internal static void Clear() { Away(); cutAt[0].Clear(); cutAt[1].Clear(); }
 
         /// <summary>A new level: the objects are gone.</summary>
-        internal static void Forget() { weapon = shield = nocked = bar = null; kind = -1; hidden.Clear(); flying.Clear(); theirs.Clear(); }
+        internal static void Forget() { weapon = shield = nocked = bar = held = null; heldItem = -1; kind = -1; hidden.Clear(); flying.Clear(); theirs.Clear(); }
 
         private static void Show(ref GameObject g, string model, Vector3 at, Quaternion turn)
         {
@@ -125,32 +196,36 @@ namespace DoggoLeveling
 
         // ---- things that fly ----
 
-        private static float SpeedOf(int w, float power) => w == Bow ? 16f + 34f * power : w == Fire ? 20f : w == Ice ? 30f : 34f;
+        private static float SpeedOf(int w, float power) => w == Bow ? 16f + 34f * power : w == Fire ? 20f : w == Ice ? 30f : w == Knife ? 14f + 16f * power : w == Bomb ? 6f + 12f * power : 34f;
+        private static string ShotOf(int w) => w == Knife ? "knife" : w == Bomb ? "bomb" : All[w].Shot;
 
         private static void Launch(int w, Vector3 at, Vector3 way, float power, bool mine)
         {
-            if (flying.Count > 40 || All[w].Shot == null) return;
-            var f = new Flying { Go = Beasts.Thing(All[w].Shot), At = at, Way = way.normalized * SpeedOf(w, power), Kind = w, Mine = mine, Ends = Time.time + 3f, Power = power };
+            if (flying.Count > 40 || ShotOf(w) == null) return;
+            var f = new Flying { Go = Beasts.Thing(ShotOf(w)), At = at, Way = way.normalized * SpeedOf(w, power), Kind = w, Mine = mine, Ends = Time.time + 3f, Power = power };
             if (f.Go != null) f.Go.transform.SetPositionAndRotation(at, Quaternion.LookRotation(way));
             flying.Add(f);
-            Sfx.Play(w == Fire ? "launch" : w == Ice ? "spikes" : w == Bow ? "throw" : "pop", at, 0.7f, 5f, w == Bow ? 1.6f : w == Ice ? 2f : 1.4f);
+            Sfx.Play(w == Fire ? "launch" : w == Ice ? "spikes" : w == Bow || w >= Knife ? "throw" : "pop", at, 0.7f, 5f, w == Bow ? 1.6f : w == Ice ? 2f : 1.4f);
         }
 
         private static void Burst(Flying f)
         {
-            if (f.Kind != Fire)
+            if (f.Kind != Fire && f.Kind != Bomb)
             {
                 for (int i = 0; i < 3; i++) Beasts.AddBit(f.Kind == Ice ? "iceshard" : "bspark", f.At, Random.insideUnitSphere * 4f, 0.4f, f.Kind == Ice ? 0.4f : 0.2f, 0.02f, true);
                 return;
             }
-            Sfx.Play("blast", f.At, 0.8f, 8f, 1.4f);
+            bool bomb = f.Kind == Bomb;
+            float wide = bomb ? 3.5f : f.Mine && Better(Fire) ? 4.5f : 3f;
+            Sfx.Play("blast", f.At, bomb ? 1f : 0.8f, bomb ? 14f : 8f, bomb ? 0.9f : 1.4f);
+            Beasts.AddBit("burst", f.At, Vector3.up * 0.6f, 0.35f, 1f, wide * 1.6f, false);
             for (int i = 0; i < 8; i++) Beasts.AddBit(i % 2 == 1 ? "fireball" : "bspark", f.At, Random.insideUnitSphere * 8f, 0.5f, 1f, 0.1f, false);
             if (!f.Mine) return;
             foreach (var v in Dungeon.Views.ToArray())
             {
                 if (!v.Stands) continue;
                 float d = Vector3.Distance(Dungeon.Near(v, f.At), f.At) - v.Wide;
-                if (d < 3f) Dungeon.Cut(v, Mathf.RoundToInt(380f * (1f - 0.5f * Mathf.Clamp01(d / 3f))), 0);
+                if (d < wide) Dungeon.Cut(v, Mathf.RoundToInt((bomb ? 650f : 380f * Skill(Fire)) * (1f - 0.5f * Mathf.Clamp01(d / wide))), bomb ? Dungeon.Stunned : Better(Fire) ? Dungeon.Burning : 0);
             }
         }
 
@@ -159,7 +234,8 @@ namespace DoggoLeveling
         {
             if (Time.time > f.Ends) return false;
             if (f.Kind == Bow) f.Way += Vector3.down * (7f * dt);
-            if (f.Kind == Fire) f.Way += Vector3.down * (2f * dt);
+            if (f.Kind == Fire || f.Kind == Knife) f.Way += Vector3.down * (2f * dt);
+            if (f.Kind == Bomb) f.Way += Vector3.down * (11f * dt);
             Vector3 to = f.At + f.Way * dt;
             bool wall = Paintball.Wall(f.At, to, out var hit);
             if (wall) to = hit.point;
@@ -171,16 +247,17 @@ namespace DoggoLeveling
                 {
                     if (!v.Stands || Vector3.Distance(Dungeon.Near(v, q), q) > v.Wide + 0.2f) continue;
                     f.At = q;
-                    if (f.Mine && f.Kind == Bow) Dungeon.Cut(v, Mathf.RoundToInt((130f + 420f * f.Power) * (q.y - v.Feet.y > v.Tall * 0.72f ? 2f : 1f)), 0);
-                    else if (f.Mine && f.Kind == Ice) Dungeon.Cut(v, 190, Dungeon.Slowed);
-                    else if (f.Mine && f.Kind == Healing) Dungeon.Cut(v, 170, 0);
+                    if (f.Mine && f.Kind == Bow) Dungeon.Cut(v, Mathf.RoundToInt((130f + 420f * f.Power) * Skill(Bow) * (q.y - v.Feet.y > v.Tall * 0.72f ? 2f : 1f)), 0);
+                    else if (f.Mine && f.Kind == Ice) Dungeon.Cut(v, Mathf.RoundToInt(190f * Skill(Ice)), Better(Ice) ? Dungeon.Slowed | Dungeon.Stunned : Dungeon.Slowed);
+                    else if (f.Mine && f.Kind == Knife) Dungeon.Cut(v, Mathf.RoundToInt(240f * Skill(Knife) * (q.y - v.Feet.y > v.Tall * 0.72f ? 2f : 1f)), 0);
+                    else if (f.Mine && f.Kind == Healing) Dungeon.Cut(v, Mathf.RoundToInt(170f * Skill(Healing)), 0);
                     Burst(f);
                     return false;
                 }
             }
             f.At = to;
             if (wall) { Burst(f); return false; }
-            if (f.Go != null) f.Go.transform.SetPositionAndRotation(f.At, f.Kind == Fire ? Quaternion.LookRotation(f.Way) * Quaternion.Euler(0f, 0f, Time.time * 300f % 360f) : Quaternion.LookRotation(f.Way));
+            if (f.Go != null) f.Go.transform.SetPositionAndRotation(f.At, f.Kind == Bomb ? Quaternion.LookRotation(f.Way) * Quaternion.Euler(Time.time * 500f % 360f, 0f, 0f) : f.Kind == Fire ? Quaternion.LookRotation(f.Way) * Quaternion.Euler(0f, 0f, Time.time * 300f % 360f) : Quaternion.LookRotation(f.Way));
             if (f.Kind == Fire && Random.value < 20f * dt) Beasts.AddBit("bspark", f.At, Random.insideUnitSphere, 0.4f, 0.25f, 0.02f, false);
             return true;
         }
@@ -195,7 +272,7 @@ namespace DoggoLeveling
         private static void Lightning(Vector3 at, Vector3 way)
         {
             Dungeon.View best = null;
-            float least = 0.85f, damage = 330f;
+            float least = 0.85f, damage = 330f * Skill(Storm);
             foreach (var v in Dungeon.Views)
             {
                 var to = v.Feet + Vector3.up * (v.Tall * 0.6f) - at;
@@ -213,7 +290,7 @@ namespace DoggoLeveling
             }
             var done = new HashSet<int>();
             var from = at;
-            for (int k = 0; k < 4 && best != null; k++)
+            for (int k = 0; k < (Better(Storm) ? 7 : 4) && best != null; k++)
             {
                 var mid = best.Feet + Vector3.up * (best.Tall * 0.6f);
                 Sparks(from, mid);
@@ -249,7 +326,7 @@ namespace DoggoLeveling
                 if ((effect & Dungeon.Stunned) == 0) continue;
                 foreach (var o in Dungeon.Views.ToArray())       // the hammer also hurts what stands next to it
                 {
-                    if (o == v || !o.Stands || Vector3.Distance(o.Feet, v.Feet) > 1.8f + o.Wide || cutAt[h].TryGetValue(o.Id, out float later) && Time.time < later) continue;
+                    if (o == v || !o.Stands || Vector3.Distance(o.Feet, v.Feet) > (Better(Hammer) ? 3.6f : 1.8f) + o.Wide || cutAt[h].TryGetValue(o.Id, out float later) && Time.time < later) continue;
                     cutAt[h][o.Id] = Time.time + wait;
                     Dungeon.Cut(o, amount / 2, effect);
                 }
@@ -284,6 +361,54 @@ namespace DoggoLeveling
             return true;
         }
 
+        /// <summary>The things in my other hand.</summary>
+        private static void Carry(Transform hand, bool lefty, bool menu, Vector3 head, float dt)
+        {
+            bool pull = !menu && OVRInput.Get(lefty ? Raw.RIndexTrigger : Raw.LIndexTrigger), hold = !menu && OVRInput.Get(lefty ? Raw.RHandTrigger : Raw.LHandTrigger);
+            Vector3 at = hand.position, fast = (at - offLast) / Mathf.Max(dt, 0.002f);
+            if (fast.magnitude < 40f) offSpeed = Vector3.Lerp(offSpeed, fast, 0.4f);
+            offLast = at;
+            bool have = Count(Potion) + Count(Bombs) + Count(Knives) > 0, fresh = pull && !wasPull && !hold, take = hold && !wasHold;
+            wasPull = pull;
+            wasHold = hold;
+            if (have) for (int i = 0; i < Items.Length && Count(pick) == 0; i++) pick = (pick + 1) % Items.Length;
+            if (fresh)
+            {
+                if (!have) Plugin.Show("You carry nothing. Buy potions, bombs and knives in the shop");
+                else
+                {
+                    do pick = (pick + 1) % Items.Length; while (Count(pick) == 0);
+                    Plugin.Show($"{Items[pick].Name}: {Count(pick)}. Hold this grip to take one");
+                }
+            }
+            if (take && have && heldItem < 0) { heldItem = pick; Sfx.Me("tink", 0.3f); }
+            if (heldItem < 0) return;
+            if (hold)
+            {
+                Show(ref held, Items[heldItem].Model, at, hand.rotation);
+                if (heldItem != Potion || Vector3.Distance(at, head) > 0.27f) return;
+                if (Dungeon.Health >= Dungeon.MostHealth)
+                {
+                    if (Time.time > toldFull) { toldFull = Time.time + 3f; Plugin.Show("You are healthy already"); }
+                    return;
+                }
+                Find(Potion, -1);
+                Dungeon.Heal(2);
+                Sfx.Me("splat", 0.6f);
+            }
+            else if (heldItem != Potion && offSpeed.magnitude > 1.6f)
+            {
+                bool knife = heldItem == Knives;
+                float power = Mathf.Clamp01(knife ? offSpeed.magnitude / 6f : offSpeed.magnitude * 1.7f / 16f);
+                Find(heldItem, -1);
+                Launch(knife ? Knife : Bomb, at, offSpeed, power, true);
+                Link.SendOwn("dunshot", knife ? Knife : Bomb, at - Gym.Place, offSpeed.normalized, power);
+                Buzz(!lefty, 0.5f, 0.06f);
+            }
+            Drop(ref held);
+            heldItem = -1;
+        }
+
         private static void Fighting(PlayerManager pm, float dt)
         {
             bool lefty = Paintball.LeftHanded.Value;
@@ -311,6 +436,7 @@ namespace DoggoLeveling
                 }
             }
             if (ShieldOn(w)) Show(ref shield, "w_shield", off.position, off.rotation); else Drop(ref shield);
+            Carry(off, lefty, menu, head, dt);
             // my health, over the other hand
             Show(ref bar, "fillred", off.TransformPoint(new Vector3(-0.06f, 0f, 0f)) + Vector3.up * 0.13f, off.rotation);
             if (bar != null) bar.transform.localScale = new Vector3(0.012f * Mathf.Clamp01(Dungeon.Health / (float)Dungeon.MostHealth) + 0.0001f, 0.03f, 0.1f);
@@ -326,14 +452,14 @@ namespace DoggoLeveling
                     if ((tip - hand.position).magnitude > 2.5f) tip = mid;
                     float force = k == 0 ? StaticVariables.leftForce : StaticVariables.rightForce, v = TipSpeed(k, tip, head, dt);
                     float hit = Mathf.Max(force >= 150f ? force : 0f, v > 3.5f ? Mathf.Min(v * 45f, 900f) : 0f);
-                    if (hit > 0f) Swing(k, Vector3.Lerp(hand.position, tip, 0.2f), tip, 0.3f, Mathf.RoundToInt(Mathf.Min(hit, 1000000f)), 0, 0.32f);
+                    if (hit > 0f) Swing(k, Vector3.Lerp(hand.position, tip, 0.2f), tip, 0.3f, Mathf.RoundToInt(Mathf.Min(hit, 1000000f) * Skill(Blades)), Better(Blades) ? Dungeon.Poisoned : 0, 0.32f);
                 }
             else if (w == Sword || w == Hammer)
             {
                 bool sword = w == Sword;
                 float len = sword ? 1.5f : 1.05f, v = TipSpeed(h, main.position + ahead * len, head, dt), force = h == 0 ? StaticVariables.leftForce : StaticVariables.rightForce;
                 float hit = Mathf.Max(force >= 5000f ? force : 0f, v > 3.5f ? Mathf.Min(v * (sword ? 48f : 80f), sword ? 1100f : 1700f) : 0f);
-                if (hit > 0f) Swing(h, main.position + ahead * (sword ? 0.25f : 0.8f), main.position + ahead * len, sword ? 0.22f : 0.32f, Mathf.RoundToInt(Mathf.Min(hit, 1000000f)), sword ? 0 : Dungeon.Stunned, sword ? 0.4f : 0.8f);
+                if (hit > 0f) Swing(h, main.position + ahead * (sword ? 0.25f : 0.8f), main.position + ahead * len, sword ? 0.22f : 0.32f, Mathf.RoundToInt(Mathf.Min(hit, 1000000f) * Skill(w)), sword ? Better(Sword) ? Dungeon.Burning : 0 : Dungeon.Stunned, sword ? 0.4f : 0.8f);
             }
             else if (w == Bow)
             {
@@ -349,8 +475,13 @@ namespace DoggoLeveling
                 if (letGo && now > nextShot && draw > 0.12f)
                 {
                     nextShot = now + 0.45f;
-                    Launch(Bow, off.position, way, draw, true);
-                    Link.SendOwn("dunshot", Bow, off.position - Gym.Place, way, draw);
+                    int more = Better(Bow) ? 1 : 0;
+                    for (int k = -more; k <= more; k++)
+                    {
+                        var one = Quaternion.Euler(0f, k * 7f, 0f) * way;
+                        Launch(Bow, off.position, one, draw, true);
+                        Link.SendOwn("dunshot", Bow, off.position - Gym.Place, one, draw);
+                    }
                     Buzz(!lefty, 0.7f, 0.08f);
                 }
             }
@@ -359,7 +490,7 @@ namespace DoggoLeveling
                 Vector3 tip = main.position + ahead * 0.95f;
                 if (fresh && now > nextShot && !Paintball.Wall(main.position, tip, out _))
                 {
-                    nextShot = now + All[w].Wait;
+                    nextShot = now + All[w].Wait * (Class == Mage ? 0.8f : 1f);
                     Buzz(lefty, 0.8f, 0.1f);
                     if (w == Storm) Lightning(tip, ahead);
                     else { Launch(w, tip, ahead, 1f, true); Link.SendOwn("dunshot", w, tip - Gym.Place, ahead, 1f); }
@@ -369,10 +500,10 @@ namespace DoggoLeveling
                     if (now < nextHeal) Plugin.Show($"The healing staff needs {Mathf.CeilToInt(nextHeal - now)} more seconds");
                     else
                     {
-                        nextHeal = now + 12f;
-                        Link.SendOwn("dunheal", head - Gym.Place);
+                        nextHeal = now + (Better(Healing) ? 8f : 12f);
+                        Link.SendOwn("dunheal", head - Gym.Place, Heals);
                         Beasts.AddRing(head + Vector3.down * 1.5f);
-                        Dungeon.Heal(1);
+                        Dungeon.Heal(Heals);
                         Sfx.Me("flagwin", 0.4f);
                     }
                 }
@@ -428,17 +559,17 @@ namespace DoggoLeveling
             if (!Dungeon.Here) return;
             if (what == "dunshot")
             {
-                if (d.Length < 5 || !(d[1] is int w) || !(d[2] is Vector3 at) || !(d[3] is Vector3 way) || !(d[4] is float power) || w < Bow || w >= All.Length) return;
-                if (!(at.sqrMagnitude < 3600f) || !(way.sqrMagnitude < 1600f) || !(way.sqrMagnitude > 0.003f) || !(power >= 0f) || !Link.Ready(from, "dunshot" + Time.frameCount % 4, 0.02f)) return;
+                if (d.Length < 5 || !(d[1] is int w) || !(d[2] is Vector3 at) || !(d[3] is Vector3 way) || !(d[4] is float power) || w < Bow || w > Bomb) return;
+                if (!(at.sqrMagnitude < 3600f) || !(way.sqrMagnitude < 1600f) || !(way.sqrMagnitude > 0.003f) || !(power >= 0f) || !Link.Ready(from, "dunshot" + shotsSeen++ % 8, 0.02f)) return;
                 at += Gym.Place;
                 if (w == Storm) { Sparks(at, at + way); Sfx.Play("blast", at, 0.6f, 8f, 2.2f); } else Launch(w, at, way, Mathf.Clamp01(power), false);
                 return;
             }
             var pm = PlayerManager.instance;
-            if (d.Length < 2 || !(d[1] is Vector3 middle) || !(middle.sqrMagnitude < 3600f) || !Link.Ready(from, "dunheal", 8f)) return;
+            if (d.Length < 2 || !(d[1] is Vector3 middle) || !(middle.sqrMagnitude < 3600f) || !Link.Ready(from, "dunheal", 7f)) return;
             middle += Gym.Place;
             Beasts.AddRing(middle + Vector3.down * 1.5f);
-            if (pm != null && pm.centerEyeAnchor != null && Vector3.Distance(pm.centerEyeAnchor.transform.position, middle) < 7f) Dungeon.Heal(1);
+            if (pm != null && pm.centerEyeAnchor != null && Vector3.Distance(pm.centerEyeAnchor.transform.position, middle) < 7f) Dungeon.Heal(d.Length > 2 && d[2] is int much ? Mathf.Clamp(much, 1, 3) : 1);
         }
     }
 }

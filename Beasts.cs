@@ -53,13 +53,13 @@ namespace DoggoLeveling
             {
                 Name = "Monkey King", Stat = "monkey", Arrives = "The Monkey King is coming! Cut the golden rings on his wrists and ankles", Guards = "golden rings left: wrists and ankles", Hit = "Ring hit!",
                 Open = "His crown is open! Cut the red jewel on top of his head", Furious = "The Monkey King is furious! Two rings grew back", Got = "The Monkey King got you",
-                Model = "monkey", Bar = "FFC83D", Scale = 7f, Top = 21f, Pitch = 0.8f, Wide = 7f, Middle = 9f, Groups = "bhtlr12uv34"
+                Model = "monkey", Bar = "FFC83D", Scale = 7f, Top = 21f, Pitch = 0.8f, Wide = 7f, Middle = 9f, Groups = "bhtlr12uv345678"
             },
             new Kind
             {
                 Name = "Storm Roc", Stat = "roc", Arrives = "The Storm Roc is here! Cut the bright feathers on its wings, its tail and its crest", Guards = "bunches of feathers left: both wings, the tail and the crest", Hit = "Feathers hit!",
                 Open = "The storm stone on its back is open! Cut it", Furious = "The Storm Roc is furious! Its wings healed", Got = "The Storm Roc got you",
-                Model = "roc", Bar = "6FD8FF", Scale = 6.5f, Top = 11f, Pitch = 1.9f, Wide = 8f, Middle = 0f, Groups = "bhtlr12uv"
+                Model = "roc", Bar = "6FD8FF", Scale = 6.5f, Top = 11f, Pitch = 1.9f, Wide = 8f, Middle = 0f, Groups = "bhtlr12uv5678"
             },
             new Kind
             {
@@ -241,6 +241,23 @@ namespace DoggoLeveling
         {
             n = Detail.Much(n);
             for (int i = 0; i < n; i++) AddBit(model, p + UnityEngine.Random.insideUnitSphere, UnityEngine.Random.insideUnitSphere * speed + Vector3.up * (speed * 0.5f), 1.4f, UnityEngine.Random.Range(0.5f, 1f) * size, 0.02f, true);
+        }
+
+        /// <summary>A golden ring, or a patch of feathers, bursts into pieces that fly off and fall down.</summary>
+        private static void Shatter(int i)
+        {
+            Vector3 c = SpotAt(i);
+            bool ape = kind == Monkey;
+            int n = Mathf.Max(10, Detail.Much(ape ? 18 : 14));
+            float wide = (ape ? 0.28f : 0.4f) * K.Scale;
+            for (int k = 0; k < n; k++)
+            {
+                var way = Quaternion.Euler(0f, k * 360f / n, 0f) * Vector3.forward;
+                way.y = UnityEngine.Random.Range(-0.25f, 0.35f);
+                AddBit(ape ? k % 5 == 4 ? "gembit" : "ringbit" : k % 2 == 1 ? "feather" : "bfluff", c + way * wide, way * UnityEngine.Random.Range(7f, 13f) + Vector3.up * UnityEngine.Random.Range(3f, 9f), 2.2f, ape ? UnityEngine.Random.Range(0.9f, 1.5f) : UnityEngine.Random.Range(1f, 2f), 0.02f, true);
+            }
+            for (int k = 0; k < Detail.Much(6); k++) AddBit("bspark", c, UnityEngine.Random.insideUnitSphere * 12f, 0.7f, 1.1f, 0.02f, true);
+            Sfx.Play("tink", c, 1f, 26f, 0.5f);
         }
 
         private static void Dust(Vector3 p, float size) => AddBit("bdust", p, new Vector3(0f, 0.8f, 0f), 0.9f, size * 0.5f, size, false);
@@ -1254,9 +1271,9 @@ namespace DoggoLeveling
             for (int i = 0; i < Core; i++)               // something was cut off
             {
                 bool still = health[i] > 0;
-                if (had[i] && !still) { Sfx.Play("break", SpotAt(i), 1f, 20f, K.Pitch); Burst(kind == Roc ? "bfluff" : kind == Wyrm ? "brock" : "bspark", SpotAt(i), 8, 9f, 1f); }
+                if (had[i] && !still) { if (kind == Monkey || kind == Roc) Shatter(i); Sfx.Play("break", SpotAt(i), 1f, 20f, K.Pitch); Burst(kind == Roc ? "bfluff" : kind == Wyrm ? "brock" : "bspark", SpotAt(i), 8, 9f, 1f); }
                 had[i] = still;
-                if (kind == Widow && still != legShown[i]) { legShown[i] = still; if (part.TryGetValue(Spots[i].G, out var leg) && leg != null) leg.gameObject.SetActive(still); }
+                if (kind != Wyrm && still != legShown[i]) { legShown[i] = still; if (part.TryGetValue(kind == Widow ? Spots[i].G : "5678"[i], out var leg) && leg != null) leg.gameObject.SetActive(still); }
             }
             if (kind == Monkey && !groveMade && Time.time - born > 6.6f) Grove(Time.time, false);        // I came later: his trees stand already
             Pose(dt);

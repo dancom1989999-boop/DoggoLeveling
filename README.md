@@ -8,10 +8,29 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 ## Download
 **[Download DoggoLeveling-1.30.0.zip](../../raw/main/DoggoLeveling-1.30.0.zip)** (version 1.30.0, test version)
 
+The code here is already version 1.31.0 (see below). The download follows as soon as it is built.
+
 ## Install
 1. Install BepInEx 5 (x64) and start the game once.
 2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Shop, Pets, Awards, Games and Settings.
 3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. Delete any older DoggoLeveling folder there, so there is only one copy.
+
+## New in 1.31
+**The dungeon has an end now:** 30 rooms, and in the last one waits a **Dragon** that breathes fire, lets fire fall down and flies at you. Beating it pays 5,000 coins extra.
+- **Difficulty:** Easy, Normal or Nightmare, picked by the host. Nightmare pays almost twice as much. Your best room is kept for each one.
+- **Looks:** every 5 rooms it changes: the old dungeon, the jungle, the ice caves, the lava halls.
+- **Treasure chests:** touch one to open it. Everyone finds their own things: coins, potions, bombs, knives, or strength (25% more damage until the dungeon is over).
+- **Traps:** spikes, swinging axes, floors that crack and fall, and pools of poison, ice water or lava.
+- **The merchant** comes after every boss. Hold your hand at something and pull the trigger. Ring the bell to go on.
+- **Classes:** Knight, Archer, Mage or Healer. Free, and you can change any time.
+- **An upgrade for each weapon,** 2,500 to 6,000 coins: poisoned blades, a burning sword, an earthquake hammer, triple arrows, big fire, deep freeze, a thunderstorm, holy light.
+- **Potions, bombs and throwing knives:** with your other hand, trigger = the next one, hold the grip to take it, let go to throw. Hold a potion to your mouth.
+
+**Weak spots break off.** The Monkey King's golden rings shatter when you cut them, and the Storm Roc loses its bright feathers. If they grow back, you see that too.
+
+**The best graphics level is much more detailed:** thick fur, scales, leaves on the trees, moss, cracks and nails in the walls, banners, barrels, candles and cobwebs in the dungeon. It needs a fast PC.
+
+Every player needs 1.31 for the dungeon and the bosses.
 
 ## New in 1.30
 **The dungeon was rebuilt.**
@@ -42,8 +61,6 @@ break houses. Everything comes back after a while. The boomerang now bends towar
 **Graphics levels** (*Settings*, *Graphics*): Worse, Bad, Fair, Good, Very good and The best. Good is how it always looked.
 Lower means simpler shapes and less dust, for a slow PC. Higher means rounder shapes, fur, leaves and warts, stone and wood on the walls, things lying around, and torches in the dungeon.
 The level also changes the game's own shadows, sharpness and distance; you can switch that off.
-
-Every player needs 1.30 for the dungeon and the bosses.
 
 ## Coins
 Redone in 1.29, so that what you earn fits what things cost.
@@ -108,10 +125,10 @@ The winner of these gets 500 coins and 300 XP. The host sets the points and kill
 ## Dungeon
 *Games*, *Dungeon*: for one player or everyone together, on foot. **Each round is a new room**, and there are six different ones.
 Goblins run at you and stab, skeletons throw bones, slimes hop on you and fall apart into two, mages put magic circles under you.
-**Every third room has a boss:** the Goblin Chief, the Bone Knight or the Slime King. Red circles show where something is about to hit.
+**Every third room has a boss:** the Goblin Chief, the Bone Knight or the Slime King, and a Dragon in room 30. Red circles show where something is about to hit.
 You have 3 health, and up to 6 with armour. At 0 you go back to the door and the team loses a heart; a beaten boss gives one back. With no hearts left, the dungeon wins.
 Every room pays coins and XP to everyone in the dungeon: 80 coins for the first room, 20 more for each next one, and three times as much for a room with a boss.
-Weapons, spells, a shield and armour are on the page *Weapons, shield and armour*, see *New in 1.30*.
+Weapons, spells, a shield and armour are on the page *Class, weapons, upgrades and potions*, see *New in 1.31*.
 
 ## Gym
 The host can open a gym with a basketball court, high above the map (*Games*, *Gym with basketball*). Go in and out from that page.
@@ -160,7 +177,7 @@ Boulders, roots out of the ground, thorns when you hang on to it for too long, a
 At half health it gets faster and two knots grow back. Players without the mod see a giant titan without the forest; the players with the mod decide the fight.
 
 The next four were redone in 1.28: new shapes with elbows, knees, wings that bend and jaws that open, and blades, hooks and spears now touch every part of them
-instead of one tube in the middle. Every player needs 1.30 for them, because older versions do not know the newest attacks. Each has four weak spots to cut first, and then one that ends the fight.
+instead of one tube in the middle. Every player needs 1.31 for them, because older versions do not know the newest attacks. Each has four weak spots to cut first, and then one that ends the fight.
 At half health they get furious: faster, and two weak spots grow back. Circles on the ground show where something is about to hit.
 
 **Monkey King:** a giant ape with a crown. He runs in from the edge of the map and slams the ground. That one time, nine giant jungle trees (32 to 42 metres)

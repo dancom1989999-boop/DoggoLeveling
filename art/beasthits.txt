@@ -1,5 +1,5 @@
 # Made by tools/beasts.py. parent <model> <pairs: part, the part it hangs on>; hit <model> <part> <from> <to> <how thick>; spot <model> <which> <part> <where> <how far a blade reaches it>
-parent monkey ulvr4231
+parent monkey ulvr42315v6u7384
 hit monkey b 0 1 -0.15 0 1.62 0.16 0.45
 hit monkey b 0 1.55 0.12 0 1.7 0.14 0.62
 hit monkey h 0 0.2 0.14 0 0.3 0.16 0.4
@@ -35,7 +35,7 @@ hit jtree b 0 0.68 -0.02 0 0.8 -0.3 0.014
 hit jtree b -0.02 0.72 -0 -0.3 0.8 -0.001 0.014
 hit jtree b 0 0.02 0 0 0.76 0 0.05
 hit jtree b 0 0.88 0 0 0.9 0 0.2
-parent roc ulvr
+parent roc ulvr5r6l7t8h
 hit roc b 0 0 -0.5 0 0 0.5 0.5
 hit roc h 0 -0.05 -0.02 0 0.25 0.45 0.243
 hit roc r 0 0 0 1.45 0 -0.05 0.081
