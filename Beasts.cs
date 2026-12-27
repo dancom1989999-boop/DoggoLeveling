@@ -152,7 +152,7 @@ namespace DoggoLeveling
         internal static int Count => kinds.Length;
         /// <summary>Stuck in a web: my running speed.</summary>
         internal static float Slow => Time.time < slowUntil ? 0.4f : 1f;
-        private static int Most(int i) => Own ? i < Core ? 1 : kind == Golem ? 3 : Mathf.RoundToInt(9000f * strength) : Mathf.RoundToInt((i == Core ? 9000 : 1500) * strength);
+        private static int Most(int i) => Own ? i < Core ? 1 : kind == Golem ? 3 : Mathf.RoundToInt((kind == Ripper ? 30000f : 9000f) * strength) : Mathf.RoundToInt((i == Core ? 9000 : 1500) * strength);
         private static int GuardsLeft { get { int n = 0; for (int i = 0; i < Core; i++) if (health[i] > 0) n++; return n; } }
         private static bool Alive => on && root != null;
         private static int Me => PhotonNetwork.InRoom ? PhotonNetwork.LocalPlayer.ActorNumber : 1;

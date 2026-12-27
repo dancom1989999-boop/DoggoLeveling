@@ -1,6 +1,8 @@
 // The Wall Ripper: only in Shiganshina. It tears the back wall in two, roars so that every house flies to the walls, and titans pour in.
 // It wears four slabs of the wall: both shoulders, chest and back. Blades bounce off them. Put both hooks into one slab and hold on, and it tears off:
 // you rip its armour the way it ripped the wall. Under each slab is a wound, and only wounds can be cut. health[0..3]: 1 = that slab is on.
+// A wound stays open for 16 seconds, then it slams a new piece of the wall on it. At three quarters, half and a quarter of its health it roars,
+// all four slabs are back, and more titans come in through the hole.
 // The same as beasts3.inc of the Quest version.
 using System.Collections.Generic;
 using AoQShared;
@@ -14,8 +16,11 @@ namespace DoggoLeveling
         private const float RipWalk = 4f, RipTear = 7f, RipOpen = 11f, RipIn = 14.5f, RipFlood = 16.5f;
         private static readonly string[] SlabNames = { "right shoulder", "left shoulder", "chest", "back" };
         private static readonly System.Reflection.FieldInfo fHookL = Safe.Field(typeof(GrapplingHook), "leftHook"), fHookR = Safe.Field(typeof(GrapplingHook), "rightHook");
-        private static int ripLatch = -1;
-        private static bool ripRegrown, ripFlooded;
+        private const float RipHold = 3f, RipWound = 16f;        // how long both hooks have to stay in a slab; how long a wound stays open
+        private static readonly float[] RipStreet = { -26f, -13f, 34f, -8f, 30f, -22f };      // streets just inside the hole
+        private static readonly float[] ripBack = new float[4];
+        private static int ripLatch = -1, ripRegrown, ripGate;
+        private static bool ripFlooded;
         private static float ripHold, ripNextFlood, ripSaid;
 
         /// <summary>Where it stands when it is through the wall.</summary>
@@ -31,13 +36,20 @@ namespace DoggoLeveling
             return $"Wall Ripper: {p}% left. {4 - slabs} wound{(slabs == 3 ? " is" : "s are")} open: cut {(slabs == 3 ? "it" : "them")}! {slabs} slab{(slabs == 1 ? " is" : "s are")} still on it";
         }
 
-        private static void RipperStart() { ripLatch = -1; ripHold = 0f; ripRegrown = ripFlooded = false; ripNextFlood = 0f; }
+        private static void RipperStart() { ripLatch = -1; ripHold = 0f; ripRegrown = ripGate = 0; ripFlooded = false; ripNextFlood = 0f; for (int i = 0; i < 4; i++) ripBack[i] = 0f; }
 
-        /// <summary>Host: the game's own titans, big ones, as if they came through the hole in the wall.</summary>
+        /// <summary>Host: the game's own titans, big ones. They come in through the hole in the wall: the places are on the streets just inside it.</summary>
         private static void Flood(int n)
         {
             int have = Plugin.Alive().Count;
-            for (int i = 0; i < n && have + i < 14; i++) Spawner.Make(i % 3 == 2 ? "Abnormal" : "Normal", Random.Range(6f, 9f));
+            for (int i = 0; i < n && have + i < 16; i++)
+            {
+                var at = new Vector3(RipStreet[ripGate % 6] + Random.Range(-2f, 2f), home.y, -428f + (ripGate / 3 % 2) * 9f);
+                ripGate++;
+                Spawner.MakeAt(i % 3 == 2 ? "Abnormal" : "Normal", Random.Range(7f, 10f), at);
+                Dust(new Vector3(at.x, home.y + 20f, -440f), 30f);
+            }
+            Sfx.Play("step", new Vector3(0f, home.y, -440f), 1f, 500f, 0.5f);
         }
 
         private static bool RipperHit(Vector3 p, float reach, int amount)
@@ -63,7 +75,8 @@ namespace DoggoLeveling
                 int k = what - 300;
                 if (health[k] <= 0 || act == Arrive) return;
                 health[k] = 0;
-                Link.Announce($"{Games.Name(by)} tore the slab off its {SlabNames[k]}! Cut the wound under it");
+                ripBack[k] = Time.time + RipWound;
+                Link.Announce($"{Games.Name(by)} tore the slab off its {SlabNames[k]}! Cut the wound under it, before it covers it again");
                 Begin(HurtAct, pos);
                 nextAttack = Time.time + Length[kind][HurtAct] + 0.5f;
                 return;
@@ -85,15 +98,28 @@ namespace DoggoLeveling
             }
             pos.y = gy;
             if (a < 0 && has && d > 6f) yaw = YawOf(T - pos);
-            if (now > ripNextFlood && ripFlooded) { ripNextFlood = now + 25f; Flood(2); }
-            if (raged && !ripRegrown && a == Roar && t > 2f)       // it tears new stone out of the wall
+            if (now > ripNextFlood && ripFlooded) { ripNextFlood = now + 18f; Flood(3); }
+            for (int k = 0; k < 4; k++)
+                if (health[k] <= 0 && now > ripBack[k])            // it slams a new piece of the wall on the wound
+                {
+                    health[k] = 1;
+                    SendState(true);
+                    Link.Announce($"The Wall Ripper covers its {SlabNames[k]} again");
+                }
+            int left = (int)(health[Core] * 4L / Mathf.Max(1, Most(Core))), step = left >= 3 ? 0 : 3 - left;      // 1, 2, 3: under three quarters, half, a quarter
+            if (step > ripRegrown && health[Core] > 0 && (a < 0 || a == HurtAct || (a == Roar && t > 2f)))       // it tears new stone out of the wall
             {
-                ripRegrown = true;
-                health[0] = health[1] = 1;
+                ripRegrown = step;
+                for (int k = 0; k < 4; k++) health[k] = 1;
+                if (a != Roar) { Begin(Roar, pos); nextAttack = now + Length[kind][Roar] + 0.5f; }
                 Flood(4);
                 SendState(true);
+                Link.Announce(step == 3 ? "The Wall Ripper is nearly beaten: it is faster now, and all its slabs are back!" : "The Wall Ripper tears new slabs out of the wall, and more titans come in!");
+                return -1;
             }
             if (a >= 0) return -1;
+            float wait = ripRegrown >= 2 ? 0.5f : 1.2f;
+            if (nextAttack > now + wait) nextAttack = now + wait;
             if (!(has && now > nextAttack))
             {
                 if (has && d > 55f) { WalkTo(T, 10f * speed, dt); pos.x = Mathf.Clamp(pos.x, -300f, 300f); pos.z = Mathf.Clamp(pos.z, -420f, 380f); }
@@ -159,7 +185,7 @@ namespace DoggoLeveling
             {
                 if (!Cue(0, 0.7f)) return;
                 Sfx.Play("rumble", chest, 1f, 300f, 0.8f);
-                for (int i = 0; i < (raged ? 10 : 7); i++)
+                for (int i = 0; i < 9 + ripRegrown * 3; i++)
                 {
                     float w = Rr() * 2f * Mathf.PI, far = i > 0 ? 12f + Rr() * 34f : 0f;
                     var b = new Vector3(aim.x + Mathf.Sin(w) * far, aim.y, aim.z + Mathf.Cos(w) * far);
@@ -168,7 +194,7 @@ namespace DoggoLeveling
             }
             else if (act == A2)                          // it stamps: be off the ground
             {
-                if (Cue(0, 0f)) { Hazard(Zone, null, feet, shown, now, actAt + 1.7f, actAt + 2f, 58f, 7f, Vector3.one, "bmark", 0); Sfx.Play("rumble", shown, 1f, 300f, 0.6f); }
+                if (Cue(0, 0f)) { Hazard(Zone, null, feet, shown, now, actAt + 1.7f, actAt + 2f, 75f, 9f, Vector3.one, "bmark", 0); Sfx.Play("rumble", shown, 1f, 300f, 0.6f); }
                 if (Cue(1, 1.7f)) { Sfx.Play("slam", shown, 1f, 500f, 0.4f); Shake(0.4f); for (int i = 0; i < 20; i++) AddBit("bdust", Up(shown, 1f), Ahead(i * 18f) * 50f, 1.5f, 7f, 12f, false); }
             }
             else if (act == A3)                          // its claws sweep over the ground in front of it
@@ -224,15 +250,16 @@ namespace DoggoLeveling
                     if (health[k] > 0 && Vector3.Distance(l, SpotAt(k)) < 13f && Vector3.Distance(r, SpotAt(k)) < 13f) { ripLatch = k; ripHold = 0f; Sfx.Me("tink", 0.6f); break; }
             if (ripLatch < 0) return;
             if (health[ripLatch] <= 0) { ripLatch = -1; return; }      // someone else was faster
+            if (Vector3.Distance(l, SpotAt(ripLatch)) > 17f || Vector3.Distance(r, SpotAt(ripLatch)) > 17f) { ripLatch = -1; ripHold = 0f; Plugin.Show("A hook came loose: both hooks have to stay in the slab"); return; }
             ripHold += dt;
             if (now > ripSaid)
             {
                 ripSaid = now + 0.5f;
                 Shake(0.3f);
-                Plugin.Show($"Tearing the slab off its {SlabNames[ripLatch]}... {Mathf.RoundToInt(Mathf.Clamp01(ripHold / 1.6f) * 100f)}%");
+                Plugin.Show($"Tearing the slab off its {SlabNames[ripLatch]}... {Mathf.RoundToInt(Mathf.Clamp01(ripHold / RipHold) * 100f)}%");
                 Burst("brock", SpotAt(ripLatch), 3, 8f, 1.5f);
             }
-            if (ripHold < 1.6f) return;
+            if (ripHold < RipHold) return;
             SayHit(300 + ripLatch, 1);
             ripLatch = -1;
             ripHold = -1f;                               // not at once again

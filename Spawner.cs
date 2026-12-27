@@ -21,6 +21,9 @@ namespace DoggoLeveling
         private static readonly Dictionary<int, bool> forced = new Dictionary<int, bool>();       // titan -> abnormal or not
         private static readonly List<KeyValuePair<GameObject, float>> toSize = new List<KeyValuePair<GameObject, float>>();
         private static float sizeAt;
+        private static readonly List<KeyValuePair<GameObject, Vector3>> toPlace = new List<KeyValuePair<GameObject, Vector3>>();      // titans to bring to a place of ours
+        private static readonly Dictionary<int, float> placeUntil = new Dictionary<int, float>();
+        private static readonly FieldInfo fTitanAgent = Safe.Field(typeof(TitanAI_Multi), "agent");
         private static readonly Dictionary<GameObject, float> bosses = new Dictionary<GameObject, float>();      // when they leave
 
         /// <summary>The game's own spawner makes only these for now: "Crawler", "Abnormal" or null for everything.</summary>
@@ -42,7 +45,7 @@ namespace DoggoLeveling
                 Safe.Patch(h, Safe.Method(t, "OnTriggerEnter"), prefix: Safe.Hook(me, nameof(SwordPrefix)));
         }
 
-        internal static void Clear() { forced.Clear(); toSize.Clear(); bosses.Clear(); Only = null; }
+        internal static void Clear() { forced.Clear(); toSize.Clear(); toPlace.Clear(); placeUntil.Clear(); bosses.Clear(); Only = null; }
 
         // ---- the game's own spawner ----
 
@@ -101,6 +104,36 @@ namespace DoggoLeveling
             if (kind != "Crawler") forced[go.GetInstanceID()] = kind == "Abnormal";
             if (size > 0f) { toSize.Add(new KeyValuePair<GameObject, float>(go, size)); sizeAt = Time.time + 1f; }
             return go;
+        }
+
+        /// <summary>A titan the game makes always starts at one of the game's own places. This one is brought to ours as soon as it can walk.</summary>
+        internal static GameObject MakeAt(string kind, float size, Vector3 at)
+        {
+            var go = Make(kind, size);
+            if (go != null) { toPlace.Add(new KeyValuePair<GameObject, Vector3>(go, at)); placeUntil[go.GetInstanceID()] = Time.time + 8f; }
+            return go;
+        }
+
+        /// <summary>Every frame, for the host.</summary>
+        internal static void PlaceTick()
+        {
+            for (int i = toPlace.Count - 1; i >= 0; i--)
+            {
+                var go = toPlace[i].Key;
+                var t = go != null ? go.transform.root.GetComponentInChildren<TitanAI_Multi>(true) : null;
+                var agent = t != null ? Safe.Get<UnityEngine.AI.NavMeshAgent>(t, fTitanAgent) : null;
+                bool late = go == null || !placeUntil.TryGetValue(go.GetInstanceID(), out float until) || Time.time > until;
+                if (agent != null && agent.enabled)
+                {
+                    Vector3 at = toPlace[i].Value;
+                    if (UnityEngine.AI.NavMesh.SamplePosition(at, out var on, 40f, UnityEngine.AI.NavMesh.AllAreas)) at = on.position;
+                    agent.Warp(at);
+                    t.transform.rotation = Quaternion.identity;
+                }
+                else if (!late) continue;
+                if (go != null) placeUntil.Remove(go.GetInstanceID());
+                toPlace.RemoveAt(i);
+            }
         }
 
         private static Component Titan(GameObject go)
