@@ -6,12 +6,20 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 > spears never count. Switch perks off in the Shop if you want your kills to count. See *Leaderboards* below.
 
 ## Download
-**[Download DoggoLeveling-1.33.0.zip](../../raw/main/DoggoLeveling-1.33.0.zip)** (version 1.33.0, test version)
+**[Download DoggoLeveling-1.33.0.zip](../../raw/main/DoggoLeveling-1.33.0.zip)** (version 1.33.0, test version. 1.33.1 with the tidier menu is in the source here and comes as a download soon)
 
 ## Install
 1. Install BepInEx 5 (x64) and start the game once.
-2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Shop, Pets, Awards, Games and Settings.
+2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Games, Bosses, Shop, Pets, Awards and Settings.
 3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. Delete any older DoggoLeveling folder there, so there is only one copy.
+
+## New in 1.33.1
+**The menu is tidier.** Nothing was taken out, it is only sorted. Players with 1.33.0 and 1.33.1 can play together.
+- **Seven tabs:** Home, Games, Bosses, Shop, Pets, Awards and Settings.
+- **Games** is sorted into groups: together against monsters, against each other, sports and races, titan games. Open a game to start it, to read how it works and to open its map. All the numbers the host can set are on one page, *Game settings*.
+- **Bosses** has its own tab: the ten bosses, the hard version, two at once, the boss rush and your trophies.
+- **Shop** has everything that costs coins, also hats and trails, paint guns and dungeon gear.
+- **Home** is shorter. What pays coins and where things are is under *How it works*.
 
 ## New in 1.33
 **The four bosses of 1.32 were made again.** Each one is beaten in its own way now, and not by cutting weak spots:
@@ -20,7 +28,7 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 - **Stone Golem:** a memory game. Its five runes light up one after the other: cut them in the same order, three times, and it gets longer each time.
 - **Ghost Samurai:** a duel. Swing hard when it says NOW and his guard breaks. Later there are four of him, and only the real one has a shadow.
 
-**New games** (menu: Games, *New games*; the host starts them):
+**New games** (menu: *Games*; the host starts them):
 - **Zombies:** a graveyard, with more and faster zombies every wave. Points for hits and kills open doors and buy bombs, potions, strength and health. Alone works too.
 - **Protect the castle:** keep the crystal safe for 12 waves. Alone works too.
 - **Battle royale:** blades on the normal map, and a circle that gets smaller. The last one wins.
@@ -145,7 +153,7 @@ Cost 6,000 coins. Hold the left stick in and press X to fire one (any button or 
 and hurts the Armored and the Warhammer Titan. Other players with DoggoLeveling see them.
 
 ## Games
-The host of a server can start a game on the Games page: wave survival, boss rush, titan rain, horde, size rounds, tag, hide and seek,
+The host of a server can start a game in the Games tab: wave survival, boss rush, titan rain, horde, size rounds, tag, hide and seek,
 capture the flag, dodgeball, paintball, blade fights and team blade fights, the dungeon, king of the hill, hot potato, kill race,
 floor is lava, and random events. Nobody else can start one.
 In capture the flag, dodgeball, paintball and team blade fights everyone on the winning team gets 500 coins and 300 XP. When time runs out, the team that is ahead wins.
@@ -157,7 +165,7 @@ New in 1.27, and every player needs 1.27 for them:
 - **Kill race:** the first player with 10 titan kills wins.
 - **Floor is lava:** after 10 seconds the floor is lava. Stand on it for more than a second and you are out. The last one in the air wins.
 
-The winner of these gets 500 coins and 300 XP. The host sets the points and kills on the Games page.
+The winner of these gets 500 coins and 300 XP. The host sets the points and kills under *Games*, *Game settings*.
 
 ## Dungeon
 *Games*, *Dungeon*: for one player or everyone together, on foot. **Each round is a new room**, and there are six different ones.
@@ -172,14 +180,14 @@ The host can open a gym with a basketball court, high above the map (*Games*, *G
 Hold a grip button near a ball to take it, let go to throw. The red hoop scores for Red, the blue one for Blue: 2 points, or 3 from behind the
 big line. Hooks and gas are off inside. Only players with DoggoLeveling see it.
 
-*Dodgeball* (start it on the Games page) is played in the gym. Everyone who plays is brought in and put on their side.
+*Dodgeball* (start it under *Games*, *Gym*) is played in the gym. Everyone who plays is brought in and put on their side.
 Dodgeball: hit the other team with a ball before it touches anything, or catch theirs with the grip button to get the thrower.
 You can't cross the middle line. Whoever is out goes to the seats. The last team standing wins the round.
 
 ## Paintball
 *Games*, *Paintball* opens a map with a fort, towers and a base for each team. Everyone in it holds a paint gun: trigger to shoot, grip to reload.
 **A hit knocks the other player out:** paint on their screen, no gun for 3 seconds, and back to a start place. That works with and without a game.
-In a game (pick *Paintball* on the Games page) each knockout is a point. First to 25 wins. Both players need 1.26 or newer.
+In a game (start it under *Games*, *Paintball*) each knockout is a point. First to 25 wins. Both players need 1.26 or newer.
 
 **Paint guns to buy** (on the Paintball page, with coins). Everyone has the Marker.
 
@@ -192,7 +200,7 @@ In a game (pick *Paintball* on the Games page) each knockout is a point. First t
 | Sniper | 5,000 | One fast, straight shot across the whole map. 5 shots, and slow |
 
 Players with 1.27 see which gun you hold. The host of a game can switch on *everyone uses the Marker*, so that nobody has an advantage.
-There is also a second paintball map, **the fort**: a tower in the middle, two yards with walls, and stands to shoot from. The host picks the map on the Games page.
+There is also a second paintball map, **the fort**: a tower in the middle, two yards with walls, and stands to shoot from. The host picks the map under *Games*, *Game settings*.
 
 ## Capture the flag
 It has its own arena with two forts and a bridge (*Games*, *Capture the flag*). Touch their flag to take it on your back and carry it to the flag in your

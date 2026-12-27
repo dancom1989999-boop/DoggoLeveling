@@ -131,7 +131,7 @@ namespace DoggoLeveling
                 if (PhotonNetwork.InRoom) PhotonNetwork.CurrentRoom.SetCustomProperties(new Hashtable { { PlaceKey, p }, { KindKey, kind } }); else { offline = p; offlineKind = kind; }
                 red = blue = 0;
                 if (PhotonNetwork.InRoom) Link.Announce(kind == "paint" || kind == "fort" ? $"The {NameOf(kind)} is open! Menu: Games, Paintball" : kind == "flags" ? "The flag arena is open! Menu: Games, Capture the flag"
-                    : kind == "colosseum" ? "The colosseum is open! Menu: Games, Colosseum" : kind == "dungeon" ? "The dungeon is open! Menu: Games, Dungeon" : Array.IndexOf(Kinds, kind) > 5 ? $"The {NameOf(kind)} is open! Menu: Games, New games" : "The gym is open! Menu: Games, Gym");
+                    : kind == "colosseum" ? "The colosseum is open! Menu: Games, Colosseum" : kind == "dungeon" ? "The dungeon is open! Menu: Games, Dungeon" : Array.IndexOf(Kinds, kind) > 5 ? $"The {NameOf(kind)} is open! Menu: Games" : "The gym is open! Menu: Games, Gym");
             }
             goBy = Time.time + 8f;                       // as soon as it is built
         }

@@ -1,4 +1,5 @@
-// The DoggoLeveling menu: its own tab in AoQ Mod Manager. Home (level, challenges), Shop, Pets, Awards, Games and Settings.
+// The DoggoLeveling menu: its own tab in AoQ Mod Manager. Seven tabs: Home (level, challenges, quests), Games (every game, in groups),
+// Bosses, Shop (everything to buy), Pets, Awards and Settings. Everything else opens from one of those.
 // Level and coins are always in the title bar. Doggo Menu, if installed, only gets a row that opens it.
 using System;
 using System.Collections.Generic;
@@ -34,10 +35,11 @@ namespace DoggoLeveling
             var menu = ModMenu.Menu(ModInfo.Guid, ModInfo.Name).Description("Level up by killing titans.").HideAutoConfig()
                 .Status(() => $"Level {Progress.Level}   {Progress.Get("coins"):N0} coins");       // always in view at the top
             Home(menu, menu.Page("home", "Home"));
+            GamesPage(menu.Page("games", "Games"));
+            BossesPage(menu.Page("bosses", "Bosses"));
             Shop(menu, menu.Page("shop", "Shop"));
             PetsPage(menu.Page("pets", "Pets"));
             Awards(menu, menu.Page("awards", "Awards"));
-            GamesPage(menu.Page("games", "Games"));
             RacesPage(menu.Page("races", "Races"));
             GymPage(menu.Page("gym", "Gym"));
             PaintPage(menu.Page("paint", "Paintball"));
@@ -52,14 +54,17 @@ namespace DoggoLeveling
             BeastPage(menu.Page("ember", "Ember Dragon"), Beasts.Dragon);
             BeastPage(menu.Page("golem", "Stone Golem"), Beasts.Golem);
             BeastPage(menu.Page("samurai", "Ghost Samurai"), Beasts.Samurai);
-            BossesPage(menu.Page("bosses", "Hard bosses and boss rush"));
             QuestPage(menu.Page("quests", "Quests, skills, prestige"));
             StylePage(menu, menu.Page("style", "Hats, trails, titles"));
             ClanPage(menu.Page("clan", "Clan and gifts"));
             DungeonPage(menu.Page("dungeon", "Dungeon"));
             ArmsPage(menu.Page("arms", "Dungeon gear"));
             ColosseumPage(menu.Page("colosseum", "Colosseum"));
-            NewGamesPage(menu.Page("newgames", "New games"));
+            PvpPage(menu.Page("pvp", "Battle royale, gun game, prop hunt"));
+            PartyPage(menu.Page("party", "Tag, blade fights and more"));
+            TitanPage(menu.Page("titans", "Titan games"));
+            GameSetPage(menu.Page("gameset", "Game settings"));
+            GunsPage(menu.Page("guns", "Paint guns"));
             ZombiePage(menu.Page("zombies", "Zombies"));
             CastlePage(menu.Page("castle", "Protect the castle"));
             HallPage(menu.Page("hall", "Sports hall"));
@@ -98,13 +103,6 @@ namespace DoggoLeveling
                 .Status("Leaderboard", () => Paint(FairPlay.Status(), FairPlay.Counts ? Green : Grey)).Tip("Kills with perks, the boomerang or thunder spears never count there.")
                 .Text(NextAward).Id("NextAward");
 
-            p.Header("How you earn coins")
-                .Text($"<b>Kills:</b> {Paint(Progress.KillCoins.ToString(), Gold)} for a titan, 12 for a crawler, 15 for an abnormal. {Progress.HardCoins} more for a hard cut, and 1 more for each kill in a row, up to {Progress.ComboCoins}.")
-                .Text($"<b>Challenges:</b> {Paint("400", Gold)} each.  <b>The game's own bosses:</b> {Paint(Progress.BossCoins.ToString(), Gold)}.  <b>A new level:</b> {Paint(Progress.LevelCoins.ToString(), Gold)}.")
-                .Text($"<b>Bosses:</b> {Paint(Frost.WinCoins.ToString("N0"), Gold)} for every player in the server.  <b>Dungeon:</b> {Paint(Progress.RoomCoins(1).ToString(), Gold)} to {Paint(Progress.RoomCoins(20).ToString(), Gold)} a room for everyone in it, three times that with a mini boss.")
-                .Text($"<b>Winning a game:</b> {Paint(Progress.WinCoins.ToString(), Gold)}.  <b>Awards:</b> 100 to 5,000 each.")
-                .Text(Small("What things cost: a perk level 100 to 500, handles 250, blades and capes 800 to 3,000, pets 1,500 to 12,000, paint guns 1,000 to 5,000, boomerang and thunder spears 6,000 each, dungeon weapons, spells and upgrades 2,000 to 6,000."));
-
             p.Header("Challenges")
                 .Text(() => Small($"Each one gives {Progress.TaskXp} XP and {Progress.TaskCoins} coins. New ones in {Progress.TimeLeft()}.")).Id("ChallengeInfo");
             for (int i = 0; i < 3; i++)
@@ -117,12 +115,12 @@ namespace DoggoLeveling
                     .EnabledWhen(() => Progress.Get("coins") >= Progress.RefreshCost, "Not enough coins yet")
                 .Text(() => Small($"Swapping costs {Progress.RefreshCost} coins.")).Id("SwapPrice");
 
-            p.Header("More")
+            p.Header("More about you")
                 .SubPage("Quests, skills and prestige", "quests")
-                .SubPage("Hats, trails, kill effects and titles", "style")
                 .SubPage("Clan and giving coins", "clan")
                 .SubPage("My stats", "stats").Pic("i_stats")
-                .SubPage("How it works", "help").Pic("i_help");
+                .SubPage("How it works, and what pays coins", "help").Pic("i_help")
+                .Text(Small("Games and bosses have their own tabs. Everything you can buy is in the Shop tab."));
 #if DOGGO_TEST
             p.Text(Paint("Test build. Not for release.", Grey));
 #endif
@@ -153,7 +151,21 @@ namespace DoggoLeveling
                 .Separator()
                 .Text("Bought the wrong perk? <b>Shop, Take perks off</b> gives you its coins back.")
                 .Text("Want another button for a weapon? Pick it in <b>Settings</b>.")
-                .Text("Kills count for the leaderboard only while your perks are switched off. Kills with the boomerang or thunder spears never do.");
+                .Text("Kills count for the leaderboard only while your perks are switched off. Kills with the boomerang or thunder spears never do.")
+                .Header("Where things are")
+                .Text("<b>Home:</b> your level, challenges, quests, skills, clan and stats.")
+                .Text("<b>Games:</b> every game, in groups. Open a game to start it, to read how it works and to open its map.")
+                .Text("<b>Bosses:</b> the ten big bosses, the hard version, two at once, the boss rush and your trophies.")
+                .Text("<b>Shop:</b> everything that costs coins: weapons, perks, blades, capes, handles, hats, paint guns and dungeon gear.")
+                .Text("<b>Pets</b>, <b>Awards</b> and <b>Settings</b> have their own tabs.");
+            var help = menu.Page("help", "How it works");
+            help.Header("How you earn coins")
+                .Text($"<b>Kills:</b> {Paint(Progress.KillCoins.ToString(), Gold)} for a titan, 12 for a crawler, 15 for an abnormal. {Progress.HardCoins} more for a hard cut, and 1 more for each kill in a row, up to {Progress.ComboCoins}.")
+                .Text($"<b>Challenges:</b> {Paint("400", Gold)} each.  <b>The game's own bosses:</b> {Paint(Progress.BossCoins.ToString(), Gold)}.  <b>A new level:</b> {Paint(Progress.LevelCoins.ToString(), Gold)}.")
+                .Text($"<b>Bosses:</b> {Paint(Frost.WinCoins.ToString("N0"), Gold)} for every player in the server.  <b>Dungeon:</b> {Paint(Progress.RoomCoins(1).ToString(), Gold)} to {Paint(Progress.RoomCoins(20).ToString(), Gold)} a room for everyone in it, three times that with a mini boss.")
+                .Text($"<b>Winning a game:</b> {Paint(Progress.WinCoins.ToString(), Gold)}.  <b>Awards:</b> 100 to 5,000 each.")
+                .Text(Small("What things cost: a perk level 100 to 500, handles 250, blades and capes 800 to 3,000, pets 1,500 to 12,000, paint guns 1,000 to 5,000, boomerang and thunder spears 6,000 each, dungeon weapons, spells and upgrades 2,000 to 6,000."));
+
         }
 
         private static Award next;
@@ -235,6 +247,12 @@ namespace DoggoLeveling
             LookPage(menu, p, "looksgrips", "Custom grips", "i_grips", "Players with DoggoLeveling see these. Others see your normal grip.", Array.FindAll(Skins.All, s => s.Custom && s.Grip), false);
             LookPage(menu, p, "looksnamed", "Named handles", "i_named", "Everyone sees these. They cover your grip too.", Array.FindAll(Skins.All, s => s.Named > 0), false);
             LookPage(menu, p, "looksgame", "From the game", "i_game", "Everyone sees these.", Array.FindAll(Skins.All, s => !s.Custom && s.Named == 0), false);
+
+            p.Header("More to buy")
+                .SubPage("Hats, trails, kill effects and titles", "style").Id("ShopStyle")
+                .SubPage("Paint guns", "guns").Id("ShopGuns")
+                .SubPage("Dungeon weapons, spells and gear", "arms").Id("ShopArms")
+                .Text(Small("Pets have their own tab."));
         }
 
         private static void ForSale(PageBuilder p, string name, string pic, string text, int cost, Buttons button, Func<bool> owned, Action buy)
@@ -367,54 +385,96 @@ namespace DoggoLeveling
         {
             const EntryFlags host = EntryFlags.MasterOnly | EntryFlags.InRoomOnly;
             Banner(p, "play");
-            p.SubPage("Gym with basketball", "gym").Pic("i_gym")
-                .SubPage("Boss: Frost Titan", "frost").Pic("i_frost")
-                .SubPage("Boss: Mountain Titan", "mountain").Pic("i_mountain")
-                .SubPage("Boss: Monkey King", "monkey")
-                .SubPage("Boss: Storm Roc", "roc")
-                .SubPage("Boss: Sand Wyrm", "wyrm")
-                .SubPage("Boss: Widow Queen", "widow")
-                .SubPage("Boss: Kraken", "kraken")
-                .SubPage("Boss: Ember Dragon", "ember")
-                .SubPage("Boss: Stone Golem", "golem")
-                .SubPage("Boss: Ghost Samurai", "samurai")
-                .SubPage("Hard bosses, two at once, boss rush, trophies", "bosses")
-                .SubPage("New games: zombies, castle, sports and more", "newgames")
-                .SubPage("Dungeon", "dungeon")
-                .SubPage("Colosseum", "colosseum")
-                .SubPage("Capture the flag", "flags").Pic("i_flags")
-                .SubPage("Paintball", "paint").Pic("i_paint")
-                .SubPage("Races", "races").Pic("i_race")
-                .Text("Only the " + Paint("host of the server", Gold) + " can start a game.")
+            p.Text("Only the " + Paint("host of the server", Gold) + " can start a game. Open a game to start it and to read how it works.")
                 .Text(Games.Status).Id("GameStatus")
-                .Header("Start a game")
-                .Choice("Game", Games.Names, () => Games.Pick, i => Games.Pick = i).Flags(host)
-                .Text(() => Paint(Games.Describe(), Grey)).Id("GameAbout")
-                .Trigger("Start the game", () => Games.Start(), "Start").Flags(host)
-                .Trigger("Stop the game", () => Games.Stop("Game stopped"), "Stop").Flags(host)
+                .Trigger("Stop the game", () => Games.Stop("Game stopped"), "Stop").Flags(host).Id("StopHub").When(() => Games.Running)
+                .Header("Together against monsters")
+                .SubPage("Dungeon", "dungeon")
+                .SubPage("Zombies", "zombies")
+                .SubPage("Protect the castle", "castle")
+                .Header("Against each other")
+                .SubPage("Paintball", "paint").Pic("i_paint")
+                .SubPage("Capture the flag", "flags").Pic("i_flags")
+                .SubPage("Colosseum: king of the hill", "colosseum")
+                .SubPage("Battle royale, gun game and prop hunt", "pvp")
+                .SubPage("Tag, hide and seek, blade fights and more", "party")
+                .Header("Sports and races")
+                .SubPage("Gym: basketball and dodgeball", "gym").Pic("i_gym")
+                .SubPage("Sports hall: football, volleyball and bowling", "hall")
+                .SubPage("Parkour", "parkour")
+                .SubPage("Races and rings", "races").Pic("i_race")
                 .Header("Titan games")
-                .Text("Waves, bosses, rain, horde and sizes work for everyone, even without the mod.")
+                .SubPage("Waves, boss rush, titan rain, horde and size rounds", "titans")
+                .Header("More")
+                .SubPage("Lobby: shooting range and trophies", "lobby")
+                .SubPage("Game settings: minutes, health, points to win", "gameset").Id("HubSet");
+        }
+
+        /// <summary>A row that starts this game, and what the game is under it.</summary>
+        private static void GameRow(PageBuilder p, string game, string tag)
+        {
+            int i = Array.IndexOf(Games.Names, game);
+            StartRow(p, game, tag + i);
+            p.Text(Small(Games.AboutOf(i))).Id("About" + tag + i);
+        }
+
+        private static void PvpPage(PageBuilder p)
+        {
+            p.Text(Games.Status).Id("PvpStatus");
+            foreach (string game in new[] { "Battle royale", "Gun game", "Prop hunt" }) GameRow(p, game, "Pvp");
+            StopRow(p);
+            p.SubPage("Game settings", "gameset").Id("PvpSet")
+                .Text(Small("Battle royale uses the health of blade fights. Gun game is on the paintball map, prop hunt on the paintball fort: they open by themselves."))
+                .Text(Warning("Every player needs DoggoLeveling 1.33 or newer."));
+        }
+
+        private static void PartyPage(PageBuilder p)
+        {
+            p.Text(Games.Status).Id("PartyStatus")
+                .Text(() => "Ready to play: " + Games.Ready()).Id("GameReady");
+            foreach (string game in new[] { "Tag", "Hide and seek", "Blade fight", "Team blade fight", "Hot potato", "Kill race", "Floor is lava" }) GameRow(p, game, "Party");
+            StopRow(p);
+            p.SubPage("Game settings", "gameset").Id("PartySet")
+                .Text(Small("These are played on the normal map, or in a map of the mod while everyone is in it."));
+        }
+
+        private static void TitanPage(PageBuilder p)
+        {
+            const EntryFlags host = EntryFlags.MasterOnly | EntryFlags.InRoomOnly;
+            p.Text(Games.Status).Id("TitanStatus")
+                .Text("These work for everyone in the server, even without the mod.");
+            foreach (string game in new[] { "Wave survival", "Boss rush", "Titan rain", "Horde", "Size rounds" }) GameRow(p, game, "Titan");
+            StopRow(p);
+            p.Text(Small("This boss rush uses the game's own bosses. The rush with the ten big bosses is in the Bosses tab."))
+                .Header("Settings")
                 .Int("Titans at once in Horde and Rain", Games.HordeSize, 10, 80, 5)
                 .Int("Waves until a boss", Games.WaveBoss, 1, 20)
-                .Header("Player games")
-                .Text(() => "Ready to play: " + Games.Ready()).Id("GameReady")
-                .Int("Minutes", Games.Minutes, 1, 30)
-                .Int("Health in blade fights", Games.FightHealth, 1, 20)
-                .Int("Lives in dodgeball", Games.DodgeLives, 1, 5)
-                .Int("Dodgeball rounds to win", Games.DodgeRounds, 1, 9)
-                .Int("Paintball hits to win", Paintball.Points, 3, 100)
-                .Int("Flags to win", Ctf.Points, 1, 10)
-                .Toggle("Capture the flag with paint guns", Ctf.Guns)
-                .Toggle("Paintball on the fort", Games.PaintFort).Tip("Off = on the field.")
-                .Toggle("Paintball: everyone uses the Marker", Paintball.PlainGuns).Tip("So nobody has an advantage from a gun they bought.")
-                .Int("King of the hill: points to win", Games.HillPoints, 10, 200, 10)
-                .Int("Kill race: kills to win", Games.KillGoal, 3, 100)
-                .Text(() => $"The winning team gets {Paint(Progress.WinCoins + " coins", Gold)} and {Paint(Progress.WinXp + " XP", Green)} each.").Id("GameReward")
-                .Text(Small("Capture the flag, Dodgeball, Paintball, Dungeon and King of the hill open their map and bring everyone in.")).Id("GymGames")
-                .Toggle("Tag and Hide: include players without the mod", Games.Everyone).Tip("They don't see any messages, so tell them.")
                 .Header("Random events")
                 .Toggle("A random event every 4 minutes", Games.Events)
                 .Trigger("Random event now", () => Games.Event(), "Go").Flags(host);
+        }
+
+        private static void GameSetPage(PageBuilder p)
+        {
+            p.Text("For the games you host.")
+                .Header("All player games")
+                .Int("Minutes", Games.Minutes, 1, 30)
+                .Text(() => $"The winning team gets {Paint(Progress.WinCoins + " coins", Gold)} and {Paint(Progress.WinXp + " XP", Green)} each.").Id("GameReward")
+                .Toggle("Tag and Hide: include players without the mod", Games.Everyone).Tip("They don't see any messages, so tell them.")
+                .Header("Blades")
+                .Int("Health in blade fights", Games.FightHealth, 1, 20).Tip("Also in king of the hill and battle royale.")
+                .Int("King of the hill: points to win", Games.HillPoints, 10, 200, 10)
+                .Int("Kill race: kills to win", Games.KillGoal, 3, 100)
+                .Header("Paintball and flags")
+                .Int("Paintball hits to win", Paintball.Points, 3, 100)
+                .Toggle("Paintball on the fort", Games.PaintFort).Tip("Off = on the field.")
+                .Toggle("Paintball: everyone uses the Marker", Paintball.PlainGuns).Tip("So nobody has an advantage from a gun they bought.")
+                .Int("Flags to win", Ctf.Points, 1, 10)
+                .Toggle("Capture the flag with paint guns", Ctf.Guns)
+                .Header("Dodgeball and parkour")
+                .Int("Lives in dodgeball", Games.DodgeLives, 1, 5)
+                .Int("Dodgeball rounds to win", Games.DodgeRounds, 1, 9)
+                .Choice("Course for the parkour race", new[] { "One after the other", "Easy", "Medium", "Hard" }, () => Games.ParkCourse.Value, i => Games.ParkCourse.Value = i).Id("SetCourse").Flags(EntryFlags.MasterOnly);
         }
 
         /// <summary>Opening, going in and out, for the gym and the paintball map. Only one of them is open at a time.</summary>
@@ -589,7 +649,19 @@ namespace DoggoLeveling
             const EntryFlags host = EntryFlags.MasterOnly | EntryFlags.InRoomOnly;
             var beasts = new string[Beasts.Count];
             for (int i = 0; i < beasts.Length; i++) beasts[i] = Beasts.Name(i);
-            p.Text(Frost.Status).Id("BossStatus")
+            p.Text("Only the " + Paint("host of the server", Gold) + " can summon a boss. Open one to summon it and to read how to beat it.")
+                .Text(Frost.Status).Id("BossStatus")
+                .Header("The ten bosses")
+                .SubPage("Frost Titan", "frost").Pic("i_frost")
+                .SubPage("Mountain Titan", "mountain").Pic("i_mountain")
+                .SubPage("Monkey King", "monkey")
+                .SubPage("Storm Roc", "roc")
+                .SubPage("Sand Wyrm", "wyrm")
+                .SubPage("Widow Queen", "widow")
+                .SubPage("Kraken", "kraken")
+                .SubPage("Ember Dragon", "ember")
+                .SubPage("Stone Golem", "golem")
+                .SubPage("Ghost Samurai", "samurai")
                 .Header("Hard version")
                 .Text("Twice the health, faster, and less time between attacks. Every player gets " + Paint("5,000 coins", Gold) + " and " + Paint("7,000 XP", Green) + " instead of 2,000 and 3,000, and a golden trophy.")
                 .Trigger("Hard bosses: off", () => Frost.SetHard(true), "Switch on").Flags(host).Id("HardOff").When(() => !Frost.Hard)
@@ -787,32 +859,10 @@ namespace DoggoLeveling
                 .Text(() => Arms.Armour < 3 ? $"The next piece costs {Paint(Arms.ArmourPrice.ToString("N0") + " coins", Gold)}." : "You have all the armour.").Id("ArmourPrice");
         }
 
-        // ---- the games of 1.33 ----
+        // ---- zombies, castle, sports hall, parkour, lobby ----
 
         private static void StartRow(PageBuilder p, string game, string id) => p.Trigger("Start: " + game, () => { Games.Pick = Array.IndexOf(Games.Names, game); Games.Start(); }, "Start").Flags(EntryFlags.MasterOnly | EntryFlags.InRoomOnly).Id("Start" + id);
         private static void StopRow(PageBuilder p) => p.Trigger("Stop the game", () => Games.Stop("Game stopped"), "Stop").Flags(EntryFlags.MasterOnly | EntryFlags.InRoomOnly);
-
-        private static void NewGamesPage(PageBuilder p)
-        {
-            p.Text(Games.Status).Id("NewStatus");
-            for (int i = Games.NewOnes; i < Games.Names.Length; i++)
-            {
-                StartRow(p, Games.Names[i], "New" + i);
-                p.Text(Small(Games.AboutOf(i))).Id("AboutNew" + i);
-            }
-            StopRow(p);
-            p.Header("The places")
-                .SubPage("Zombies: how it works", "zombies")
-                .SubPage("Protect the castle: how it works", "castle")
-                .SubPage("Sports hall", "hall")
-                .SubPage("Parkour", "parkour")
-                .SubPage("Lobby and shooting range", "lobby")
-                .Header("Flying through rings")
-                .Text("14 rings hang over the map. Fly through them with your hooks, alone or against everyone.")
-                .Trigger("Hang up new rings", () => Races.Rings(), "Rings")
-                .SubPage("Start the race", "races")
-                .Text(Warning("Every player needs DoggoLeveling 1.33 or newer."));
-        }
 
         private static void ZombiePage(PageBuilder p)
         {
@@ -906,6 +956,9 @@ namespace DoggoLeveling
 
         private static void FortPage(PageBuilder p)
         {
+            StartRow(p, "Prop hunt", "FortProps");
+            StopRow(p);
+            p.Text(Small(Games.AboutOf(Array.IndexOf(Games.Names, "Prop hunt")))).Id("FortPropsAbout").Header("The fort");
             MapRows(p, "fort", "paintball fort");
             p.Text("A second paintball map: a tower in the middle, two yards with walls, stands to shoot from, and low walls to hide behind.")
                 .Toggle("Play paintball games on the fort", Games.PaintFort).Id("FortGames")
@@ -938,9 +991,31 @@ namespace DoggoLeveling
         private static void PaintPage(PageBuilder p)
         {
             if (Paintball.Points == null) return;
+            p.Text(Games.Status).Id("PaintGame");
+            StartRow(p, "Paintball", "Paint");
+            StartRow(p, "Gun game", "PaintGun");
+            StopRow(p);
+            p.Text(Small("Without a game it is everyone against everyone. Gun game: every second hit gives you the next gun."))
+                .SubPage("Paint guns: pick or buy one", "guns").Id("ToGuns")
+                .Header("How to play")
+                .Text("<b>Trigger</b> shoots, <b>grip</b> reloads. The green bar on the gun is how much paint is left.")
+                .Text("<b>A hit knocks the other player out:</b> paint on their screen, no gun for 3 seconds, and back to a start place. In a game the team gets a point.")
+                .Text(Paintball.Best).Id("PaintBest").When(() => Gym.Here && Gym.Paints)
+                .Header("Settings")
+                .Int("Hits to win", Paintball.Points, 3, 100).Id("PaintPoints")
+                .Toggle("Gun in my left hand", Paintball.LeftHanded)
+                .Toggle("Games I host: everyone uses the Marker", Paintball.PlainGuns).Id("PaintPlain")
+                .Header("The map");
             MapRows(p, "paint", "paintball map");
             p.SubPage("The second map: the fort", "fort").Pic("i_paint")
-                .Header("Paint guns");
+                .Text(Warning("Both players need DoggoLeveling 1.26 or newer."));
+        }
+
+        private static void GunsPage(PageBuilder p)
+        {
+            if (Paintball.Points == null) return;
+            p.Text("Your gun on the paintball maps and at the shooting range.")
+                .Text(() => "You have " + Paint(Progress.Get("coins").ToString("N0") + " coins", Gold)).Id("GunCoins");
             for (int i = 0; i < Paintball.Weapons.Length; i++)
             {
                 int w = i;
@@ -951,24 +1026,17 @@ namespace DoggoLeveling
                     .Status(gun.Name, () => Paint("In your hand", Green)).Id("HaveGun" + w).When(() => Paintball.Owns(w) && Paintball.Chosen == w)
                     .Text(Small(gun.About)).Id("AboutGun" + w);
             }
-            p.Text(Small("Players with DoggoLeveling 1.27 see which gun you hold. The host of a game can decide that everyone uses the Marker."))
-                .Header("How to play")
-                .Text("<b>Trigger</b> shoots, <b>grip</b> reloads. The green bar on the gun is how much paint is left.")
-                .Text("<b>A hit knocks the other player out:</b> paint on their screen, no gun for 3 seconds, and back to a start place. In a game the team gets a point.")
-                .Text(Paintball.Best).Id("PaintBest").When(() => Gym.Here && Gym.Paints)
-                .Text(Warning("Both players need DoggoLeveling 1.26 or newer."))
-                .Text(Small("Start a game on the Games page: pick Paintball. Without a game it is everyone against everyone."))
-                .Header("Settings")
-                .Int("Hits to win", Paintball.Points, 3, 100).Id("PaintPoints")
-                .Toggle("Gun in my left hand", Paintball.LeftHanded)
-                .Toggle("Games I host: everyone uses the Marker", Paintball.PlainGuns).Id("PaintPlain");
+            p.Text(Small("Players with DoggoLeveling 1.27 see which gun you hold. The host of a game can decide that everyone uses the Marker."));
         }
 
         private static void GymPage(PageBuilder p)
         {
             if (Gym.Points == null) return;
             MapRows(p, "gym", "gym");
-            p.Header("How to play")
+            p.Header("Dodgeball");
+            GameRow(p, "Dodgeball", "Gym");
+            StopRow(p);
+            p.Header("Basketball: how to play")
                 .Text("Hold a <b>grip</b> button near a ball to take it. Swing your hand and let go to throw.")
                 .Text(() => $"The {Paint("red", "#FF6B66")} hoop gives points to Red, the {Paint("blue", "#6FA8FF")} hoop to Blue. 2 points, or 3 from behind the big line. First to {Gym.Points.Value} wins.").Id("GymRules")
                 .Text(Small("Touch a ball in someone's hands and press grip to steal it. Hooks and gas are off inside."))
