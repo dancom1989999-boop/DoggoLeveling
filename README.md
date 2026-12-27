@@ -96,28 +96,6 @@ Perks, the boomerang and thunder spears are an advantage, so those kills never g
 The Home page shows whether your kills count right now. Kills from before version 1.16.0 stay off. Clear times and kill streaks are never sent.
 Works with LeaderboardRedirector 1.0.0. With a version it doesn't know, or with a cheat mod from the Doggo mods installed, nothing is sent at all.
 
-## Playing with others: please read
-Some players use another mod called Doggo Extras. DoggoLeveling lets it, and hosts with DoggoLeveling, work on you.
-**Everything below starts on, including blade fights where other players can kill you.** Turn off what you don't want
-under *Settings*, *What other players can do in your game*:
-
-| Switch | What it allows |
-|---|---|
-| See Their Effects | You see explosions, flags, frozen titans, host messages, and other players' boomerangs, thunder spears and pets |
-| Accept Refills And Gas | They can refill your blades and gas, and the host can give you infinite gas |
-| Follow The Host's Titan Health | Titans take more cuts from you when the host says so |
-| Join Party Games | Tag, hide and seek, flags and blade fights. In blade fights other players can kill you |
-| See Checkpoints And Join Races | You see other players' checkpoints and join races they start |
-| The Host Can Bring Me To Them | The host can move you to where they are, or into the gym |
-| Others Can Empty My Gas | They can empty your gas |
-| Titans May Be Sent After Me | A host can make all titans chase you |
-
-That is all it can do. Other players with Doggo mods can see that you have this mod.
-
-A player with the mod Doggo Control can also ask to be your **admin**. Only if you press Allow on the Home page can they change your
-coins, level, stats, awards, perks, weapons, pets, handles, blades and capes, until one of you leaves or you press Stop. You see every change, and your save from
-before is kept as `progress-before-admin.txt`.
-
 Your progress is saved in `BepInEx/config/DoggoLeveling/progress.txt`.
 
 Menu icons: Font Awesome Free (fontawesome.com), CC BY 4.0, recoloured.
