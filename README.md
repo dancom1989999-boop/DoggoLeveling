@@ -6,7 +6,7 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 > spears never count. Switch perks off in the Shop if you want your kills to count. See *Leaderboards* below.
 
 ## Download
-**[Download DoggoLeveling.dll](../../raw/main/DoggoLeveling.dll)** (version 1.26.1, test version)
+**[Download DoggoLeveling.dll](../../raw/main/DoggoLeveling/DoggoLeveling.dll)** (version 1.26.1, test version)
 
 ## Install
 1. Install BepInEx 5 (x64) and start the game once.
