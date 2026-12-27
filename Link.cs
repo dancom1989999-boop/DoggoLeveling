@@ -87,6 +87,7 @@ namespace DoggoLeveling
             taken.Clear(); special.Clear(); nextHit.Clear(); booms.Clear(); cooldown.Clear();
             poles[0] = poles[1] = null;
             hp = 0;
+            meOut = false;
         }
 
         // ---- messages ----
@@ -133,7 +134,7 @@ namespace DoggoLeveling
             }
             else if (Admin.Message(from, what, d) || Gym.Message(from, what, d)) return;
             else if (Dodge.Message(from, what, d) || Ctf.Message(from, what, d) || Paintball.Message(from, what, d) || Frost.Message(from, what, d) || Mountain.Message(from, what, d)) return;
-            else if (Beasts.Message(from, what, d) || Dungeon.Message(from, what, d) || Games.Message(from, what) || Extra.Message(from, what, d)) return;
+            else if (Beasts.Message(from, what, d) || Dungeon.Message(from, what, d) || Games.Message(from, what) || Extra.Message(from, what, d) || NewGames.Message(from, what, d)) return;
             else if (what == "gamewon") { if (from.IsMasterClient && Ready(from, "gamewon", 30f)) Progress.WonGame(); }
             else if (Is(Race)) Races.Message(from, what, d);
         }
@@ -147,7 +148,7 @@ namespace DoggoLeveling
                 var from = PhotonNetwork.CurrentRoom.GetPlayer(ev.Sender);
                 if (d == null || d.Length == 0 || from == null) return;
                 if (ev.Code == ThrowEvent) { OnOwnEvent(from, d); return; }
-                if (d[0] as string == "pvpdown" && d.Length > 1 && d[1] is int by) Games.Down(by);       // the host keeps the score
+                if (d[0] as string == "pvpdown" && d.Length > 1 && d[1] is int by) Games.Down(by, from.ActorNumber);       // the host keeps the score
                 if (ExtrasHere) return;
                 bool host = from.IsMasterClient;
                 switch (d[0] as string)
@@ -365,7 +366,8 @@ namespace DoggoLeveling
         private static void FightTick()
         {
             int max = Is(Party) ? Fight() : 0;
-            if (max <= 0) { hp = 0; return; }
+            if (max <= 0) { hp = 0; meOut = false; return; }
+            if (NewGames.Royale && meOut) return;
             if (hp == 0) { hp = max; nextHurt = Time.time + 5f; Plugin.Show($"Blade fight! Health {hp}"); }
             var pm = PlayerManager.instance;
             float left = StaticVariables.leftForce, right = StaticVariables.rightForce;
@@ -389,9 +391,26 @@ namespace DoggoLeveling
             return Vector3.Distance(b, head + Vector3.up * Mathf.Clamp(b.y - head.y, -1.6f, 0.2f)) < 1f;
         }
 
+        private static bool meOut;                       // battle royale: out until the game is over
+
+        /// <summary>Battle royale: I am outside the circle, so one health less.</summary>
+        internal static void RingHurt()
+        {
+            if (meOut || Fight() <= 0 || hp <= 0) return;
+            Arms.Buzz(true, 1f, 0.2f);
+            Arms.Buzz(false, 1f, 0.2f);
+            if (--hp > 0) { Plugin.Show($"Outside the circle! Health {hp}"); return; }
+            hp = Fight();
+            meOut = true;
+            Plugin.Show("The circle got you. You are out!");
+            if (Games.Host) Games.RoyaleOut(PhotonNetwork.LocalPlayer.ActorNumber); else SendOwn("royalout");
+            var pm = PlayerManager.instance;
+            if (pm != null && pm.loadCurrentScene != null) pm.loadCurrentScene.ResetPlayer();
+        }
+
         private static void PvpHit(PunPlayer from)
         {
-            if (!Is(Party) || Fight() <= 0 || hp <= 0 || Time.time < nextHurt || StaticVariables.killed || StaticVariables.grabbed) return;
+            if (!Is(Party) || Fight() <= 0 || hp <= 0 || meOut || Time.time < nextHurt || StaticVariables.killed || StaticVariables.grabbed) return;
             if (!Playing(from) || !Foes(from.ActorNumber, PhotonNetwork.LocalPlayer.ActorNumber)) return;
             var pm = PlayerManager.instance;
             if (pm == null || pm.centerEyeAnchor == null) return;
@@ -405,7 +424,8 @@ namespace DoggoLeveling
             if (hp > 0) { Plugin.Show($"Hit by {Plugin.Clean(from.NickName)}! Health {hp}"); return; }
             hp = Fight();
             nextHurt = Time.time + 10f;
-            Plugin.Show($"{Plugin.Clean(from.NickName)} got you");
+            meOut = NewGames.Royale;
+            Plugin.Show($"{Plugin.Clean(from.NickName)} got you" + (meOut ? ". You are out!" : ""));
             Send(ReceiverGroup.All, "pvpdown", from.ActorNumber);
             bool wasIn = Gym.Inside;
             if (pm.loadCurrentScene != null) pm.loadCurrentScene.ResetPlayer();

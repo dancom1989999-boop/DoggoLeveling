@@ -171,6 +171,8 @@ namespace DoggoLeveling
             foreach (var f in all.Values)
             {
                 if (f.Go == null) continue;
+                if (Paintball.Hunt) { if (f.Go.activeSelf) f.Go.SetActive(false); continue; }        // prop hunt: a pet would show where someone hides
+                if (!f.Go.activeSelf) f.Go.SetActive(true);
                 if (!f.Mine) { if (f.Owner != null && Link.Head(f.Owner, out var head)) Move(f, head, f.Owner.transform.eulerAngles.y, f.Owner.transform); }
                 else if (pm != null && pm.centerEyeAnchor != null) Move(f, pm.centerEyeAnchor.transform.position, pm.centerEyeAnchor.transform.eulerAngles.y, pm.player != null ? pm.player.transform : null);
             }

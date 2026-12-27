@@ -93,6 +93,31 @@ namespace DoggoLeveling
             Changed();
         }
 
+        /// <summary>A course of rings through the air of this map, to fly through with your hooks. Another one each time.</summary>
+        internal static void Rings()
+        {
+            if (!Me(out var from) || Gym.Inside) { Plugin.Say("Go to the normal map first", true); return; }
+            mine.Clear();
+            float way = UnityEngine.Random.Range(0f, 360f);
+            Vector3 at = from;
+            for (int tries = 0; tries < 120 && mine.Count < 14; tries++)
+            {
+                float turn = way + UnityEngine.Random.Range(-55f, 55f);
+                Vector3 q = at + Quaternion.Euler(0f, turn, 0f) * Vector3.forward * UnityEngine.Random.Range(28f, 48f), off = q - from;
+                off.y = 0f;
+                if (off.magnitude > 170f) { way = Mathf.Atan2(from.x - at.x, from.z - at.z) * Mathf.Rad2Deg; continue; }        // back towards the middle
+                // The highest thing there: a roof, a tree or the ground.
+                if (!Physics.Raycast(new Vector3(q.x, from.y + 120f, q.z), Vector3.down, out var hit, 300f, ~0, QueryTriggerInteraction.Ignore) || Mathf.Abs(hit.point.y - from.y) > 45f) { way += 40f; continue; }
+                q.y = hit.point.y + UnityEngine.Random.Range(7f, 15f);
+                mine.Add(q);
+                way = turn;
+                at = q;
+            }
+            if (mine.Count < 4) mine.Clear();
+            Changed();
+            if (mine.Count == 0) Plugin.Say("There is no room for a course here", true); else Plugin.Say($"{mine.Count} rings are up. Start the race, alone or with everyone");
+        }
+
         internal static void DeleteCourse() { mine.Clear(); Changed(); }
 
         private static void Changed()

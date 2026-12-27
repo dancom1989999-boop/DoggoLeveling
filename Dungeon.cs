@@ -15,15 +15,25 @@ namespace DoggoLeveling
 {
     internal static class Dungeon
     {
-        private const int Goblin = 0, Skeleton = 1, Chief = 2, Knight = 3, Slime = 4, Mage = 5, King = 6, Slimelet = 7, Dragon = 8, Types = 9;
+        private const int Goblin = 0, Skeleton = 1, Chief = 2, Knight = 3, Slime = 4, Mage = 5, King = 6, Slimelet = 7, Dragon = 8, Zombie = 9, Types = 10;
         internal const int Most = 16, Slowed = 1, Stunned = 2, Burning = 4, Poisoned = 8;
         private const int Quietly = 16;                  // fire and poison: they don't break off an attack
         private const int Each = 8;                      // numbers for each monster in the message: id, type, x, z, yaw, health, most health, slowed or stunned
         internal const string RoomKey = "dgRoom";
-        private static readonly string[] ModelOf = { "goblin", "skeleton", "chief", "knight", "slime", "mage", "slime", "slime", "dragon" };
-        private static readonly string[] NameOf = { "goblin", "skeleton", "Goblin Chief", "Bone Knight", "slime", "mage", "Slime King", "small slime", "Dragon" };
-        private static readonly float[] SizeOf = { 1f, 1f, 2.8f, 2.4f, 1.3f, 1f, 4.2f, 0.7f, 2.5f }, TallOf = { 1.15f, 1.8f, 3.2f, 4.3f, 1f, 2f, 3.2f, 0.6f, 5f }, WideOf = { 0.45f, 0.5f, 1.2f, 1.2f, 0.6f, 0.5f, 2f, 0.35f, 2f };
-        private static readonly int[] HealthOf = { 260, 380, 4500, 5500, 340, 420, 5000, 120, 9000 };
+        private static readonly string[] ModelOf = { "goblin", "skeleton", "chief", "knight", "slime", "mage", "slime", "slime", "dragon", "zombie" };
+        private static readonly string[] NameOf = { "goblin", "skeleton", "Goblin Chief", "Bone Knight", "slime", "mage", "Slime King", "small slime", "Dragon", "zombie" };
+        private static readonly float[] SizeOf = { 1f, 1f, 2.8f, 2.4f, 1.3f, 1f, 4.2f, 0.7f, 2.5f, 1f }, TallOf = { 1.15f, 1.8f, 3.2f, 4.3f, 1f, 2f, 3.2f, 0.6f, 5f, 1.75f }, WideOf = { 0.45f, 0.5f, 1.2f, 1.2f, 0.6f, 0.5f, 2f, 0.35f, 2f, 0.45f };
+        private static readonly int[] HealthOf = { 260, 380, 4500, 5500, 340, 420, 5000, 120, 9000, 300 };
+        // Where they come in at the graveyard, and the part it is in: 0 where you start, 1 the back on the left, 2 the back on the right.
+        private static readonly float[,] Graves = { { -22f, -13f, 0f }, { 22f, -13f, 0f }, { -12f, 22f, 1f }, { -22f, 6f, 1f }, { 12f, 22f, 2f }, { 22f, 6f, 2f } };
+        private static readonly Vector2[] Doors = { new Vector2(-12f, -6f), new Vector2(12f, -6f), new Vector2(0f, 8f) };         // between 0 and 1, 0 and 2, 1 and 2
+        private static readonly Vector3 GemAt = new Vector3(0f, 1.4f, -11f);
+        private const int LastWave = 12, MostGem = 60;           // of the castle
+        /// <summary>0 = the dungeon, 1 = zombies, 2 = protect the castle: the same monsters in another place, with waves instead of rooms.</summary>
+        private static int Mode => Gym.Kind == "zombies" ? 1 : Gym.Kind == "castle" ? 2 : 0;
+        /// <summary>Zombies: my points in this game.</summary>
+        internal static int Cash { get; private set; }
+        internal static bool Pay(int n) { if (Cash < n) return false; Cash -= n; return true; }
         private static readonly float[,] Gates = { { -12f, 22f }, { 0f, 22f }, { 12f, 22f }, { -22f, 6f }, { 22f, 6f } };
 
         // What the host knows. State: 0 walks, 1 stands and strikes, 2 charges or jumps.
@@ -64,16 +74,18 @@ namespace DoggoLeveling
         internal static int MostHealth => 3 + Arms.Armour + (Arms.Class == Arms.Knight ? 1 : 0) + Extra.MoreHealth;
         internal static int Health => myHealth;
         private static int Me => PhotonNetwork.InRoom ? PhotonNetwork.LocalPlayer.ActorNumber : 1;
-        internal static bool Here => Gym.Here && Gym.Kind == "dungeon";
-        private static bool BossRoom(int n) => n % 3 == 0;
+        internal static bool Here => Gym.Here && Gym.Fights;
+        private static bool BossRoom(int n) => n % (Mode == 1 ? 5 : Mode == 2 ? 4 : 3) == 0;
         private static bool IsBoss(int type) => type == Chief || type == Knight || type == King || type == Dragon;
-        private static int BossOf(int n) => n == Rooms.Last ? Dragon : new[] { Chief, Knight, King }[(n / 3 - 1) % 3];
+        private static int BossOf(int n) => Mode != 0 ? Mode == 2 && n >= LastWave ? Dragon : new[] { Chief, Knight, King }[(n / (Mode == 1 ? 5 : 4) - 1) % 3] : n == Rooms.Last ? Dragon : new[] { Chief, Knight, King }[(n / 3 - 1) % 3];
         private static Vector3 World(float x, float y, float z) => Gym.Place + new Vector3(x, y, z);
         private static int ShownRoom => on ? room : seenRoom;
 
         internal static string Status()
         {
             if (seenPhase == 2 && !on) return "The dungeon is closed. Start it on the Games page: pick Dungeon.";
+            if (Mode == 1) return $"Zombies, wave {ShownRoom}. {seenLeft} left. The team has {seenHearts} heart{(seenHearts == 1 ? "" : "s")}. Your health: {myHealth} of {MostHealth}. Your points: {Cash:N0}";
+            if (Mode == 2) return $"Protect the castle, wave {ShownRoom} of {LastWave}. {seenLeft} monsters left. The crystal: {seenHearts} of {MostGem}. Your health: {myHealth} of {MostHealth}";
             if (seenPhase == 3) return $"The shop. Room {ShownRoom + 1} comes next. The team has {seenHearts} heart{(seenHearts == 1 ? "" : "s")}";
             return $"{HardNames[Hard]}. Room {ShownRoom}{(BossRoom(ShownRoom) ? " (mini boss)" : "")}. {seenLeft} monster{(seenLeft == 1 ? "" : "s")} left. The team has {seenHearts} heart{(seenHearts == 1 ? "" : "s")}. Your health: {myHealth} of {MostHealth}";
         }
@@ -144,7 +156,7 @@ namespace DoggoLeveling
         private static Mon Spawn(int type, float x, float z)
         {
             if (mons.Count >= Most) return null;
-            float tier = IsBoss(type) ? Mathf.Min((1f + 0.6f * (crowd - 1)) * (1f + 0.08f * (room - 3)), 8f) : Mathf.Min(1f + 0.08f * (room - 1), 2.6f);
+            float tier = IsBoss(type) ? Mathf.Min((1f + 0.6f * (crowd - 1)) * (1f + 0.08f * (room - 3)), 8f) : Mathf.Min(1f + (type == Zombie ? 0.12f : 0.08f) * (room - 1), 2.6f);
             int hp = Mathf.RoundToInt(HealthOf[type] * tier * (hard == 0 ? 0.7f : hard == 2 ? 1.6f : 1f));
             var m = new Mon { Id = nextId++, Type = type, Hp = hp, Max = hp, X = x, Z = z, Yaw = 180f, Next = Time.time + 1.5f + UnityEngine.Random.Range(0f, 0.6f) };
             mons.Add(m);
@@ -156,13 +168,17 @@ namespace DoggoLeveling
             room = n;
             phase = 0;
             mons.Clear();
-            PhotonNetwork.CurrentRoom.SetCustomProperties(new Hashtable { { RoomKey, room } });
-            if (Fight) Gym.GoTo(Gym.Spot(0, Me % 10));   // a new room: back to the door
+            int how = Mode;
+            if (how == 0)
+            {
+                PhotonNetwork.CurrentRoom.SetCustomProperties(new Hashtable { { RoomKey, room } });
+                if (Fight) Gym.GoTo(Gym.Spot(0, Me % 10));       // a new room: back to the door
+            }
             bool boss = BossRoom(n);
-            toSpawn = Mathf.Min(boss ? 1 + crowd + n / 6 : 4 + n + 2 * (crowd - 1), 22);
+            toSpawn = how != 0 ? Mathf.Min(5 + 2 * n + (how == 1 ? 3 : 2) * (crowd - 1), 40) : Mathf.Min(boss ? 1 + crowd + n / 6 : 4 + n + 2 * (crowd - 1), 22);
             nextSpawn = Time.time + 4f;
-            if (boss) Spawn(BossOf(n), 0f, 14f);
-            Link.Announce(boss ? $"Room {n}: the {NameOf[BossOf(n)]} is waiting for you!" : n % 5 == 1 && n > 1 ? $"Room {n}. Welcome to {Rooms.Name(n)}!" : $"Room {n}. They are coming!");
+            if (boss) Spawn(BossOf(n), how == 1 ? 21f : 0f, how == 1 ? -13f : 14f);
+            Link.Announce(how != 0 ? boss ? $"Wave {n}, and the {NameOf[BossOf(n)]} comes too!" : $"Wave {n}!" : boss ? $"Room {n}: the {NameOf[BossOf(n)]} is waiting for you!" : n % 5 == 1 && n > 1 ? $"Room {n}. Welcome to {Rooms.Name(n)}!" : $"Room {n}. They are coming!");
             Send(true);
         }
 
@@ -202,7 +218,10 @@ namespace DoggoLeveling
             crowd = Mathf.Max(1, players);
             hearts = Mathf.Min(2 + crowd, 8);
             hearts = Mathf.Max(1, hearts + (hard == 0 ? 2 : hard == 2 ? -1 : 0));
+            if (Mode == 1) { hearts++; Gym.PutRoom(0); }           // all doors are closed again
+            if (Mode == 2) hearts = MostGem;
             mostHearts = hearts + 2;
+            Cash = 0;
             nextId = 1;
             myHealth = 0;
             Arms.NewGame();
@@ -230,7 +249,7 @@ namespace DoggoLeveling
 
         private static void LoseHeart(int who)
         {
-            if (!on || phase != 0) return;
+            if (!on || phase != 0 || Mode == 2) return;  // at the castle only the crystal counts
             hearts--;
             Link.Announce(hearts > 0 ? $"{Games.Name(who)} is down! {hearts} heart{(hearts == 1 ? "" : "s")} left" : $"{Games.Name(who)} is down. No hearts left!");
             Send(true);
@@ -290,7 +309,7 @@ namespace DoggoLeveling
             if (!on || !Here) return false;
             if (hearts <= 0)
             {
-                Link.Announce($"The dungeon won. You got to room {room}");
+                Link.Announce(Mode == 1 ? $"The zombies won. You got to wave {room}" : Mode == 2 ? $"The crystal is broken! You got to wave {room}" : $"The dungeon won. You got to room {room}");
                 Link.SendOwn("dunover", room);
                 return false;
             }
@@ -301,7 +320,8 @@ namespace DoggoLeveling
                 if (who != null && Frost.Sees(who) && Gym.Contains(kv.Value)) at.Add(kv.Value - Gym.Place);
             }
             if (at.Count == 0) return true;              // nobody is in yet
-            if (phase == 1 && room >= Rooms.Last) return now < nextRoom;         // the dragon is beaten: that was it
+            int how = Mode;
+            if (phase == 1 && (how == 0 && room >= Rooms.Last || how == 2 && room >= LastWave)) return now < nextRoom;         // the dragon is beaten: that was it
             if (phase != 0)
             {
                 if (now > nextRoom) { if (phase == 1 && shopAfter) StartShop(); else StartRoom(room + 1); }
@@ -314,24 +334,37 @@ namespace DoggoLeveling
                 m.Dot = now + 0.5f;
                 Damage(m.Id, (now < m.Burn ? 45 : 0) + (now < m.Poison ? 30 : 0), Quietly);
             }
-            if (toSpawn > 0 && now > nextSpawn && mons.Count < Mathf.Min((BossRoom(room) ? 3 : 4) + crowd, 10))
+            if (toSpawn > 0 && now > nextSpawn && mons.Count < (how == 0 ? Mathf.Min((BossRoom(room) ? 3 : 4) + crowd, 10) : Mathf.Min((BossRoom(room) ? 5 : 6) + crowd + (how == 1 ? room / 3 : 0), 13)))
             {
                 int g = UnityEngine.Random.Range(0, 5);
                 float r = UnityEngine.Random.value;
                 nextSpawn = now + 1.1f;
                 toSpawn--;
-                Spawn(room >= 4 && r < 0.14f ? Mage : room >= 2 && r < 0.34f ? Slime : room >= 2 && r < 0.6f ? Skeleton : Goblin, Gates[g, 0] + UnityEngine.Random.Range(-1f, 1f), Gates[g, 1] + UnityEngine.Random.Range(-0.5f, 0.5f));
+                if (how == 1)                            // only where someone can get to them
+                {
+                    int doors = Gym.BuiltRoom, from = 0;
+                    for (int tries = 0; tries < 20; tries++)
+                    {
+                        from = UnityEngine.Random.Range(0, 6);
+                        int part = (int)Graves[from, 2];
+                        if (part == 0 || (doors >> (part - 1) & 1) == 1 || (doors & 4) != 0 && (doors & 3) != 0) break;
+                        from = 0;
+                    }
+                    Spawn(Zombie, Graves[from, 0] + UnityEngine.Random.Range(-0.8f, 0.8f), Graves[from, 1] + UnityEngine.Random.Range(-0.8f, 0.8f));
+                }
+                else Spawn(room >= 4 && r < 0.14f ? Mage : room >= 2 && r < 0.34f ? Slime : room >= 2 && r < 0.6f ? Skeleton : Goblin, Gates[g, 0] + UnityEngine.Random.Range(-1f, 1f), Gates[g, 1] + UnityEngine.Random.Range(-0.5f, 0.5f));
             }
             if (toSpawn == 0 && mons.Count == 0)
             {
                 bool boss = BossRoom(room);
                 phase = 1;
-                shopAfter = boss && room < Rooms.Last;
-                int chest = boss ? 2 : room == 2 || UnityEngine.Random.value < 0.45f ? room >= 7 && UnityEngine.Random.value < 0.5f ? 1 : 0 : -1;
+                shopAfter = how == 0 && boss && room < Rooms.Last;
+                int chest = how != 0 ? -1 : boss ? 2 : room == 2 || UnityEngine.Random.value < 0.45f ? room >= 7 && UnityEngine.Random.value < 0.5f ? 1 : 0 : -1;
                 nextRoom = now + (chest >= 0 ? 13f : 7f);
                 if (chest >= 0) { var spot = Rooms.Spot(); Link.SendOwn("dunchest", chest, spot); Rooms.Chest(chest, spot); }
                 if (boss && hearts < mostHearts) hearts++;
-                Link.Announce(room >= Rooms.Last ? $"The dragon is dead! You beat the whole dungeon on {HardNames[hard]}!" : boss ? $"Room {room} cleared! A heart back, and a treasure" : chest >= 0 ? $"Room {room} cleared! There is a treasure chest. Touch it" : $"Room {room} cleared! The next door opens...");
+                if (how == 2) hearts = Mathf.Min(MostGem, hearts + 6);
+                Link.Announce(how == 2 && room >= LastWave ? $"The castle is safe! You held out for all {LastWave} waves!" : how != 0 ? $"Wave {room} is over. The next one comes in 7 seconds" : room >= Rooms.Last ? $"The dragon is dead! You beat the whole dungeon on {HardNames[hard]}!" : boss ? $"Room {room} cleared! A heart back, and a treasure" : chest >= 0 ? $"Room {room} cleared! There is a treasure chest. Touch it" : $"Room {room} cleared! The next door opens...");
                 Link.SendOwn("dunclear", room, boss);
                 Cleared(room, boss);
                 Send(true);
@@ -346,17 +379,39 @@ namespace DoggoLeveling
                 var m = mons[i];
                 int t = 0;
                 for (int k = 1; k < at.Count; k++) if (Far(at[k], m) < Far(at[t], m)) t = k;
-                float dx = at[t].x - m.X, dz = at[t].z - m.Z, d = Mathf.Sqrt(dx * dx + dz * dz), speed = 0f, wx = 0f, wz = 0f;
+                Vector3 aim = at[t];
+                bool gem = how == 2 && Far(aim, m) > 5.5f * 5.5f;
+                if (gem) aim = GemAt;
+                float dx = aim.x - m.X, dz = aim.z - m.Z, d = Mathf.Sqrt(dx * dx + dz * dz), speed = 0f, wx = 0f, wz = 0f;
                 if (d > 0.01f) { wx = dx / d; wz = dz / d; }
-                Vector3 me = new Vector3(m.X, 0f, m.Z), you = new Vector3(at[t].x, 0f, at[t].z), face = new Vector3(at[t].x, at[t].y - 0.3f, at[t].z), way = new Vector3(wx, 0f, wz);
+                Vector3 me = new Vector3(m.X, 0f, m.Z), you = new Vector3(aim.x, 0f, aim.z), face = new Vector3(aim.x, aim.y - 0.3f, aim.z);
+                if (how == 1) Route(m, aim, ref wx, ref wz, ref d);
+                Vector3 way = new Vector3(wx, 0f, wz);
                 if (m.State != 0 && now > m.Until) m.State = 0;
                 if (now < m.Stun) speed = 0f;
                 else if (m.State == 2) { wx = m.Gx; wz = m.Gz; speed = m.Run; }
+                else if (m.State == 0 && gem)
+                {
+                    m.Yaw = Mathf.Atan2(wx, wz) * Mathf.Rad2Deg;
+                    speed = d < 2.5f + WideOf[m.Type] ? 0f : IsBoss(m.Type) ? 2.4f : 3f;
+                    if (speed <= 0f && now > m.Next)
+                    {
+                        m.Next = now + 3.8f; m.State = 1; m.Until = now + 1f;
+                        Attack(m, 14, me, new Vector3(0f, 0f, -11f));
+                        hearts -= IsBoss(m.Type) ? 3 : 1;
+                        Send(true);
+                    }
+                }
                 else if (m.State == 0)
                 {
                     m.Yaw = Mathf.Atan2(wx, wz) * Mathf.Rad2Deg;
                     bool ready = now > m.Next;
-                    if (m.Type == Goblin)
+                    if (m.Type == Zombie)                // slow at first. Later ones run
+                    {
+                        speed = d < 1.4f ? 0f : Mathf.Min(1.5f + 0.13f * room + (m.Id % 5 == 0 ? 1.6f : 0f) + m.Id % 3 * 0.25f, 5f);
+                        if (d < 1.8f && ready && may) { m.Next = now + 1.8f; m.State = 1; m.Until = now + 0.9f; Attack(m, 0, me, me + way); may = false; }
+                    }
+                    else if (m.Type == Goblin)
                     {
                         speed = d < 1.5f ? 0f : Mathf.Min(4.4f + 0.1f * room, 6.2f);
                         if (d < 1.9f && ready && may) { m.Next = now + 1.9f; m.State = 1; m.Until = now + 0.9f; Attack(m, 0, me, me + way); may = false; }
@@ -444,6 +499,7 @@ namespace DoggoLeveling
                 }
                 speed *= hard == 0 ? 0.88f : hard == 2 ? 1.12f : 1f;
                 if (now < m.Slow) speed *= 0.5f;
+                float oldX = m.X, oldZ = m.Z;
                 m.X += wx * speed * dt;
                 m.Z += wz * speed * dt;
                 float own = WideOf[m.Type] + 0.25f;
@@ -458,11 +514,43 @@ namespace DoggoLeveling
                     float ox = m.X - mons[k].X, oz = m.Z - mons[k].Z, od = Mathf.Sqrt(ox * ox + oz * oz), need = own + WideOf[mons[k].Type];
                     if (od < need && od > 0.01f) { m.X += ox / od * (need - od) * 0.5f; m.Z += oz / od * (need - od) * 0.5f; }
                 }
+                if (how == 1 && Part(m.X, m.Z) != Part(oldX, oldZ))        // only through a door that is open
+                {
+                    bool fits = false;
+                    for (int k = 0; k < 3; k++) fits |= (Gym.BuiltRoom >> k & 1) == 1 && Mathf.Abs(m.X - Doors[k].x) < (k == 2 ? 1.5f : 1.7f) && Mathf.Abs(m.Z - Doors[k].y) < (k == 2 ? 1.7f : 1.5f);
+                    if (!fits) { m.X = oldX; m.Z = oldZ; }
+                }
                 m.X = Mathf.Clamp(m.X, -22.8f, 22.8f);
                 m.Z = Mathf.Clamp(m.Z, -22.8f, 22.8f);
             }
             if (now > nextSend) Send(false);
             return true;
+        }
+
+        private static int Part(float x, float z) => z < -6f ? 0 : x < 0f ? 1 : 2;
+
+        /// <summary>Zombies: to someone in another part of the graveyard through the doors, not through the walls.</summary>
+        private static void Route(Mon m, Vector3 to, ref float wx, ref float wz, ref float d)
+        {
+            int here = Part(m.X, m.Z), there = Part(to.x, to.z);
+            if (here == there) return;
+            int door = here + there - 1;                 // 0-1 is door 0, 0-2 door 1, 1-2 door 2
+            if ((Gym.BuiltRoom >> door & 1) == 0) door = here == 0 ? there == 1 ? 1 : 0 : there == 0 ? 2 : here == 1 ? 0 : 1;       // the other way round
+            float gx = Doors[door].x, gz = Doors[door].y, side = door == 2 ? here == 1 ? 1f : -1f : here == 0 ? 1f : -1f;
+            if (door == 2) gx += Mathf.Abs(m.Z - gz) < 1f ? side * 1.5f : -side * 1.2f; else gz += Mathf.Abs(m.X - gx) < 1f ? side * 1.5f : -side * 1.2f;
+            float x = gx - m.X, z = gz - m.Z, far = Mathf.Max(Mathf.Sqrt(x * x + z * z), 0.01f);
+            wx = x / far;
+            wz = z / far;
+            d = far + 25f;
+        }
+
+        /// <summary>Someone bought this door.</summary>
+        internal static void OpenDoor(int i, int who)
+        {
+            if (!Games.Host) { Link.SendOwn("dundoor", i); return; }
+            if (i < 0 || i > 2 || Mode != 1 || (Gym.BuiltRoom >> i & 1) == 1) return;
+            Gym.PutRoom(Gym.NextRoom | 1 << i);
+            Link.Announce($"{Games.Name(who)} opened a door!");
         }
 
         private static float Far(Vector3 p, Mon m) => (p.x - m.X) * (p.x - m.X) + (p.z - m.Z) * (p.z - m.Z);
@@ -499,7 +587,11 @@ namespace DoggoLeveling
             if (!Gym.Inside) return;
             Sfx.Me("flagwin", 0.7f);
             myHealth = MostHealth;
-            Progress.DungeonRoom(n, boss, Hard);
+            if (Mode == 0) { Progress.DungeonRoom(n, boss, Hard); return; }
+            Progress.Wave(Mode, n, boss, Hard, Mode == 2 && n >= LastWave);
+            if (Mode != 1) return;
+            Cash += 100;
+            Plugin.Show($"Wave {n} is over! You have {Cash:N0} points for doors and things");
         }
 
         /// <summary>What a monster does now: everyone sees it and can still get out of the way.</summary>
@@ -560,6 +652,12 @@ namespace DoggoLeveling
             }
             else if (kind == 12) { Beasts.Hazard(Beasts.Zone, null, a, a, now, now + 0.9f, now + 1.15f, 6.4f, 2.6f, Vector3.one, "bmark", 3); Sfx.Play("growl", a, 1f, 18f, 0.8f); }
             else if (kind == 13) { Beasts.Hazard(Beasts.Zone, "fireblast", b, b, now, now + 1.4f, now + 1.7f, 5f, 4f, new Vector3(3f, 1f, 3f), "bmark", 3); Sfx.Play("launch", a, 1f, 18f, 0.6f); }
+            else if (kind == 14)
+            {
+                Vector3 g = Gym.Place + GemAt;
+                Sfx.Play("break", g, 0.8f, 14f, 1.5f);
+                for (int i = 0; i < 6; i++) Beasts.AddBit("iceshard", g + UnityEngine.Random.insideUnitSphere * 0.6f, UnityEngine.Random.insideUnitSphere * 4f + Vector3.up * 3f, 1f, 0.6f, 0.02f, true);
+            }
             Beasts.Owner = 0;
         }
 
@@ -572,6 +670,7 @@ namespace DoggoLeveling
             amount = Arms.Boost(amount);
             Vector3 c = v.Feet + Vector3.up * (v.Tall * 0.6f);
             v.Flash = v.Told = Time.time;
+            if (Mode == 1) Cash += v.Left > 0 && amount >= v.Left ? 60 : 10;
             v.Left = amount >= v.Left ? 0 : v.Left - amount;
             if (!IsBoss(v.Type)) Beasts.Stop(v.Id); else Plugin.Show($"{NameOf[v.Type]} hit! {amount}");
             if (!Games.Host && v.Left <= 0) { v.Dead = Time.time; Bits(v, c); if (v.Go != null) v.Go.SetActive(false); }
@@ -682,7 +781,7 @@ namespace DoggoLeveling
             if (!Games.Host && now - heard > 8f && Views.Count > 0) { foreach (var v in Views) Gone(v); Views.Clear(); }
             if (myHealth <= 0) myHealth = MostHealth;
             Flush();
-            Rooms.Tick(dt, seenPhase);
+            if (Mode == 0) Rooms.Tick(dt, seenPhase);
             float pace = Arms.Class == Arms.Healer ? 25f : Extra.Skill(Extra.Life) >= 4 ? 40f : 0f;
             if (pace > 0f && Fight)
             {
@@ -739,7 +838,14 @@ namespace DoggoLeveling
                 v.Go.transform.localScale = scale;
                 v.Go.transform.SetPositionAndRotation(p, stunned ? Quaternion.Euler(8f * Mathf.Sin(now * 9f), v.Syaw, 8f * Mathf.Cos(now * 9f)) : Quaternion.Euler(since < 0.8f && !slimy ? -6f : 0f, v.Syaw, 0f));
                 Turn(v, '1', swing); Turn(v, '2', -swing);
-                if (v.Type == Dragon) Wings(v, p, now, since); else { Turn(v, 'l', swing * 0.8f); Turn(v, 'r', since < 0.8f ? arm : -swing * 0.8f); }
+                if (v.Type == Dragon) Wings(v, p, now, since);
+                else if (v.Type == Zombie)               // its arms are always out
+                {
+                    float claw = since < 0.6f ? -50f * Mathf.Sin(since / 0.6f * Mathf.PI) : 0f, hang = 6f * Mathf.Sin(now * 3f + v.Id);
+                    Turn(v, 'l', claw + hang);
+                    Turn(v, 'r', claw - hang);
+                }
+                else { Turn(v, 'l', swing * 0.8f); Turn(v, 'r', since < 0.8f ? arm : -swing * 0.8f); }
                 if ((v.Flags & Burning) != 0 && UnityEngine.Random.value < 14f * dt) Beasts.AddBit("burst", p + Vector3.up * UnityEngine.Random.Range(0.1f, v.Tall), Vector3.up * 1.6f, 0.45f, 0.3f * v.Wide + 0.1f, -0.1f, false);
                 if ((v.Flags & Poisoned) != 0 && UnityEngine.Random.value < 8f * dt) Beasts.AddBit("bgoo", p + Vector3.up * UnityEngine.Random.Range(0.1f, v.Tall), Vector3.up * 0.8f, 0.6f, 0.14f, 0.02f, false);
                 if (stunned && UnityEngine.Random.value < 6f * dt) Beasts.AddBit("bspark", p + Vector3.up * (v.Tall + 0.2f), UnityEngine.Random.insideUnitSphere, 0.5f, 0.2f, 0.02f, false);
@@ -765,8 +871,8 @@ namespace DoggoLeveling
                 nowPhase %= 10;
                 heard = Time.time;
                 Heard(nowRoom, nowHearts, left, nowPhase, f);
-                if (seenRoom == 1 && before == 2 && was != 1) { myHealth = 0; Arms.NewGame(); }                                                // a new game: full health
-                if ((seenRoom != was && was != 0 || seenPhase == 3 && before != 3) && Fight) Gym.GoTo(Gym.Spot(0, Me % 10));                      // a new room: back to the door
+                if (seenRoom == 1 && before == 2 && was != 1) { myHealth = 0; Cash = 0; Arms.NewGame(); }                                                // a new game: full health
+                if (Mode == 0 && (seenRoom != was && was != 0 || seenPhase == 3 && before != 3) && Fight) Gym.GoTo(Gym.Spot(0, Me % 10));                      // a new room: back to the door
             }
             else if (what == "dunatk")
             {
@@ -782,6 +888,7 @@ namespace DoggoLeveling
             else if (what == "dunclear") { if (host && d.Length > 2 && d[1] is int n && d[2] is bool boss && Link.Ready(from, "dunclear", 5f)) Cleared(n, boss); }
             else if (what == "dunchest") { if (host && !Games.Host && d.Length > 2 && d[1] is int kindOf && d[2] is Vector3 spot && spot.sqrMagnitude < 1600f && Link.Ready(from, "dunchest", 4f)) Rooms.Chest(kindOf, spot); }
             else if (what == "dunbuy") { if (Games.Host && d.Length > 1 && d[1] is int thing && Link.Ready(from, "dunbuy", 0.5f)) Hears(from.ActorNumber, thing); }
+            else if (what == "dundoor") { if (Games.Host && on && d.Length > 1 && d[1] is int door) OpenDoor(door, from.ActorNumber); }
             else if (what == "dunover") { if (host) { seenPhase = 2; seenRoom = 0; } }
             return true;
         }

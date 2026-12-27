@@ -172,6 +172,15 @@ namespace DoggoLeveling
             if (buzzEnds > 0f) { buzzEnds = 0f; OVRInput.SetControllerVibration(0f, 0f, OVRInput.Controller.RTouch); OVRInput.SetControllerVibration(0f, 0f, OVRInput.Controller.LTouch); }
         }
 
+        /// <summary>The hands stop shaking, also when I am not in the dungeon.</summary>
+        internal static void StopBuzz()
+        {
+            if (buzzEnds <= 0f || Time.time < buzzEnds) return;
+            buzzEnds = 0f;
+            OVRInput.SetControllerVibration(0f, 0f, OVRInput.Controller.RTouch);
+            OVRInput.SetControllerVibration(0f, 0f, OVRInput.Controller.LTouch);
+        }
+
         /// <summary>The dungeon is closed.</summary>
         internal static void Away()
         {
@@ -193,7 +202,7 @@ namespace DoggoLeveling
             if (g != null) g.transform.SetPositionAndRotation(at, turn);
         }
 
-        private static void Buzz(bool left, float strong, float time)
+        internal static void Buzz(bool left, float strong, float time)
         {
             OVRInput.SetControllerVibration(0.6f, strong, left ? OVRInput.Controller.LTouch : OVRInput.Controller.RTouch);
             buzzEnds = Time.time + time;

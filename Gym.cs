@@ -43,22 +43,35 @@ namespace DoggoLeveling
 
         /// <summary>"gym", "paint", "flags", "colosseum", "fort" or "dungeon". The file with what it looks like has the same name.</summary>
         internal static string Kind { get; private set; } = "gym";
-        internal static readonly string[] Kinds = { "gym", "paint", "flags", "colosseum", "fort", "dungeon" };
-        private static readonly string[] KindNames = { "gym", "paintball map", "flag arena", "colosseum", "paintball fort", "dungeon" };
+        internal static readonly string[] Kinds = { "gym", "paint", "flags", "colosseum", "fort", "dungeon", "zombies", "castle", "hall", "parkour", "lobby" };
+        private static readonly string[] KindNames = { "gym", "paintball map", "flag arena", "colosseum", "paintball fort", "dungeon", "graveyard", "castle", "sports hall", "parkour", "lobby" };
         private static string offlineKind = "gym";
         /// <summary>One of the two paintball maps.</summary>
         internal static bool Paints => Kind == "paint" || Kind == "fort";
         private static bool Flagged => Kind == "flags";
         private static bool Round => Kind == "colosseum";
         private static bool Rooms => Kind == "dungeon";
-        private static float HalfX => Paints ? 40f : Flagged ? 38f : Round ? 30f : Rooms ? 24f : 32f;
-        private static float HalfZ => Paints ? 26f : Flagged || Rooms ? 24f : Round ? 30f : 21f;
-        private static float Tall => Rooms ? 11f : Paints || Flagged ? 14f : 16f;
+        /// <summary>Where Dungeon.cs runs the monsters.</summary>
+        internal static bool Fights => Kind == "dungeon" || Kind == "zombies" || Kind == "castle";
+        private static bool HasRooms => Fights || Kind == "hall";
+        /// <summary>Which version of it stands here: the room of the dungeon, open doors, the sport.</summary>
+        internal static int BuiltRoom => builtRoom;
+        /// <summary>Which version it is about to be.</summary>
+        internal static int NextRoom => WantedRoom();
+        /// <summary>A place that a game needs to know: a checkpoint, a target, a stand.</summary>
+        internal struct Mark { internal int Kind, N; internal Vector3 At; }
+        internal static readonly List<Mark> Marks = new List<Mark>();
+        private static int offRoom = 1;
+        /// <summary>Host: another version of it.</summary>
+        internal static void PutRoom(int n) { offRoom = n; if (PhotonNetwork.InRoom) PhotonNetwork.CurrentRoom.SetCustomProperties(new Hashtable { { Dungeon.RoomKey, n } }); }
+        private static float HalfX => Fights ? 24f : Kind == "hall" ? 32f : Kind == "parkour" ? 44f : Kind == "lobby" ? 28f : Paints ? 40f : Flagged ? 38f : Round ? 30f : Rooms ? 24f : 32f;
+        private static float HalfZ => Fights ? 24f : Kind == "hall" ? 21f : Kind == "parkour" ? 26f : Kind == "lobby" ? 22f : Paints ? 26f : Flagged || Rooms ? 24f : Round ? 30f : 21f;
+        private static float Tall => Fights ? 11f : Kind == "hall" ? 12f : Kind == "parkour" ? 14f : Kind == "lobby" ? 9f : Rooms ? 11f : Paints || Flagged ? 14f : 16f;
         internal static string NameOf(string kind) { int i = Array.IndexOf(Kinds, kind); return KindNames[i < 0 ? 0 : i]; }
         /// <summary>The dungeon: the round things in this room that monsters walk around. x, y = where, z = how wide.</summary>
         internal static readonly List<Vector3> Obstacles = new List<Vector3>();
         private static int builtRoom = 1;
-        private static int WantedRoom() => PhotonNetwork.InRoom && Link.Room(Dungeon.RoomKey) is int n && n > 0 ? n : 1;
+        private static int WantedRoom() => PhotonNetwork.InRoom && Link.Room(Dungeon.RoomKey) is int n && n >= 0 ? n : PhotonNetwork.InRoom ? 1 : offRoom;
         /// <summary>Me, to this place in it, as soon as I can.</summary>
         internal static void GoTo(Vector3 local) { spot = local; goBy = Time.time + 8f; }
         internal static Vector3 Place => place;
@@ -104,7 +117,7 @@ namespace DoggoLeveling
         private static bool Boss => !PhotonNetwork.InRoom || PhotonNetwork.IsMasterClient;
         private static int Me => PhotonNetwork.InRoom ? PhotonNetwork.LocalPlayer.ActorNumber : 1;
 
-        internal static string Status() => !Here ? "Nothing is open yet." : $"The {NameOf(Kind)} is open." + (Rooms ? "" : $" Red {red} - Blue {blue}") + (Inside ? "" : ". Go in to play!");
+        internal static string Status() => !Here ? "Nothing is open yet." : $"The {NameOf(Kind)} is open." + (Fights || Kind == "parkour" || Kind == "lobby" ? "" : $" Red {red} - Blue {blue}") + (Inside ? "" : ". Go in to play!");
 
         internal static void Open(string kind = "gym")
         {
@@ -113,11 +126,12 @@ namespace DoggoLeveling
             if (pm == null || pm.player == null) { Plugin.Say("Go into a level first", true); return; }
             if (Wanted() == null || WantedKind() != kind)
             {
+                if (kind == "dungeon") PutRoom(1); else if (kind == "zombies" || kind == "castle") PutRoom(0); else if (kind == "hall" && (NextRoom < 1 || NextRoom > 3)) PutRoom(1);
                 Vector3 p = Inside ? place : pm.player.transform.position + Vector3.up * High;
                 if (PhotonNetwork.InRoom) PhotonNetwork.CurrentRoom.SetCustomProperties(new Hashtable { { PlaceKey, p }, { KindKey, kind } }); else { offline = p; offlineKind = kind; }
                 red = blue = 0;
                 if (PhotonNetwork.InRoom) Link.Announce(kind == "paint" || kind == "fort" ? $"The {NameOf(kind)} is open! Menu: Games, Paintball" : kind == "flags" ? "The flag arena is open! Menu: Games, Capture the flag"
-                    : kind == "colosseum" ? "The colosseum is open! Menu: Games, Colosseum" : kind == "dungeon" ? "The dungeon is open! Menu: Games, Dungeon" : "The gym is open! Menu: Games, Gym");
+                    : kind == "colosseum" ? "The colosseum is open! Menu: Games, Colosseum" : kind == "dungeon" ? "The dungeon is open! Menu: Games, Dungeon" : Array.IndexOf(Kinds, kind) > 5 ? $"The {NameOf(kind)} is open! Menu: Games, New games" : "The gym is open! Menu: Games, Gym");
             }
             goBy = Time.time + 8f;                       // as soon as it is built
         }
@@ -168,7 +182,16 @@ namespace DoggoLeveling
             }
         }
 
-        internal static Vector3 Spot(int side, int k) => Rooms ? new Vector3((k % 5 - 2) * 1.6f, 0f, -19f - k / 5 % 2 * 1.5f) : Round ? new Vector3((side == 0 ? 1f : -1f) * (23f + k / 5 % 2 * 2f), 0f, (k % 5 - 2) * 2.2f) : Flagged ? new Vector3((side == 0 ? 1f : -1f) * (33.8f - k / 5 % 2 * 1.4f), 1.03f, (k % 5 - 2) * 2.1f) : Paints ? new Vector3((side == 0 ? 1f : -1f) * (36f + k / 5 % 2 * 2f), 0f, (k % 5 - 2) * 4.5f)
+        internal static Vector3 Spot(int side, int k)
+        {
+            float s = side == 0 ? 1f : -1f, z = k % 5 - 2, back = k / 5 % 2;
+            if (Kind == "hall") return builtRoom == 3 ? new Vector3(-15f - back * 1.5f, 0f, z * 1.3f) : builtRoom == 2 ? new Vector3(s * (4f + back * 2.5f), 0f, z * 1.6f) : new Vector3(s * (10f + back * 4f), 0f, z * 3.4f);
+            if (Kind == "parkour") return new Vector3(-41f + back * 1.6f, 1.25f, z * 1.1f + (side == 2 ? -16f : side == 0 ? 16f : 0f));
+            if (Kind == "lobby") return new Vector3(14f + back * 2f, 0f, z * 1.8f - 6f);
+            return OldSpot(side, k);
+        }
+
+        private static Vector3 OldSpot(int side, int k) => Fights ? new Vector3((k % 5 - 2) * 1.6f, 0f, -19f - k / 5 % 2 * 1.5f) : Round ? new Vector3((side == 0 ? 1f : -1f) * (23f + k / 5 % 2 * 2f), 0f, (k % 5 - 2) * 2.2f) : Flagged ? new Vector3((side == 0 ? 1f : -1f) * (33.8f - k / 5 % 2 * 1.4f), 1.03f, (k % 5 - 2) * 2.1f) : Paints ? new Vector3((side == 0 ? 1f : -1f) * (36f + k / 5 % 2 * 2f), 0f, (k % 5 - 2) * 4.5f)
             : new Vector3((side == 0 ? 1f : -1f) * (13f + k / 5 * 2f), 0f, (k % 5 - 2) * 3f);
 
         internal static void Seat()
@@ -249,7 +272,8 @@ namespace DoggoLeveling
             if (inside) return;
             back = was;
             Plugin.Show(Paints ? "Trigger = shoot, grip = reload. A hit knocks them out" : Flagged ? "Bring the other flag to your base" : Round ? "The colosseum. Stand on the hill in the middle"
-                : Rooms ? "The dungeon. Cut the monsters with your blades" : "Hold a grip button near a ball, let go to throw");
+                : Fights ? "Cut the monsters with your blades, or with what you bought for the dungeon" : Kind == "parkour" ? "Jump from place to place. Gold = checkpoint. Don't fall into the slime" : Kind == "lobby" ? "The lobby. Stand at the counter to shoot at the targets"
+                : Kind == "hall" ? builtRoom == 3 ? "Bowling: hold a grip button near the ball, let go to roll it" : builtRoom == 2 ? "Volleyball: hit the ball with your hands" : "Football: run into the ball, or hit it with your hands" : "Hold a grip button near a ball, let go to throw");
         }
 
         internal static void Leave()
@@ -287,6 +311,7 @@ namespace DoggoLeveling
             balls.Clear(); named.Clear();
             offline = back = null;
             offlineKind = "gym";
+            offRoom = 1;
             hooks = null;
             hooksOff = false;
             spot = null;
@@ -297,12 +322,13 @@ namespace DoggoLeveling
         {
             if (Points == null) return;
             var want = Wanted();
-            if (root != null && want != null && (want.Value - place).sqrMagnitude <= 1f && WantedKind() == Kind && Rooms && WantedRoom() != builtRoom)
+            if (root != null && want != null && (want.Value - place).sqrMagnitude <= 1f && WantedKind() == Kind && HasRooms && WantedRoom() != builtRoom)
             {
                 Object.Destroy(root);                    // the next room: the same place, so nobody has to leave
                 root = null;
                 balls.Clear(); named.Clear();
                 Dungeon.Clear();
+                NewGames.Gone();
             }
             else if (root != null && (want == null || (want.Value - place).sqrMagnitude > 1f || WantedKind() != Kind))
             {
@@ -312,6 +338,7 @@ namespace DoggoLeveling
                 root = null;
                 balls.Clear(); named.Clear();
                 Dungeon.Clear();
+                NewGames.Gone();
             }
             if (want != null && root == null && PlayerManager.instance != null) Build(want.Value);
             if (root == null) return;
@@ -363,13 +390,15 @@ namespace DoggoLeveling
             root = new GameObject("DoggoLeveling_Gym");
             root.transform.position = at;
             Obstacles.Clear();
+            Marks.Clear();
             builtRoom = WantedRoom();
-            int section = 0, mine = !Rooms ? 0 : builtRoom >= DoggoLeveling.Rooms.Shop ? 99 : (builtRoom + 5) % 6 + 1;         // the dungeon: only what stands in this room
+            int section = 0, mine = Kind == "hall" ? builtRoom : !Rooms ? 0 : builtRoom >= DoggoLeveling.Rooms.Shop ? 99 : (builtRoom + 5) % 6 + 1;         // the dungeon: only what stands in this room
             foreach (var line in Pics.Lines(Kind + ".txt"))
             {
                 var a = line.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
                 if (a.Length == 2 && a[0] == "r") { int.TryParse(a[1], out section); continue; }
-                if (section != 0 && section != mine) continue;
+                if (section != 0 && (Kind == "zombies" ? (builtRoom >> (section - 1) & 1) == 1 : section != mine)) continue;       // zombies: a door that is open is not there
+                if (a.Length == 6 && a[0] == "m") { Marks.Add(new Mark { Kind = (int)F(a[1]), N = (int)F(a[2]), At = new Vector3(F(a[3]), F(a[4]), F(a[5])) }); continue; }
                 if (a.Length == 4 && a[0] == "o") { Obstacles.Add(new Vector3(F(a[1]), F(a[2]), F(a[3]))); continue; }
                 if (a.Length < 13 || a[0] != "b") continue;
                 if (Rooms) a[10] = DoggoLeveling.Rooms.Tint(a[10], builtRoom);
@@ -411,6 +440,7 @@ namespace DoggoLeveling
                 balls.Add(b);
             }
             if (Kind == "dungeon") DoggoLeveling.Rooms.Build(builtRoom); else DoggoLeveling.Rooms.Clear();
+            NewGames.Build();
             Detail.Fill(root, Kind, builtRoom, HalfX, HalfZ, Obstacles);
             ShowScore();
         }
@@ -424,6 +454,7 @@ namespace DoggoLeveling
             Object.Destroy(root);
             root = null;
             balls.Clear(); named.Clear();
+            NewGames.Gone();
             Build(place);
         }
 

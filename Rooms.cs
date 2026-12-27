@@ -55,7 +55,7 @@ namespace DoggoLeveling
             return g;
         }
 
-        private static GameObject Put(string model, Vector3 at, float yaw, float size) => Put(model, at, Quaternion.Euler(0f, yaw, 0f), size, out _);
+        internal static GameObject Put(string model, Vector3 at, float yaw, float size) => Put(model, at, Quaternion.Euler(0f, yaw, 0f), size, out _);
 
         private static uint rs;                          // the same numbers on every machine
         private static float Rr() { rs = unchecked(rs * 1103515245u + 12345u); return ((rs >> 16) & 0x7fff) / 32768f; }

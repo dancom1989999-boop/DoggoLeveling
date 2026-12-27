@@ -59,6 +59,12 @@ namespace DoggoLeveling
             DungeonPage(menu.Page("dungeon", "Dungeon"));
             ArmsPage(menu.Page("arms", "Dungeon gear"));
             ColosseumPage(menu.Page("colosseum", "Colosseum"));
+            NewGamesPage(menu.Page("newgames", "New games"));
+            ZombiePage(menu.Page("zombies", "Zombies"));
+            CastlePage(menu.Page("castle", "Protect the castle"));
+            HallPage(menu.Page("hall", "Sports hall"));
+            ParkourPage(menu.Page("parkour", "Parkour"));
+            LobbyPage(menu.Page("lobby", "Lobby and shooting range"));
             FortPage(menu.Page("fort", "Paintball fort"));
             Settings(menu.Page("settings", "Settings"));
 
@@ -373,6 +379,7 @@ namespace DoggoLeveling
                 .SubPage("Boss: Stone Golem", "golem")
                 .SubPage("Boss: Ghost Samurai", "samurai")
                 .SubPage("Hard bosses, two at once, boss rush, trophies", "bosses")
+                .SubPage("New games: zombies, castle, sports and more", "newgames")
                 .SubPage("Dungeon", "dungeon")
                 .SubPage("Colosseum", "colosseum")
                 .SubPage("Capture the flag", "flags").Pic("i_flags")
@@ -522,45 +529,39 @@ namespace DoggoLeveling
                     .Text("<b>Sinkhole:</b> the ground in the big circle falls in. Be in the air or outside it.")
                     .Text("<b>Through a house:</b> it bursts up through a house near you, and the walls fly around. Don't hide next to one.");
             else if (which == Beasts.Kraken)
-                p.Text("A giant sea monster that breaks out of the ground. It hardly walks: it dives, and comes up again somewhere else.")
-                    .Text("<b>1.</b> Cut the 4 arms with the golden bands. A cut arm falls off.")
-                    .Text("<b>2.</b> Then cut its red eye, high on its forehead. At half health two arms grow back.")
+                p.Text("A giant sea monster that breaks out of the ground. " + Paint("Your blades do nothing to it.", Orange))
+                    .Text("<b>How to beat it:</b> it spits barrels of powder that lie around you with a burning fuse. Hit a barrel, and it flies back into its mouth and blows up there. The harder you hit the barrel, the more it hurts.")
+                    .Text("Be quick: a barrel that nobody hits blows up where it lies. Shortly before that it shakes.")
                     .Header("Its attacks")
                     .Text("<b>Slam:</b> two or three arms come down in long lines. Leave the line of circles.")
-                    .Text("<b>Ink:</b> it does not kill, but you can hardly move for 6 seconds.")
                     .Text("<b>Arms from below:</b> they shoot out of the ground at the circles.")
                     .Text("<b>Whirl:</b> when you are close, all its arms sweep around. Go up, or away.")
-                    .Text("<b>Dive:</b> it goes under and comes up right below you. Leave the big circle.")
-                    .Text("<b>Houses and trees:</b> it tears them out and throws them at the big circle.");
+                    .Text("<b>Dive:</b> it goes under and comes up right below you. Leave the big circle.");
             else if (which == Beasts.Dragon)
-                p.Text("A dragon that circles above its place and breathes fire.")
-                    .Text("<b>1.</b> Cut the glowing knobs on both wings, and the glowing rings on its neck and tail. Each time it falls to the ground for a few seconds.")
-                    .Text("<b>2.</b> Then cut the fire stone on its back, between the wings.")
+                p.Text("A dragon in flames. " + Paint("It burns, so nothing can cut it", Orange) + " until its fire goes out.")
+                    .Text("<b>How to beat it:</b> four pillars of ice stand around its place. Stand behind one, so that the ice is between you and the dragon. It dives at you and crashes into the ice. That puts its fire out.")
+                    .Text("Then it lies on the ground for a few seconds: cut the stone on its back. The ice grows back later, and you do it again.")
                     .Header("Its attacks")
-                    .Text("<b>Dive:</b> it swoops down at you. Get out of its way.")
-                    .Text("<b>Fireballs:</b> a volley that hits where the circles are.")
-                    .Text("<b>Fire rain:</b> flames shoot up at the circles and burn for a moment.")
-                    .Text("<b>Fire breath:</b> it comes down low and breathes fire in front of it. Unlike the wind of the Storm Roc, this kills. Get to its side.")
-                    .Text("<b>Perch:</b> it lands on the highest roof and spits fire from there. That is a good moment to cut it.");
+                    .Text("<b>Dive:</b> it swoops down at you. Behind the ice you are safe, everywhere else get out of its way.")
+                    .Text("<b>Ring of fire:</b> a wall of fire all around you, with one way out.")
+                    .Text("<b>Burning line:</b> it flies over you and leaves a line of fire on the ground.")
+                    .Text("<b>Fire breath:</b> in front of it. Get to its side.");
             else if (which == Beasts.Golem)
-                p.Text("A giant made of rocks. Slow, but every step shakes.")
-                    .Text("<b>1.</b> Cut the 4 glowing bands: both arms and both legs.")
-                    .Text("<b>2.</b> Then cut the stone on top of its head. At half health two bands grow back.")
+                p.Text("A giant made of rocks, with five runes on its body. " + Paint("It is a memory game.", Orange))
+                    .Text("<b>How to beat it:</b> watch the runes: they light up one after the other. Then it goes down on its knees, and you cut the runes " + Paint("in the same order", Gold) + ".")
+                    .Text("All right: a layer of stone falls off. Three layers and it is beaten. The order gets longer each time: 3 runes, then 4, then 5.")
+                    .Text("One wrong rune, or too slow, and it starts over. How hard you cut does not matter here.")
                     .Header("Its attacks")
-                    .Text("<b>Slam:</b> a ring runs over the ground, and pillars of stone shoot up at the circles.")
-                    .Text("<b>Rocks:</b> it throws them at the circles.")
-                    .Text("<b>Leap:</b> leave the big circle, and be off the ground when it lands.")
-                    .Text("<b>Spin:</b> when you are close, its arms sweep around it. Go up.")
-                    .Text("<b>Houses and trees:</b> it tears them out and throws them.");
+                    .Text("<b>Cracks:</b> the ground cracks away from it in six lines. Stand between them, or be in the air.")
+                    .Text("<b>Roll:</b> it curls up and rolls over you. Get out of its line.")
+                    .Text("<b>Walls:</b> a wall of stone comes up around you, and one falls into the middle. Get out over the top.");
             else if (which == Beasts.Samurai)
-                p.Text("A giant ghost in armour with a long sword. He is the fastest of them.")
-                    .Text("<b>1.</b> Cut the 4 spirit rings: both arms and both legs.")
-                    .Text("<b>2.</b> Then cut the jewel on his helmet. At half health two rings come back.")
+                p.Text("The ghost of a giant swordsman. " + Paint("Blades go right through him", Orange) + " while his guard is up.")
+                    .Text("<b>How to beat him:</b> it is a duel. Stay close when he lifts his sword over you. When it says " + Paint("NOW!", Gold) + " swing as hard as you can. That breaks his guard, and you can cut him for a few seconds.")
+                    .Text("<b>Later there are four of him.</b> Only the real one has a shadow on the ground. Cut that one. A wrong one just laughs at you.")
                     .Header("His attacks")
-                    .Text("<b>Flying cut:</b> a cut runs over the ground in a straight line. When he is furious, three of them in a fan. Step aside or go up.")
-                    .Text("<b>Ghost blades:</b> they fly fast and straight at the circles.")
-                    .Text("<b>Leap:</b> leave the big circle, and be off the ground when he lands.")
-                    .Text("<b>Spin:</b> when you are close, his sword sweeps around him. Go up.");
+                    .Text("<b>The strike:</b> swing back in time, or be far away when it comes down.")
+                    .Text("<b>Behind you:</b> he is gone, and a moment later he stands behind you. Move on.");
             else
                 p.Text("A giant spider that comes down on a thread.")
                     .Text("<b>1.</b> Cut her 4 front legs, the ones with the red bands. A cut leg falls off.")
@@ -574,7 +575,7 @@ namespace DoggoLeveling
             p.Text("<b>One hit and you are dead.</b> Harder cuts do more damage, with no limit.")
                 .Header("Reward")
                 .Text($"Every player in the server who has DoggoLeveling gets {Paint(Frost.WinCoins.ToString("N0") + " coins", Gold)} and {Paint(Frost.WinXp.ToString("N0") + " XP", Green)}, also those who did not get a cut in.")
-                .Text(Small("It has more health when more players have DoggoLeveling. Broken houses and trees come back after a while. Everyone needs 1.32 or newer, or they see something else than you."));
+                .Text(Small("It has more health when more players have DoggoLeveling. Broken houses and trees come back after a while. Everyone needs 1.33 or newer, or they see something else than you."));
         }
 
         // ---- hard bosses, two at once, the boss rush, trophies ----
@@ -613,7 +614,7 @@ namespace DoggoLeveling
                     return n == 0 ? Paint("not beaten yet", Grey) : Paint($"beaten {n:N0}x", Gold) + (hard > 0 ? "   " + Paint($"hard {hard:N0}x", Orange) : "");
                 }).Id("Trophy" + k);
             }
-            p.Text(Warning("Every player needs DoggoLeveling 1.32 or newer."));
+            p.Text(Warning("Every player needs DoggoLeveling 1.33 or newer."));
         }
 
         // ---- quests, skills, prestige ----
@@ -786,6 +787,107 @@ namespace DoggoLeveling
                 .Text(() => Arms.Armour < 3 ? $"The next piece costs {Paint(Arms.ArmourPrice.ToString("N0") + " coins", Gold)}." : "You have all the armour.").Id("ArmourPrice");
         }
 
+        // ---- the games of 1.33 ----
+
+        private static void StartRow(PageBuilder p, string game, string id) => p.Trigger("Start: " + game, () => { Games.Pick = Array.IndexOf(Games.Names, game); Games.Start(); }, "Start").Flags(EntryFlags.MasterOnly | EntryFlags.InRoomOnly).Id("Start" + id);
+        private static void StopRow(PageBuilder p) => p.Trigger("Stop the game", () => Games.Stop("Game stopped"), "Stop").Flags(EntryFlags.MasterOnly | EntryFlags.InRoomOnly);
+
+        private static void NewGamesPage(PageBuilder p)
+        {
+            p.Text(Games.Status).Id("NewStatus");
+            for (int i = Games.NewOnes; i < Games.Names.Length; i++)
+            {
+                StartRow(p, Games.Names[i], "New" + i);
+                p.Text(Small(Games.AboutOf(i))).Id("AboutNew" + i);
+            }
+            StopRow(p);
+            p.Header("The places")
+                .SubPage("Zombies: how it works", "zombies")
+                .SubPage("Protect the castle: how it works", "castle")
+                .SubPage("Sports hall", "hall")
+                .SubPage("Parkour", "parkour")
+                .SubPage("Lobby and shooting range", "lobby")
+                .Header("Flying through rings")
+                .Text("14 rings hang over the map. Fly through them with your hooks, alone or against everyone.")
+                .Trigger("Hang up new rings", () => Races.Rings(), "Rings")
+                .SubPage("Start the race", "races")
+                .Text(Warning("Every player needs DoggoLeveling 1.33 or newer."));
+        }
+
+        private static void ZombiePage(PageBuilder p)
+        {
+            p.Text(Dungeon.Status).Id("ZombieStatus");
+            StartRow(p, "Zombies", "Zombies");
+            StopRow(p);
+            p.Text(() => $"<b>Your best wave:</b> {Progress.Get("zombie_best")}").Id("ZombieBest")
+                .Choice("Difficulty", Dungeon.HardNames, () => Dungeon.NextHard, i => Dungeon.NextHard = i).Id("ZombieHard").Flags(EntryFlags.MasterOnly | EntryFlags.InRoomOnly)
+                .Header("How to play")
+                .Text("Zombies climb out of the graves, a bit more and a bit faster every wave. Every fifth wave a boss comes too. There is no last wave.")
+                .Text("<b>Points:</b> 10 for a hit, 60 for a kill and 100 for a wave. They are yours alone, and gone after the game.")
+                .Text("<b>Doors:</b> hold your hand at one and pull the trigger. The two in front cost 750, the one at the back 1,000. Behind them are more things to buy, but zombies come from there too.")
+                .Text("<b>On the bench at the start:</b> 2 bombs 300, 5 knives 200, a potion 400. <b>Behind the doors:</b> strength and full health.")
+                .Text("Your weapons, armour and class from the dungeon work here too.")
+                .Header("The graveyard");
+            MapRows(p, "zombies", "graveyard");
+        }
+
+        private static void CastlePage(PageBuilder p)
+        {
+            p.Text(Dungeon.Status).Id("CastleStatus");
+            StartRow(p, "Protect the castle", "Castle");
+            StopRow(p);
+            p.Text(() => $"<b>Your best wave:</b> {Progress.Get("castle_best")} of 12").Id("CastleBest")
+                .Choice("Difficulty", Dungeon.HardNames, () => Dungeon.NextHard, i => Dungeon.NextHard = i).Id("CastleHard").Flags(EntryFlags.MasterOnly | EntryFlags.InRoomOnly)
+                .Header("How to play")
+                .Text("Monsters come through the gates and walk to the crystal. Stop them before they break it. Stand near one and it goes for you instead.")
+                .Text("The crystal has 60 health and gets 6 back after each wave. Every fourth wave has a boss, and the last one is the Dragon.")
+                .Text("When you go down you lose no heart here: only the crystal counts.")
+                .Header("The castle");
+            MapRows(p, "castle", "castle");
+        }
+
+        private static void HallPage(PageBuilder p)
+        {
+            p.Text(Games.Status).Id("HallGame");
+            StartRow(p, "Football", "Football");
+            p.Text(Small("Run into the ball or hit it with your hands. 5 goals win."));
+            StartRow(p, "Volleyball", "Volleyball");
+            p.Text(Small("Hit the ball over the net with your hands. It flies slower than a real one. 11 points win."));
+            StartRow(p, "Bowling", "Bowling");
+            p.Text(Small("Hold a grip button at the ball, swing your arm and let go. A strike gives 10 more, a spare 5 more."));
+            StopRow(p);
+            p.Text("All three also work alone, to practise.").Header("The hall");
+            MapRows(p, "hall", "sports hall");
+        }
+
+        private static void ParkourPage(PageBuilder p)
+        {
+            p.Text(Gym.Status).Id("ParkStatus")
+                .Text("Three courses over the slime. The clock starts when you leave the first place. The golden plates are checkpoints: when you fall in, you go back to the last one.");
+            for (int i = 1; i <= 3; i++)
+            {
+                int c = i;
+                p.Trigger($"{NewGames.Courses[c - 1]} course", () => NewGames.GoCourse(c), "Go there").Id("Course" + c)
+                    .Status("Your best time", () => NewGames.BestTime(c)).Id("CourseBest" + c);
+            }
+            p.Header("Race");
+            StartRow(p, "Parkour race", "Parkour");
+            p.Choice("Course for the race", new[] { "One after the other", "Easy", "Medium", "Hard" }, () => Games.ParkCourse.Value, i => Games.ParkCourse.Value = i).Id("ParkCourse").Flags(EntryFlags.MasterOnly);
+            StopRow(p);
+            p.Header("The place");
+            MapRows(p, "parkour", "parkour");
+        }
+
+        private static void LobbyPage(PageBuilder p)
+        {
+            p.Text("A place to wait and to show off, with a shooting range and your trophies.")
+                .Text("<b>Shooting range:</b> stand at the counter and you hold your paint gun. The first target you hit starts 30 seconds. The middle of a target counts double.")
+                .Status("Your best", () => NewGames.BestRange.ToString()).Id("RangeBest")
+                .Text("<b>Trophies:</b> one for each big boss that you beat, and a golden one when you beat it on hard. Everyone sees their own.")
+                .Header("The lobby");
+            MapRows(p, "lobby", "lobby");
+        }
+
         private static void ColosseumPage(PageBuilder p)
         {
             const EntryFlags host = EntryFlags.MasterOnly | EntryFlags.InRoomOnly;
@@ -891,6 +993,7 @@ namespace DoggoLeveling
                 .Trigger("End this race for everyone", () => Races.EndForAll(), "End").When(() => Races.CanEnd)
                 .Header("My course on this map")
                 .Status("Course", Races.Course)
+                .Trigger("Hang 14 rings over the map", () => Races.Rings(), "Rings").Tip("A new course every time. It takes the place of yours.")
                 .Trigger("Add a checkpoint where I am", () => Races.AddPoint(), "Add")
                 .Trigger("Remove the last checkpoint", () => Races.RemovePoint(), "Remove")
                 .Toggle("Show my checkpoints to everyone", () => Races.Shown, v => Races.Shown = v)

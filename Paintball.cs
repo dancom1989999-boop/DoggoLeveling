@@ -85,6 +85,16 @@ namespace DoggoLeveling
         private static bool on;
         private static int ammo = 30, held = -1;
         private static bool plainOnly;                   // the host of this game wants everyone to use the marker
+        // The other games with paint guns: 0 = teams, 1 = gun game, 2 = prop hunt.
+        internal const int TeamStyle = 0, GunStyle = 1, PropStyle = 2;
+        private static int style;
+        private static readonly Dictionary<int, int> level = new Dictionary<int, int>();                // gun game: the hits of everyone
+        private static readonly int[] ladder = { 1, 1, 0, 0, 3, 3, 2, 2, 4, 4 };                        // two hits with each gun
+        private static int LadderGun(int actor) { level.TryGetValue(actor, out int l); return ladder[Mathf.Clamp(l, 0, ladder.Length - 1)]; }
+        internal static bool Hunt => on && style == PropStyle;
+        internal static bool IsProp(int actor) => Hunt && team.TryGetValue(actor, out int t) && t == 1;
+        /// <summary>How many still hide.</summary>
+        internal static int Hiding { get { int n = 0; foreach (var kv in team) if (kv.Value == 1 && PhotonNetwork.InRoom && PhotonNetwork.CurrentRoom.GetPlayer(kv.Key) != null) n++; return n; } }
         private static uint spreadSeed;
         private static float heard, starts, nextSend, nextShot, reloaded, mySafe, nextLook, buzzEnds;
 
@@ -100,7 +110,7 @@ namespace DoggoLeveling
 
         internal static bool Owns(int w) => w == 0 || Progress.Get("own_gun" + w) == 1;
         /// <summary>The gun in my hand: the one I chose, if I own it and the host allows it.</summary>
-        internal static int Mine { get { int w = Progress.Get("paint_gun"); return w > 0 && w < Weapons.Length && Owns(w) && !(on && plainOnly) ? w : 0; } }
+        internal static int Mine { get { if (on && style == GunStyle) return LadderGun(Me); int w = Progress.Get("paint_gun"); return w > 0 && w < Weapons.Length && Owns(w) && !(on && plainOnly) ? w : 0; } }
         internal static int Chosen => Progress.Get("paint_gun");
 
         /// <summary>Buys it if needed, then takes it.</summary>
@@ -126,9 +136,9 @@ namespace DoggoLeveling
         }
 
         private static int Me => PhotonNetwork.InRoom ? PhotonNetwork.LocalPlayer.ActorNumber : 1;
-        private static bool Here => Gym.Here && (Gym.Paints || Gym.Kind == "flags" && on);
+        private static bool Here => Gym.Here && (Gym.Paints || Gym.Kind == "lobby" || Gym.Kind == "flags" && on);
         /// <summary>In a game the other team. Without one: everyone.</summary>
-        private static bool Enemy(int actor) => actor != Me && (!on || team.TryGetValue(actor, out int t) && team.TryGetValue(Me, out int m) && t != m);
+        private static bool Enemy(int actor) => actor != Me && Gym.Kind != "lobby" && (on && style == GunStyle ? team.ContainsKey(actor) : !on || team.TryGetValue(actor, out int t) && team.TryGetValue(Me, out int m) && t != m);
 
         internal static string Best()
         {
@@ -139,7 +149,7 @@ namespace DoggoLeveling
             for (int i = 0; i < l.Count && i < 5; i++) s.Add($"{Games.Name(l[i].Key)} {l[i].Value}");
             return "Knockouts: " + string.Join(", ", s.ToArray());
         }
-        private static string Colour(int actor) => on && team.TryGetValue(actor, out int t) ? t == 0 ? Red : Blue : Others[Mathf.Abs(actor) % Others.Length];
+        private static string Colour(int actor) => on && style != GunStyle && team.TryGetValue(actor, out int t) ? t == 0 ? Red : Blue : Others[Mathf.Abs(actor) % Others.Length];
 
         internal static void Clear()                     // a new level: the objects are gone
         {
@@ -151,16 +161,17 @@ namespace DoggoLeveling
             Forget();
         }
 
-        private static void Forget() { on = false; team.Clear(); safe.Clear(); }
+        private static void Forget() { on = false; style = 0; team.Clear(); level.Clear(); safe.Clear(); }
 
         // ---- the host ----
 
-        internal static void Begin(Dictionary<int, int> teams)
+        internal static void Begin(Dictionary<int, int> teams, int how = TeamStyle, float wait = 6f)
         {
             Forget();
             foreach (var kv in teams) team[kv.Key] = kv.Value;
             on = true;
-            starts = Time.time + 6f;
+            style = how;
+            starts = Time.time + wait;
             Tell();
         }
 
@@ -177,7 +188,10 @@ namespace DoggoLeveling
             if (Time.time > nextSend) Tell();
             bool red = false, blue = false;
             foreach (var kv in team) if (PhotonNetwork.CurrentRoom.GetPlayer(kv.Key) != null) { if (kv.Value == 0) red = true; else blue = true; }
-            return red && blue;
+            if (style != GunStyle) return red && blue;
+            int here = 0;
+            foreach (int a in team.Keys) if (PhotonNetwork.CurrentRoom.GetPlayer(a) != null) here++;
+            return here > 1;
         }
 
         private static void Tell()
@@ -186,14 +200,29 @@ namespace DoggoLeveling
             heard = Time.time;
             var who = new List<int>(team.Keys);
             plainOnly = PlainGuns.Value;
-            Link.SendOwn("paint", on, who.ToArray(), who.ConvertAll(a => team[a]).ToArray(), Mathf.Max(0f, starts - Time.time), plainOnly);
+            Link.SendOwn("paint", on, who.ToArray(), who.ConvertAll(a => team[a]).ToArray(), Mathf.Max(0f, starts - Time.time), plainOnly, style, who.ConvertAll(a => level.TryGetValue(a, out int l) ? l : 0).ToArray());
         }
 
         private static void Point(int hit, int by)
         {
-            if (!on || Time.time < starts || !team.TryGetValue(hit, out int a) || !team.TryGetValue(by, out int b) || a == b) return;
+            if (!on || Time.time < starts || !team.TryGetValue(hit, out int a) || !team.TryGetValue(by, out int b) || hit == by || a == b && style != GunStyle || style == PropStyle && a != 1) return;
             if (safe.TryGetValue(hit, out float until) && Time.time < until) return;
             safe[hit] = Time.time + Protected + OutTime;
+            if (style == GunStyle)
+            {
+                level.TryGetValue(by, out int l);
+                level[by] = l + 1;
+                Games.GunPoint(by, hit, l + 1, ladder.Length);
+                if (on) Tell();
+                return;
+            }
+            if (style == PropStyle)                      // found: from now on they seek too
+            {
+                team[hit] = 0;
+                Tell();
+                Games.PropFound(hit, by);
+                return;
+            }
             if (Gym.Kind == "flags") { Ctf.Knock(hit, by, false); return; }
             Games.PaintPoint(b, $"{Games.Name(by)} painted {Games.Name(hit)}!");
         }
@@ -207,7 +236,8 @@ namespace DoggoLeveling
             bool inside = Here && Gym.Inside;
             var pm = PlayerManager.instance;
             Screen();
-            Holding(inside && pm != null && Time.time > outEnds, pm);
+            bool armed = inside && Time.time > outEnds && !IsProp(Me) && (Gym.Kind != "lobby" || NewGames.AtCounter);
+            Holding(armed && pm != null, pm);
             if (!Here)
             {
                 if (flying.Count > 0) { foreach (var p in flying) if (p.Go != null) Object.Destroy(p.Go); flying.Clear(); }
@@ -216,7 +246,7 @@ namespace DoggoLeveling
             }
             if (Time.time > nextLook) { nextLook = Time.time + 0.5f; Look(); }
             OtherGuns();
-            if (inside) { if (Time.time > outEnds) Fire(); Keep(pm.player); }
+            if (inside) { if (armed) Fire(); Keep(pm.player); }
             for (int i = flying.Count - 1; i >= 0; i--)
                 if (!Fly(flying[i])) { Away(flying[i].Go); flying.RemoveAt(i); }
         }
@@ -354,6 +384,7 @@ namespace DoggoLeveling
             Vector3 to = p.At + p.Way * dt;
             bool wall = Wall(p.At, to, out var hit);
             Vector3 end = wall ? hit.point : to;
+            if (NewGames.Pellet(p.At, end, p.Owner == Me)) return false;
             var pm = PlayerManager.instance;
             if (p.Owner != Me && Gym.Inside && pm != null && pm.centerEyeAnchor != null && Touches(p.At, end, pm.centerEyeAnchor.transform.position))
             {
@@ -464,7 +495,7 @@ namespace DoggoLeveling
             OVRInput.SetControllerVibration(0.4f, 1f, OVRInput.Controller.LTouch);
             buzzEnds = Time.time + 0.35f;
             if (paint) Dirty(Colour(by));
-            int side = Ctf.On ? Ctf.Side(Me) : on && team.TryGetValue(Me, out int t) ? t : UnityEngine.Random.Range(0, 2);
+            int side = Ctf.On ? Ctf.Side(Me) : on && style != GunStyle && team.TryGetValue(Me, out int t) ? t : UnityEngine.Random.Range(0, 2);
             Admin.Place(Gym.Place + Gym.Spot(side < 0 ? 0 : side, UnityEngine.Random.Range(0, 5)), true);
             Plugin.Show($"{Games.Name(by)} knocked you out!");
             outs[Me] = Time.time + OutTime;
@@ -529,7 +560,7 @@ namespace DoggoLeveling
         /// <summary>Not into the base of the other team.</summary>
         private static void Keep(GameObject player)
         {
-            if (!on || !Gym.Paints || !team.TryGetValue(Me, out int side)) return;
+            if (!on || style != TeamStyle || !Gym.Paints || !team.TryGetValue(Me, out int side)) return;
             var body = player.GetComponent<CharacterController>();
             if (body == null || !body.enabled) return;
             float x = player.transform.position.x - Gym.Place.x, push = side == 0 && x < -31.5f ? -31.5f - x : side == 1 && x > 31.5f ? 31.5f - x : 0f;
@@ -556,6 +587,7 @@ namespace DoggoLeveling
         /// <summary>Which gun that player holds.</summary>
         private static int GunOf(int actor)
         {
+            if (on && style == GunStyle) return LadderGun(actor);
             if (on && plainOnly || !PhotonNetwork.InRoom) return 0;
             var who = PhotonNetwork.CurrentRoom.GetPlayer(actor);
             return who != null && who.CustomProperties != null && who.CustomProperties.ContainsKey("dgGun") && who.CustomProperties["dgGun"] is int w && w > 0 && w < Weapons.Length ? w : 0;
@@ -571,7 +603,8 @@ namespace DoggoLeveling
                 if (handle == null) continue;
                 if (!guns.TryGetValue(kv.Key, out var g)) guns[kv.Key] = g = Build(Colour(kv.Key), GunOf(kv.Key));
                 if (g.Go == null) continue;
-                bool show = !outs.TryGetValue(kv.Key, out float until) || Time.time > until;
+                bool show = (!outs.TryGetValue(kv.Key, out float until) || Time.time > until) && !IsProp(kv.Key);
+                if (show && Gym.Kind == "lobby") show = players.TryGetValue(kv.Key, out var there) && there != null && Link.Head(there, out var where) && NewGames.Counter(where - Gym.Place);
                 if (g.Go.activeSelf != show) g.Go.SetActive(show);
                 g.Go.transform.SetPositionAndRotation(handle.transform.position, Quaternion.LookRotation(-handle.transform.forward, handle.transform.up));     // the blade points along -z
             }
@@ -610,7 +643,11 @@ namespace DoggoLeveling
                     team.Clear();
                     plainOnly = d.Length > 5 && d[5] is bool plain && plain;
                     for (int i = 0; i < who.Length; i++) team[who[i]] = teams[i] == 0 ? 0 : 1;
-                    if (fresh && team.TryGetValue(Me, out int side)) { ammo = Weapons[Mine].Mag; if (Gym.Paints) Plugin.Show("Paintball! You are on " + (side == 0 ? "Red" : "Blue")); }
+                    style = now && d.Length > 6 && d[6] is int how ? how : TeamStyle;
+                    level.Clear();
+                    if (d.Length > 7 && d[7] is int[] steps && steps.Length == who.Length) for (int i = 0; i < who.Length; i++) level[who[i]] = steps[i];
+                    if (fresh && style == PropStyle && team.ContainsKey(Me)) Plugin.Show(IsProp(Me) ? "Hide! You look like a thing now. Left trigger = another thing" : "You seek! Wait at your side until they have hidden");
+                    if (fresh && team.TryGetValue(Me, out int side)) { ammo = Weapons[Mine].Mag; if (Gym.Paints && style == TeamStyle) Plugin.Show("Paintball! You are on " + (side == 0 ? "Red" : "Blue")); }
                     return true;
             }
             return false;

@@ -20,9 +20,12 @@ namespace DoggoLeveling
     {
         private const string Waves = "Wave survival", Rush = "Boss rush", Rain = "Titan rain", Horde = "Horde", Sizes = "Size rounds",
             Tag = "Tag", Hide = "Hide and seek", Flags = "Capture the flag", Fight = "Blade fight", Teams = "Team blade fight", Ball = "Dodgeball", Guns = "Paintball",
-            Crawl = "Dungeon", Hill = "King of the hill", Potato = "Hot potato", Race = "Kill race", Lava = "Floor is lava";
+            Crawl = "Dungeon", Hill = "King of the hill", Potato = "Hot potato", Race = "Kill race", Lava = "Floor is lava",
+            Undead = "Zombies", Castle = "Protect the castle", Royal = "Battle royale", Gunner = "Gun game", Props = "Prop hunt", Football = "Football", Volley = "Volleyball", Bowl = "Bowling", Park = "Parkour race";
         internal const string KillsKey = "dgKills", LavaKey = "dgLava";
-        internal static readonly string[] Names = { Waves, Rush, Rain, Horde, Sizes, Tag, Hide, Flags, Fight, Teams, Ball, Guns, Crawl, Hill, Potato, Race, Lava };
+        internal static readonly string[] Names = { Waves, Rush, Rain, Horde, Sizes, Tag, Hide, Flags, Fight, Teams, Ball, Guns, Crawl, Hill, Potato, Race, Lava, Undead, Castle, Royal, Gunner, Props, Football, Volley, Bowl, Park };
+        /// <summary>The first of the games of 1.33.</summary>
+        internal static readonly int NewOnes = Array.IndexOf(Names, Undead);
         private static readonly string[] About =
         {
             "Bigger and bigger waves of titans, with a boss every few waves.",
@@ -41,13 +44,22 @@ namespace DoggoLeveling
             "In the colosseum, with blades. Stand alone on the hill in the middle to score.",
             "One player holds the bomb and passes it on by touching someone. Whoever holds it when it goes off is out. The last one wins.",
             "Kill titans. The first player with enough kills wins.",
-            "After 10 seconds the floor is lava: touch it and you are out. The last one in the air wins."
+            "After 10 seconds the floor is lava: touch it and you are out. The last one in the air wins.",
+            "Together against waves of zombies on a graveyard. Hits and kills give points: open doors with them, and buy bombs, potions and strength.",
+            "Together: protect the crystal of the castle for 12 waves. Alone works too.",
+            "Blades, on the normal map. The circle gets smaller, and outside it you lose health. Who is down is out. The last one wins.",
+            "On the paintball map, everyone for themselves. Every second hit gives you the next gun. The first with 10 hits wins.",
+            "On the paintball fort. Most of you look like crates, barrels, bushes and stones and hide. The others wait 25 seconds, and then they seek with paint guns. Who is found seeks too.",
+            "In the sports hall, two teams. Run into the ball or hit it with your hands. 5 goals win.",
+            "In the sports hall, two teams. Hit the ball over the net with your hands. 11 points win.",
+            "In the sports hall. One after the other, five rounds with two balls each.",
+            "Everyone on the same course. The first at the end wins."
         };
         private static readonly string[] SizeNames = { "Tiny", "Small", "Normal", "Big", "Giant" };
         private static readonly float[] SizeValues = { 0.5f, 1f, 2.2f, 5f, 9f };
         private const float Touch = 2.5f;
 
-        internal static ConfigEntry<int> HordeSize, WaveBoss, Minutes, FightHealth, DodgeLives, DodgeRounds, HillPoints, KillGoal;
+        internal static ConfigEntry<int> HordeSize, WaveBoss, Minutes, FightHealth, DodgeLives, DodgeRounds, HillPoints, KillGoal, ParkCourse;
         internal static ConfigEntry<bool> Events, Everyone, PaintFort;
         private static readonly List<int> alive = new List<int>();          // hot potato and lava: who is still in
         private static float fuse, grounded, nextRules;
@@ -74,10 +86,15 @@ namespace DoggoLeveling
         internal static bool Running => running != null || eventName != null;
         internal static bool FromSky => running == Rain;
         private static bool PlayerGame => running != null && Array.IndexOf(Names, running) >= 5;
-        private static bool GymGame(string game) => game == Flags || game == Ball || game == Guns || game == Crawl || game == Hill;
-        private static string Map(string game) => game == Guns ? PaintFort.Value ? "fort" : "paint" : game == Flags ? "flags" : game == Crawl ? "dungeon" : game == Hill ? "colosseum" : "gym";
+        private static bool GymGame(string game) => game == Flags || game == Ball || game == Guns || game == Crawl || game == Hill || Fights(game) || SportOf(game) > 0 || game == Gunner || game == Props || game == Park;
+        /// <summary>Dungeon.cs runs it.</summary>
+        private static bool Fights(string game) => game == Crawl || game == Undead || game == Castle;
+        private static int SportOf(string game) => game == Football ? NewGames.Football : game == Volley ? NewGames.Volley : game == Bowl ? NewGames.Bowling : 0;
+        private static bool AloneToo(string game) => Fights(game) || SportOf(game) > 0 || game == Park;
+        private static bool Ready(string game) => Gym.Here && Gym.Kind == Map(game) && (SportOf(game) == 0 || Gym.BuiltRoom == SportOf(game));
+        private static string Map(string game) => game == Undead ? "zombies" : game == Castle ? "castle" : SportOf(game) > 0 ? "hall" : game == Park ? "parkour" : game == Props ? "fort" : game == Gunner ? "paint" : game == Guns ? PaintFort.Value ? "fort" : "paint" : game == Flags ? "flags" : game == Crawl ? "dungeon" : game == Hill ? "colosseum" : "gym";
         /// <summary>Everyone for themselves.</summary>
-        private static bool Solo(string game) => game == Hill || game == Potato || game == Race || game == Lava || game == Tag || game == Fight;
+        private static bool Solo(string game) => game == Royal || game == Gunner || game == Bowl || game == Park || game == Hill || game == Potato || game == Race || game == Lava || game == Tag || game == Fight;
         /// <summary>A game that uses the gym is on, so the hoops don't count.</summary>
         internal static bool UsesGym => running != null && GymGame(running);
         private static string waiting;                   // starts when the gym is there
@@ -95,6 +112,7 @@ namespace DoggoLeveling
             Everyone = c.Bind("Games", "IncludePlayersWithoutMod", false, "Tag and hide and seek: also count players without a mod. They don't see any messages, so tell them.");
             HillPoints = c.Bind("Games", "HillPoints", 40, new ConfigDescription("King of the hill: points to win. You get two each second you stand alone on the hill.", new AcceptableValueRange<int>(10, 200)));
             KillGoal = c.Bind("Games", "KillRaceGoal", 10, new ConfigDescription("Kill race: titan kills to win.", new AcceptableValueRange<int>(3, 100)));
+            ParkCourse = c.Bind("Games", "ParkourCourse", 0, new ConfigDescription("Parkour race: 1 easy, 2 medium, 3 hard, 0 = one after the other.", new AcceptableValueRange<int>(0, 3)));
             PaintFort = c.Bind("Games", "PaintballOnTheFort", false, "Paintball games are played on the fort instead of the field.");
             Events = c.Bind("Games", "RandomEvents", false, "A random event every 4 minutes: all crawlers, all abnormals, a surprise boss, giants or a rush of titans.");
         }
@@ -105,6 +123,7 @@ namespace DoggoLeveling
             Dodge.Clear();
             Paintball.Clear();
             Ctf.Clear();
+            NewGames.Forget();
             people = new NetworkAssign[0];
             nextPeople = 0f;
             Reset();
@@ -123,13 +142,14 @@ namespace DoggoLeveling
         }
 
         internal static string Describe() => About[Pick];
+        internal static string AboutOf(int i) => About[i];
 
         internal static string Status()
         {
             if (!PhotonNetwork.InRoom) return "You are not in a server";
             if (!Host) return "Only the host can start a game";
             string s = waiting != null ? "Opening the map..." : running == null ? "No game running" : running == Waves ? $"Wave {wave}, {left} titans left" : running == Rush ? $"Boss {wave}"
-                : running == Sizes ? SizeNames[size] + " titans" : PlayerGame ? running == Flags || running == Crawl || running == Race ? $"{running}. {Scores()}" : $"{running}, {Mathf.Max(0f, ends - Time.time):0} s left. {Scores()}" : running;
+                : running == Sizes ? SizeNames[size] + " titans" : PlayerGame ? running == Flags || Fights(running) || running == Race || running == Bowl || running == Park ? $"{running}. {Scores()}" : $"{running}, {Mathf.Max(0f, ends - Time.time):0} s left. {Scores()}" : running;
             return eventName != null ? s + ". Event: " + eventName : s;
         }
 
@@ -143,23 +163,25 @@ namespace DoggoLeveling
             if (Pick >= 5)
             {
                 l = Players(Everyone.Value && (pick == Tag || pick == Hide));
-                if (l.Count < (pick == Crawl ? 1 : 2))       // you can go into the dungeon alone
+                if (l.Count < (AloneToo(pick) ? 1 : 2))      // you can go into the dungeon alone
                 {
                     Plugin.Say(Link.ExtrasHere && !Link.Playing(PhotonNetwork.LocalPlayer) ? "Switch on Join Party Games in Doggo Extras first" : "Needs at least 2 players who have the mod", true);
                     return;
                 }
-                if (pick == Potato || pick == Race || pick == Lava)
+                if (pick == Potato || pick == Race || pick == Lava || pick == Royal)
                 {
-                    l.RemoveAll(p => !HasGym(p, 27));
-                    if (l.Count < 2) { Plugin.Say("Needs at least 2 players with DoggoLeveling 1.27.0 or newer", true); return; }
+                    int from = pick == Royal ? 33 : 27;
+                    l.RemoveAll(p => !HasGym(p, from));
+                    if (l.Count < 2) { Plugin.Say($"Needs at least 2 players with DoggoLeveling 1.{from}.0 or newer", true); return; }
                 }
                 if (GymGame(pick))
                 {
-                    int needs = pick == Crawl ? 31 : pick == Hill || pick == Guns && PaintFort.Value ? 27 : pick == Flags ? 26 : pick == Guns ? 21 : 19;
+                    int needs = Array.IndexOf(Names, pick) >= NewOnes ? 33 : pick == Crawl ? 31 : pick == Hill || pick == Guns && PaintFort.Value ? 27 : pick == Flags ? 26 : pick == Guns ? 21 : 19;
                     l.RemoveAll(p => !HasGym(p, needs));
-                    if (l.Count < (pick == Crawl ? 1 : 2)) { Plugin.Say($"Needs at least 2 players with DoggoLeveling 1.{needs}.0 or newer", true); return; }
-                    if (!Gym.Here || Gym.Kind != Map(pick))
+                    if (l.Count < (AloneToo(pick) ? 1 : 2)) { Plugin.Say($"Needs at least 2 players with DoggoLeveling 1.{needs}.0 or newer", true); return; }
+                    if (!Ready(pick))
                     {
+                        if (SportOf(pick) > 0) Gym.PutRoom(SportOf(pick));
                         waiting = pick;
                         waitEnds = Time.time + 12f;
                         Gym.Open(Map(pick));
@@ -191,12 +213,33 @@ namespace DoggoLeveling
                 seekAt = Time.time + 30f;
                 Link.Announce($"Hide! {Name(l[0].ActorNumber)} seeks in 30 seconds");
             }
-            else if (running == Crawl || running == Hill)
+            else if (running == Royal)
+            {
+                foreach (var p in l) alive.Add(p.ActorNumber);
+                Vector3 mid = Vector3.zero;
+                int n = 0;
+                foreach (var at in Places().Values) if (!Gym.Contains(at)) { mid += at; n++; }
+                if (n > 0) mid /= n;
+                ends = Time.time + 600f;
+                NewGames.RoyaleBegin(mid, 150f, 210f);
+                Link.Announce("Battle royale! Stay in the circle. It gets smaller in 15 seconds. Who is down is out");
+            }
+            else if (running == Gunner || running == Props || running == Bowl || running == Park)
+            {
+                int seek = l.Count < 4 ? 1 : l.Count / 3;
+                for (int i = 0; i < l.Count; i++) team[l[i].ActorNumber] = running == Props ? i >= seek ? 1 : 0 : i % 2;
+                if (running != Park) { Gym.Score(0, 0); Gym.Spots(team); }
+                if (running == Gunner) { Paintball.Begin(team, Paintball.GunStyle); Link.Announce("Gun game! Every second hit gives you the next gun. The first with 10 hits wins"); }
+                if (running == Props) { Paintball.Begin(team, Paintball.PropStyle, 25f); Link.Announce("Prop hunt! Hide in 25 seconds. Left trigger = look like something else"); }
+                if (running == Bowl) { ends = Time.time + 3600f; NewGames.SportBegin(NewGames.Bowling, team); Link.Announce($"Bowling! Five rounds. {Name(l[0].ActorNumber)} starts"); }
+                if (running == Park) { lastCourse = lastCourse % 3 + 1; NewGames.ParkBegin(ParkCourse.Value > 0 ? ParkCourse.Value : lastCourse); Link.Announce("Parkour race! The first at the end wins"); }
+            }
+            else if (Fights(running) || running == Hill)
             {
                 for (int i = 0; i < l.Count; i++) team[l[i].ActorNumber] = running == Hill ? i % 2 : 0;
                 Gym.Score(0, 0);
                 Gym.Spots(team);
-                if (running == Crawl) Dungeon.Begin(l.Count);
+                if (Fights(running)) Dungeon.Begin(l.Count);
                 else Link.Announce($"King of the hill! Stand alone on the hill in the middle. {HillPoints.Value} points win");
             }
             else if (running == Potato || running == Lava)
@@ -221,6 +264,12 @@ namespace DoggoLeveling
                 if (running == Guns || running == Flags && Ctf.Guns.Value) Paintball.Begin(team);
                 if (running == Flags) Ctf.Begin(team, Minutes.Value);
                 if (running == Ball) Dodge.Begin(team);
+                if (SportOf(running) > 0)
+                {
+                    Gym.Spots(team);
+                    NewGames.SportBegin(SportOf(running), team);
+                    if (l.Count == 1) { Link.Announce("Practice: you play alone"); Publish(); return; }
+                }
                 nextRound = 0f;
                 Link.Announce(running == Fight ? "Blade fight! Everyone for themselves"
                     : $"Red: {string.Join(", ", names[0].ToArray())} | Blue: {string.Join(", ", names[1].ToArray())}");
@@ -234,7 +283,7 @@ namespace DoggoLeveling
             bool players = PlayerGame;
             string s = players && !(running == Flags && why == flagsText) ? Scores() : "";
             running = null;
-            if (Host) { Dodge.End(); Paintball.End(); Ctf.End(); Dungeon.End(); }
+            if (Host) { Dodge.End(); Paintball.End(); Ctf.End(); Dungeon.End(); NewGames.SportEnd(); NewGames.RoyaleEnd(); }
             Spawner.DismissBosses();
             Reset();
             if (!Host) return;
@@ -248,7 +297,7 @@ namespace DoggoLeveling
             var sb = new StringBuilder();
             if (running == Teams) foreach (var kv in team) sb.Append(kv.Key).Append(':').Append(kv.Value).Append(',');
             PhotonNetwork.CurrentRoom.SetCustomProperties(new Hashtable
-                { { Link.FightKey, running == Fight || running == Teams || running == Hill ? FightHealth.Value : 0 }, { Link.TeamKey, sb.ToString() }, { KillsKey, running == Race ? KillGoal.Value : 0 }, { LavaKey, 0 } });
+                { { Link.FightKey, running == Fight || running == Teams || running == Hill || running == Royal ? FightHealth.Value : 0 }, { Link.TeamKey, sb.ToString() }, { KillsKey, running == Race ? KillGoal.Value : 0 }, { LavaKey, 0 } });
         }
 
         // ---- upkeep, twice a second ----
@@ -263,7 +312,7 @@ namespace DoggoLeveling
             }
             if (waiting != null)
             {
-                if (Gym.Here && Gym.Kind == Map(waiting)) { Pick = Array.IndexOf(Names, waiting); waiting = null; Start(); }
+                if (Ready(waiting)) { Pick = Array.IndexOf(Names, waiting); waiting = null; Start(); }
                 else if (Time.time > waitEnds) { waiting = null; Plugin.Say("The map could not be opened", true); }
             }
             EventTick();
@@ -283,7 +332,13 @@ namespace DoggoLeveling
                 else if (Ctf.Guns.Value) Paintball.HostTick();
                 return;
             }
-            if (running == Crawl || running == Race) return;        // no clock: the dungeon goes on every frame, the race until someone has enough
+            if (Fights(running) || running == Race) return;        // no clock: the dungeon goes on every frame, the race until someone has enough
+            if (Time.time > ends && running == Props)
+            {
+                foreach (var kv in team) if (Paintball.IsProp(kv.Key)) RewardOne(kv.Key);
+                Stop("Time's up. The things win");
+                return;
+            }
             if (Time.time > ends) { Reward(Leader()); Stop("Time's up"); return; }
             if (running == Fight || running == Teams) return;
             var at = Places();
@@ -298,6 +353,27 @@ namespace DoggoLeveling
             else if (running == Hill) HillTick(at);
             else if (running == Potato) PotatoTick(at);
             else if (running == Lava) LavaTick();
+            else if (running == Royal)
+            {
+                alive.RemoveAll(a => PhotonNetwork.CurrentRoom.GetPlayer(a) == null);
+                if (alive.Count < 2) LastOne();
+            }
+            else if (running == Gunner)
+            {
+                if (!Gym.Here || Gym.Kind != "paint") Stop("The paintball map was closed");
+                else if (!Paintball.HostTick()) Stop("Not enough players");
+            }
+            else if (running == Props)
+            {
+                if (!Gym.Here || Gym.Kind != "fort") Stop("The paintball fort was closed");
+                else if (!Paintball.HostTick()) Stop(Paintball.Hiding > 0 ? "The seekers have left" : "Everyone who was hiding has left");
+            }
+            else if (SportOf(running) > 0)
+            {
+                if (!Ready(running)) Stop("The sports hall was closed");
+                else if (!NewGames.SportEnough()) Stop("A whole team has left");
+            }
+            else if (running == Park && (!Gym.Here || Gym.Kind != "parkour")) Stop("The parkour was closed");
         }
 
         // ---- titan games ----
@@ -463,14 +539,17 @@ namespace DoggoLeveling
         private static void Add(int actor, int n) { score.TryGetValue(actor, out int s); score[actor] = s + n; }
 
         /// <summary>Blade fights: a loser said who beat them.</summary>
-        internal static void Down(int winner) { if (running == Fight || running == Teams) Add(winner, 1); }
+        internal static void Down(int winner, int loser) { if (running == Fight || running == Teams) Add(winner, 1); else if (running == Royal) RoyaleOut(loser); }
 
         private static string Scores()
         {
             if (running == Flags) return Ctf.Status();
-            if (running == Crawl) return Dungeon.Status();
-            if (running == Potato || running == Lava) return alive.Count == 1 ? "1 player left" : alive.Count + " players left";
-            if (running == Ball || running == Guns) return $"Red {caps[0]} - Blue {caps[1]}";
+            if (Fights(running)) return Dungeon.Status();
+            if (running == Props) return $"{Paintball.Hiding} still hide";
+            if (running == Bowl) return NewGames.BowlStatus();
+            if (running == Park) return "";
+            if (running == Potato || running == Lava || running == Royal) return alive.Count == 1 ? "1 player left" : alive.Count + " players left";
+            if (running == Ball || running == Guns || SportOf(running) > 0) return $"Red {caps[0]} - Blue {caps[1]}";
             if (running == Hide) return seekers.Count == 1 ? "1 seeker" : seekers.Count + " seekers";
             if (running == Teams)
             {
@@ -641,7 +720,7 @@ namespace DoggoLeveling
         internal static void Tick()
         {
             if (!PhotonNetwork.InRoom) { lava = false; killGoal = 0; return; }
-            if (running == Crawl && Host && !Dungeon.HostTick(Mathf.Min(Time.deltaTime, 0.1f))) Stop("The dungeon is over");
+            if (running != null && Fights(running) && Host && !Dungeon.HostTick(Mathf.Min(Time.deltaTime, 0.1f))) Stop(running == Crawl ? "The dungeon is over" : "The game is over");
             if (Time.time > nextRules)
             {
                 nextRules = Time.time + 0.5f;
@@ -744,6 +823,64 @@ namespace DoggoLeveling
             Reward(side);
             flagsText = text;
             Stop(text);
+        }
+
+        // ---- the games of 1.33: NewGames.cs and Paintball.cs say what happened ----
+
+        private static int lastCourse;
+
+        /// <summary>Football and volleyball. False = that was the last point.</summary>
+        internal static bool SportPoint(int side, string what)
+        {
+            if (!Host || running != Football && running != Volley) return false;
+            string name = side == 0 ? "Red" : "Blue";
+            caps[side]++;
+            Gym.Score(caps[0], caps[1]);
+            if (caps[side] < (running == Volley ? 11 : 5)) { Link.Announce($"{what} {name}!  Red {caps[0]} - Blue {caps[1]}"); return true; }
+            if (team.Count > 1) Reward(side);
+            Stop(name + " wins");
+            return false;
+        }
+
+        internal static void SportWon(int actor, int points)
+        {
+            if (running != Bowl) return;
+            if (team.Count > 1) RewardOne(actor);
+            Stop($"{Name(actor)} wins with {points} points");
+        }
+
+        internal static void ParkWon(int actor, float seconds)
+        {
+            if (running != Park) return;
+            if (team.Count > 1) RewardOne(actor);
+            Stop($"{Name(actor)} wins the parkour race in {seconds:0.00} s");
+        }
+
+        internal static void GunPoint(int by, int hit, int level, int goal)
+        {
+            if (running != Gunner) return;
+            Add(by, 1);
+            if (level < goal) { Link.Announce($"{Name(by)} hit {Name(hit)}: {level} of {goal}"); return; }
+            RewardOne(by);
+            Stop($"{Name(by)} wins the gun game");
+        }
+
+        internal static void PropFound(int hit, int by)
+        {
+            if (running != Props) return;
+            Add(by, 1);
+            int left = Paintball.Hiding;
+            Link.Announce($"{Name(by)} found {Name(hit)}! {left} still hide");
+            if (left > 0) return;
+            if (BestPlayer() != 0) RewardOne(BestPlayer());
+            Stop("Everyone was found. The seekers win");
+        }
+
+        /// <summary>Host: this player is out of the battle royale.</summary>
+        internal static void RoyaleOut(int actor)
+        {
+            if (running != Royal || !alive.Remove(actor)) return;
+            if (alive.Count > 1) Link.Announce($"{Name(actor)} is out! {alive.Count} left"); else LastOne();
         }
 
         private static string flagsText;

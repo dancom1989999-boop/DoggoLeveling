@@ -249,6 +249,21 @@ namespace DoggoLeveling
             CheckAwards();
         }
 
+        /// <summary>A wave of zombies (mode 1) or of the castle (2) is over and I was in it.</summary>
+        internal static void Wave(int mode, int wave, bool boss, int hard, bool won)
+        {
+            if (Time.unscaledTime < nextRoomPay || wave < 1) return;
+            nextRoomPay = Time.unscaledTime + 6f;
+            int coins = Get("coins"), xp = Get("xp"), pay = (40 + 20 * Mathf.Min(wave, 15)) * (boss ? 3 : 1);
+            Add("waves", 1);
+            Best(mode == 1 ? "zombie_best" : "castle_best", wave);
+            if (won) Add("castles", 1);
+            if (boss) Add("minibosses", 1);
+            Earn(Rooms.Coins(pay, hard), Rooms.Coins((pay + (won ? 3000 : 0)) * (Extra.Skill(Extra.Coins) >= 2 ? 115 : 100) / 100, hard));
+            Plugin.Show($"Wave {wave} done! +{Get("coins") - coins:N0} coins, +{Get("xp") - xp:N0} XP");
+            CheckAwards();
+        }
+
         /// <summary>I knocked someone out in paintball.</summary>
         internal static void PaintKnockout() { Add("paint_kos", 1); CheckAwards(); }
 

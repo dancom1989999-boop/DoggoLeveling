@@ -564,6 +564,9 @@ namespace DoggoLeveling
         }
 
         /// <summary>The layer that hooks hold on to.</summary>
+        /// <summary>The spike of ice that the Frost Titan makes. The Ember Dragon's pillars are the same, only bigger.</summary>
+        internal static GameObject IceSpike() => styles != null && styles[0].Spike != null ? Thing(styles[0].Spike) : null;
+
         internal static int HookLayer()
         {
             var pm = PlayerManager.instance;

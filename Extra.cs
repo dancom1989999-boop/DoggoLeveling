@@ -225,7 +225,7 @@ namespace DoggoLeveling
             foreach (int k in gone) { Drop(seen[k]); seen.Remove(k); }
         }
 
-        private static TMPro.TextMeshPro NewSign()
+        internal static TMPro.TextMeshPro NewSign()
         {
             TMPro.TMP_FontAsset font = null;
             foreach (var t in Object.FindObjectsOfType<TMPro.TMP_Text>()) if (t.font != null) { font = t.font; break; }
@@ -241,7 +241,7 @@ namespace DoggoLeveling
 
         private static void Follow(Seen s, Vector3 me)
         {
-            if (s.Who == null || !Link.Head(s.Who, out var head)) { if (s.Go != null) s.Go.SetActive(false); if (s.Sign != null) s.Sign.gameObject.SetActive(false); return; }
+            if (s.Who == null || !Link.Head(s.Who, out var head) || Paintball.Hunt) { if (s.Go != null) s.Go.SetActive(false); if (s.Sign != null) s.Sign.gameObject.SetActive(false); return; }
             int hat = s.Look & 15, trail = s.Look >> 4 & 7, title = s.Look >> 10 & 31, stars = s.Look >> 15 & 31;
             if (hat >= Looks[Hat].Length) hat = 0;
             if (title >= Looks[Title].Length) title = 0;
