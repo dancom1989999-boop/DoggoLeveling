@@ -1,0 +1,5 @@
+bin/
+obj/
+TEST/
+build-log.txt
+PRIVATE

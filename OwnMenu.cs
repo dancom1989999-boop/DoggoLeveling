@@ -1,0 +1,547 @@
+// The DoggoLeveling menu: its own tab in AoQ Mod Manager. Home (level, challenges), Shop, Pets, Awards, Games and Settings.
+// Level and coins are always in the title bar. Doggo Menu, if installed, only gets a row that opens it.
+using System;
+using System.Collections.Generic;
+using AoQMM;
+using AoQShared;
+using UnityEngine;
+
+namespace DoggoLeveling
+{
+    internal static class OwnMenu
+    {
+        private const string Gold = "#FFC83D", Green = "#7CE38B", Grey = "#9AA4B2", Orange = "#FF9F45";
+        private static readonly string[] Titles = { "Recruit", "Cadet", "Scout", "Veteran", "Elite", "Captain", "Legend" };
+        private static readonly int[] TitleFrom = { 1, 5, 10, 20, 35, 50, 75 };
+
+        private static string Paint(string text, string colour) => $"<color={colour}>{text}</color>";
+
+        private static string Title()
+        {
+            string t = Titles[0];
+            for (int i = 0; i < Titles.Length; i++) if (Progress.Level >= TitleFrom[i]) t = Titles[i];
+            return t;
+        }
+
+        // XP needed to be at a level: 50 * (level - 1) squared.
+        private static int From(int level) => 50 * (level - 1) * (level - 1);
+        private static float XpPart() { int l = Progress.Level; return Mathf.Clamp01((Progress.Get("xp") - From(l)) / (float)(From(l + 1) - From(l))); }
+        private static string XpText() { int l = Progress.Level; return $"{Progress.Get("xp") - From(l):N0} / {From(l + 1) - From(l):N0} XP"; }
+        private static string Coins() => Paint($"{Progress.Get("coins"):N0}", Gold);
+
+        internal static void Build()
+        {
+            var menu = ModMenu.Menu(ModInfo.Guid, ModInfo.Name).Description("Level up by killing titans.").HideAutoConfig()
+                .Status(() => $"Level {Progress.Level}   {Progress.Get("coins"):N0} coins");       // always in view at the top
+            Home(menu, menu.Page("home", "Home"));
+            Shop(menu, menu.Page("shop", "Shop"));
+            PetsPage(menu.Page("pets", "Pets"));
+            Awards(menu, menu.Page("awards", "Awards"));
+            GamesPage(menu.Page("games", "Games"));
+            RacesPage(menu.Page("races", "Races"));
+            GymPage(menu.Page("gym", "Gym"));
+            PaintPage(menu.Page("paint", "Paintball"));
+            FlagPage(menu.Page("flags", "Capture the flag"));
+            BossPage(menu.Page("frost", "Frost Titan"), 0);
+            BossPage(menu.Page("mountain", "Mountain Titan"), 1);
+            Settings(menu.Page("settings", "Settings"));
+
+            MenuBridge.Page(ModInfo.Name, ModInfo.Name)
+                .Label(() => $"Level {Progress.Level} {Title()}   Coins {Progress.Get("coins"):N0}")
+                .Button("Open DoggoLeveling", () => ModMenu.Open(ModInfo.Guid));
+        }
+
+        private static void Banner(PageBuilder p, string name)
+        {
+            var t = Pics.Get("b_" + name);
+            if (t != null) p.HeaderImage(ImageRef.Texture(t), 44f);
+        }
+
+        private static string Warning(string text) => "<size=85%>" + Paint("Careful: " + text, Orange) + "</size>";
+        private static string Small(string text) => "<size=85%>" + Paint(text, Grey) + "</size>";
+
+        // ---- home: your level, today's challenges, what is next ----
+
+        private static void Home(MenuBuilder menu, PageBuilder p)
+        {
+            Banner(p, "home");
+            p.Text(() => Paint(Admin.AskText(), Gold)).Id("AdminAsk").When(() => Admin.Asking)
+                .Trigger("Let them be your admin", () => Admin.Allow(), "Allow").When(() => Admin.Asking)
+                .Trigger("Don't let them", () => Admin.Deny(), "No").When(() => Admin.Asking)
+                .Text(Admin.ActiveText).Id("AdminActive").When(() => Admin.Active)
+                .Trigger("Stop them", () => Admin.Stop(), "Stop").When(() => Admin.Active);
+            p.Text(() => $"<size=150%><b>{Paint("LEVEL " + Progress.Level, Gold)}</b></size>   {Title()}").Id("LevelText")
+                .Progress("Next level", XpPart, XpText)
+                .Status("Coins", Coins).Pic("i_coins")
+                .Status("Leaderboard", () => Paint(FairPlay.Status(), FairPlay.Counts ? Green : Grey)).Tip("Kills with perks, the boomerang or thunder spears never count there.")
+                .Text(NextAward).Id("NextAward");
+
+            p.Header("Challenges")
+                .Text(() => Small($"Each one gives {Progress.TaskXp} XP and {Progress.TaskCoins} coins. New ones in {Progress.TimeLeft()}.")).Id("ChallengeInfo");
+            for (int i = 0; i < 3; i++)
+            {
+                int k = i;
+                p.Text(() => $"<b>{k + 1}.</b> " + Progress.TaskText(k)).Id("ChallengeText" + k)
+                    .Progress("Done", () => Progress.TaskPart(k), () => Progress.TaskCount(k)).Id("Challenge" + k);
+            }
+            p.Trigger("Swap all three now", () => Progress.Refresh(), "Swap").Confirm("Swap all three for new ones? Progress on unfinished ones is lost.")
+                    .EnabledWhen(() => Progress.Get("coins") >= Progress.RefreshCost, "Not enough coins yet")
+                .Text(() => Small($"Swapping costs {Progress.RefreshCost} coins.")).Id("SwapPrice");
+
+            p.Header("More")
+                .SubPage("My stats", "stats").Pic("i_stats")
+                .SubPage("How it works", "help").Pic("i_help");
+#if DOGGO_TEST
+            p.Text(Paint("Test build. Not for release.", Grey));
+#endif
+            menu.Page("stats", "My stats")
+                .Header("Titans killed")
+                .Status("All titans", () => Progress.Get("kills").ToString("N0"))
+                .Status("Crawlers", () => Progress.Get("crawlers").ToString("N0"))
+                .Status("Abnormals", () => Progress.Get("abnormals").ToString("N0"))
+                .Status("Bosses", () => Progress.Get("bosses").ToString("N0"))
+                .Header("Personal bests")
+                .Status("Biggest combo", () => "x" + Progress.Get("best_combo"))
+                .Status("Hardest hit", () => Progress.Get("best_force").ToString("N0"))
+                .Status("Kills in one life", () => Progress.Get("best_life").ToString("N0"))
+                .Status("Kills in one day", () => Progress.Get("best_day").ToString("N0"))
+                .Header("Everything else")
+                .Status("Challenges finished", () => Progress.Get("challenges").ToString("N0"))
+                .Status("Frost Titans beaten", () => Progress.Get("frost").ToString("N0"))
+                .Status("Mountain Titans beaten", () => Progress.Get("mountain").ToString("N0"))
+                .Status("Team games won", () => Progress.Get("wins").ToString("N0"))
+                .Status("Awards", () => $"{Progress.AwardsGot} / {Progress.awards.Count}")
+                .Status("Coins earned", () => Progress.Get("earned").ToString("N0"))
+                .Status("Coins spent", () => Progress.Get("spent").ToString("N0"));
+            menu.Page("help", "How it works")
+                .Text("<b>1. Kill titans.</b> Every kill gives XP and coins.")
+                .Text("<b>2. Finish challenges.</b> You get three new ones every 12 hours.")
+                .Text("<b>3. Unlock awards.</b> Each one pays coins once.")
+                .Text("<b>4. Spend your coins.</b> Perks make you stronger. Weapons, pets and handles are in the Shop and Pets tabs.")
+                .Separator()
+                .Text("Bought the wrong perk? <b>Shop, Take perks off</b> gives you its coins back.")
+                .Text("Want another button for a weapon? Pick it in <b>Settings</b>.")
+                .Text("Kills count for the leaderboard only while your perks are switched off. Kills with the boomerang or thunder spears never do.");
+        }
+
+        private static Award next;
+        private static float nextLook;
+
+        /// <summary>The award you are closest to.</summary>
+        private static string NextAward()
+        {
+            if (Time.unscaledTime > nextLook)
+            {
+                nextLook = Time.unscaledTime + 2f;
+                next = null;
+                float best = -1f;
+                foreach (var a in Progress.awards)
+                {
+                    float part = a.Got ? -1f : Mathf.Min(1f, a.Value() / (float)a.Goal);
+                    if (part >= 0f && part > best) { best = part; next = a; }
+                }
+            }
+            return next == null ? Paint("Every award unlocked!", Gold) : $"Next award: <b>{next.Name}</b>  {Small(next.How)}  {Mathf.Min(next.Value(), next.Goal):N0} / {next.Goal:N0}  {Paint($"+{next.Coins:N0}", Gold)}";
+        }
+
+        // ---- shop ----
+
+        private static void Shop(MenuBuilder menu, PageBuilder p)
+        {
+            Banner(p, "shop");
+            p.Header("Weapons");
+            ForSale(p, "Boomerang", "i_boomerang", "Throw a blade that cuts napes on the way out and back.", Boomerang.Cost, Boomerang.Use, () => Boomerang.Owned, Boomerang.Buy);
+            ForSale(p, "Thunder Spears", "i_spear", "Explodes when it hits a titan and kills every titan close by. Also hurts the Armored and the Warhammer Titan.",
+                Spears.Cost, Spears.Use, () => Spears.Owned, Spears.Buy);
+
+            p.Header("Perks")
+                .Toggle("Perks switched on", Progress.UsePerks).Tip("Off = you keep your perks, but they do nothing.")
+                .Text(Warning("While perks are on, your kills don't count for the leaderboard. Switch them off to make them count.")).Id("PerkBoard");
+            for (int i = 0; i < Perks.Groups.Length; i++)
+            {
+                string group = Perks.Groups[i], id = "perks" + i;
+                var mine = Array.FindAll(Perks.All, x => x.Group == group);
+                p.SubPage(group, id).Pic("i_perks" + i);
+                var q = menu.Page(id, group);
+                q.Progress("Levels bought", () => Bought(mine) / (float)(mine.Length * Progress.MaxPerk), () => $"{Bought(mine)} / {mine.Length * Progress.MaxPerk}").Id("Bought" + i);
+                if (mine[0].NeedsBoomerang) q.Text(Paint("You need the Boomerang first.", Gold)).When(() => !Boomerang.Owned);
+                q.Text(Warning("With perks on, kills don't count for the leaderboard.")).Id("Warn" + i);
+                foreach (var perk in mine) PerkRows(q, perk);
+            }
+            p.SubPage("Take perks off", "perksoff").Pic("i_remove");
+            var off = menu.Page("perksoff", "Take perks off");
+            off.Text("You get back the coins that each level cost.")
+                .Text("You have no perks.").When(() => Progress.PerkLevels == 0);
+            foreach (var perk in Perks.All)
+            {
+                string id = perk.Id, name = perk.Name;
+                for (int l = 1; l <= Progress.MaxPerk; l++)
+                {
+                    int have = l;
+                    off.Trigger($"{name}  {Small($"level {have}")}", () => Progress.Remove(id), "Take 1 off").Pic("i_" + id).Id($"Off_{id}_{have}").When(() => Progress.Owned(id) == have);
+                }
+            }
+            off.Header("All perks")
+                .Trigger("Take all perks off", () => Progress.RemoveAll(), "Remove all").Confirm("Remove every perk? You get all their coins back.");
+
+            p.Header("Blades and capes")
+                .Text(Small("Wear one of each. Players with DoggoLeveling see them, others see your normal ones."))
+                .SubPage($"Custom blades  {Small(Wear.Blades.Length.ToString())}", "blades").Pic("b_ice").Id("To_blades")
+                .SubPage($"Custom capes  {Small(Wear.Capes.Length.ToString())}", "capes").Pic("c_fire").Id("To_capes");
+            WearPage(menu.Page("blades", "Custom blades"), Wear.Blades);
+            WearPage(menu.Page("capes", "Custom capes"), Wear.Capes);
+
+            p.Header("Handles and grips")
+                .Text(Small($"{Skins.Cost} coins each. Wear one handle and one grip at a time."));
+            LookPage(menu, p, "looksmine", "Everything I own", "i_owned", "What you bought, and what you unlocked in the game.", Skins.All, true);
+            var custom = new List<Skin>(Array.FindAll(Skins.All, s => s.Painted));
+            custom.AddRange(Array.FindAll(Skins.All, s => s.Custom && !s.Grip && !s.Painted));
+            const int onePage = 20;
+            for (int i = 0; i * onePage < custom.Count; i++)
+                LookPage(menu, p, "looks" + i, "Custom handles " + (i + 1), i == 0 ? "i_picture" : "i_custom", "Players with DoggoLeveling see these. Others see a plain handle in that colour.",
+                    custom.GetRange(i * onePage, Mathf.Min(onePage, custom.Count - i * onePage)).ToArray(), false);
+            LookPage(menu, p, "looksgrips", "Custom grips", "i_grips", "Players with DoggoLeveling see these. Others see your normal grip.", Array.FindAll(Skins.All, s => s.Custom && s.Grip), false);
+            LookPage(menu, p, "looksnamed", "Named handles", "i_named", "Everyone sees these. They cover your grip too.", Array.FindAll(Skins.All, s => s.Named > 0), false);
+            LookPage(menu, p, "looksgame", "From the game", "i_game", "Everyone sees these.", Array.FindAll(Skins.All, s => !s.Custom && s.Named == 0), false);
+        }
+
+        private static void ForSale(PageBuilder p, string name, string pic, string text, int cost, Buttons button, Func<bool> owned, Action buy)
+        {
+            p.Trigger(name, buy, $"{cost:N0} coins").Pic(pic).Id("Buy_" + name).Confirm($"Buy the {name}? Kills with it never count for the leaderboard.").When(() => !owned()).EnabledWhen(() => Progress.Get("coins") >= cost, "Not enough coins yet")
+                .Status(name, () => Paint("Yours", Green)).Pic(pic).Id("Have_" + name).When(owned)
+                .Text(() => Small(owned() ? "Fires with " + button + ". Change that in Settings." : text)).Id("About_" + name)
+                .Text(Warning("Kills with it don't count for the leaderboard.")).Id("Warn_" + name);
+        }
+
+        /// <summary>One row to buy the next level, and what it does under it.</summary>
+        private static void PerkRows(PageBuilder p, PerkInfo perk)
+        {
+            string id = perk.Id;
+            for (int l = 0; l < Progress.MaxPerk; l++)
+            {
+                int have = l, cost = Progress.Cost(l + 1);
+                p.Trigger($"{perk.Name}  {Small($"level {have} of {Progress.MaxPerk}")}", () => Progress.Buy(id), cost + " coins").Pic("i_" + id).Id($"Buy_{id}_{have}")
+                    .When(() => Progress.Owned(id) == have)
+                    .EnabledWhen(() => Progress.Get("coins") >= cost && (!perk.NeedsBoomerang || Boomerang.Owned), perk.NeedsBoomerang ? "You need the Boomerang and enough coins" : "Not enough coins yet");
+            }
+            p.Status(perk.Name, () => Paint("Maxed out", Green)).Pic("i_" + id).Id("Max_" + id).When(() => Progress.Owned(id) >= Progress.MaxPerk)
+                .Text(Small(perk.Text)).Id("About_" + id);
+        }
+
+        private static int Bought(PerkInfo[] perks) { int n = 0; foreach (var x in perks) n += Progress.Owned(x.Id); return n; }
+
+        private static void LookPage(MenuBuilder menu, PageBuilder hub, string id, string title, string pic, string text, Skin[] list, bool ownedOnly)
+        {
+            hub.SubPage(ownedOnly ? title : $"{title}  {Small(list.Length.ToString())}", id).Pic(pic).Id("To_" + id);
+            var p = menu.Page(id, title);
+            p.Text(Small(text));
+            if (ownedOnly || list.Length > 0 && list[0].Custom && !list[0].Grip)
+                p.Int("Pattern repeats", Skins.Repeat, 1, 30).Tip("For custom handles and grips. More = smaller patterns.");
+            foreach (var skin in list)
+            {
+                var s = skin;
+                if (!ownedOnly)
+                    Row(p.Trigger(s.Name, () => Skins.Buy(s), Skins.Cost + " coins"), s, "Buy_").When(() => !Skins.Have(s)).EnabledWhen(() => Progress.Get("coins") >= Skins.Cost, "Not enough coins yet");
+                Row(p.Trigger(s.Name, () => Skins.Wear(s), "Wear"), s, "Wear_").When(() => Skins.Have(s) && !Skins.Wears(s));
+                Row(p.Trigger(s.Name + "  " + Paint("on", Green), () => Skins.TakeOff(s), "Take off"), s, "Off_").When(() => Skins.Wears(s));
+            }
+        }
+
+        private static void WearPage(PageBuilder p, Look[] list)
+        {
+            bool cape = list.Length > 0 && list[0].Cape;
+            p.Text(Small(cape ? "Your cape is on your back, so others see it, not you." : "Blades with flames, mist, sparks and more. They cut like your normal ones."));
+            if (!cape && Wear.Effects != null) p.Toggle("Flames, mist and sparks", Wear.Effects).Tip("Switch it off if the game gets slow.");
+            foreach (var look in list)
+            {
+                var l = look;
+                p.Trigger(l.Name, () => Wear.Buy(l), $"{l.Price:N0} coins").Pic(l.Pic).Id("Buy_" + l.Pic).When(() => !Wear.Have(l)).EnabledWhen(() => Progress.Get("coins") >= l.Price, "Not enough coins yet")
+                    .Trigger(l.Name, () => Wear.Use(l), "Use").Pic(l.Pic).Id("Use_" + l.Pic).When(() => Wear.Have(l) && Wear.Worn(l.Cape) != l)
+                    .Trigger(l.Name + "  " + Paint("on", Green), () => Wear.TakeOff(l), "Take off").Pic(l.Pic).Id("Off_" + l.Pic).When(() => Wear.Worn(l.Cape) == l);
+            }
+        }
+
+        private static PageBuilder Row(PageBuilder p, Skin s, string id)
+        {
+            p.Id(id + s.Id);
+            return s.Picture != null ? p.Icon(ImageRef.Texture(s.Picture)) : p;
+        }
+
+        // ---- pets ----
+
+        private static void PetsPage(PageBuilder p)
+        {
+            Banner(p, "pets");
+            p.Text(() => Pets.Mine != null ? "With you now: <b>" + Paint(Pets.Mine.Name, Green) + "</b>" : "Buy a pet and it follows you everywhere.").Id("PetNow")
+                .Header("Pets");
+            foreach (var pet in Pets.All) if (pet.Need == 0) PetRow(p, pet);
+            p.Header("From awards");
+            foreach (var pet in Pets.All) if (pet.Need > 0) PetRow(p, pet);
+            if (Pets.Show != null)
+                p.Header("My pet")
+                    .Toggle("Show my pet", Pets.Show)
+                    .Toggle("On my left side", Pets.Left)
+                    .Float("Pet size", Pets.Size, 0.5f, 2f, 0.1f, "0.0").Tip("Only for what you see.");
+            p.Text(Small("Players with DoggoLeveling see each other's pets."));
+        }
+
+        private static void PetRow(PageBuilder p, Pet pet)
+        {
+            string pic = "pet_" + pet.Id;
+            if (pet.Need > 0)
+                p.Status(pet.Name, () => $"{pet.Need} awards  {Paint($"{Progress.AwardsGot} / {pet.Need}", Grey)}").Pic(pic).Id("Need_" + pet.Id).When(() => !Pets.Have(pet));
+            else
+                p.Trigger(pet.Name, () => Pets.Buy(pet), $"{pet.Price:N0} coins").Pic(pic).Id("Buy_" + pet.Id).When(() => !Pets.Have(pet))
+                    .EnabledWhen(() => Progress.Get("coins") >= pet.Price, "Not enough coins yet");
+            p.Trigger(pet.Name, () => Pets.Call(pet), "Call").Pic(pic).Id("Call_" + pet.Id).When(() => Pets.Have(pet) && Pets.Mine != pet)
+                .Trigger(pet.Name + "  " + Paint("with you", Green), () => Pets.SendHome(), "Send home").Pic(pic).Id("Home_" + pet.Id).When(() => Pets.Mine == pet);
+        }
+
+        // ---- awards ----
+
+        private static void Awards(MenuBuilder menu, PageBuilder p)
+        {
+            Banner(p, "awards");
+            p.Progress("All awards", () => Progress.AwardsGot / (float)Progress.awards.Count, () => $"{Progress.AwardsGot} / {Progress.awards.Count}")
+                .Text(NextAward).Id("NextAward2")
+                .Header("Pick a list");
+            for (int i = 0; i < Goals.Groups.Length; i++)
+            {
+                string group = Goals.Groups[i], id = "awards" + i;
+                var mine = Progress.awards.FindAll(a => a.Group == group);
+                p.SubPage(group, id).Pic("i_aw" + i);
+                var q = menu.Page(id, group);
+                q.Progress("Unlocked", () => Got(mine) / (float)mine.Count, () => $"{Got(mine)} / {mine.Count}").Id("Unlocked" + i);
+                foreach (var award in mine)              // what is left first
+                {
+                    var a = award;
+                    q.Status($"<b>{a.Name}</b>  {Small(a.How)}", () => $"{Mathf.Min(a.Value(), a.Goal):N0} / {a.Goal:N0}  {Paint($"+{a.Coins:N0}", Gold)}")
+                        .Id("Left_" + a.Id).Tip(a.How).When(() => !a.Got);
+                }
+                q.Header("Done").When(() => Got(mine) > 0);
+                foreach (var award in mine)
+                {
+                    var a = award;
+                    q.Indicator($"{a.Name}  {Small(a.How)}", () => StatusLevel.Ok, () => Paint($"+{a.Coins:N0}", Green)).Id("Done_" + a.Id).Tip(a.How).When(() => a.Got);
+                }
+            }
+        }
+
+        private static int Got(List<Award> list) { int n = 0; foreach (var a in list) if (a.Got) n++; return n; }
+
+        // ---- games, races, settings ----
+
+        private static void GamesPage(PageBuilder p)
+        {
+            const EntryFlags host = EntryFlags.MasterOnly | EntryFlags.InRoomOnly;
+            Banner(p, "play");
+            p.SubPage("Gym with basketball", "gym").Pic("i_gym")
+                .SubPage("Boss: Frost Titan", "frost").Pic("i_frost")
+                .SubPage("Boss: Mountain Titan", "mountain").Pic("i_mountain")
+                .SubPage("Capture the flag", "flags").Pic("i_flags")
+                .SubPage("Paintball", "paint").Pic("i_paint")
+                .SubPage("Races", "races").Pic("i_race")
+                .Text("Only the " + Paint("host of the server", Gold) + " can start a game.")
+                .Text(Games.Status).Id("GameStatus")
+                .Header("Start a game")
+                .Choice("Game", Games.Names, () => Games.Pick, i => Games.Pick = i).Flags(host)
+                .Text(() => Paint(Games.Describe(), Grey)).Id("GameAbout")
+                .Trigger("Start the game", () => Games.Start(), "Start").Flags(host)
+                .Trigger("Stop the game", () => Games.Stop("Game stopped"), "Stop").Flags(host)
+                .Header("Titan games")
+                .Text("Waves, bosses, rain, horde and sizes work for everyone, even without the mod.")
+                .Int("Titans at once in Horde and Rain", Games.HordeSize, 10, 80, 5)
+                .Int("Waves until a boss", Games.WaveBoss, 1, 20)
+                .Header("Player games")
+                .Text(() => "Ready to play: " + Games.Ready()).Id("GameReady")
+                .Int("Minutes", Games.Minutes, 1, 30)
+                .Int("Health in blade fights", Games.FightHealth, 1, 20)
+                .Int("Lives in dodgeball", Games.DodgeLives, 1, 5)
+                .Int("Dodgeball rounds to win", Games.DodgeRounds, 1, 9)
+                .Int("Paintball hits to win", Paintball.Points, 3, 100)
+                .Int("Flags to win", Ctf.Points, 1, 10)
+                .Toggle("Capture the flag with paint guns", Ctf.Guns)
+                .Text(() => $"The winning team gets {Paint(Progress.WinCoins + " coins", Gold)} and {Paint(Progress.WinXp + " XP", Green)} each.").Id("GameReward")
+                .Text(Small("Capture the flag, Dodgeball and Paintball open their map and bring everyone in.")).Id("GymGames")
+                .Toggle("Tag and Hide: include players without the mod", Games.Everyone).Tip("They don't see any messages, so tell them.")
+                .Header("Random events")
+                .Toggle("A random event every 4 minutes", Games.Events)
+                .Trigger("Random event now", () => Games.Event(), "Go").Flags(host);
+        }
+
+        /// <summary>Opening, going in and out, for the gym and the paintball map. Only one of them is open at a time.</summary>
+        private static void MapRows(PageBuilder p, string kind, string name)
+        {
+            Func<bool> open = () => Gym.Here && Gym.Kind == kind;
+            p.Text(Gym.Status).Id("MapStatus")
+                .Trigger($"Open the {name} and go in", () => Gym.Open(kind), "Open").Flags(EntryFlags.MasterOnly).When(() => !open())
+                .Text(Small("It appears high above the map, so no titan comes in. If the other one is open, it closes.")).Id("MapWhere").When(() => !open())
+                .Trigger("Go to the " + name, () => Gym.Enter(), "Go in").When(() => open() && !Gym.Inside)
+                .Trigger("Go back to the map", () => Gym.Leave(), "Go back").When(() => open() && Gym.Inside)
+                .Trigger("Bring everyone in", () => Gym.BringAll(), "Bring all").Flags(EntryFlags.MasterOnly | EntryFlags.InRoomOnly).When(open)
+                .Trigger($"Close the {name}", () => Gym.Close(), "Close").Flags(EntryFlags.MasterOnly).When(open).Confirm("Close it? Everyone in it goes back to the map.");
+        }
+
+        private static void BossPage(PageBuilder p, int which)
+        {
+            const EntryFlags host = EntryFlags.MasterOnly | EntryFlags.InRoomOnly;
+            bool hill = which == 1;
+            string name = hill ? "Mountain Titan" : "Frost Titan";
+            Banner(p, hill ? "mountain" : "frost");
+            p.Text(Frost.Status).Id("BossStatus")
+                .Trigger("Summon the " + name, () => Frost.Summon(which), "Summon").Flags(host).When(() => !Frost.Here)
+                .Trigger("Send it away", () => Frost.Dismiss(), "Send away").Flags(host).When(() => Frost.Here)
+                .Trigger("Take me there", () => Frost.GoThere(), "Go").Tip("Puts you in front of it, at a safe distance.")
+                .Header("Where it comes out of the ground")
+                .Text(Frost.Where).Id("BossPlace")
+                .Trigger("Show me the place", () => Frost.Mark(), "Show").Tip("A light in the sky for ten seconds.")
+                .Trigger("Make it the place where I stand", () => Frost.SetPlace(true), "Set here").Tip("For both bosses, on this map. It is saved. The host's place counts.")
+                .Trigger("Back to the game's place", () => Frost.SetPlace(false), "Back")
+                .Header("How to beat it");
+            if (hill)
+                p.Text("One of the game's own titans, but so old that a forest grows on its back, and about 60 metres tall.")
+                    .Text("<b>1.</b> Cut the 4 knots of roots with the yellow sap: both elbows and both knees. A boomerang or thunder spear works too.")
+                    .Text("<b>2.</b> Then the stone over its nape breaks. Climb up and cut it. At half health it really wakes up: faster, and two knots grow back.")
+                    .Text("Cut its eyes and it can't see you for a moment.")
+                    .Header("Its attacks")
+                    .Text("<b>Steps:</b> never be under a foot.")
+                    .Text("<b>Boulders:</b> they come off its back. Leave the glowing circles.")
+                    .Text("<b>Roots:</b> they come out of the ground where you stand. Keep moving, or go up.")
+                    .Text("<b>Thorns:</b> when the sap lights up, let go of it. You have a bit more than a second.")
+                    .Text("<b>On its knees:</b> cut a knee and it goes down. Be off the ground when it lands.")
+                    .Text("<b>Help:</b> it calls other titans. And it can grab you, like every titan.");
+            else
+                p.Text("<b>1.</b> Break its 7 ice plates: shoulders, arms, shins and chest. Cut them, or use the boomerang or thunder spears.")
+                    .Text("<b>2.</b> Then the glowing core in its nape is open. At half health it gets furious: faster, and three plates grow back.")
+                    .Header("Its attacks. It is very hard!")
+                    .Text("<b>Stomp:</b> lines of ice spikes on the ground. Go up.")
+                    .Text("<b>Snowballs:</b> several at once, thrown at where you are.")
+                    .Text("<b>Leap:</b> it jumps to you, and a ring of ice runs out. Be off the ground.")
+                    .Text("<b>Icicle rain:</b> leave the glowing circles.")
+                    .Text("<b>Ice beam:</b> from its eyes. It follows you slowly, so keep moving.")
+                    .Text("<b>Swipe:</b> when you are close in front of it.")
+                    .Text("<b>Frost burst:</b> it curls up and sucks in the cold. Get away from it!")
+                    .Text("<b>Cold breath:</b> makes you slow. And stay away from its feet.");
+            p.Text("<b>One hit and you are dead.</b> Harder cuts do more damage, with no limit.")
+                .Header("Reward")
+                .Text($"Everyone who hurt it gets {Paint(Frost.WinCoins + " coins", Gold)} and {Paint(Frost.WinXp + " XP", Green)}.")
+                .Text(Small(hill ? "It has more health when more players have DoggoLeveling. Others see a giant titan without the forest, and can't hurt it."
+                    : "It has more health when more players have DoggoLeveling. Only they can see it."));
+            if (hill) p.Header("More bosses").When(() => Spawner.Beast != null)
+                .Trigger("Beast Titan", () => Spawner.CallBeast(), "Summon").Flags(host).When(() => Spawner.Beast != null).Tip("Only in game versions that have one.");
+        }
+
+        private static void FlagPage(PageBuilder p)
+        {
+            const EntryFlags host = EntryFlags.MasterOnly | EntryFlags.InRoomOnly;
+            if (Ctf.Points == null) return;
+            p.Text(Games.Status).Id("FlagStatus")
+                .Trigger("Start capture the flag", () => { Games.Pick = Array.IndexOf(Games.Names, "Capture the flag"); Games.Start(); }, "Start").Flags(host)
+                .Trigger("Stop the game", () => Games.Stop("Game stopped"), "Stop").Flags(host)
+                .Text(Small("It opens the arena, makes two teams and brings everyone in."))
+                .Header("How to play")
+                .Text("<b>1.</b> Run into the other half and touch their flag. It goes on your back.")
+                .Text("<b>2.</b> Carry it to the flag in your own base. Your own flag has to be home!")
+                .Text("<b>3.</b> In your half you can knock them out by touching them. In their half they can do it to you.")
+                .Text("<b>4.</b> Whoever is knocked out drops the flag. Touch your own dropped flag to send it home. After 20 seconds it goes by itself.")
+                .Text(Small("A light in the sky shows where the flags are. If it is a draw at the end, the next flag wins."))
+                .Header("Settings")
+                .Int("Flags to win", Ctf.Points, 1, 10).Id("FlagPoints")
+                .Int("Minutes", Games.Minutes, 1, 30).Id("FlagMinutes")
+                .Toggle("Everyone has a paint gun", Ctf.Guns).Id("FlagGuns").Tip("A hit knocks them out, everywhere.")
+                .Header("The arena");
+            MapRows(p, "flags", "flag arena");
+            p.Text(Warning("Every player needs DoggoLeveling 1.26 or newer."));
+        }
+
+        private static void PaintPage(PageBuilder p)
+        {
+            if (Paintball.Points == null) return;
+            MapRows(p, "paint", "paintball map");
+            p.Header("How to play")
+                .Text("<b>Trigger</b> shoots, <b>grip</b> reloads. The green bar on the gun is how much paint is left.")
+                .Text("<b>A hit knocks the other player out:</b> paint on their screen, no gun for 3 seconds, and back to a start place. In a game the team gets a point.")
+                .Text(Paintball.Best).Id("PaintBest").When(() => Gym.Here && Gym.Kind == "paint")
+                .Text(Warning("Both players need DoggoLeveling 1.26 or newer."))
+                .Text(Small("Start a game on the Games page: pick Paintball. Without a game it is everyone against everyone."))
+                .Header("Settings")
+                .Int("Hits to win", Paintball.Points, 3, 100).Id("PaintPoints")
+                .Toggle("Gun in my left hand", Paintball.LeftHanded);
+        }
+
+        private static void GymPage(PageBuilder p)
+        {
+            if (Gym.Points == null) return;
+            MapRows(p, "gym", "gym");
+            p.Header("How to play")
+                .Text("Hold a <b>grip</b> button near a ball to take it. Swing your hand and let go to throw.")
+                .Text(() => $"The {Paint("red", "#FF6B66")} hoop gives points to Red, the {Paint("blue", "#6FA8FF")} hoop to Blue. 2 points, or 3 from behind the big line. First to {Gym.Points.Value} wins.").Id("GymRules")
+                .Text(Small("Touch a ball in someone's hands and press grip to steal it. Hooks and gas are off inside."))
+                .Header("Host")
+                .Int("Points to win", Gym.Points, 2, 99)
+                .Trigger("Score back to 0", () => Gym.ResetScore(), "Reset").Flags(EntryFlags.MasterOnly).When(() => Gym.Here)
+                .Trigger("Balls back to the middle", () => Gym.ResetBalls(), "Reset").Flags(EntryFlags.MasterOnly).When(() => Gym.Here)
+                .Header("My throws")
+                .Float("Throw power", Gym.Power, 1f, 3.5f, 0.1f, "0.0")
+                .Toggle("Aim help", Gym.Aim).Tip("Good throws at a hoop are nudged a little towards it.")
+                .Text(Small("Only players with DoggoLeveling see the gym. You can also start Tag or another player game while everyone is in it."));
+        }
+
+        private static void RacesPage(PageBuilder p)
+        {
+            p.Text("Everyone can build a course and start a race. Players with DoggoLeveling see each other's checkpoints.")
+                .Text(Races.Status).Id("RaceStatus")
+                .Header("Race")
+                .Trigger("Race with everyone here", () => Races.StartRace(true), "Start").Flags(EntryFlags.InRoomOnly).When(() => !Races.Racing)
+                .Trigger("Race alone", () => Races.StartRace(false), "Start").When(() => !Races.Racing)
+                .Trigger("Leave this race", () => Races.Leave(), "Leave").When(() => Races.Racing)
+                .Trigger("End this race for everyone", () => Races.EndForAll(), "End").When(() => Races.CanEnd)
+                .Header("My course on this map")
+                .Status("Course", Races.Course)
+                .Trigger("Add a checkpoint where I am", () => Races.AddPoint(), "Add")
+                .Trigger("Remove the last checkpoint", () => Races.RemovePoint(), "Remove")
+                .Toggle("Show my checkpoints to everyone", () => Races.Shown, v => Races.Shown = v)
+                .Float("Checkpoint size in metres", Races.Size, 2f, 25f, 1f, "0")
+                .Trigger("Delete my course", () => Races.DeleteCourse(), "Delete").Confirm("Delete all your checkpoints and your best time on this map?");
+        }
+
+        private static void Weapon(PageBuilder p, string name, BepInEx.Configuration.ConfigEntry<bool> on, Buttons use) =>
+            p.Header(name)
+                .Toggle("Use the " + name, on)
+                .Text(() => "Fires with " + Paint(use.ToString(), Gold)).Id("Now_" + name)
+                .Choice("Button", Buttons.Names, use.Press).Inputs(ChoiceInput.Cycle | ChoiceInput.Dropdown).Id("Press_" + name)
+                    .Tip("If the game uses this button too, both happen. Holding a second button avoids that.")
+                .Choice("While holding", Buttons.Names, use.Hold).Inputs(ChoiceInput.Cycle | ChoiceInput.Dropdown).Id("Hold_" + name).Tip("None = just the button.")
+                .KeyBindName("Keyboard key", use.Key).Id("Key_" + name);
+
+        private static void Settings(PageBuilder p)
+        {
+            Banner(p, "settings");
+            p.Toggle("Pop-up messages", Progress.Messages).Tip("Level-ups, challenges and awards on your screen while you play.")
+                .Float("Loudness of this mod's sounds", Sfx.Volume, 0f, 1f, 0.1f, "0.0").Tip("Bosses, paintball, flags and the shop. 0 = silent.");
+            Weapon(p, "Boomerang", Boomerang.On, Boomerang.Use);
+            Weapon(p, "Thunder Spears", Spears.On, Spears.Use);
+#if !DOGGO_TEST
+            if (Link.Chase != null)
+                p.Header("Playing with others").SubPage("What other players can do in your game", "others");
+#endif
+            p.Header("Start over")
+                .Text("Sets your level, coins, stats, perks, weapons, handles, blades, capes, pets, challenges and awards back to zero.")
+                .Trigger("Reset everything", () => Progress.Reset(), "Reset").Confirm("Reset EVERYTHING? Your level, coins, perks, weapons, handles, pets and awards will be gone.");
+#if !DOGGO_TEST
+            if (Link.Chase == null) return;
+            ModMenu.Menu(ModInfo.Guid, ModInfo.Name).Page("others", "Playing with others")
+                .Text(() => Link.ExtrasHere ? "You have Doggo Extras, so its own switches count here. Only effects, races and being brought to the host still use these."
+                    : "What players with Doggo mods can do in your game. Everything starts on: turn off what you don't want. Other players can see that you have this mod.")
+                .Toggle("See their effects", Link.See)
+                .Toggle("Accept refills and gas", Link.Help)
+                .Toggle("Follow the host's titan health", Link.Rules)
+                .Toggle("Join party games", Link.Party).Tip("In blade fights other players can kill you.")
+                .Toggle("See checkpoints and join races", Link.Race)
+                .Toggle("The host can bring me to them", Link.Bring)
+                .Toggle("Others can empty my gas", Link.EmptyGas)
+                .Toggle("Titans may be sent after me", Link.Chase);
+#endif
+        }
+    }
+}

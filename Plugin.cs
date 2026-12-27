@@ -1,0 +1,218 @@
+// DoggoLeveling: XP, levels, coins, perks, daily challenges and achievements for your titan kills.
+using System;
+using System.IO;
+using System.Reflection;
+using AoQShared;
+using BepInEx;
+using BepInEx.Configuration;
+using HarmonyLib;
+using UnityEngine;
+
+namespace DoggoLeveling
+{
+    [BepInPlugin(ModInfo.Guid, ModInfo.Name, ModInfo.Version)]
+    public class Plugin : BaseUnityPlugin
+    {
+        internal static ConfigFile Cfg;
+        private const int Dying = 5;
+        private static FieldInfo fMultiDead, fCrawlDead, fSoloTrigger, fSoloCrawlTrigger, fMove;
+        private static OVRPlayerController pc;
+        private static CharacterController body;
+
+        private void Awake()
+        {
+            Cfg = Config;
+            Safe.Log = Logger;
+            var h = new Harmony(ModInfo.Guid);
+            fMultiDead = Safe.Field(typeof(TitanAI_Multi), "titanKilled");
+            fCrawlDead = Safe.Field(typeof(CrawlerAIMulti), "titanKilled");
+            fSoloTrigger = Safe.Field(typeof(TitanAI), "trigger");
+            fSoloCrawlTrigger = Safe.Field(typeof(CrawlerAI), "trigger");
+            fMove = Safe.Field(typeof(OVRPlayerController), "MoveScaleMultiplier");
+            var me = typeof(Plugin);
+            // The killer's own game calls TriggerDetected(Dying). Other mods can stop it (titan health), so look before and after.
+            foreach (var t in new[] { typeof(TitanAI_Multi), typeof(TitanAI), typeof(CrawlerAIMulti), typeof(CrawlerAI) })
+                Safe.Patch(h, Safe.Method(t, "TriggerDetected"), prefix: Safe.Hook(me, nameof(BeforeTrigger)), postfix: Safe.Hook(me, nameof(AfterTrigger)));
+            // Only while the game works out your movement, so run speed from other mods still counts.
+            Safe.Patch(h, Safe.Method(typeof(OVRPlayerController), "UpdateMovement"),
+                prefix: Safe.Hook(me, nameof(BeforeMove)), finalizer: Safe.Hook(me, nameof(AfterMove)));
+            try { FairPlay.Init(h, this); }          // before anything that can help you kill
+            catch (Exception e) { FairPlay.BlockAll(e.Message); }
+            Try("sounds", Sfx.Init);
+            Try("movement", Moves.Init);
+            Progress.Init(h);
+            Boomerang.Init();
+            Spears.Init();
+            Try("hook and dash perks", () => Perks.Init(h));
+            Games.Init();
+            Races.Init();
+            Try("gym", Gym.Init);
+            Try("paintball", Paintball.Init);
+            Try("capture the flag", Ctf.Init);
+            Try("bosses", () => { Frost.Init(); Mountain.Init(h); });
+            Try("handles", Skins.Init);
+            Try("blades and capes", Wear.Init);
+            Try("pets", Pets.Init);
+            Try("titans for games", () => Spawner.Init(h));
+            Try("playing with others", () => { Link.Init(h); linked = true; });
+            Try("menu", OwnMenu.Build);
+            UnityEngine.SceneManagement.SceneManager.sceneLoaded += (s, m) => 
+            {
+                if (m == UnityEngine.SceneManagement.LoadSceneMode.Additive) return;
+                Boomerang.Clear(); Link.Clear(); Spears.Clear(); Skins.Clear(); Wear.Clear(); Pets.Clear(); AwardPopup.Clear(); Gym.Clear(); Frost.Clear(); Spawner.Clear(); Games.Clear();
+                Try("race course", Races.OnScene);
+            };
+            Logger.LogInfo($"{ModInfo.Name} {ModInfo.Version} loaded");
+        }
+
+        private static bool linked;
+        private static float nextSlow;
+
+        internal static string Map => UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+
+        private void Try(string what, Action a)
+        {
+            try { a(); }
+            catch (Exception e) { Logger.LogError($"{what} could not be set up: {e}"); }
+        }
+
+        internal static System.Collections.Generic.List<Component> Alive()
+        {
+            var l = new System.Collections.Generic.List<Component>();
+            l.AddRange(FindObjectsOfType<TitanAI_Multi>());
+            l.AddRange(FindObjectsOfType<CrawlerAIMulti>());
+            l.AddRange(FindObjectsOfType<TitanAI>());
+            l.AddRange(FindObjectsOfType<CrawlerAI>());
+            l.RemoveAll(Dead);
+            return l;
+        }
+
+        /// <summary>A kill by something thrown ("boom" or "spear"), with the game's normal kill credit.</summary>
+        internal static bool Cut(Component t, string by)
+        {
+            if (t == null || Dead(t) || t is TitanAI_Multi boss && Mountain.Is(boss) || !Link.LastHit(t)) return false;
+            thrown = by;
+            try
+            {
+                if (t is TitanAI_Multi a) a.TriggerDetected(Dying);
+                else if (t is CrawlerAIMulti b) b.TriggerDetected(Dying);
+                else if (t is TitanAI c) c.TriggerDetected(Dying);
+                else if (t is CrawlerAI d) d.TriggerDetected(Dying);
+            }
+            finally { thrown = null; }
+            return Dead(t);
+        }
+
+        internal static bool Throwing => thrown != null;
+        private static string thrown;        // what makes this kill, null = blades
+
+        internal static bool Dead(Component c)
+        {
+            if (c is TitanAI_Multi) return Safe.Get(c, fMultiDead, false);
+            if (c is CrawlerAIMulti) return Safe.Get(c, fCrawlDead, false);
+            var f = c is TitanAI ? fSoloTrigger : fSoloCrawlTrigger;
+            var v = f != null ? f.GetValue(c) : null;
+            return v != null && Convert.ToInt32(v) == Dying;
+        }
+
+        private static void BeforeTrigger(Component __instance, int __0, out bool __state) => __state = __0 == Dying && !Dead(__instance);
+
+        private static void AfterTrigger(Component __instance, bool __state)
+        {
+            if (__state && Dead(__instance)) Progress.Kill(__instance, thrown);
+        }
+
+        private static void BeforeMove(OVRPlayerController __instance, out float __state)
+        {
+            __state = Safe.Get(__instance, fMove, 1f);
+            if (Progress.RunMult != 1f) Safe.Set(__instance, fMove, __state * Progress.RunMult);
+        }
+
+        private static Exception AfterMove(OVRPlayerController __instance, float __state, Exception __exception)
+        {
+            if (Progress.RunMult != 1f) Safe.Set(__instance, fMove, __state);
+            return __exception;
+        }
+
+        private void Update()
+        {
+            try
+            {
+                Progress.Tick();
+                JumpTick();
+            }
+            catch (Exception e) { Safe.WarnOnce("update", "DoggoLeveling: " + e); }
+            try { FairPlay.Tick(); } catch (Exception e) { Safe.WarnOnce("fairplay", "leaderboard: " + e); }
+            try { Boomerang.Tick(); } catch (Exception e) { Safe.WarnOnce("boomerang", "boomerang: " + e); }
+            if (linked) try { Link.Tick(); } catch (Exception e) { Safe.WarnOnce("link-tick", "playing with others: " + e); }
+            try { Spears.Tick(); } catch (Exception e) { Safe.WarnOnce("spears", "spears: " + e); }
+            try { Races.Tick(); } catch (Exception e) { Safe.WarnOnce("races", "races: " + e); }
+            try { AwardPopup.Tick(); } catch (Exception e) { Safe.WarnOnce("award-popup", "award pop-up: " + e); }
+            try { Gym.Tick(); } catch (Exception e) { Safe.WarnOnce("gym", "gym: " + e); }
+            try { Paintball.Tick(); } catch (Exception e) { Safe.WarnOnce("paintball", "paintball: " + e); }
+            try { Ctf.Tick(); } catch (Exception e) { Safe.WarnOnce("flags", "capture the flag: " + e); }
+            try { Frost.Tick(); } catch (Exception e) { Safe.WarnOnce("frost", "frost titan: " + e); }
+            try { Pets.Tick(); } catch (Exception e) { Safe.WarnOnce("pets", "pets: " + e); }
+            if (Time.unscaledTime < nextSlow) return;
+            nextSlow = Time.unscaledTime + 0.5f;
+            try { FairPlay.SlowTick(); } catch (Exception e) { Safe.WarnOnce("fairplay-slow", "leaderboard: " + e); }
+            try { Gym.SlowTick(); } catch (Exception e) { Safe.WarnOnce("gym-slow", "gym: " + e); }
+            try { Paintball.SlowTick(); } catch (Exception e) { Safe.WarnOnce("paintball-slow", "paintball: " + e); }
+            try { Races.SlowTick(); } catch (Exception e) { Safe.WarnOnce("races-slow", "races: " + e); }
+            try { Skins.Tick(); } catch (Exception e) { Safe.WarnOnce("skins", "grips and handles: " + e); }
+            try { Wear.Tick(); } catch (Exception e) { Safe.WarnOnce("wear", "blades and capes: " + e); }
+            try { Admin.SlowTick(); } catch (Exception e) { Safe.WarnOnce("admin", "admin: " + e); }
+            try { Spawner.SlowTick(); Games.SlowTick(); } catch (Exception e) { Safe.WarnOnce("games", "games: " + e); }
+        }
+
+        private static void JumpTick()
+        {
+            float jump = Progress.JumpMult;
+            var pm = PlayerManager.instance;
+            if (jump <= 1f || pm == null || pm.player == null) return;
+            if (pc == null)
+            {
+                pc = pm.player.GetComponent<OVRPlayerController>();
+                if (pc == null) pc = pm.player.GetComponentInParent<OVRPlayerController>();
+                body = pc != null ? pc.GetComponent<CharacterController>() : null;
+            }
+            if (pc == null || body == null || !body.enabled || !pc.jumping || StaticVariables.grabbed || StaticVariables.killed) return;
+            body.Move(Vector3.up * pc.jumpLerpDown * 8f * (jump - 1f) * Time.deltaTime);
+        }
+
+        private void OnApplicationQuit()
+        {
+            try { Progress.Save(); } catch (Exception e) { Logger.LogError("saving progress: " + e.Message); }
+        }
+
+        // ---- messages and files ----
+
+        internal static void Say(string msg, bool warn = false)
+        {
+            Safe.Log?.LogInfo(msg);
+            AoQMM.ModMenu.Toast(msg, warn ? AoQMM.ToastKind.Warning : AoQMM.ToastKind.Success);
+        }
+
+        /// <summary>In your view while you play, or in the menu while that is open.</summary>
+        internal static void Show(string msg)
+        {
+            if (AoQMM.ModMenu.IsOpen) { AoQMM.ModMenu.Toast(msg); return; }
+            var pm = PlayerManager.instance;
+            var sp = pm != null && pm.scorePopup != null ? pm.scorePopup.GetComponent<ScorePopup>() : null;
+            if (sp != null) sp.DisplayMessage(msg);
+        }
+
+        private static readonly System.Text.RegularExpressions.Regex Tags = new System.Text.RegularExpressions.Regex("<[^>]*>");
+        internal static string Clean(string s) => Tags.Replace(s ?? "", "").Trim();
+
+        internal static string DataDir
+        {
+            get
+            {
+                string d = Path.Combine(Paths.ConfigPath, "DoggoLeveling");
+                Directory.CreateDirectory(d);
+                return d;
+            }
+        }
+    }
+}

@@ -1,0 +1,434 @@
+// Pets that follow you. Bought with coins, a few come from awards. They only look nice: no help in a fight.
+// What they look like is in art/pets.txt. Players with DoggoLeveling see each other's pets.
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using AoQShared;
+using BepInEx.Configuration;
+using Photon.Pun;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace DoggoLeveling
+{
+    internal sealed class Pet
+    {
+        internal struct Part { internal char Shape, Group; internal Vector3 At, Size, Turn; internal int Colour; }
+
+        internal string Id, Name, Moves;                 // moves: walk, hop or fly
+        internal string Skin;                            // a picture with a strip for each colour, instead of plain colours
+        internal bool Glows;                             // its bright, warm colours shine by themselves, like lava
+        internal int Price, Need;                        // need = this many awards instead of coins
+        internal Dictionary<char, Vector3> Pivots = new Dictionary<char, Vector3>();
+        internal List<Part> Parts = new List<Part>();
+    }
+
+    internal static class Pets
+    {
+        private const string Key = "dgPet";
+
+        internal static Pet[] All = new Pet[0];          // your choice is saved as the place in this list + 1, so only add at the end
+        internal static ConfigEntry<bool> Show;
+        internal static ConfigEntry<float> Size;
+        internal static ConfigEntry<bool> Left;
+
+        internal static void Init()
+        {
+            var c = Plugin.Cfg;
+            Show = c.Bind("Pets", "ShowMyPet", true, "Show the pet that follows you.");
+            Size = c.Bind("Pets", "Size", 1f, new ConfigDescription("How big pets are for you.", new AcceptableValueRange<float>(0.5f, 2f)));
+            Left = c.Bind("Pets", "OnTheLeft", false, "Your pet stays on your left side instead of your right.");
+            All = Read(Pics.Lines("pets.txt"));
+        }
+
+        // ---- the list ----
+
+        private static float F(string s) => float.Parse(s, CultureInfo.InvariantCulture);
+
+        internal static Pet[] Read(string[] lines)
+        {
+            var l = new List<Pet>();
+            Pet pet = null;
+            foreach (var raw in lines)
+            {
+                string line = raw.Trim();
+                if (line.Length == 0 || line[0] == '#') continue;
+                var a = line.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+                if (a[0] == "pet")
+                {
+                    var f = line.Substring(4).Split('|');
+                    l.Add(pet = new Pet { Id = f[0], Name = f[1], Moves = f[2], Price = int.Parse(f[3]), Need = int.Parse(f[4]) });
+                }
+                else if (a[0] == "p") pet.Pivots[a[1][0]] = new Vector3(F(a[2]), F(a[3]), F(a[4]));
+                else if (a[0] == "like")                 // the shape of another one, in other colours
+                {
+                    var from = l.Find(x => x.Id == a[1]);
+                    var swap = new Dictionary<int, int>();
+                    for (int i = 2; i < a.Length; i++) { var two = a[i].Split('>'); swap[Convert.ToInt32(two[0], 16)] = Convert.ToInt32(two[1], 16); }
+                    pet.Pivots = from.Pivots;
+                    foreach (var one in from.Parts)
+                    {
+                        var part = one;
+                        if (swap.TryGetValue(part.Colour, out int other)) part.Colour = other;
+                        pet.Parts.Add(part);
+                    }
+                }
+                else
+                {
+                    var part = new Pet.Part
+                    {
+                        Shape = a[0][0], Group = a[1][0], At = new Vector3(F(a[2]), F(a[3]), F(a[4])), Size = new Vector3(F(a[5]), F(a[6]), F(a[7])),
+                        Turn = new Vector3(F(a[8]), F(a[9]), F(a[10])), Colour = Convert.ToInt32(a[11], 16)
+                    };
+                    pet.Parts.Add(part);
+                    if (a[0].Length < 2) continue;       // with a * the other side gets one too
+                    part.At.x = -part.At.x;
+                    part.Turn.y = -part.Turn.y;
+                    part.Turn.z = -part.Turn.z;
+                    part.Group = part.Group == 'r' ? 'l' : part.Group == '1' ? '2' : part.Group == '2' ? '1' : part.Group;
+                    pet.Parts.Add(part);
+                }
+            }
+            return l.ToArray();
+        }
+
+        // ---- shop ----
+
+        internal static bool Have(Pet p) => Progress.Get("own_pet_" + p.Id) == 1 || (p.Need > 0 && Progress.AwardsGot >= p.Need);
+        internal static int Bought { get { int c = 0; foreach (var p in All) if (Progress.Get("own_pet_" + p.Id) == 1) c++; return c; } }
+        internal static int ForSale { get { int c = 0; foreach (var p in All) if (p.Need == 0) c++; return c; } }
+
+        internal static Pet Mine
+        {
+            get
+            {
+                int i = Progress.Get("wear_pet") - 1;
+                return i >= 0 && i < All.Length && Have(All[i]) ? All[i] : null;
+            }
+        }
+
+        internal static void Buy(Pet p)
+        {
+            if (p.Need > 0 || Have(p) || !Progress.Spend(p.Price)) return;
+            Progress.Unlock("own_pet_" + p.Id);
+            Call(p);
+        }
+
+        internal static void Call(Pet p)
+        {
+            if (!Have(p)) return;
+            Progress.Put("wear_pet", Array.IndexOf(All, p) + 1);
+            Show.Value = true;
+            next = 0f;
+            Plugin.Say(p.Name + " follows you now");
+        }
+
+        internal static void SendHome()
+        {
+            Progress.Put("wear_pet", 0);
+            next = 0f;
+            Plugin.Say("Your pet went home");
+        }
+
+        // ---- following ----
+
+        private sealed class Follower
+        {
+            internal Pet Pet;
+            internal GameObject Go;
+            internal NetworkAssign Owner;                // whose pet it is
+            internal bool Mine;
+            internal readonly Dictionary<char, Transform> Moving = new Dictionary<char, Transform>();
+            internal Vector3 Pos, LastHead;
+            internal float Side, Facing, Speed, Pace, Phase, Ground, NextLook, Cheer = -9f;
+            internal bool Placed, OnGround, Turning;
+        }
+
+        private static readonly Dictionary<int, Follower> all = new Dictionary<int, Follower>();      // by player number, 0 = mine
+        private static readonly List<int> gone = new List<int>();
+        private static float next;
+
+        internal static void Clear() { all.Clear(); next = 0f; }        // the objects go with the level
+
+        /// <summary>My pet is happy about a kill.</summary>
+        internal static void Cheer() { if (all.TryGetValue(0, out var f)) f.Cheer = Time.time; }
+
+        internal static void Tick()
+        {
+            if (Show == null || All.Length == 0) return;
+            if (Time.unscaledTime > next) { next = Time.unscaledTime + 1f; Look(); }
+            var pm = PlayerManager.instance;
+            foreach (var f in all.Values)
+            {
+                if (f.Go == null) continue;
+                if (!f.Mine) { if (f.Owner != null && Link.Head(f.Owner, out var head)) Move(f, head, f.Owner.transform.eulerAngles.y, f.Owner.transform); }
+                else if (pm != null && pm.centerEyeAnchor != null) Move(f, pm.centerEyeAnchor.transform.position, pm.centerEyeAnchor.transform.eulerAngles.y, pm.player != null ? pm.player.transform : null);
+            }
+        }
+
+        /// <summary>Once a second: who has which pet.</summary>
+        private static void Look()
+        {
+            var mine = Mine;
+            var want = new Dictionary<int, Pet>();
+            var owners = new Dictionary<int, NetworkAssign>();
+            if (mine != null && Show.Value) want[0] = mine;
+            if (PhotonNetwork.InRoom)
+            {
+                Link.Publish(Key, mine != null && Show.Value ? mine.Id : "");
+                if (Link.Is(Link.See))
+                    foreach (var na in Object.FindObjectsOfType<NetworkAssign>())
+                    {
+                        var pv = na.photonView;
+                        if (pv == null || pv.IsMine || pv.Owner == null || pv.Owner.CustomProperties == null || owners.ContainsKey(pv.OwnerActorNr)) continue;
+                        if (!pv.Owner.CustomProperties.TryGetValue(Key, out object o) || !(o is string id) || id.Length == 0) continue;
+                        var pet = Array.Find(All, p => p.Id == id);
+                        if (pet == null) continue;
+                        want[pv.OwnerActorNr] = pet;
+                        owners[pv.OwnerActorNr] = na;
+                    }
+            }
+            gone.Clear();
+            foreach (var kv in all)
+                if (kv.Value.Go == null || !want.TryGetValue(kv.Key, out var pet) || pet != kv.Value.Pet || (kv.Key != 0 && owners[kv.Key] != kv.Value.Owner)) gone.Add(kv.Key);
+            foreach (int k in gone)
+            {
+                if (all[k].Go != null) Object.Destroy(all[k].Go);
+                all.Remove(k);
+            }
+            foreach (var kv in want)
+            {
+                if (all.ContainsKey(kv.Key)) continue;
+                var f = Make(kv.Value);
+                if (f == null) return;                   // no material yet, again in a second
+                f.Mine = kv.Key == 0;
+                owners.TryGetValue(kv.Key, out f.Owner);
+                all[kv.Key] = f;
+            }
+        }
+
+        private static readonly RaycastHit[] hits = new RaycastHit[16];
+
+        private static void Move(Follower f, Vector3 head, float yaw, Transform owner)
+        {
+            float dt = Mathf.Min(Time.deltaTime, 0.05f);
+            if (dt <= 0f) return;
+            bool mine = f.Mine, flies = f.Pet.Moves == "fly";
+            Vector3 way = head - f.LastHead;
+            f.LastHead = head;
+            if (!f.Placed || way.magnitude > 15f) { f.Side = yaw; f.Speed = 0f; way = Vector3.zero; }
+
+            // It stays where it is while you look around, and only comes along when you really turn.
+            float off = Mathf.Abs(Mathf.DeltaAngle(f.Side, yaw));
+            if (off > 50f) f.Turning = true; else if (off < 6f) f.Turning = false;
+            if (f.Turning) f.Side = Mathf.LerpAngle(f.Side, yaw, 1f - Mathf.Exp(-3f * dt));
+            f.Speed = Mathf.Lerp(f.Speed, way.magnitude / dt, 1f - Mathf.Exp(-6f * dt));
+
+            Vector3 goal = head + Quaternion.Euler(0f, f.Side, 0f) * new Vector3(mine && Left.Value ? -1f : 1f, 0f, mine ? 1.5f : 0.3f);
+            if (Time.time > f.NextLook)
+            {
+                f.NextLook = Time.time + 0.1f;
+                f.OnGround = false;
+                int n = Physics.RaycastNonAlloc(goal, Vector3.down, hits, 3.2f, ~0, QueryTriggerInteraction.Ignore);
+                for (int i = 0; i < n; i++)
+                {
+                    var c = hits[i].collider;            // not on players or titans
+                    if (c == null || c.attachedRigidbody != null || c is CharacterController || (owner != null && c.transform.IsChildOf(owner))) continue;
+                    if (f.OnGround && hits[i].point.y <= f.Ground) continue;
+                    f.OnGround = true;
+                    f.Ground = hits[i].point.y;
+                }
+            }
+            bool walks = f.OnGround && f.Speed < 14f && !flies;
+            goal.y = walks ? f.Ground : f.OnGround && flies ? Mathf.Max(f.Ground + 0.4f, head.y - 0.65f) : head.y - 0.8f;
+
+            Vector3 before = f.Pos;
+            if (!f.Placed || (goal - f.Pos).magnitude > 25f) { f.Pos = before = goal; f.Facing = yaw; f.Placed = true; }
+            f.Pos += way * (0.92f * Mathf.Clamp01((f.Speed - 3f) / 5f));        // at hook speed it has to keep up
+            f.Pos = Vector3.Lerp(f.Pos, goal, 1f - Mathf.Exp(-4f * dt));
+            if (walks) f.Pos.y = Mathf.Lerp(f.Pos.y, goal.y, 1f - Mathf.Exp(-12f * dt));
+
+            Vector3 step = f.Pos - before;
+            step.y = 0f;
+            f.Pace = Mathf.Lerp(f.Pace, step.magnitude / dt, 1f - Mathf.Exp(-8f * dt));
+            Vector3 look = f.Pace > 0.5f ? step : head - f.Pos;                 // where it goes, or at its owner
+            look.y = 0f;
+            if (look.sqrMagnitude > 1e-6f) f.Facing = Mathf.LerpAngle(f.Facing, Quaternion.LookRotation(look).eulerAngles.y, 1f - Mathf.Exp(-6f * dt));
+
+            // ---- how it moves ----
+            float busy = Mathf.Clamp01(f.Pace / 1.2f), t = Time.time;
+            f.Phase += dt * (6f + Mathf.Min(f.Pace, 5f) * 2.4f);
+            float up = 0f, lean = 0f, swing = 0f, size = Size.Value;
+            if (!walks) { up = Mathf.Sin(t * 2.2f) * 0.05f; lean = Mathf.Min(f.Speed, 20f) * 0.9f; swing = Mathf.Sin(t * 6f) * 14f; }
+            else if (f.Pet.Moves == "hop") { up = Mathf.Abs(Mathf.Sin(f.Phase)) * 0.13f * busy; lean = Mathf.Cos(f.Phase) * 10f * busy; }
+            else { up = Mathf.Abs(Mathf.Sin(f.Phase)) * 0.02f * busy; swing = Mathf.Sin(f.Phase) * 32f * busy; }
+            float spin = 0f, joy = (t - f.Cheer) / 0.7f;
+            if (joy >= 0f && joy < 1f) { up += Mathf.Sin(joy * Mathf.PI) * 0.35f; spin = 360f * Mathf.SmoothStep(0f, 1f, joy); }
+            float flap = Mathf.Sin(t * (f.Pet.Id == "bee" ? 55f : 11f)) * 32f;
+            f.Go.transform.SetPositionAndRotation(f.Pos + Vector3.up * up * size, Quaternion.Euler(lean, f.Facing + spin, 0f));
+            f.Go.transform.localScale = Vector3.one * size;
+            Turn(f, 'l', 0f, 0f, flies ? -flap : -Mathf.Abs(swing) * 0.5f);
+            Turn(f, 'r', 0f, 0f, flies ? flap : Mathf.Abs(swing) * 0.5f);
+            Turn(f, 't', 0f, Mathf.Sin(t * (busy > 0.3f ? 6f : 11f)) * 22f, 0f);
+            Turn(f, '1', swing, 0f, 0f);
+            Turn(f, '2', -swing, 0f, 0f);
+        }
+
+        private static void Turn(Follower f, char part, float x, float y, float z)
+        {
+            if (f.Moving.TryGetValue(part, out var tr) && tr != null) tr.localRotation = Quaternion.Euler(x, y, z);
+        }
+
+        // ---- building one ----
+
+        private static readonly Dictionary<string, Material> paint = new Dictionary<string, Material>();
+        private static readonly Dictionary<string, Mesh> meshes = new Dictionary<string, Mesh>();
+
+        private static Follower Make(Pet pet)
+        {
+            var mat = Paint(pet);
+            if (mat == null) return null;
+            var f = new Follower { Pet = pet, Go = new GameObject("DoggoLeveling_Pet_" + pet.Id) };
+            foreach (char group in "blrt12")
+            {
+                if (!pet.Parts.Exists(p => p.Group == group)) continue;
+                var g = new GameObject(group.ToString());
+                g.transform.SetParent(f.Go.transform, false);
+                g.transform.localPosition = Pivot(pet, group);
+                g.AddComponent<MeshFilter>().sharedMesh = Shape(pet, group);
+                g.AddComponent<MeshRenderer>().sharedMaterial = mat;
+                if (group != 'b') f.Moving[group] = g.transform;
+            }
+            return f;
+        }
+
+        private static Vector3 Pivot(Pet pet, char group) => pet.Pivots.TryGetValue(group, out var v) ? v : Vector3.zero;
+
+        private static List<int> Colours(Pet pet)
+        {
+            var l = new List<int>();
+            foreach (var p in pet.Parts) if (!l.Contains(p.Colour)) l.Add(p.Colour);
+            return l;
+        }
+
+        /// <summary>One small picture with a stripe for each colour, a bit darker at the bottom, on the game's plain handle material.</summary>
+        internal static Material Paint(Pet pet)
+        {
+            if (paint.TryGetValue(pet.Id, out var mat) && mat != null) return mat;
+            var rig = Object.FindObjectOfType<Cosmetics>();
+            if (rig == null || rig.handleMat == null || rig.handleMat.Length < 2 || rig.handleMat[1] == null) return null;
+            if (pet.Skin != null) return paint[pet.Id] = Painted(rig.handleMat[1], pet.Skin, pet.Skin + "_glow");
+            var colours = Colours(pet);
+            int w = colours.Count * 8;
+            var t = new Texture2D(w, 16, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
+            for (int x = 0; x < w; x++)
+                for (int y = 0; y < 16; y++) { var c = Skins.Rgb(colours[x / 8]) * Mathf.Lerp(pet.Glows ? 0.9f : 0.72f, 1f, y / 15f); c.a = !pet.Glows ? 1f : c.r > 0.6f && c.b < 0.72f ? 0.9f : c.b > 0.75f ? 0.6f : 0.04f; t.SetPixel(x, y, c); }
+            t.Apply(false);
+            mat = new Material(rig.handleMat[1]) { name = "DoggoLeveling_Pet_" + pet.Id, hideFlags = HideFlags.HideAndDontSave };
+            foreach (var p in new[] { "_MainTex", "_BaseMap" })
+                if (mat.HasProperty(p)) { mat.SetTexture(p, t); mat.SetTextureOffset(p, Vector2.zero); mat.SetTextureScale(p, Vector2.one); }
+            foreach (var p in new[] { "_Color", "_BaseColor" }) if (mat.HasProperty(p)) mat.SetColor(p, Color.white);
+            if (pet.Glows && mat.HasProperty("_Illum")) { mat.SetTexture("_Illum", t); mat.SetTextureOffset("_Illum", Vector2.zero); mat.SetTextureScale("_Illum", Vector2.one); }
+            return paint[pet.Id] = mat;
+        }
+
+        /// <summary>The game's plain handle material with our picture. The second one says how much each part glows by itself; the rest gets the light of the map.</summary>
+        internal static Material Painted(Material from, string picture, string glow)
+        {
+            var mat = new Material(from) { name = "DoggoLeveling_" + picture, hideFlags = HideFlags.HideAndDontSave };
+            foreach (var p in new[] { "_MainTex", "_BaseMap" })
+                if (mat.HasProperty(p)) { mat.SetTexture(p, Pics.Get(picture)); mat.SetTextureOffset(p, Vector2.zero); mat.SetTextureScale(p, Vector2.one); }
+            foreach (var p in new[] { "_Color", "_BaseColor" }) if (mat.HasProperty(p)) mat.SetColor(p, Color.white);
+            if (mat.HasProperty("_Illum")) { mat.SetTexture("_Illum", Pics.Get(glow)); mat.SetTextureOffset("_Illum", Vector2.zero); mat.SetTextureScale("_Illum", Vector2.one); }
+            return mat;
+        }
+
+        internal static Mesh Shape(Pet pet, char group)
+        {
+            string k = pet.Id + group;
+            if (meshes.TryGetValue(k, out var mesh) && mesh != null) return mesh;
+            var colours = Colours(pet);
+            var v = new List<Vector3>();
+            var n = new List<Vector3>();
+            var uv = new List<Vector2>();
+            var tri = new List<int>();
+            foreach (var part in pet.Parts)
+            {
+                if (part.Group != group) continue;
+                int first = v.Count, firstTri = tri.Count;
+                Vector3 pivot = Pivot(pet, group);
+                var turn = Quaternion.Euler(part.Turn);
+                float u = (colours.IndexOf(part.Colour) + 0.5f) / colours.Count;
+                bool strips = pet.Skin != null, down = (turn * Vector3.up).y < 0f;       // the light end of a strip is always up
+                void Add(Vector3 at, Vector3 normal, Vector2 on)
+                {
+                    v.Add(turn * Vector3.Scale(at, part.Size) + part.At - pivot);
+                    var outward = turn * new Vector3(normal.x / part.Size.x, normal.y / part.Size.y, normal.z / part.Size.z).normalized;
+                    n.Add(outward);
+                    uv.Add(strips ? new Vector2((colours.IndexOf(part.Colour) + 0.03f + 0.94f * on.x) / colours.Count, 0.02f + 0.96f * (down ? 1f - on.y : on.y)) : new Vector2(u, 0.5f + 0.4f * outward.y));
+                }
+                if (part.Shape == 'b') Box(Add, tri, first); else Round(Add, tri, first, part.Shape == 'c', strips);
+                for (int i = firstTri; i < tri.Count; i += 3)        // every side has to face out, also on the mirrored ones
+                {
+                    int a = tri[i], b = tri[i + 1], c = tri[i + 2];
+                    if (Vector3.Dot(Vector3.Cross(v[b] - v[a], v[c] - v[a]), n[a] + n[b] + n[c]) >= 0f) continue;
+                    tri[i + 1] = c;
+                    tri[i + 2] = b;
+                }
+            }
+            mesh = new Mesh { name = "DoggoLeveling_" + k, hideFlags = HideFlags.HideAndDontSave };
+            if (v.Count > 65000) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+            mesh.SetVertices(v);
+            mesh.SetNormals(n);
+            mesh.SetUVs(0, uv);
+            mesh.SetTriangles(tri, 0);
+            mesh.RecalculateBounds();
+            return meshes[k] = mesh;
+        }
+
+        private static void Box(Action<Vector3, Vector3, Vector2> add, List<int> tri, int at)
+        {
+            for (int axis = 0; axis < 3; axis++)
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    Vector3 normal = Vector3.zero, a = Vector3.zero, b = Vector3.zero;
+                    normal[axis] = side;
+                    a[(axis + 1) % 3] = 1f;
+                    b[(axis + 2) % 3] = 1f;
+                    foreach (var c in new[] { normal - a - b, normal - a + b, normal + a + b, normal + a - b })
+                        add(c, normal, new Vector2((axis == 0 ? c.z : c.x) * 0.5f + 0.5f, (axis == 1 ? c.z : c.y) * 0.5f + 0.5f));
+                    tri.AddRange(new[] { at, at + 1, at + 2, at, at + 2, at + 3 });
+                    at += 4;
+                }
+        }
+
+        /// <summary>A ball, or a cone standing on its flat side.</summary>
+        private static void Round(Action<Vector3, Vector3, Vector2> add, List<int> tri, int at, bool cone, bool fine)
+        {
+            int around = fine ? 16 : 14, rings = cone ? 4 : fine ? 12 : 10;
+            for (int i = 0; i < rings; i++)
+            {
+                float r, y, nr, ny;
+                if (cone)
+                {
+                    r = i == 1 || i == 2 ? 1f : 0f;
+                    y = i == 3 ? 1f : -1f;
+                    nr = i < 2 ? 0f : 0.9f;
+                    ny = i < 2 ? -1f : 0.45f;
+                }
+                else { float a = Mathf.PI * i / (rings - 1); nr = r = Mathf.Sin(a); ny = y = -Mathf.Cos(a); }
+                for (int j = 0; j <= around; j++)
+                {
+                    float a = Mathf.PI * 2f * j / around, x = Mathf.Cos(a), z = Mathf.Sin(a);
+                    add(new Vector3(r * x, y, r * z), new Vector3(nr * x, ny, nr * z), new Vector2(j / (float)around, cone ? i == 3 ? 1f : 0f : i / (rings - 1f)));
+                }
+            }
+            for (int i = 0; i < rings - 1; i++)
+                for (int j = 0; j < around; j++)
+                {
+                    int a = at + i * (around + 1) + j, b = a + around + 1;
+                    tri.AddRange(new[] { a, b, b + 1, a, b + 1, a + 1 });
+                }
+        }
+    }
+}

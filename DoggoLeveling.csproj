@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>DoggoLeveling</AssemblyName>
+    <Version>1.26.1</Version>
+    <ModGuid>doggo.aoq.leveling</ModGuid>
+    <ModName>DoggoLeveling</ModName>
+  </PropertyGroup>
+  <Import Project="..\..\shared\AoQMod.props" />
+  <!-- build-test.bat only: everything other players can do is on, without switches. Never release that one. -->
+  <PropertyGroup Condition="'$(DoggoTest)' == 'true'">
+    <DefineConstants>$(DefineConstants);DOGGO_TEST</DefineConstants>
+  </PropertyGroup>
+  <!-- AoQ Mod Manager 2 menu API, for when Doggo Menu is not installed -->
+  <ItemGroup>
+    <Compile Include="..\..\shared\thirdparty\ModMenuBridge.cs" Link="AoQMM\ModMenuBridge.cs" />
+  </ItemGroup>
+  <!-- The picture handle, the menu pictures and the pets, inside the DLL -->
+  <ItemGroup>
+    <EmbeddedResource Include="art\fox_both*.jpg;art\menu.pak;art\pets.txt;art\gym.txt;art\paint.txt;art\frost.txt;art\frost.mesh;art\mountain.txt;art\flags.txt;art\moves.txt;art\sounds.pak;art\wear.txt;art\wear.pak" LogicalName="%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

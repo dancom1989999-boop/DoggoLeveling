@@ -1,0 +1,173 @@
+// Keeps unfair kills off the leaderboard.
+//
+// A kill does not count there while your perks are on, when the boomerang or the thunder spears made it (or were just
+// fired), while the host runs a game, or with infinite gas from the host. All other kills count as normal.
+// The leaderboard gets kills in two ways, and both are handled: the number of kills this session (LeaderboardRedirector),
+// and your lifetime total (the game). Kills that don't count are remembered and taken off that total before it is sent.
+// Clear times and kill streaks are never sent: they can't be split into fair and unfair.
+//
+// If something here can't do its work, all score uploads are blocked instead (ScoreGuard). Doggo mods that are cheats do
+// that too, whatever is set here.
+using System;
+using System.Reflection;
+using AoQShared;
+using BepInEx;
+using BepInEx.Bootstrap;
+using HarmonyLib;
+using Photon.Pun;
+using UnityEngine;
+using Hashtable = ExitGames.Client.Photon.Hashtable;
+
+namespace DoggoLeveling
+{
+    internal static class FairPlay
+    {
+        internal const string HeldKey = "lb_held";           // kills that must never be on the leaderboard
+        private const string GameKey = "dgGame";
+        private const float After = 30f, AfterShot = 10f;    // seconds. What a perk gave you does not end the moment you switch it off
+
+        private static BaseUnityPlugin owner;
+        private static FieldInfo session;                    // the leaderboard mod's count
+        private static float until;
+        private static string reason;
+        private static bool looked, skipping;
+
+        internal static void Init(Harmony h, BaseUnityPlugin plugin)
+        {
+            owner = plugin;
+            var me = typeof(FairPlay);
+            var first = Safe.Hook(me, nameof(BeforeKill));
+            var total = Safe.Hook(me, nameof(BeforeTotal));
+            if (first != null) first.priority = Priority.First;
+            if (total != null) total.priority = Priority.First;
+            bool ok = Safe.Patch(h, Safe.Method(typeof(Scoring), "UpdateKills"), prefix: first, finalizer: Safe.Hook(me, nameof(AfterKill)));
+            ok &= Safe.Patch(h, Safe.Method(typeof(LeaderboardMongoDB), "UpdatePlayer"), prefix: total);
+            foreach (var t in new[] { typeof(Highscores), typeof(TitanClearLB), typeof(DummyClearLB) })
+                ok &= Safe.Patch(h, Safe.Method(t, "AddNewHighscore"), prefix: Safe.Hook(me, nameof(NeverSend)));
+            ok &= Safe.Patch(h, Safe.Method(typeof(HardcoreKillstreakLBFetch), "AddNewHardcoreKillstreak"), prefix: Safe.Hook(me, nameof(NeverSend)));
+            if (!ok) BlockAll("the game's score code could not be reached");
+        }
+
+        internal static void BlockAll(string why)
+        {
+            Safe.Log?.LogWarning("All score uploads are blocked: " + why);
+            ScoreGuard.Engage(owner);
+        }
+
+        /// <summary>Once every mod is loaded: the leaderboard mod's own count.</summary>
+        private static void Look()
+        {
+            looked = true;
+            foreach (var kv in Chainloader.PluginInfos)
+            {
+                var info = kv.Value;
+                string name = info != null && info.Metadata != null ? info.Metadata.Name ?? "" : "";
+                if (info == null || info.Instance == null || kv.Key.StartsWith("doggo.", StringComparison.OrdinalIgnoreCase)) continue;
+                if (kv.Key.IndexOf("leaderboard", StringComparison.OrdinalIgnoreCase) < 0 && name.IndexOf("leaderboard", StringComparison.OrdinalIgnoreCase) < 0) continue;
+                var f = info.Instance.GetType().GetField("SessionKills", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+                if (f == null || f.FieldType != typeof(int) || session != null) { BlockAll("this version of " + name + " counts kills in another way"); return; }
+                session = f;
+                Safe.Log?.LogInfo("Leaderboard: unfair kills are kept out of " + name);
+            }
+        }
+
+        // ---- what is unfair right now ----
+
+        private static string Now()
+        {
+            if (Progress.UsePerks == null || (Progress.UsePerks.Value && Progress.PerkLevels > 0)) return "perks are on";
+            if (Games.Running || (PhotonNetwork.InRoom && Link.Room(GameKey) is bool on && on)) return "a game is on";
+            if (PhotonNetwork.InRoom && Link.Is(Link.Help) && Link.Room(Link.RoomGas) is bool gas && gas) return "the host gives infinite gas";
+            return null;
+        }
+
+        internal static void Tick()
+        {
+            if (!looked) Look();
+            string now = Now();
+            if (now != null) Mark(now, After);
+            // Some seconds into the first level, after the game's own messages.
+            if (Progress.UsePerks.Value && Progress.PerkLevels > 0 && Time.timeSinceLevelLoad > 14f && PlayerManager.instance != null && PlayerManager.instance.scorePopup != null)
+                Warn("perks", PerkWarning);
+        }
+
+        /// <summary>The host tells the others that a game is on, so it doesn't count for them either.</summary>
+        internal static void SlowTick()
+        {
+            if (!Games.Host) return;
+            bool told = Link.Room(GameKey) is bool on && on;
+            if (told != Games.Running) PhotonNetwork.CurrentRoom.SetCustomProperties(new Hashtable { { GameKey, Games.Running } });
+        }
+
+        private static void Mark(string why, float seconds)
+        {
+            float end = Time.unscaledTime + seconds;
+            if (end < until) return;
+            until = end;
+            reason = why;
+        }
+
+        /// <summary>A weapon from the shop was fired.</summary>
+        internal static void Shot(string what)
+        {
+            Mark(what + " was used", AfterShot);
+            Warn(what, $"Careful: kills with {what} don't count for the leaderboard");
+        }
+
+        internal const string PerkWarning = "Careful: with perks on, your kills don't count for the leaderboard";
+        private static readonly System.Collections.Generic.HashSet<string> warned = new System.Collections.Generic.HashSet<string>();
+
+        /// <summary>Each warning once every time you start the game. Not a pop-up you can switch off.</summary>
+        private static void Warn(string key, string text) { if (warned.Add(key)) Plugin.Show(text); }
+
+        /// <summary>Another player filled my gas or blades.</summary>
+        internal static void Helped() => Mark("you got a refill from a player", After);
+
+        private static bool Fair => looked && Now() == null && Time.unscaledTime >= until && !Plugin.Throwing && !ScoreGuard.Engaged;
+
+        internal static bool Counts => Fair;
+
+        internal static string Status()
+        {
+            if (ScoreGuard.Engaged) return "off, blocked by a cheat mod";
+            string now = Now();
+            if (now != null) return "off, " + now;
+            float left = until - Time.unscaledTime;
+            return left > 0f ? $"off for {Mathf.CeilToInt(left)} s, {reason}" : "your kills count";
+        }
+
+        // ---- the hooks ----
+
+        private static void BeforeKill(out int __state)
+        {
+            __state = -1;
+            if (Fair) return;
+            skipping = true;
+            Progress.Put(HeldKey, Progress.Get(HeldKey) + 1);
+            if (session != null) __state = (int)session.GetValue(null);
+        }
+
+        private static Exception AfterKill(int __state, Exception __exception)
+        {
+            skipping = false;
+            if (session != null && __state >= 0 && (int)session.GetValue(null) > __state) session.SetValue(null, __state);
+            return __exception;
+        }
+
+        /// <summary>The lifetime total, on its way to the leaderboard.</summary>
+        private static bool BeforeTotal(ref int __0)
+        {
+            if (skipping || !looked) return false;
+            __0 = Mathf.Max(0, __0 - Progress.Get(HeldKey));
+            return true;
+        }
+
+        private static bool NeverSend(MethodBase __originalMethod)
+        {
+            var type = __originalMethod.DeclaringType;
+            var board = UnityEngine.Object.FindObjectOfType(type) as MonoBehaviour;
+            if (board != null && AccessTools.Method(type, "DownloadHighscores") != null) board.Invoke("DownloadHighscores", 0f);     // still show it
+            return false;
+        }
+    }
+}

@@ -1,0 +1,124 @@
+// The boomerang: bought once with coins. Throws a blade that flies out, cuts napes on the way, and comes back.
+// Other players with DoggoLeveling see it fly.
+using System;
+using System.Collections.Generic;
+using AoQShared;
+using BepInEx.Configuration;
+using Photon.Pun;
+using UnityEngine;
+
+namespace DoggoLeveling
+{
+    internal static class Boomerang
+    {
+        internal const int Cost = 10000;
+        private const float Flight = 1.6f, Reach = 45f, Cut = 3.5f, Wait = 3f;
+
+        internal static ConfigEntry<bool> On;
+        internal static Buttons Use;
+        private static float next;
+
+        private sealed class Throw
+        {
+            public GameObject Go;
+            public Vector3 From, Dir;
+            public float Age, Far = Reach, Wide = Cut;
+            public int Hits;
+            public bool Mine;
+            public Dictionary<Component, Transform> Targets;    // titans not cut yet, with their nape
+        }
+        private static readonly List<Throw> flying = new List<Throw>();
+
+        internal static bool Owned => Progress.Get("own_boomerang") == 1;
+
+        internal static void Init()
+        {
+            var c = Plugin.Cfg;
+            On = c.Bind("Boomerang", "Enabled", true, "Use the boomerang once you own it.");
+            Use = new Buttons("Boomerang", "Y", "Left stick click");
+        }
+
+        internal static void Buy()
+        {
+            if (Owned || !Progress.Spend(Cost)) return;
+            Progress.Unlock("own_boomerang");      // its award follows with the next kill or save
+            Plugin.Say("The boomerang is yours! Throw it with " + Use);
+        }
+
+        internal static void Clear() => flying.Clear();      // the objects go with the level
+
+        internal static void Tick()
+        {
+            var pm = PlayerManager.instance;
+            Transform hand = pm != null ? pm.rightHandAnchor : null;
+            bool pressed = Use.Pressed() && Owned && On.Value;
+            if (pressed && hand != null && Time.time > next && !StaticVariables.grabbed && !StaticVariables.killed)
+            {
+                next = Time.time + Wait - 0.3f * Progress.Perk("boomwait");
+                FairPlay.Shot("the boomerang");
+                Launch(hand.position, hand.forward, true);
+                if (PhotonNetwork.InRoom) Link.SendThrow(hand.position, hand.forward);
+            }
+            for (int i = flying.Count - 1; i >= 0; i--)
+                if (!Fly(flying[i], hand)) { if (flying[i].Go != null) UnityEngine.Object.Destroy(flying[i].Go); flying.RemoveAt(i); }
+        }
+
+        /// <summary>Someone else's throw is only a picture here: their own game does the cutting.</summary>
+        internal static void Launch(Vector3 from, Vector3 dir, bool mine)
+        {
+            if (flying.Count > 20) return;
+            var t = new Throw { From = from, Dir = dir.normalized, Mine = mine, Go = Shape(PrimitiveType.Cube, mine ? new Color(0.8f, 0.9f, 1f) : new Color(1f, 0.85f, 0.5f)) };
+            t.Go.name = "DoggoLeveling_Boomerang";
+            t.Go.transform.localScale = new Vector3(0.08f, 0.02f, 1.2f);
+            t.Go.transform.position = from;
+            if (mine)
+            {
+                t.Far *= 1f + 0.1f * Progress.Perk("boomfar");
+                t.Wide *= 1f + 0.1f * Progress.Perk("boomwide");
+                t.Targets = new Dictionary<Component, Transform>();
+                foreach (var titan in Plugin.Alive()) t.Targets[titan] = Nape(titan);
+            }
+            flying.Add(t);
+        }
+
+        private static bool Fly(Throw t, Transform hand)
+        {
+            t.Age += Time.deltaTime;
+            float f = t.Age / Flight;
+            if (f >= 1f || t.Go == null) return false;
+            Vector3 origin = t.Mine && hand != null ? Vector3.Lerp(t.From, hand.position, f) : t.From;
+            Vector3 at = origin + t.Dir * Mathf.Sin(f * Mathf.PI) * t.Far;
+            t.Go.transform.SetPositionAndRotation(at, Quaternion.Euler(0f, t.Age * 1500f, 0f));
+            if (!t.Mine) return true;
+            Frost.Thrown(at, t.Wide, 500);
+            foreach (var kv in new List<KeyValuePair<Component, Transform>>(t.Targets))
+            {
+                if (kv.Key == null) { t.Targets.Remove(kv.Key); continue; }
+                Vector3 nape = kv.Value != null ? kv.Value.position : kv.Key.transform.position + Vector3.up * kv.Key.transform.lossyScale.y;
+                if (Vector3.Distance(nape, at) > t.Wide) continue;
+                t.Targets.Remove(kv.Key);
+                if (Plugin.Cut(kv.Key, "boom")) Progress.MostHits("best_throw", ++t.Hits);
+            }
+            return true;
+        }
+
+        private static readonly System.Reflection.FieldInfo fSolo = Safe.Field(typeof(SwordTrigger), "location"), fMulti = Safe.Field(typeof(SwordTrigger_Multi), "location");
+
+        internal static Transform Nape(Component titan)
+        {
+            foreach (var s in titan.GetComponentsInChildren<SwordTrigger>()) if (Safe.Get(s, fSolo, -1) == 0) return s.transform;
+            foreach (var s in titan.GetComponentsInChildren<SwordTrigger_Multi>()) if (Safe.Get(s, fMulti, -1) == 0) return s.transform;
+            return null;
+        }
+
+        internal static GameObject Shape(PrimitiveType type, Color c)
+        {
+            var g = GameObject.CreatePrimitive(type);
+            var col = g.GetComponent<Collider>();
+            if (col != null) UnityEngine.Object.DestroyImmediate(col);
+            var sh = Shader.Find("Sprites/Default") ?? Shader.Find("UI/Default") ?? Shader.Find("Hidden/Internal-Colored");
+            g.GetComponent<Renderer>().sharedMaterial = new Material(sh) { color = c };
+            return g;
+        }
+    }
+}
