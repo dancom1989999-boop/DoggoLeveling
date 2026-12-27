@@ -76,7 +76,12 @@ namespace DoggoLeveling
         private static int strong;                       // how often I found strength in this dungeon
         internal static void Stronger() { if (strong < 6) strong++; }
         internal static void NewGame() { strong = 0; }
-        internal static int Boost(int amount) => strong > 0 && amount < 100000000 ? amount + amount / 4 * strong : amount;
+        internal static int Boost(int amount)
+        {
+            if (amount > 10000000) return amount;
+            int fight = Extra.Skill(Extra.Fight), all = amount + amount * 25 * strong / 100 + amount * 10 * fight / 100;
+            return fight >= 3 && UnityEngine.Random.value < (fight >= Extra.Nodes ? 0.2f : 0.1f) ? all * 3 : all;
+        }
         private static int Heals => 1 + (Better(Healing) ? 1 : 0) + (Class == Healer ? 1 : 0);
 
         internal sealed class Arm { internal string Name, About, Model, Shot; internal int Price; internal float Wait; }
@@ -393,7 +398,7 @@ namespace DoggoLeveling
                     return;
                 }
                 Find(Potion, -1);
-                Dungeon.Heal(2);
+                Dungeon.Heal(Extra.Skill(Extra.Life) >= 2 ? 3 : 2);
                 Sfx.Me("splat", 0.6f);
             }
             else if (heldItem != Potion && offSpeed.magnitude > 1.6f)

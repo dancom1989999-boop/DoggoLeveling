@@ -48,6 +48,14 @@ namespace DoggoLeveling
             BeastPage(menu.Page("roc", "Storm Roc"), Beasts.Roc);
             BeastPage(menu.Page("wyrm", "Sand Wyrm"), Beasts.Wyrm);
             BeastPage(menu.Page("widow", "Widow Queen"), Beasts.Widow);
+            BeastPage(menu.Page("kraken", "Kraken"), Beasts.Kraken);
+            BeastPage(menu.Page("ember", "Ember Dragon"), Beasts.Dragon);
+            BeastPage(menu.Page("golem", "Stone Golem"), Beasts.Golem);
+            BeastPage(menu.Page("samurai", "Ghost Samurai"), Beasts.Samurai);
+            BossesPage(menu.Page("bosses", "Hard bosses and boss rush"));
+            QuestPage(menu.Page("quests", "Quests, skills, prestige"));
+            StylePage(menu, menu.Page("style", "Hats, trails, titles"));
+            ClanPage(menu.Page("clan", "Clan and gifts"));
             DungeonPage(menu.Page("dungeon", "Dungeon"));
             ArmsPage(menu.Page("arms", "Dungeon gear"));
             ColosseumPage(menu.Page("colosseum", "Colosseum"));
@@ -104,6 +112,9 @@ namespace DoggoLeveling
                 .Text(() => Small($"Swapping costs {Progress.RefreshCost} coins.")).Id("SwapPrice");
 
             p.Header("More")
+                .SubPage("Quests, skills and prestige", "quests")
+                .SubPage("Hats, trails, kill effects and titles", "style")
+                .SubPage("Clan and giving coins", "clan")
                 .SubPage("My stats", "stats").Pic("i_stats")
                 .SubPage("How it works", "help").Pic("i_help");
 #if DOGGO_TEST
@@ -357,6 +368,11 @@ namespace DoggoLeveling
                 .SubPage("Boss: Storm Roc", "roc")
                 .SubPage("Boss: Sand Wyrm", "wyrm")
                 .SubPage("Boss: Widow Queen", "widow")
+                .SubPage("Boss: Kraken", "kraken")
+                .SubPage("Boss: Ember Dragon", "ember")
+                .SubPage("Boss: Stone Golem", "golem")
+                .SubPage("Boss: Ghost Samurai", "samurai")
+                .SubPage("Hard bosses, two at once, boss rush, trophies", "bosses")
                 .SubPage("Dungeon", "dungeon")
                 .SubPage("Colosseum", "colosseum")
                 .SubPage("Capture the flag", "flags").Pic("i_flags")
@@ -505,6 +521,46 @@ namespace DoggoLeveling
                     .Text("<b>Circling:</b> it swims around you, half out of the ground. Stay away from its head, and cut its body.")
                     .Text("<b>Sinkhole:</b> the ground in the big circle falls in. Be in the air or outside it.")
                     .Text("<b>Through a house:</b> it bursts up through a house near you, and the walls fly around. Don't hide next to one.");
+            else if (which == Beasts.Kraken)
+                p.Text("A giant sea monster that breaks out of the ground. It hardly walks: it dives, and comes up again somewhere else.")
+                    .Text("<b>1.</b> Cut the 4 arms with the golden bands. A cut arm falls off.")
+                    .Text("<b>2.</b> Then cut its red eye, high on its forehead. At half health two arms grow back.")
+                    .Header("Its attacks")
+                    .Text("<b>Slam:</b> two or three arms come down in long lines. Leave the line of circles.")
+                    .Text("<b>Ink:</b> it does not kill, but you can hardly move for 6 seconds.")
+                    .Text("<b>Arms from below:</b> they shoot out of the ground at the circles.")
+                    .Text("<b>Whirl:</b> when you are close, all its arms sweep around. Go up, or away.")
+                    .Text("<b>Dive:</b> it goes under and comes up right below you. Leave the big circle.")
+                    .Text("<b>Houses and trees:</b> it tears them out and throws them at the big circle.");
+            else if (which == Beasts.Dragon)
+                p.Text("A dragon that circles above its place and breathes fire.")
+                    .Text("<b>1.</b> Cut the glowing knobs on both wings, and the glowing rings on its neck and tail. Each time it falls to the ground for a few seconds.")
+                    .Text("<b>2.</b> Then cut the fire stone on its back, between the wings.")
+                    .Header("Its attacks")
+                    .Text("<b>Dive:</b> it swoops down at you. Get out of its way.")
+                    .Text("<b>Fireballs:</b> a volley that hits where the circles are.")
+                    .Text("<b>Fire rain:</b> flames shoot up at the circles and burn for a moment.")
+                    .Text("<b>Fire breath:</b> it comes down low and breathes fire in front of it. Unlike the wind of the Storm Roc, this kills. Get to its side.")
+                    .Text("<b>Perch:</b> it lands on the highest roof and spits fire from there. That is a good moment to cut it.");
+            else if (which == Beasts.Golem)
+                p.Text("A giant made of rocks. Slow, but every step shakes.")
+                    .Text("<b>1.</b> Cut the 4 glowing bands: both arms and both legs.")
+                    .Text("<b>2.</b> Then cut the stone on top of its head. At half health two bands grow back.")
+                    .Header("Its attacks")
+                    .Text("<b>Slam:</b> a ring runs over the ground, and pillars of stone shoot up at the circles.")
+                    .Text("<b>Rocks:</b> it throws them at the circles.")
+                    .Text("<b>Leap:</b> leave the big circle, and be off the ground when it lands.")
+                    .Text("<b>Spin:</b> when you are close, its arms sweep around it. Go up.")
+                    .Text("<b>Houses and trees:</b> it tears them out and throws them.");
+            else if (which == Beasts.Samurai)
+                p.Text("A giant ghost in armour with a long sword. He is the fastest of them.")
+                    .Text("<b>1.</b> Cut the 4 spirit rings: both arms and both legs.")
+                    .Text("<b>2.</b> Then cut the jewel on his helmet. At half health two rings come back.")
+                    .Header("His attacks")
+                    .Text("<b>Flying cut:</b> a cut runs over the ground in a straight line. When he is furious, three of them in a fan. Step aside or go up.")
+                    .Text("<b>Ghost blades:</b> they fly fast and straight at the circles.")
+                    .Text("<b>Leap:</b> leave the big circle, and be off the ground when he lands.")
+                    .Text("<b>Spin:</b> when you are close, his sword sweeps around him. Go up.");
             else
                 p.Text("A giant spider that comes down on a thread.")
                     .Text("<b>1.</b> Cut her 4 front legs, the ones with the red bands. A cut leg falls off.")
@@ -518,7 +574,143 @@ namespace DoggoLeveling
             p.Text("<b>One hit and you are dead.</b> Harder cuts do more damage, with no limit.")
                 .Header("Reward")
                 .Text($"Every player in the server who has DoggoLeveling gets {Paint(Frost.WinCoins.ToString("N0") + " coins", Gold)} and {Paint(Frost.WinXp.ToString("N0") + " XP", Green)}, also those who did not get a cut in.")
-                .Text(Small("It has more health when more players have DoggoLeveling. Broken houses and trees come back after a while. Everyone needs 1.31 or newer, or they see something else than you."));
+                .Text(Small("It has more health when more players have DoggoLeveling. Broken houses and trees come back after a while. Everyone needs 1.32 or newer, or they see something else than you."));
+        }
+
+        // ---- hard bosses, two at once, the boss rush, trophies ----
+
+        private static int pairWith;
+        private static string BossName(int i) => i < 2 ? Frost.Names[i] : Beasts.Name(i - 2);
+        private static string BossStat(int i) => i == 0 ? "frost" : i == 1 ? "mountain" : Beasts.Stat(i - 2);
+
+        private static void BossesPage(PageBuilder p)
+        {
+            const EntryFlags host = EntryFlags.MasterOnly | EntryFlags.InRoomOnly;
+            var beasts = new string[Beasts.Count];
+            for (int i = 0; i < beasts.Length; i++) beasts[i] = Beasts.Name(i);
+            p.Text(Frost.Status).Id("BossStatus")
+                .Header("Hard version")
+                .Text("Twice the health, faster, and less time between attacks. Every player gets " + Paint("5,000 coins", Gold) + " and " + Paint("7,000 XP", Green) + " instead of 2,000 and 3,000, and a golden trophy.")
+                .Trigger("Hard bosses: off", () => Frost.SetHard(true), "Switch on").Flags(host).Id("HardOff").When(() => !Frost.Hard)
+                .Trigger("Hard bosses: " + Paint("on", Orange), () => Frost.SetHard(false), "Switch off").Flags(host).Id("HardOn").When(() => Frost.Hard)
+                .Header("Two at once")
+                .Text("The one you pick, and the Frost Titan next to it. Both have a bit less health. You get the reward for both.")
+                .Choice("The other one", beasts, () => pairWith, i => pairWith = i).Inputs(ChoiceInput.Cycle | ChoiceInput.Dropdown).Id("PairWith").Flags(host)
+                .Trigger("Summon both", () => Frost.SummonPair(2 + pairWith), "Summon").Flags(host).Id("Pair").When(() => !Frost.Here)
+                .Header("Boss rush")
+                .Text("Nine bosses, one after the other, with less health than normal. The clock runs until the last one is beaten. You get the reward for each, and " + Paint("5,000 coins", Gold) + " more at the end (12,000 on hard).")
+                .Status("Your best time", () => Progress.Get("rush_best") > 0 ? $"{Progress.Get("rush_best") / 60}:{Progress.Get("rush_best") % 60:00}" : "none yet").Id("RushBest")
+                .Trigger("Start the boss rush", () => Frost.BossRush(), "Start").Flags(host).Id("RushStart").When(() => !Frost.Rushing)
+                .Trigger("Stop the boss rush", () => Frost.BossRush(), "Stop").Flags(host).Id("RushStop").When(() => Frost.Rushing)
+                .Trigger("Send it away", () => Frost.Dismiss(), "Send away").Flags(host).When(() => Frost.Here && !Frost.Rushing)
+                .Header("Trophies");
+            for (int i = 0; i < 2 + Beasts.Count; i++)
+            {
+                int k = i;
+                p.Status(BossName(k), () =>
+                {
+                    int n = Progress.Get(BossStat(k)), hard = Progress.Get("hard_" + BossStat(k));
+                    return n == 0 ? Paint("not beaten yet", Grey) : Paint($"beaten {n:N0}x", Gold) + (hard > 0 ? "   " + Paint($"hard {hard:N0}x", Orange) : "");
+                }).Id("Trophy" + k);
+            }
+            p.Text(Warning("Every player needs DoggoLeveling 1.32 or newer."));
+        }
+
+        // ---- quests, skills, prestige ----
+
+        private static void QuestPage(PageBuilder p)
+        {
+            p.Header("Quests for today");
+            for (int i = 0; i < Extra.Quests; i++)
+            {
+                int k = i;
+                if (k == 3) p.Header("Quest for this week");
+                p.Text(() => $"{Extra.QuestText(k)}  {Paint(Extra.QuestDone(k) ? "done" : $"+{Extra.QuestCoins(k):N0} coins", Extra.QuestDone(k) ? Green : Gold)}").Id("QuestText" + k)
+                    .Progress("Done", () => Extra.QuestHave(k) / (float)Extra.QuestGoal(k), () => $"{Extra.QuestHave(k):N0} / {Extra.QuestGoal(k):N0}").Id("Quest" + k);
+            }
+            p.Header("Skills")
+                .Text(() => $"You have {Paint(Mathf.Max(0, Extra.Points).ToString(), Gold)} points. One for every 2 levels up to level 50, and 25 for each prestige.").Id("SkillPoints");
+            for (int t = 0; t < Extra.Trees.Length; t++)
+            {
+                int k = t;
+                p.Trigger(Extra.Trees[k], () => Extra.SkillBuy(k), "Next step").Id("Skill" + k).When(() => Extra.Skill(k) < Extra.Nodes)
+                    .Status(Extra.Trees[k], () => Paint("All of it", Green)).Id("SkillFull" + k).When(() => Extra.Skill(k) >= Extra.Nodes)
+                    .Text(() => Small($"{Extra.Skill(k)} of {Extra.Nodes}. " + (Extra.Skill(k) > 0 ? "Now: " + Extra.NodeTexts[k][Extra.Skill(k) - 1] + ". " : "") + (Extra.Skill(k) < Extra.Nodes ? $"Next, for {Extra.Skill(k) + 1} points: {Extra.NodeTexts[k][Extra.Skill(k)]}." : ""))).Id("SkillText" + k);
+            }
+            p.Trigger("Take all skill points back", () => Extra.SkillReset(), "Take back").Tip("Costs nothing.")
+                .Text(Small("Skills work in the dungeon and on coins, so they never touch the leaderboard."))
+                .Header("Prestige")
+                .Status("Stars", () => $"{Extra.Prestige} / {Extra.PrestigeMost}").Id("Stars")
+                .Text($"From level {Extra.PrestigeLevel} you can start at level 1 again. You get 10% more coins and XP for ever, 10,000 coins, 25 skill points and a star that others see. You keep everything else.")
+                .Trigger("Prestige", () => Extra.PrestigeUp(), "Do it").Confirm("Start at level 1 again? You keep your coins, perks and everything you bought.")
+                    .EnabledWhen(() => Progress.Level >= Extra.PrestigeLevel && Extra.Prestige < Extra.PrestigeMost, $"You need level {Extra.PrestigeLevel}");
+        }
+
+        // ---- hats, trails, kill effects, titles ----
+
+        private static void StylePage(MenuBuilder menu, PageBuilder p)
+        {
+            p.Text("Players with DoggoLeveling 1.32 see your hat, your trail, your kill effect and your title. You see your own trail and kill effect.");
+            for (int i = 0; i < Extra.Kinds.Length; i++)
+            {
+                int kind = i;
+                p.SubPage(Extra.Kinds[kind], "style" + kind);
+                var q = menu.Page("style" + kind, Extra.Kinds[kind]);
+                if (kind == Extra.Title) q.Text(Small("Titles cost nothing: you earn them."));
+                for (int k = 1; k < Extra.Looks[kind].Length; k++)
+                {
+                    int at = k;
+                    var l = Extra.Looks[kind][at];
+                    string id = $"Look{kind}_{at}";
+                    if (l.Stat != null) q.Status(l.Name, () => $"{Mathf.Min(Progress.Get(l.Stat), l.Goal):N0} / {l.Goal:N0}").Id(id + "need").Tip(TitleHow(l.Id)).When(() => !Extra.Have(kind, at));
+                    else q.Trigger(l.Name, () => Extra.Use(kind, at), $"{l.Price:N0} coins").Id(id + "buy").When(() => !Extra.Have(kind, at)).EnabledWhen(() => Progress.Get("coins") >= l.Price, "Not enough coins yet");
+                    q.Trigger(l.Name, () => Extra.Use(kind, at), "Wear").Id(id + "wear").When(() => Extra.Have(kind, at) && Extra.Worn(kind) != at)
+                        .Trigger(l.Name + "  " + Paint("on", Green), () => Extra.Use(kind, at), "Take off").Id(id + "off").When(() => Extra.Worn(kind) == at);
+                }
+            }
+        }
+
+        private static string TitleHow(string id)
+        {
+            switch (id)
+            {
+                case "slayer": return "Kill titans.";
+                case "crawl": return "Kill crawlers.";
+                case "diver": return "Get this far in the dungeon.";
+                case "dragon": return "Beat the dragon in the last room of the dungeon.";
+                case "king": return "Beat the Monkey King.";
+                case "ghost": return "Beat the Ghost Samurai.";
+                case "hunter": return "Beat big bosses.";
+                case "night": return "Get this far in the dungeon on nightmare.";
+                case "champ": return "Win team games.";
+                case "rich": return "Have this many coins at once.";
+                case "fast": return "Finish a boss rush.";
+                default: return "Get a prestige star.";
+            }
+        }
+
+        // ---- clan and gifts ----
+
+        private static void ClanPage(PageBuilder p)
+        {
+            p.Header("Your clan")
+                .Text("Pick 2 to 4 letters. Everyone with the same letters is one clan, and the letters show above your head.");
+            for (int i = 0; i < 4; i++) { int k = i; p.Choice("Letter " + (k + 1), Extra.Letters, () => Extra.Letter(k), c => Extra.Letter(k, c)).Inputs(ChoiceInput.Cycle | ChoiceInput.Dropdown).Id("ClanLetter" + k); }
+            p.Trigger("Leave the clan", () => Extra.LeaveClan(), "Leave").When(() => Extra.Clan.Length > 0)
+                .Header("Goals for this week").When(() => Extra.Clan.Length > 0)
+                .Text(() => { int kills = Extra.ClanKills(out int people); return $"[{Extra.Clan}] killed {kills:N0} titans this week, {people} {(people == 1 ? "player" : "players")} that you met."; }).Id("ClanKills").When(() => Extra.Clan.Length > 0);
+            for (int i = 0; i < 3; i++)
+            {
+                int k = i;
+                p.Status($"{Extra.ClanGoals[k]:N0} titans together", () => Extra.ClanGot(k) ? Paint($"+{Extra.ClanCoins[k]:N0}", Green) : Paint($"{Extra.ClanCoins[k]:N0} coins", Gold)).Id("ClanGoal" + k).When(() => Extra.Clan.Length > 0);
+            }
+            p.Text(Small("There is no server for this mod: you hear how much the others did when you are in the same server with them."))
+                .Header("Give coins")
+                .Trigger("To", () => Extra.NextFriend(), "Next player").Flags(EntryFlags.InRoomOnly)
+                .Status("Player", () => Extra.FriendName()).Id("GiftTo")
+                .Choice("How much", Extra.GiftNames, () => Extra.GiftCoins, i => Extra.GiftCoins = i).Id("GiftCoins")
+                .Trigger("Give them", () => Extra.Gift(), "Give").Flags(EntryFlags.InRoomOnly).Confirm("Give your coins away? You can't get them back.")
+                .Text(Small("They need DoggoLeveling 1.32. Nobody can get more than 25,000 coins a day this way."));
         }
 
         private static void DungeonPage(PageBuilder p)
@@ -550,7 +742,7 @@ namespace DoggoLeveling
                 .Text($"Everyone in the dungeon gets coins and XP for every room: {Paint(Progress.RoomCoins(1) + " coins", Gold)} for the first, more for each next one, and more again for a boss room.")
                 .Header("The room");
             MapRows(p, "dungeon", "dungeon");
-            p.Text(Warning("Every player needs DoggoLeveling 1.31 or newer."));
+            p.Text(Warning("Every player needs DoggoLeveling 1.32 or newer."));
         }
 
         private static void ArmsPage(PageBuilder p)

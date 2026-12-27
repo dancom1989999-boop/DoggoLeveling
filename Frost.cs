@@ -160,6 +160,8 @@ namespace DoggoLeveling
             drops.Clear(); waves.Clear();
             beam = marker = null;
             attack = act = -1;
+            rush = -1;
+            pair = false;
             dying = 0f;
             Mountain.Clear();
             Beasts.Clear();
@@ -173,6 +175,8 @@ namespace DoggoLeveling
         internal static string Status()
         {
             if (!PhotonNetwork.InRoom) return "Host a server first. It can be a private one.";
+            if (rush >= 0) { int s = (int)(Time.time - rushFrom); return $"Boss rush: {rush} of {order.Length} beaten, {s / 60}:{s % 60:00}. {(Beasts.Here ? Beasts.Status() : "")}"; }
+            if (Beasts.Here && Ice) return $"{Beasts.Status()} And the Frost Titan: {PlatesLeft} plates left.";
             if (Beasts.Here) return Beasts.Status();
             if (Mountain.Here) return Mountain.Status();
             if (!Here) return "It is not here.";
@@ -261,11 +265,96 @@ namespace DoggoLeveling
             if (why != null) Plugin.Say("Not now: you " + why.Replace("is ", "are "), true);
         }
 
+        // ---- hard versions, two at once, and all of them against the clock ----
+
+        private const string HardKey = "dgHardB";
+        private static readonly int[] order = { 0, 2, 8, 3, 5, 6, 4, 9, 7 };       // the Mountain Titan needs one of the game's titans, so it is not in it
+        private static int rush = -1;
+        private static bool rushSeen, pair, second;
+        private static float rushFrom, nextBoss;
+
+        internal static bool Rushing => rush >= 0;
+        internal static bool Hard => PhotonNetwork.InRoom && Link.Room(HardKey) is int n && n == 1;
+
+        internal static void SetHard(bool on)
+        {
+            if (!Games.Host || !PhotonNetwork.InRoom) { Plugin.Say("Only the host of a server can do that", true); return; }
+            if (Here) { Plugin.Say("Not while there is a boss", true); return; }
+            PhotonNetwork.CurrentRoom.SetCustomProperties(new ExitGames.Client.Photon.Hashtable { { HardKey, on ? 1 : 0 } });
+            Plugin.Say(on ? "Hard bosses: twice the health, faster, and more than twice the reward" : "Normal bosses");
+        }
+
+        /// <summary>One from Beasts.cs, and the Frost Titan with it.</summary>
+        internal static void SummonPair(int which)
+        {
+            if (!Games.Host) { Plugin.Say("Only the host of a server can summon it", true); return; }
+            if (Here) { Plugin.Say("There is a boss here already", true); return; }
+            pair = true;
+            Summon(which);
+            if (!Beasts.Here) { pair = false; return; }
+            second = true;
+            Summon(0);
+            second = false;
+            if (!on) pair = false;
+        }
+
+        internal static void BossRush()
+        {
+            if (!Games.Host || !PhotonNetwork.InRoom) { Plugin.Say("Only the host of a server can do that", true); return; }
+            if (rush >= 0) { Dismiss(); return; }
+            if (Here) { Plugin.Say("There is a boss here already", true); return; }
+            rush = 0;
+            rushFrom = Time.time;
+            nextBoss = Time.time + 5f;
+            rushSeen = false;
+            Link.Announce("Boss rush! All nine of them, one after the other. The clock is running");
+        }
+
+        private static void StopRush(string why) { if (rush < 0) return; rush = -1; Link.Announce(why); }
+
+        /// <summary>The host heard that one of them is beaten.</summary>
+        internal static void Won()
+        {
+            if (rush >= 0) { rush++; rushSeen = false; nextBoss = Time.time + 9f; }
+            if (!(on && Beasts.Here)) pair = false;
+        }
+
+        private static void RushOver(int seconds)
+        {
+            if (seconds < 30 || seconds > 36000) return;
+            int best = Progress.Get("rush_best");
+            bool record = best == 0 || seconds < best;
+            if (record) Progress.Put("rush_best", seconds);
+            Progress.Found(Hard ? 12000 : 5000);
+            Plugin.Show($"Boss rush in {seconds / 60}:{seconds % 60:00}! {(record ? "Your best time" : "")}");
+        }
+
+        private static void RushTick()
+        {
+            if (rush < 0) return;
+            if (!Games.Host || !PhotonNetwork.InRoom) { rush = -1; return; }
+            if (Here) { rushSeen = true; return; }
+            if (rushSeen && Time.time > nextBoss + 20f) { StopRush("The boss is gone. The boss rush is over"); return; }
+            if (Time.time < nextBoss || rushSeen) return;
+            if (rush >= order.Length)
+            {
+                int s = (int)(Time.time - 9f - rushFrom);
+                rush = -1;
+                Link.Announce($"All bosses are beaten in {s / 60}:{s % 60:00}!");
+                Link.SendOwn("rushwin", s);
+                RushOver(s);
+                return;
+            }
+            Plugin.Show($"Boss {rush + 1} of {order.Length}");
+            Summon(order[rush]);
+            if (!Here) nextBoss = Time.time + 3f;
+        }
+
         internal static void Summon(int which)
         {
             var pm = PlayerManager.instance;
             if (!Games.Host) { Plugin.Say("Only the host of a server can summon it", true); return; }
-            if (on || Mountain.Here || Beasts.Here) { Plugin.Say("There is a boss here already", true); return; }
+            if (on || Mountain.Here || Beasts.Here && !second) { Plugin.Say("There is a boss here already", true); return; }
             if (which >= styles.Length)                  // the four of Beasts.cs
             {
                 if (pm == null || pm.player == null || Gym.Inside || !Place(out var spot, out _)) { Plugin.Say("Not now. Go to the normal map and try again", true); return; }
@@ -274,6 +363,7 @@ namespace DoggoLeveling
             }
             if (which < 0 || which >= styles.Length || which == 0 && styles[0].Look == null || pm == null || pm.player == null || Gym.Inside || Time.time < quiet || !Place(out pos, out _)) { Plugin.Say("Not now. Go to the normal map and try again", true); return; }
             kind = which;
+            if (second) { pos += new Vector3(38f, 0f, 24f); pos.y = Ground(pos, pos.y); }
             Vector3 way = pm.player.transform.position - pos;
             way.y = 0f;
             yaw = way.sqrMagnitude > 1f ? Quaternion.LookRotation(way).eulerAngles.y : 0f;
@@ -314,7 +404,7 @@ namespace DoggoLeveling
         {
             int players = 0;
             foreach (var p in PhotonNetwork.PlayerList) if (Sees(p)) players++;
-            return 1f + 0.75f * Mathf.Max(0, players - 1);
+            return (1f + 0.75f * Mathf.Max(0, players - 1)) * (Hard ? 2f : 1f) * (rush >= 0 ? 0.4f : pair ? 0.7f : 1f);
         }
 
         internal static bool Sees(PunPlayer p) => p != null && (p.IsLocal || (p.CustomProperties != null && p.CustomProperties.ContainsKey(Link.Mine)));
@@ -322,7 +412,7 @@ namespace DoggoLeveling
         /// <summary>For the host: takes this much of everything that is left of its health.</summary>
         internal static void Weaken(int percent)
         {
-            if (Beasts.Here) { Beasts.Weaken(percent); return; }
+            if (Beasts.Here) { Beasts.Weaken(percent); if (!on) return; }
             if (Mountain.Here) { Mountain.Weaken(percent); return; }
             if (!Games.Host || !on) { Plugin.Say("There is no boss here", true); return; }
             for (int i = 0; i < health.Length; i++) if (health[i] > 0) health[i] = Mathf.Max(1, health[i] * (100 - Mathf.Clamp(percent, 0, 99)) / 100);
@@ -332,7 +422,9 @@ namespace DoggoLeveling
 
         internal static void Dismiss()
         {
-            if (Beasts.Here) { Beasts.Dismiss(); return; }
+            StopRush("The boss rush is stopped");
+            pair = false;
+            if (Beasts.Here) { Beasts.Dismiss(); if (!on) return; }
             if (Mountain.Here) { Mountain.Dismiss(); return; }
             if (!Games.Host || !on) return;
             Link.SendOwn("frostgone");
@@ -656,6 +748,7 @@ namespace DoggoLeveling
             Effects(dt);
             if (marker != null && Time.time > markerEnds) { Object.Destroy(marker); marker = null; }
             Mountain.Tick(dt);
+            RushTick();
             if (S.Look == null) return;
             if (!PhotonNetwork.InRoom) { if (on || root != null) Remove(); return; }
             if (dying > 0f) { Fall(dt); return; }
@@ -868,7 +961,7 @@ namespace DoggoLeveling
         /// <summary>Where a boomerang should bend to: the open weak spot closest to where I point.</summary>
         internal static bool Aim(Vector3 start, Vector3 dir, float far, out Vector3 found)
         {
-            if (Beasts.Here) return Beasts.Aim(start, dir, far, out found);
+            if (Beasts.Here && (Beasts.Aim(start, dir, far, out found) || !Ice)) return found != Vector3.zero;
             if (Mountain.Here) return Mountain.Aim(start, dir, far, out found);
             found = Vector3.zero;
             if (!Ice || bone.Count == 0) return false;
@@ -889,7 +982,7 @@ namespace DoggoLeveling
         /// <summary>My boomerang or thunder spear came by here.</summary>
         internal static void Thrown(Vector3 p, float reach, int amount)
         {
-            if (Beasts.Here) { Beasts.Thrown(p, reach, amount); return; }
+            if (Beasts.Here) { Beasts.Thrown(p, reach, amount); if (!Ice) return; }
             if (Mountain.Here) { Mountain.Thrown(p, reach, amount); return; }
             if (!Ice || Time.time < nextThrown) return;
             int spot = Spot(p, reach);
@@ -1300,8 +1393,11 @@ namespace DoggoLeveling
                 case "frostgone":
                     if (from.IsMasterClient) Remove();
                     return true;
+                case "rushwin":
+                    if (from.IsMasterClient && d.Length > 1 && d[1] is int seconds && Link.Ready(from, "rushwin", 30f)) RushOver(seconds);
+                    return true;
                 case "frostwin":
-                    if (from.IsMasterClient && Link.Ready(from, "frostwin", 60f)) { Progress.WonFrost(styles[0].Short, styles[0].Name); }
+                    if (from.IsMasterClient && Link.Ready(from, "frostwin", 4f)) { Progress.WonFrost(styles[0].Short, styles[0].Name); }
                     return true;
             }
             return false;

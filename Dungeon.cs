@@ -61,7 +61,7 @@ namespace DoggoLeveling
         internal static bool On => on;
         /// <summary>I am in the dungeon.</summary>
         internal static bool Fight => Here && Gym.Inside;
-        internal static int MostHealth => 3 + Arms.Armour + (Arms.Class == Arms.Knight ? 1 : 0);
+        internal static int MostHealth => 3 + Arms.Armour + (Arms.Class == Arms.Knight ? 1 : 0) + Extra.MoreHealth;
         internal static int Health => myHealth;
         private static int Me => PhotonNetwork.InRoom ? PhotonNetwork.LocalPlayer.ActorNumber : 1;
         internal static bool Here => Gym.Here && Gym.Kind == "dungeon";
@@ -683,10 +683,11 @@ namespace DoggoLeveling
             if (myHealth <= 0) myHealth = MostHealth;
             Flush();
             Rooms.Tick(dt, seenPhase);
-            if (Arms.Class == Arms.Healer && Fight)
+            float pace = Arms.Class == Arms.Healer ? 25f : Extra.Skill(Extra.Life) >= 4 ? 40f : 0f;
+            if (pace > 0f && Fight)
             {
-                if (myHealth >= MostHealth || now < nextRegen - 26f) nextRegen = now + 25f;
-                else if (now > nextRegen) { nextRegen = now + 25f; Heal(1); }
+                if (myHealth >= MostHealth || now < nextRegen - 41f) nextRegen = now + pace;
+                else if (now > nextRegen) { nextRegen = now + pace; Heal(1); }
             }
             for (int i = Views.Count - 1; i >= 0; i--)
             {

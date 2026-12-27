@@ -144,6 +144,7 @@ namespace DoggoLeveling
                 Earn(xp, xp + (force >= 600 && force < 50000 ? HardCoins : 0) + Mathf.Min(combo - 1, ComboCoins));
                 Style(thrown);
                 KillPerks();
+                Extra.Kill(t.transform.position + Vector3.up * 6f);
                 Pets.Cheer();
                 CheckAwards();
             }
@@ -229,6 +230,9 @@ namespace DoggoLeveling
         /// <summary>Coins from a treasure chest.</summary>
         internal static void Found(int coins) { Earn(0, coins); CheckAwards(); }
 
+        /// <summary>Coins from another player: no bonus on them.</summary>
+        internal static void Gift(int coins) { Add("coins", coins); Best("best_coins", Get("coins")); CheckAwards(); }
+
         /// <summary>A room of the dungeon is cleared and I was in it.</summary>
         internal static void DungeonRoom(int room, bool boss, int hard)
         {
@@ -240,7 +244,7 @@ namespace DoggoLeveling
             Best(Records[Mathf.Clamp(hard, 0, 2)], room);
             if (room >= Rooms.Last) Add("dragons", 1);
             if (boss) Add("minibosses", 1);
-            Earn(Rooms.Coins((60 + 20 * Mathf.Min(room, 20)) * k, hard), Rooms.Coins(RoomCoins(room) * k + (room >= Rooms.Last ? 5000 : 0), hard));
+            Earn(Rooms.Coins((60 + 20 * Mathf.Min(room, 20)) * k, hard), Rooms.Coins((RoomCoins(room) * k + (room >= Rooms.Last ? 5000 : 0)) * (Extra.Skill(Extra.Coins) >= 2 ? 115 : 100) / 100, hard));
             Plugin.Show($"Room {room} cleared! +{Get("coins") - coins:N0} coins, +{Get("xp") - xp:N0} XP");
             CheckAwards();
         }
@@ -249,16 +253,22 @@ namespace DoggoLeveling
         internal static void PaintKnockout() { Add("paint_kos", 1); CheckAwards(); }
 
         private static float nextFrost;
+        private static string lastBoss;
 
         /// <summary>A boss was beaten while I was in the server.</summary>
         internal static void WonFrost(string which, string name)
         {
-            if (Time.unscaledTime < nextFrost) return;
-            nextFrost = Time.unscaledTime + 120f;
+            if (which == lastBoss && Time.unscaledTime < nextFrost) return;       // the same one twice: that is one win
+            lastBoss = which;
+            nextFrost = Time.unscaledTime + 60f;
+            bool hard = Frost.Hard;
             Add(which, 1);
+            Add("all_bosses", 1);
+            if (hard) Add("hard_" + which, 1);
             int coins = Get("coins"), xp = Get("xp");
-            Earn(Frost.WinXp, Frost.WinCoins);
-            Plugin.Show($"{name} beaten! +{Get("coins") - coins:N0} coins, +{Get("xp") - xp:N0} XP");
+            Earn(hard ? 7000 : Frost.WinXp, hard ? Frost.WinCoins * 5 / 2 : Frost.WinCoins);
+            if (Games.Host) Frost.Won();
+            Plugin.Show($"{name} beaten{(hard ? " on hard" : "")}! +{Get("coins") - coins:N0} coins, +{Get("xp") - xp:N0} XP");
             CheckAwards();
         }
 
@@ -267,9 +277,9 @@ namespace DoggoLeveling
         private static void Earn(int xp, int coins)
         {
             int before = Level;
-            Add("xp", Mathf.RoundToInt(xp * (1f + 0.1f * Perk("xp"))));
+            Add("xp", Mathf.RoundToInt(xp * (1f + 0.1f * Perk("xp") + 0.1f * Extra.Prestige)));
             // Whole coins only; the bonus is kept in hundredths until it makes one.
-            Add("cents", coins * (100 + 20 * Perk("coins")));
+            Add("cents", coins * (100 + 20 * Perk("coins") + 10 * Extra.Prestige + (Extra.Skill(Extra.Coins) >= Extra.Nodes ? 10 : 0)));
             Pay(Get("cents") / 100);
             Set("cents", Get("cents") % 100);
             if (Level <= before) return;
@@ -359,7 +369,7 @@ namespace DoggoLeveling
             File.Copy(SaveFile, Path.Combine(Plugin.DataDir, name), true);
         }
 
-        private static readonly string[] NotStats = { "xp", "coins", "cents", "period", "pick", "goal", "task", "done", "perk_", "own_", "dg_", "wear_", "got_", "off_", "paid_", "lb_" };
+        private static readonly string[] NotStats = { "xp", "coins", "cents", "period", "pick", "goal", "task", "done", "perk_", "own_", "dg_", "wear_", "got_", "off_", "paid_", "lb_", "skill_", "prestige", "q_", "clan_", "gift_", "rush_best" };
 
         /// <summary>A change by an admin: me with Doggo Control, or a player I allowed (Admin.cs). Returns what happened.</summary>
         internal static string Change(string what, int amount, string award)

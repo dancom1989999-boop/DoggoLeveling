@@ -352,7 +352,7 @@ namespace DoggoLeveling
                     if (id != 0) Remove();
                     return true;
                 case "mountwin":
-                    if (Link.Ready(from, "mountwin", 60f)) Progress.WonFrost("mountain", "Mountain Titan");
+                    if (Link.Ready(from, "mountwin", 4f)) Progress.WonFrost("mountain", "Mountain Titan");
                     return true;
             }
             return true;

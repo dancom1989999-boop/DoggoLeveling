@@ -44,6 +44,7 @@ namespace DoggoLeveling
             level.Value = Names[i];
             parts.Clear();
             Pets.Redo();
+            Extra.Redo();
             Beasts.Redo();
             Frost.Redo();
             Dungeon.Rebuild();

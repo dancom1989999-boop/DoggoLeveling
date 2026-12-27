@@ -211,9 +211,10 @@ namespace DoggoLeveling
         private static void Loot()
         {
             int coins = Coins(Random.Range(new[] { 60, 150, 400 }[tier], new[] { 150, 350, 800 }[tier] + 1), Dungeon.Hard);
+            if (Extra.Skill(Extra.Coins) >= 1) coins = coins * 3 / 2;
             Progress.Found(coins);
             string s = $"+{coins:N0} coins";
-            for (int i = 0; i < (tier == 2 ? 2 : 1); i++)
+            for (int i = 0; i < (tier == 2 ? 2 : 1) + (Extra.Skill(Extra.Coins) >= 4 ? 1 : 0); i++)
             {
                 float r = Random.value;
                 if (r < 0.35f) { Arms.Find(Arms.Potion, 1); s += ", a potion"; }
@@ -246,6 +247,7 @@ namespace DoggoLeveling
         // ---- the shop ----
 
         private const int Power = 10, Heart = 11, Bell = 12;
+        private static int Cost(Ware w) => Extra.Skill(Extra.Coins) >= 3 ? w.Price * 4 / 5 : w.Price;
         private struct Ware { internal string Name, Model; internal int Price, What, N; internal float Size; }
         private static readonly Ware[] wares =
         {
@@ -305,7 +307,7 @@ namespace DoggoLeveling
             if (close >= 0 && (close != nearOne || t > said))
             {
                 said = t + 4f;
-                Plugin.Show(wares[close].Price > 0 ? $"{wares[close].Name}: {wares[close].Price:N0} coins. Trigger = buy" : wares[close].Name + ". Trigger = ring");
+                Plugin.Show(wares[close].Price > 0 ? $"{wares[close].Name}: {Cost(wares[close]):N0} coins. Trigger = buy" : wares[close].Name + ". Trigger = ring");
             }
             nearOne = close;
         }
@@ -315,8 +317,8 @@ namespace DoggoLeveling
             said = Time.time + 3f;                       // the answer stays readable
             if (w.What < Power && !Arms.Room(w.What)) { Plugin.Show("You can't carry more of those"); return; }
             if (w.What == Bell && rung) { Plugin.Show("You rang it already. The others have to ring it too"); return; }
-            if (w.Price > 0 && Progress.Get("coins") < w.Price) { Plugin.Show($"You have {Progress.Get("coins"):N0} coins, it costs {w.Price:N0}"); return; }
-            if (w.Price > 0 && !Progress.Spend(w.Price)) return;
+            if (w.Price > 0 && Progress.Get("coins") < Cost(w)) { Plugin.Show($"You have {Progress.Get("coins"):N0} coins, it costs {Cost(w):N0}"); return; }
+            if (w.Price > 0 && !Progress.Spend(Cost(w))) return;
             nod = Time.time + 1f;
             Sfx.Me(w.What == Bell ? "tink" : "buy", 0.8f);
             if (w.What < Power) { Arms.Find(w.What, w.N); Plugin.Show("Bought: " + w.Name); }

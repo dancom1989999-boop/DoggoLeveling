@@ -1,17 +1,40 @@
 # DoggoLeveling
 
-Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 12 hours (from 75), 196 awards that pay coins, 25 pets, a basketball gym, a boomerang and thunder spears you buy with coins, six bosses, a dungeon, paintball with guns to buy, games for the host, and races.
+Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 12 hours (from 75), 196 awards that pay coins, 25 pets, a basketball gym, a boomerang and thunder spears you buy with coins, ten bosses, a dungeon, paintball with guns to buy, games for the host, and races.
 
 > **Careful: leaderboard.** While your perks are on, your kills do **not** count for the kill leaderboard. Kills with the boomerang or thunder
 > spears never count. Switch perks off in the Shop if you want your kills to count. See *Leaderboards* below.
 
 ## Download
-**[Download DoggoLeveling-1.31.0.zip](../../raw/main/DoggoLeveling-1.31.0.zip)** (version 1.31.0, test version)
+**[Download DoggoLeveling-1.31.0.zip](../../raw/main/DoggoLeveling-1.31.0.zip)** (version 1.31.0, test version. 1.32 is in the source here and comes as a download soon)
 
 ## Install
 1. Install BepInEx 5 (x64) and start the game once.
 2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Shop, Pets, Awards, Games and Settings.
 3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. Delete any older DoggoLeveling folder there, so there is only one copy.
+
+## New in 1.32
+**Four new bosses, so there are ten now:**
+- **Kraken:** breaks out of the ground, slams its arms down in long lines, spits ink, and dives to come up right under you. Cut the four arms with golden bands.
+- **Ember Dragon:** circles above you, spits fireballs and breathes fire. Cut the glowing knobs on its wings and the rings on its neck and tail.
+- **Stone Golem:** throws rocks and lets pillars of stone shoot up. Cut the bands on its arms and legs.
+- **Ghost Samurai:** the fastest one. His cuts fly over the ground. Cut the four spirit rings.
+
+**More to do with bosses** (the host starts it):
+- **Hard version:** twice the health and faster. 5,000 coins and 7,000 XP for every player instead of 2,000 and 3,000.
+- **Two at once:** one you pick, and the Frost Titan next to it.
+- **Boss rush:** nine bosses one after the other, with a clock. Your best time is kept.
+- **Trophies:** how often you beat each one, and how often on hard.
+
+**More to do with levels and coins:**
+- **Quests:** three each day (600 coins each) and one each week (5,000 coins).
+- **Skill tree:** Fighter, Survivor and Treasure hunter. One point for every 2 levels. For the dungeon and coins only, so the leaderboard is not touched.
+- **Prestige:** from level 50 you can start at level 1 again for 10% more coins and XP for ever, 10,000 coins, 25 skill points and a star.
+- **Hats, trails, kill effects and titles.** Others with the mod see them. Titles cost nothing: you earn them.
+- **Clans:** pick 2 to 4 letters. Together you kill titans for a goal every week. There is no server for it: you hear how much the others did when you are in the same server.
+- **Give coins** to another player, up to 5,000 at a time.
+
+Every player needs 1.32 for the bosses and for these new things.
 
 ## New in 1.31
 **The dungeon has an end now:** 30 rooms, and in the last one waits a **Dragon** that breathes fire, lets fire fall down and flies at you. Beating it pays 5,000 coins extra.
@@ -175,7 +198,7 @@ Boulders, roots out of the ground, thorns when you hang on to it for too long, a
 At half health it gets faster and two knots grow back. Players without the mod see a giant titan without the forest; the players with the mod decide the fight.
 
 The next four were redone in 1.28: new shapes with elbows, knees, wings that bend and jaws that open, and blades, hooks and spears now touch every part of them
-instead of one tube in the middle. Every player needs 1.31 for them, because older versions do not know the newest attacks. Each has four weak spots to cut first, and then one that ends the fight.
+instead of one tube in the middle. Every player needs 1.32 for them, because older versions do not know the newest attacks. Each has four weak spots to cut first, and then one that ends the fight.
 At half health they get furious: faster, and two weak spots grow back. Circles on the ground show where something is about to hit.
 
 **Monkey King:** a giant ape with a crown. He runs in from the edge of the map and slams the ground. That one time, nine giant jungle trees (32 to 42 metres)
