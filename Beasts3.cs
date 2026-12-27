@@ -3,6 +3,7 @@
 // you rip its armour the way it ripped the wall. Under each slab is a wound, and only wounds can be cut. health[0..3]: 1 = that slab is on.
 // The same as beasts3.inc of the Quest version.
 using System.Collections.Generic;
+using AoQShared;
 using UnityEngine;
 
 namespace DoggoLeveling
