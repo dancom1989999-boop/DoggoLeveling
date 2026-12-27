@@ -6,12 +6,12 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 > spears never count. Switch perks off in the Shop if you want your kills to count. See *Leaderboards* below.
 
 ## Download
-**[Download DoggoLeveling.dll](../../raw/main/DoggoLeveling/DoggoLeveling.dll)** (version 1.26.1, test version)
+**[Download DoggoLeveling-1.26.0.zip](../../raw/main/DoggoLeveling-1.26.0.zip)** (version 1.26.1, test version)
 
 ## Install
 1. Install BepInEx 5 (x64) and start the game once.
 2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Shop, Pets, Awards, Games and Settings.
-3. Close the game and put `DoggoLeveling.dll` in `BepInEx/plugins/DoggoLeveling` (make the folder if it isn't there). Keep only one copy of the file in `plugins`.
+3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. Delete any older DoggoLeveling folder there, so there is only one copy.
 
 ## Perks and starting over
 *Shop*, *Take perks off* takes a perk level off again and gives its coins back. *Settings*, *Reset everything* starts you at level 1.
