@@ -20,7 +20,7 @@ namespace DoggoLeveling
         private const string Key = "dgForest";
         private const float CellSize = 160f;
         private enum Kind { House, Refill, Tree, Grove }
-        private sealed class Shape { internal string Name; internal Vector3[] V, N; internal Vector2[] Uv; internal int[] T; internal float[] Box; internal Mesh Mesh; }
+        private sealed class Shape { internal string Name; internal int Vn, Tn, Bn, Raw; internal float Step; internal byte[] Packed; internal float[] Box; internal Mesh Mesh; }      // each building is packed on its own, and there is only one of each
         private sealed class Thing { internal Kind Kind; internal int What, State, Boxes; internal Cell Cell; internal Vector3 At; internal float Yaw; internal GameObject Go; }      // State: 0 not there, 1 being built, 2 there
         private sealed class Cell { internal int X, Z, Trees, Here; internal GameObject Go; internal Mesh Mesh; internal bool Shown; }
         private struct Swap { internal Material Mat; internal Texture Old; }
@@ -127,18 +127,10 @@ namespace DoggoLeveling
                 for (int i = 0; i < shapes.Length; i++)
                 {
                     var s = shapes[i] = new Shape { Name = Encoding.ASCII.GetString(r.ReadBytes(12)).TrimEnd('\0') };
-                    int vn = r.ReadInt32(), tn = r.ReadInt32(), bn = r.ReadInt32();
-                    s.V = new Vector3[vn]; s.N = new Vector3[vn]; s.Uv = new Vector2[vn]; s.T = new int[tn];
-                    for (int k = 0; k < vn; k++)
-                    {
-                        s.V[k] = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
-                        s.N[k] = new Vector3(r.ReadSByte() / 127f, r.ReadSByte() / 127f, r.ReadSByte() / 127f);
-                        r.ReadSByte();
-                        s.Uv[k] = new Vector2(r.ReadUInt16() / 65535f, r.ReadUInt16() / 65535f);
-                    }
-                    for (int k = 0; k < tn; k++) s.T[k] = r.ReadUInt16();
-                    if (tn % 2 == 1) r.ReadUInt16();
-                    s.Box = Floats(r, bn * 10);
+                    s.Vn = r.ReadInt32(); s.Tn = r.ReadInt32(); s.Bn = r.ReadInt32(); s.Step = r.ReadSingle(); s.Raw = r.ReadInt32();
+                    int size = r.ReadInt32();
+                    s.Packed = r.ReadBytes(size);
+                    r.ReadBytes((4 - size % 4) % 4);
                     if (s.Name == "refill") refillShape = s;
                     if (s.Name == "giant") giantShape = s;
                 }
@@ -352,7 +344,15 @@ namespace DoggoLeveling
 
         // ---- one thing after the other, the nearest first ----
 
-        private static void Lose(Thing t) { if (t.Go != null) Object.Destroy(t.Go); t.Go = null; t.State = t.Boxes = 0; }
+        private static void Lose(Thing t)
+        {
+            if (t.Go != null) Object.Destroy(t.Go);
+            t.Go = null; t.State = t.Boxes = 0;
+            if (t.Kind != Kind.House || shapes == null) return;
+            var s = shapes[t.What];                            // nobody else uses it
+            if (s.Mesh != null) Object.Destroy(s.Mesh);
+            s.Mesh = null; s.Box = null;
+        }
 
         private static GameObject Look(string name, Transform parent, Mesh mesh, Material mat)
         {
@@ -363,10 +363,34 @@ namespace DoggoLeveling
             return go;
         }
 
+        private static float Signed(byte b) => (b > 127 ? b - 256 : b) / 127f;
+
         private static Mesh MeshOf(Shape s)
         {
             if (s.Mesh != null) return s.Mesh;
-            var m = new Mesh { name = "DoggoLeveling_" + s.Name, vertices = s.V, normals = s.N, uv = s.Uv, triangles = s.T };
+            var raw = Inflater.All(s.Packed, s.Raw);
+            var v = new Vector3[s.Vn];
+            var normals = new Vector3[s.Vn];
+            var uv = new Vector2[s.Vn];
+            var t = new int[s.Tn];
+            int p = 0;
+            for (int c = 0; c < 6; c++)                        // x of all corners, then y..: each is the step from the one before, first the low bytes, then the high ones
+            {
+                int many = c < 5 ? s.Vn : s.Tn, at = 0;
+                for (int i = 0; i < many; i++)
+                {
+                    at = (at + (raw[p + i] | raw[p + many + i] << 8)) & 65535;
+                    if (c < 3) v[i][c] = (at > 32767 ? at - 65536 : at) * s.Step;
+                    else if (c < 5) uv[i][c - 3] = at / 65535f;
+                    else t[i] = at;
+                }
+                p += many * 2;
+            }
+            for (int i = 0; i < s.Vn; i++) normals[i] = new Vector3(Signed(raw[p + i]), Signed(raw[p + s.Vn + i]), Signed(raw[p + s.Vn * 2 + i]));
+            p += s.Vn * 3;
+            s.Box = new float[s.Bn * 10];
+            Buffer.BlockCopy(raw, p, s.Box, 0, s.Bn * 40);
+            var m = new Mesh { name = "DoggoLeveling_" + s.Name, vertices = v, normals = normals, uv = uv, triangles = t };
             m.RecalculateBounds();
             return s.Mesh = m;
         }

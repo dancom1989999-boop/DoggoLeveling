@@ -13,6 +13,17 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Games, Bosses, Shop, Pets, Awards and Settings.
 3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. Delete any older DoggoLeveling folder there, so there is only one copy.
 
+## New in 1.41
+**No two buildings in the Better Titan Forest are the same now.** Before, every windmill was the same windmill. All 100 of them have their own plan:
+- **Towers:** a house on legs, two with a bridge between them, a mast with three nests, one with a big bow, one with a lamp of glass..
+- **Villages and farms:** one street with five houses, a farm with a barn and a field, an inn with a smith and a stable
+- **Tree villages** of two, three and four platforms, at different heights
+- **Ruins:** a keep, a chapel, a round tower you can climb inside, a yard of pillars, and more
+- **Refill huts:** 18 kinds, from a market stall to a boat upside down and a barrel as big as a room
+- And windmills, sawmills, camps, gates, beacons, giants' bones, balloons (one is a long airship at its mast), stone rings, old water bridges and hollow trees, all different
+
+The refill stand itself looks the same everywhere, so you always know it. Everyone in a server needs 1.41 to see the same forest.
+
 ## New in 1.40
 **Better levels** has its own tab in the menu now, with the Better Titan Forest in it.
 - **More titans:** when the forest is on, there can be 24 at once instead of 12. The host can choose the number, from 12 to 40.
