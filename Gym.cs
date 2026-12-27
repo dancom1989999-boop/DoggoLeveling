@@ -41,14 +41,26 @@ namespace DoggoLeveling
             internal Vector3 Seen;
         }
 
-        /// <summary>"gym", "paint" or "flags". The file with what it looks like has the same name.</summary>
+        /// <summary>"gym", "paint", "flags", "colosseum", "fort" or "dungeon". The file with what it looks like has the same name.</summary>
         internal static string Kind { get; private set; } = "gym";
+        internal static readonly string[] Kinds = { "gym", "paint", "flags", "colosseum", "fort", "dungeon" };
+        private static readonly string[] KindNames = { "gym", "paintball map", "flag arena", "colosseum", "paintball fort", "dungeon" };
         private static string offlineKind = "gym";
-        private static bool Paints => Kind == "paint";
+        /// <summary>One of the two paintball maps.</summary>
+        internal static bool Paints => Kind == "paint" || Kind == "fort";
         private static bool Flagged => Kind == "flags";
-        private static float HalfX => Paints ? 40f : Flagged ? 38f : 32f;
-        private static float HalfZ => Paints ? 26f : Flagged ? 24f : 21f;
-        private static float Tall => Paints || Flagged ? 14f : 16f;
+        private static bool Round => Kind == "colosseum";
+        private static bool Rooms => Kind == "dungeon";
+        private static float HalfX => Paints ? 40f : Flagged ? 38f : Round ? 30f : Rooms ? 24f : 32f;
+        private static float HalfZ => Paints ? 26f : Flagged || Rooms ? 24f : Round ? 30f : 21f;
+        private static float Tall => Rooms ? 11f : Paints || Flagged ? 14f : 16f;
+        internal static string NameOf(string kind) { int i = Array.IndexOf(Kinds, kind); return KindNames[i < 0 ? 0 : i]; }
+        /// <summary>The dungeon: the round things in this room that monsters walk around. x, y = where, z = how wide.</summary>
+        internal static readonly List<Vector3> Obstacles = new List<Vector3>();
+        private static int builtRoom = 1;
+        private static int WantedRoom() => PhotonNetwork.InRoom && Link.Room(Dungeon.RoomKey) is int n && n > 0 ? n : 1;
+        /// <summary>Me, to this place in it, as soon as I can.</summary>
+        internal static void GoTo(Vector3 local) { spot = local; goBy = Time.time + 8f; }
         internal static Vector3 Place => place;
         internal static Transform Root => root != null ? root.transform : null;
         /// <summary>Part of the building, not a ball or a player.</summary>
@@ -92,7 +104,7 @@ namespace DoggoLeveling
         private static bool Boss => !PhotonNetwork.InRoom || PhotonNetwork.IsMasterClient;
         private static int Me => PhotonNetwork.InRoom ? PhotonNetwork.LocalPlayer.ActorNumber : 1;
 
-        internal static string Status() => !Here ? "Nothing is open yet." : $"The {(Paints ? "paintball map" : Flagged ? "flag arena" : "gym")} is open. Red {red} - Blue {blue}" + (Inside ? "" : ". Go in to play!");
+        internal static string Status() => !Here ? "Nothing is open yet." : $"The {NameOf(Kind)} is open." + (Rooms ? "" : $" Red {red} - Blue {blue}") + (Inside ? "" : ". Go in to play!");
 
         internal static void Open(string kind = "gym")
         {
@@ -104,7 +116,8 @@ namespace DoggoLeveling
                 Vector3 p = Inside ? place : pm.player.transform.position + Vector3.up * High;
                 if (PhotonNetwork.InRoom) PhotonNetwork.CurrentRoom.SetCustomProperties(new Hashtable { { PlaceKey, p }, { KindKey, kind } }); else { offline = p; offlineKind = kind; }
                 red = blue = 0;
-                if (PhotonNetwork.InRoom) Link.Announce(kind == "paint" ? "The paintball map is open! Menu: Games, Paintball" : kind == "flags" ? "The flag arena is open! Menu: Games, Capture the flag" : "The gym is open! Menu: Games, Gym");
+                if (PhotonNetwork.InRoom) Link.Announce(kind == "paint" || kind == "fort" ? $"The {NameOf(kind)} is open! Menu: Games, Paintball" : kind == "flags" ? "The flag arena is open! Menu: Games, Capture the flag"
+                    : kind == "colosseum" ? "The colosseum is open! Menu: Games, Colosseum" : kind == "dungeon" ? "The dungeon is open! Menu: Games, Dungeon" : "The gym is open! Menu: Games, Gym");
             }
             goBy = Time.time + 8f;                       // as soon as it is built
         }
@@ -155,7 +168,7 @@ namespace DoggoLeveling
             }
         }
 
-        internal static Vector3 Spot(int side, int k) => Flagged ? new Vector3((side == 0 ? 1f : -1f) * (33.8f - k / 5 % 2 * 1.4f), 1.03f, (k % 5 - 2) * 2.1f) : Paints ? new Vector3((side == 0 ? 1f : -1f) * (36f + k / 5 % 2 * 2f), 0f, (k % 5 - 2) * 4.5f)
+        internal static Vector3 Spot(int side, int k) => Rooms ? new Vector3((k % 5 - 2) * 1.6f, 0f, -19f - k / 5 % 2 * 1.5f) : Round ? new Vector3((side == 0 ? 1f : -1f) * (23f + k / 5 % 2 * 2f), 0f, (k % 5 - 2) * 2.2f) : Flagged ? new Vector3((side == 0 ? 1f : -1f) * (33.8f - k / 5 % 2 * 1.4f), 1.03f, (k % 5 - 2) * 2.1f) : Paints ? new Vector3((side == 0 ? 1f : -1f) * (36f + k / 5 % 2 * 2f), 0f, (k % 5 - 2) * 4.5f)
             : new Vector3((side == 0 ? 1f : -1f) * (13f + k / 5 * 2f), 0f, (k % 5 - 2) * 3f);
 
         internal static void Seat()
@@ -235,7 +248,8 @@ namespace DoggoLeveling
             if (why != null) { Plugin.Say("Not now: you are dead or grabbed", true); return; }
             if (inside) return;
             back = was;
-            Plugin.Show(Paints ? "Trigger = shoot, grip = reload. A hit knocks them out" : Flagged ? "Bring the other flag to your base" : "Hold a grip button near a ball, let go to throw");
+            Plugin.Show(Paints ? "Trigger = shoot, grip = reload. A hit knocks them out" : Flagged ? "Bring the other flag to your base" : Round ? "The colosseum. Stand on the hill in the middle"
+                : Rooms ? "The dungeon. Cut the monsters with your blades" : "Hold a grip button near a ball, let go to throw");
         }
 
         internal static void Leave()
@@ -264,7 +278,7 @@ namespace DoggoLeveling
         private static string WantedKind()
         {
             string k = PhotonNetwork.InRoom ? Link.Room(KindKey) as string : offlineKind;
-            return k == "paint" || k == "flags" ? k : "gym";
+            return Array.IndexOf(Kinds, k) >= 0 ? k : "gym";
         }
 
         internal static void Clear()                     // a new level: the objects are gone
@@ -283,13 +297,21 @@ namespace DoggoLeveling
         {
             if (Points == null) return;
             var want = Wanted();
-            if (root != null && (want == null || (want.Value - place).sqrMagnitude > 1f || WantedKind() != Kind))
+            if (root != null && want != null && (want.Value - place).sqrMagnitude <= 1f && WantedKind() == Kind && Rooms && WantedRoom() != builtRoom)
+            {
+                Object.Destroy(root);                    // the next room: the same place, so nobody has to leave
+                root = null;
+                balls.Clear(); named.Clear();
+                Dungeon.Clear();
+            }
+            else if (root != null && (want == null || (want.Value - place).sqrMagnitude > 1f || WantedKind() != Kind))
             {
                 Leave();
                 Hooks(true);
                 Object.Destroy(root);
                 root = null;
                 balls.Clear(); named.Clear();
+                Dungeon.Clear();
             }
             if (want != null && root == null && PlayerManager.instance != null) Build(want.Value);
             if (root == null) return;
@@ -339,9 +361,15 @@ namespace DoggoLeveling
             Kind = WantedKind();
             root = new GameObject("DoggoLeveling_Gym");
             root.transform.position = at;
+            Obstacles.Clear();
+            builtRoom = WantedRoom();
+            int section = 0, mine = Rooms ? (builtRoom + 5) % 6 + 1 : 0;         // the dungeon: only what stands in this room
             foreach (var line in Pics.Lines(Kind + ".txt"))
             {
                 var a = line.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+                if (a.Length == 2 && a[0] == "r") { int.TryParse(a[1], out section); continue; }
+                if (section != 0 && section != mine) continue;
+                if (a.Length == 4 && a[0] == "o") { Obstacles.Add(new Vector3(F(a[1]), F(a[2]), F(a[3]))); continue; }
                 if (a.Length < 13 || a[0] != "b") continue;
                 var half = new Vector3(F(a[4]), F(a[5]), F(a[6]));
                 var g = new GameObject(a[12] == "-" ? "part" : a[12]);

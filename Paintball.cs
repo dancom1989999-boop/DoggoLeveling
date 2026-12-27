@@ -1,4 +1,5 @@
-// Paintball. Everyone in the paintball map holds a paint gun, and a hit always knocks the other player out: paint on their screen, no
+// Paintball. Everyone on a paintball map holds a paint gun: the marker that everyone has, or a pistol, shotgun, rifle or sniper bought with coins.
+// Everyone in the paintball map holds a paint gun, and a hit always knocks the other player out: paint on their screen, no
 // gun for 3 seconds, and back to a start place. In a game two teams play and every knockout is a point. Without a game everyone is
 // against everyone. The one who shot sees the hit and tells the other player's game; that one also looks itself. The host counts.
 using System;
@@ -15,16 +16,57 @@ namespace DoggoLeveling
 {
     internal static class Paintball
     {
-        private const float Speed = 48f, Drop = 5f, Lasts = 2.5f, Every = 0.25f, Reload = 1.4f, Protected = 2f, OutTime = 3f;
-        private const int Magazine = 30, MostSplats = 160;
+        private const float Lasts = 2.5f, Protected = 2f, OutTime = 3f;
+        private const int MostSplats = 160;
+
+        /// <summary>One kind of paint gun. Box: x y z, half sizes, colour (null = the colour of your team).</summary>
+        internal sealed class Weapon
+        {
+            internal string Name, About;
+            internal int Price, Mag, Pellets;
+            internal float Speed, Drop, Every, Reload, Spread, Muzzle;
+            internal bool Hold;                          // keep the trigger down to go on shooting
+            internal object[][] Boxes;
+        }
+
+        private static object[] B(float x, float y, float z, float hx, float hy, float hz, string colour) => new object[] { new Vector3(x, y, z), new Vector3(hx, hy, hz), colour };
+
+        internal static readonly Weapon[] Weapons =
+        {
+            new Weapon { Name = "Marker", About = "The gun everyone has. 30 shots, steady fire.", Price = 0, Speed = 48f, Drop = 5f, Every = 0.25f, Reload = 1.4f, Spread = 0.008f, Mag = 30, Pellets = 1, Hold = true, Muzzle = 0.43f },
+            new Weapon
+            {
+                Name = "Pistol", About = "Fast and exact, and quick to reload. 12 shots, one for each pull.", Price = 1500, Speed = 60f, Drop = 4f, Every = 0.14f, Reload = 0.8f, Spread = 0.004f, Mag = 12, Pellets = 1, Muzzle = 0.21f,
+                Boxes = new[] { B(0f, 0.04f, 0.05f, 0.016f, 0.028f, 0.07f, "2B3142"), B(0f, 0.055f, 0.15f, 0.011f, 0.011f, 0.05f, "8A94A6"), B(0f, -0.03f, 0f, 0.014f, 0.045f, 0.02f, "1C2130"), B(0f, 0.075f, 0.02f, 0.012f, 0.008f, 0.04f, null) }
+            },
+            new Weapon
+            {
+                Name = "Shotgun", About = "Seven balls of paint at once. Best up close. 6 shots.", Price = 4000, Speed = 42f, Drop = 7f, Every = 0.9f, Reload = 2f, Spread = 0.06f, Mag = 6, Pellets = 7, Muzzle = 0.53f,
+                Boxes = new[] { B(0f, 0.045f, 0.08f, 0.026f, 0.034f, 0.14f, "6B4A2E"), B(0.012f, 0.06f, 0.36f, 0.011f, 0.011f, 0.16f, "8A94A6"), B(-0.012f, 0.06f, 0.36f, 0.011f, 0.011f, 0.16f, "8A94A6"), B(0f, 0.02f, 0.26f, 0.022f, 0.018f, 0.06f, "2B3142"),
+                    B(0f, -0.03f, 0f, 0.016f, 0.05f, 0.022f, "1C2130"), B(0f, 0.03f, -0.16f, 0.024f, 0.03f, 0.09f, "59391F"), B(0f, 0.1f, 0.08f, 0.03f, 0.012f, 0.05f, null) }
+            },
+            new Weapon
+            {
+                Name = "Rifle", About = "Automatic: hold the trigger. 40 shots, but they spread.", Price = 6000, Speed = 52f, Drop = 5f, Every = 0.09f, Reload = 1.8f, Spread = 0.022f, Mag = 40, Pellets = 1, Hold = true, Muzzle = 0.51f,
+                Boxes = new[] { B(0f, 0.045f, 0.08f, 0.022f, 0.032f, 0.16f, "2B3142"), B(0f, 0.055f, 0.36f, 0.01f, 0.01f, 0.14f, "8A94A6"), B(0f, -0.04f, 0.12f, 0.014f, 0.055f, 0.024f, "1C2130"), B(0f, -0.03f, 0f, 0.016f, 0.05f, 0.022f, "1C2130"),
+                    B(0f, 0.035f, -0.17f, 0.02f, 0.026f, 0.1f, "2B3142"), B(0f, 0.045f, 0.27f, 0.02f, 0.022f, 0.07f, "3A4254"), B(0f, 0.115f, 0.06f, 0.03f, 0.03f, 0.05f, null) }
+            },
+            new Weapon
+            {
+                Name = "Sniper", About = "One fast, straight shot that reaches across the map. 5 shots, and slow.", Price = 8000, Speed = 150f, Drop = 0.6f, Every = 1.6f, Reload = 2.4f, Spread = 0f, Mag = 5, Pellets = 1, Muzzle = 0.88f,
+                Boxes = new[] { B(0f, 0.045f, 0.1f, 0.02f, 0.03f, 0.2f, "3A4254"), B(0f, 0.055f, 0.55f, 0.008f, 0.008f, 0.28f, "8A94A6"), B(0f, 0.1f, 0.1f, 0.013f, 0.013f, 0.09f, "1C2130"), B(0f, 0.078f, 0.04f, 0.006f, 0.012f, 0.008f, "1C2130"),
+                    B(0f, 0.078f, 0.16f, 0.006f, 0.012f, 0.008f, "1C2130"), B(0f, -0.03f, 0f, 0.016f, 0.05f, 0.022f, "1C2130"), B(0f, 0.03f, -0.2f, 0.022f, 0.032f, 0.12f, "3A4254"), B(0f, 0.055f, 0.84f, 0.014f, 0.014f, 0.03f, "1C2130"),
+                    B(0f, 0.075f, -0.08f, 0.022f, 0.01f, 0.04f, null) }
+            }
+        };
         private const string Red = "D63C3A", Blue = "306CD6";
         private static readonly string[] Others = { "F2C230", "3FB868", "F28A2E", "A85CE0", "35C4D8", "F06AA8" };
 
         internal static ConfigEntry<int> Points;
-        internal static ConfigEntry<bool> LeftHanded;
+        internal static ConfigEntry<bool> LeftHanded, PlainGuns;
 
-        private sealed class Pellet { internal GameObject Go; internal Vector3 At, Way; internal int Owner; internal float Ends; }
-        private sealed class Gun { internal GameObject Go; internal string Colour; internal Transform Bar; }
+        private sealed class Pellet { internal GameObject Go; internal Vector3 At, Way; internal int Owner; internal float Ends, Drop; }
+        private sealed class Gun { internal GameObject Go; internal string Colour; internal Transform Bar; internal int Kind; }
 
         private static readonly List<Pellet> flying = new List<Pellet>();
         private static readonly List<GameObject> spare = new List<GameObject>();
@@ -41,7 +83,9 @@ namespace DoggoLeveling
         private static readonly RaycastHit[] hits = new RaycastHit[24];
         private static Gun mine;
         private static bool on;
-        private static int ammo = Magazine;
+        private static int ammo = 30, held = -1;
+        private static bool plainOnly;                   // the host of this game wants everyone to use the marker
+        private static uint spreadSeed;
         private static float heard, starts, nextSend, nextShot, reloaded, mySafe, nextLook, buzzEnds;
 
         internal static void Init()
@@ -49,10 +93,40 @@ namespace DoggoLeveling
             var c = Plugin.Cfg;
             Points = c.Bind("Games", "PaintballPoints", 25, new ConfigDescription("Paintball: hits a team needs to win.", new AcceptableValueRange<int>(3, 100)));
             LeftHanded = c.Bind("Paintball", "LeftHanded", false, "Hold the paint gun in your left hand.");
+            PlainGuns = c.Bind("Games", "PaintballEveryoneUsesTheMarker", false, "Paintball games you host: everyone uses the Marker, whatever they bought.");
+        }
+
+        // ---- the guns you can buy ----
+
+        internal static bool Owns(int w) => w == 0 || Progress.Get("own_gun" + w) == 1;
+        /// <summary>The gun in my hand: the one I chose, if I own it and the host allows it.</summary>
+        internal static int Mine { get { int w = Progress.Get("paint_gun"); return w > 0 && w < Weapons.Length && Owns(w) && !(on && plainOnly) ? w : 0; } }
+        internal static int Chosen => Progress.Get("paint_gun");
+
+        /// <summary>Buys it if needed, then takes it.</summary>
+        internal static void Use(int w)
+        {
+            if (w < 0 || w >= Weapons.Length) return;
+            if (!Owns(w))
+            {
+                if (!Progress.Spend(Weapons[w].Price)) return;
+                Progress.Unlock("own_gun" + w);
+                Sfx.Me("buy", 0.6f);
+            }
+            Progress.Put("paint_gun", w);
+            Plugin.Say($"Your paint gun is the {Weapons[w].Name} now");
+        }
+
+        /// <summary>The same on every machine, so everyone sees the same balls of paint.</summary>
+        private static Vector3 Spread(Vector3 way, float much)
+        {
+            var v = new float[3];
+            for (int i = 0; i < 3; i++) { spreadSeed = unchecked(spreadSeed * 1103515245u + 12345u); v[i] = ((spreadSeed >> 16) & 0x7fff) / 16384f - 1f; }
+            return (way + new Vector3(v[0], v[1], v[2]) * much).normalized;
         }
 
         private static int Me => PhotonNetwork.InRoom ? PhotonNetwork.LocalPlayer.ActorNumber : 1;
-        private static bool Here => Gym.Here && (Gym.Kind == "paint" || Gym.Kind == "flags" && on);
+        private static bool Here => Gym.Here && (Gym.Paints || Gym.Kind == "flags" && on);
         /// <summary>In a game the other team. Without one: everyone.</summary>
         private static bool Enemy(int actor) => actor != Me && (!on || team.TryGetValue(actor, out int t) && team.TryGetValue(Me, out int m) && t != m);
 
@@ -111,7 +185,8 @@ namespace DoggoLeveling
             nextSend = Time.time + 2f;
             heard = Time.time;
             var who = new List<int>(team.Keys);
-            Link.SendOwn("paint", on, who.ToArray(), who.ConvertAll(a => team[a]).ToArray(), Mathf.Max(0f, starts - Time.time));
+            plainOnly = PlainGuns.Value;
+            Link.SendOwn("paint", on, who.ToArray(), who.ConvertAll(a => team[a]).ToArray(), Mathf.Max(0f, starts - Time.time), plainOnly);
         }
 
         private static void Point(int hit, int by)
@@ -160,13 +235,15 @@ namespace DoggoLeveling
             var hand = LeftHanded.Value ? pm.leftHandAnchor : pm.rightHandAnchor;
             if (hand == null) return;
             string colour = Colour(Me);
-            if (mine == null || mine.Go == null || mine.Colour != colour)
+            int w = Mine;
+            if (mine == null || mine.Go == null || mine.Colour != colour || mine.Kind != w)
             {
                 if (mine != null && mine.Go != null) Object.Destroy(mine.Go);
-                mine = Build(colour);
+                mine = Build(colour, w);
             }
+            if (held != w) { held = w; ammo = Weapons[w].Mag; reloaded = 0f; }
             mine.Go.transform.SetPositionAndRotation(hand.position, hand.rotation);
-            float full = Time.time < reloaded ? 1f - (reloaded - Time.time) / Reload : ammo / (float)Magazine;
+            float full = Time.time < reloaded ? 1f - (reloaded - Time.time) / Weapons[w].Reload : ammo / (float)Weapons[w].Mag;
             mine.Bar.localScale = new Vector3(1f, 1f, Mathf.Clamp(full, 0.02f, 1f));
             if (hidLeft != LeftHanded.Value) { hidLeft = LeftHanded.Value; Unhide(); nextHide = 0f; }
             if (Time.time < nextHide) return;
@@ -186,9 +263,19 @@ namespace DoggoLeveling
             hidden.Clear();
         }
 
-        private static Gun Build(string colour)
+        private static Gun Build(string colour, int kind)
         {
-            var g = new Gun { Go = new GameObject("DoggoLeveling_PaintGun"), Colour = colour };
+            var g = new Gun { Go = new GameObject("DoggoLeveling_PaintGun"), Colour = colour, Kind = kind };
+            if (kind > 0)
+            {
+                foreach (var box in Weapons[kind].Boxes) Gym.Piece(g.Go, (Vector3)box[0], (Vector3)box[1], (string)box[2] ?? colour);
+                var left = new GameObject("ammo");       // how much paint is left, on the back of the gun
+                left.transform.SetParent(g.Go.transform, false);
+                left.transform.localPosition = new Vector3(0f, 0.082f, -0.055f);
+                Gym.Piece(left, new Vector3(0f, 0f, 0.05f), new Vector3(0.006f, 0.004f, 0.05f), "7CF08B");
+                g.Bar = left.transform;
+                return g;
+            }
             Gym.Piece(g.Go, new Vector3(0f, 0.045f, 0.06f), new Vector3(0.022f, 0.032f, 0.12f), "2B3142");
             Gym.Piece(g.Go, new Vector3(0f, 0.055f, 0.29f), new Vector3(0.012f, 0.012f, 0.13f), "8A94A6");
             Gym.Piece(g.Go, new Vector3(0f, 0.055f, 0.41f), new Vector3(0.016f, 0.016f, 0.02f), colour);
@@ -209,25 +296,38 @@ namespace DoggoLeveling
         {
             if (mine == null || AoQMM.ModMenu.IsOpen || StaticVariables.killed) return;
             bool left = LeftHanded.Value;
+            var gun = Weapons[mine.Kind];
             if (Time.time < reloaded) return;
-            if (reloaded > 0f) { reloaded = 0f; ammo = Magazine; }
-            if (ammo <= 0 || (ammo < Magazine && OVRInput.GetDown(left ? Raw.LHandTrigger : Raw.RHandTrigger))) { reloaded = Time.time + Reload; Sfx.Me("reload", 0.5f); return; }
-            if (!OVRInput.Get(left ? Raw.LIndexTrigger : Raw.RIndexTrigger) || Time.time < nextShot || (on && Time.time < starts)) return;
-            nextShot = Time.time + Every;
+            if (reloaded > 0f) { reloaded = 0f; ammo = gun.Mag; }
+            if (ammo > gun.Mag) ammo = gun.Mag;
+            if (ammo <= 0 || (ammo < gun.Mag && OVRInput.GetDown(left ? Raw.LHandTrigger : Raw.RHandTrigger))) { reloaded = Time.time + gun.Reload; Sfx.Me("reload", 0.5f); return; }
+            var trigger = left ? Raw.LIndexTrigger : Raw.RIndexTrigger;
+            if (!(gun.Hold ? OVRInput.Get(trigger) : OVRInput.GetDown(trigger)) || Time.time < nextShot || (on && Time.time < starts)) return;
+            nextShot = Time.time + gun.Every;
             ammo--;
             var t = mine.Go.transform;
-            Vector3 at = t.TransformPoint(new Vector3(0f, 0.055f, 0.43f)), way = (t.forward + UnityEngine.Random.insideUnitSphere * 0.008f).normalized;
+            Vector3 at = t.TransformPoint(new Vector3(0f, 0.055f, gun.Muzzle)), way = t.forward;
             // Not through a wall that the gun sticks out of.
             if (Wall(t.position, at, out var hit)) { Splat(hit.point, hit.normal, Colour(Me)); return; }
-            Shoot(Me, at, way);
-            Link.SendOwn("shot", at - Gym.Place, way);
-            OVRInput.SetControllerVibration(0.6f, 0.5f, left ? OVRInput.Controller.LTouch : OVRInput.Controller.RTouch);
-            buzzEnds = Time.time + 0.06f;
+            int seed = UnityEngine.Random.Range(0, 65536);
+            Shoot(Me, at, way, mine.Kind, seed);
+            Link.SendOwn("shot", at - Gym.Place, way, mine.Kind, seed);
+            bool strong = mine.Kind == 2 || mine.Kind == 4;
+            OVRInput.SetControllerVibration(0.6f, strong ? 1f : 0.5f, left ? OVRInput.Controller.LTouch : OVRInput.Controller.RTouch);
+            buzzEnds = Time.time + (strong ? 0.12f : 0.06f);
         }
 
-        private static void Shoot(int owner, Vector3 at, Vector3 way)
+        private static void Shoot(int owner, Vector3 at, Vector3 way, int kind, int seed)
         {
-            if (flying.Count > 120) return;
+            var gun = Weapons[kind];
+            spreadSeed = unchecked((uint)seed);
+            for (int i = 0; i < gun.Pellets; i++) Ball(owner, at, Spread(way, gun.Spread) * gun.Speed, gun.Drop);
+            Sfx.Play("pop", at, kind == 2 || kind == 4 ? 1f : 0.8f, kind == 4 ? 5f : 2f, kind == 2 ? 0.6f : kind == 4 ? 0.45f : kind == 3 ? 1.25f : UnityEngine.Random.Range(0.92f, 1.08f));
+        }
+
+        private static void Ball(int owner, Vector3 at, Vector3 speed, float drop)
+        {
+            if (flying.Count > 160) return;
             GameObject g = null;
             while (spare.Count > 0 && g == null) { g = spare[spare.Count - 1]; spare.RemoveAt(spare.Count - 1); }
             if (g == null)
@@ -240,11 +340,8 @@ namespace DoggoLeveling
             g.GetComponent<Renderer>().sharedMaterial = Gym.Paint(Colour(owner));
             g.transform.position = at;
             g.SetActive(true);
-            flying.Add(new Pellet { Go = g, At = at, Way = way * Speed, Owner = owner, Ends = Time.time + Lasts });
-            Bang(at);
+            flying.Add(new Pellet { Go = g, At = at, Way = speed, Owner = owner, Ends = Time.time + Lasts, Drop = drop });
         }
-
-        private static void Bang(Vector3 at) => Sfx.Play("pop", at, 0.8f, 2f, UnityEngine.Random.Range(0.92f, 1.08f));
 
         private static void Away(GameObject g) { if (g == null) return; g.SetActive(false); spare.Add(g); }
 
@@ -253,7 +350,7 @@ namespace DoggoLeveling
         {
             float dt = Mathf.Min(Time.deltaTime, 0.1f);
             if (p.Go == null || Time.time > p.Ends) return false;
-            p.Way += Vector3.down * (Drop * dt);
+            p.Way += Vector3.down * (p.Drop * dt);
             Vector3 to = p.At + p.Way * dt;
             bool wall = Wall(p.At, to, out var hit);
             Vector3 end = wall ? hit.point : to;
@@ -358,7 +455,7 @@ namespace DoggoLeveling
             if (Time.time < mySafe) return;
             mySafe = Time.time + OutTime + Protected;
             outEnds = Time.time + OutTime;
-            ammo = Magazine;
+            ammo = Weapons[Mine].Mag;
             reloaded = 0f;
             var pm = PlayerManager.instance;
             Vector3 was = pm != null && pm.centerEyeAnchor != null ? pm.centerEyeAnchor.transform.position - Gym.Place : Vector3.zero;
@@ -381,6 +478,7 @@ namespace DoggoLeveling
         {
             outs[who] = Time.time + OutTime;
             if (who != Me) Splash(Gym.Place + at, Colour(by), 9);
+            if (by == Me && who != Me) Progress.PaintKnockout();
             if (on) return;                              // in a game the host says so
             knocked.TryGetValue(by, out int n);
             knocked[by] = n + 1;
@@ -431,7 +529,7 @@ namespace DoggoLeveling
         /// <summary>Not into the base of the other team.</summary>
         private static void Keep(GameObject player)
         {
-            if (!on || Gym.Kind != "paint" || !team.TryGetValue(Me, out int side)) return;
+            if (!on || !Gym.Paints || !team.TryGetValue(Me, out int side)) return;
             var body = player.GetComponent<CharacterController>();
             if (body == null || !body.enabled) return;
             float x = player.transform.position.x - Gym.Place.x, push = side == 0 && x < -31.5f ? -31.5f - x : side == 1 && x > 31.5f ? 31.5f - x : 0f;
@@ -452,7 +550,15 @@ namespace DoggoLeveling
             foreach (var nc in Object.FindObjectsOfType<NetworkCosmetics>())
                 if (nc.photonView != null && !nc.photonView.IsMine && players.ContainsKey(nc.photonView.OwnerActorNr)) looks[nc.photonView.OwnerActorNr] = nc;
             foreach (int a in new List<int>(guns.Keys))
-                if (!looks.ContainsKey(a) || guns[a].Go == null || guns[a].Colour != Colour(a)) { if (guns[a].Go != null) Object.Destroy(guns[a].Go); guns.Remove(a); }
+                if (!looks.ContainsKey(a) || guns[a].Go == null || guns[a].Colour != Colour(a) || guns[a].Kind != GunOf(a)) { if (guns[a].Go != null) Object.Destroy(guns[a].Go); guns.Remove(a); }
+        }
+
+        /// <summary>Which gun that player holds.</summary>
+        private static int GunOf(int actor)
+        {
+            if (on && plainOnly || !PhotonNetwork.InRoom) return 0;
+            var who = PhotonNetwork.CurrentRoom.GetPlayer(actor);
+            return who != null && who.CustomProperties != null && who.CustomProperties.ContainsKey("dgGun") && who.CustomProperties["dgGun"] is int w && w > 0 && w < Weapons.Length ? w : 0;
         }
 
         private static void OtherGuns()
@@ -463,7 +569,7 @@ namespace DoggoLeveling
                 bool left = PhotonNetwork.InRoom && PhotonNetwork.CurrentRoom.GetPlayer(kv.Key)?.CustomProperties?["dgLeft"] is bool l && l;
                 var handle = Safe.Get<MeshRenderer>(kv.Value, left ? fLeft : fRight);
                 if (handle == null) continue;
-                if (!guns.TryGetValue(kv.Key, out var g)) guns[kv.Key] = g = Build(Colour(kv.Key));
+                if (!guns.TryGetValue(kv.Key, out var g)) guns[kv.Key] = g = Build(Colour(kv.Key), GunOf(kv.Key));
                 if (g.Go == null) continue;
                 bool show = !outs.TryGetValue(kv.Key, out float until) || Time.time > until;
                 if (g.Go.activeSelf != show) g.Go.SetActive(show);
@@ -479,10 +585,11 @@ namespace DoggoLeveling
             switch (what)
             {
                 case "shot":
-                    if (Here && d.Length > 2 && d[1] is Vector3 at && d[2] is Vector3 way && at.sqrMagnitude < 3600f && way.sqrMagnitude > 0.5f && Link.Ready(from, "shot", 0.12f))
+                    if (Here && d.Length > 2 && d[1] is Vector3 at && d[2] is Vector3 way && at.sqrMagnitude < 3600f && way.sqrMagnitude > 0.5f && Link.Ready(from, "shot", 0.07f))
                     {
                         shotAt[from.ActorNumber] = Time.time;
-                        Shoot(from.ActorNumber, Gym.Place + at, way.normalized);
+                        int kind = d.Length > 3 && d[3] is int k && k > 0 && k < Weapons.Length ? k : 0;
+                        Shoot(from.ActorNumber, Gym.Place + at, way.normalized, kind, d.Length > 4 && d[4] is int seed ? seed : 1);
                     }
                     return true;
                 case "painthit":                         // they saw their paint hit me
@@ -501,13 +608,14 @@ namespace DoggoLeveling
                     heard = Time.time;
                     starts = Time.time + Mathf.Clamp(wait, 0f, 30f);
                     team.Clear();
+                    plainOnly = d.Length > 5 && d[5] is bool plain && plain;
                     for (int i = 0; i < who.Length; i++) team[who[i]] = teams[i] == 0 ? 0 : 1;
-                    if (fresh && team.TryGetValue(Me, out int side)) { ammo = Magazine; if (Gym.Kind == "paint") Plugin.Show("Paintball! You are on " + (side == 0 ? "Red" : "Blue")); }
+                    if (fresh && team.TryGetValue(Me, out int side)) { ammo = Weapons[Mine].Mag; if (Gym.Paints) Plugin.Show("Paintball! You are on " + (side == 0 ? "Red" : "Blue")); }
                     return true;
             }
             return false;
         }
 
-        internal static void SlowTick() { if (LeftHanded != null && PhotonNetwork.InRoom) Link.Publish("dgLeft", LeftHanded.Value); }
+        internal static void SlowTick() { if (LeftHanded != null && PhotonNetwork.InRoom) { Link.Publish("dgLeft", LeftHanded.Value); Link.Publish("dgGun", Mine); } }
     }
 }

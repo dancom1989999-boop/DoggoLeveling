@@ -99,6 +99,7 @@ namespace DoggoLeveling
                 // A boomerang or a spear has no blade force of its own.
                 int force = thrown != null ? 0 : Mathf.RoundToInt(Mathf.Max(StaticVariables.leftForce, StaticVariables.rightForce));
                 Count("kills");
+                Games.MyKill();
                 Count(solo ? "solo" : "online");
                 if (thrown != null) Count(thrown);          // "boom" or "spear"
                 Count(crawler ? "crawlers" : abnormal ? "abnormals" : "normals");
@@ -215,6 +216,25 @@ namespace DoggoLeveling
             Plugin.Show($"Your team won! +{Get("coins") - coins:N0} coins, +{Get("xp") - xp:N0} XP");
             CheckAwards();
         }
+
+        private static float nextRoomPay;
+
+        /// <summary>A room of the dungeon is cleared and I was in it.</summary>
+        internal static void DungeonRoom(int room, bool boss)
+        {
+            if (Time.unscaledTime < nextRoomPay || room < 1) return;
+            nextRoomPay = Time.unscaledTime + 8f;
+            int k = boss ? 3 : 1, coins = Get("coins"), xp = Get("xp");
+            Add("dungeon_rooms", 1);
+            Best("dungeon_best", room);
+            if (boss) Add("minibosses", 1);
+            Earn((60 + 20 * Mathf.Min(room, 20)) * k, (40 + 15 * Mathf.Min(room, 24)) * k);
+            Plugin.Show($"Room {room} cleared! +{Get("coins") - coins:N0} coins, +{Get("xp") - xp:N0} XP");
+            CheckAwards();
+        }
+
+        /// <summary>I knocked someone out in paintball.</summary>
+        internal static void PaintKnockout() { Add("paint_kos", 1); CheckAwards(); }
 
         private static float nextFrost;
 

@@ -133,6 +133,7 @@ namespace DoggoLeveling
             }
             else if (Admin.Message(from, what, d) || Gym.Message(from, what, d)) return;
             else if (Dodge.Message(from, what, d) || Ctf.Message(from, what, d) || Paintball.Message(from, what, d) || Frost.Message(from, what, d) || Mountain.Message(from, what, d)) return;
+            else if (Beasts.Message(from, what, d) || Dungeon.Message(from, what, d) || Games.Message(from, what)) return;
             else if (what == "gamewon") { if (from.IsMasterClient && Ready(from, "gamewon", 30f)) Progress.WonGame(); }
             else if (Is(Race)) Races.Message(from, what, d);
         }
@@ -406,7 +407,9 @@ namespace DoggoLeveling
             nextHurt = Time.time + 10f;
             Plugin.Show($"{Plugin.Clean(from.NickName)} got you");
             Send(ReceiverGroup.All, "pvpdown", from.ActorNumber);
+            bool wasIn = Gym.Inside;
             if (pm.loadCurrentScene != null) pm.loadCurrentScene.ResetPlayer();
+            if (wasIn && Gym.Here) Gym.GoTo(Gym.Spot(UnityEngine.Random.Range(0, 2), UnityEngine.Random.Range(0, 10)));      // back into the arena, at a start place
         }
     }
 }

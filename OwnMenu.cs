@@ -44,6 +44,13 @@ namespace DoggoLeveling
             FlagPage(menu.Page("flags", "Capture the flag"));
             BossPage(menu.Page("frost", "Frost Titan"), 0);
             BossPage(menu.Page("mountain", "Mountain Titan"), 1);
+            BeastPage(menu.Page("monkey", "Monkey King"), Beasts.Monkey);
+            BeastPage(menu.Page("roc", "Storm Roc"), Beasts.Roc);
+            BeastPage(menu.Page("wyrm", "Sand Wyrm"), Beasts.Wyrm);
+            BeastPage(menu.Page("widow", "Widow Queen"), Beasts.Widow);
+            DungeonPage(menu.Page("dungeon", "Dungeon"));
+            ColosseumPage(menu.Page("colosseum", "Colosseum"));
+            FortPage(menu.Page("fort", "Paintball fort"));
             Settings(menu.Page("settings", "Settings"));
 
             MenuBridge.Page(ModInfo.Name, ModInfo.Name)
@@ -338,6 +345,12 @@ namespace DoggoLeveling
             p.SubPage("Gym with basketball", "gym").Pic("i_gym")
                 .SubPage("Boss: Frost Titan", "frost").Pic("i_frost")
                 .SubPage("Boss: Mountain Titan", "mountain").Pic("i_mountain")
+                .SubPage("Boss: Monkey King", "monkey")
+                .SubPage("Boss: Storm Roc", "roc")
+                .SubPage("Boss: Sand Wyrm", "wyrm")
+                .SubPage("Boss: Widow Queen", "widow")
+                .SubPage("Dungeon", "dungeon")
+                .SubPage("Colosseum", "colosseum")
                 .SubPage("Capture the flag", "flags").Pic("i_flags")
                 .SubPage("Paintball", "paint").Pic("i_paint")
                 .SubPage("Races", "races").Pic("i_race")
@@ -361,8 +374,12 @@ namespace DoggoLeveling
                 .Int("Paintball hits to win", Paintball.Points, 3, 100)
                 .Int("Flags to win", Ctf.Points, 1, 10)
                 .Toggle("Capture the flag with paint guns", Ctf.Guns)
+                .Toggle("Paintball on the fort", Games.PaintFort).Tip("Off = on the field.")
+                .Toggle("Paintball: everyone uses the Marker", Paintball.PlainGuns).Tip("So nobody has an advantage from a gun they bought.")
+                .Int("King of the hill: points to win", Games.HillPoints, 10, 200, 10)
+                .Int("Kill race: kills to win", Games.KillGoal, 3, 100)
                 .Text(() => $"The winning team gets {Paint(Progress.WinCoins + " coins", Gold)} and {Paint(Progress.WinXp + " XP", Green)} each.").Id("GameReward")
-                .Text(Small("Capture the flag, Dodgeball and Paintball open their map and bring everyone in.")).Id("GymGames")
+                .Text(Small("Capture the flag, Dodgeball, Paintball, Dungeon and King of the hill open their map and bring everyone in.")).Id("GymGames")
                 .Toggle("Tag and Hide: include players without the mod", Games.Everyone).Tip("They don't see any messages, so tell them.")
                 .Header("Random events")
                 .Toggle("A random event every 4 minutes", Games.Events)
@@ -431,6 +448,111 @@ namespace DoggoLeveling
                 .Trigger("Beast Titan", () => Spawner.CallBeast(), "Summon").Flags(host).When(() => Spawner.Beast != null).Tip("Only in game versions that have one.");
         }
 
+        /// <summary>The four bosses of Beasts.cs.</summary>
+        private static void BeastPage(PageBuilder p, int which)
+        {
+            const EntryFlags host = EntryFlags.MasterOnly | EntryFlags.InRoomOnly;
+            string name = Beasts.Name(which);
+            p.Text(Frost.Status).Id("BossStatus")
+                .Trigger("Summon the " + name, () => Frost.Summon(2 + which), "Summon").Flags(host).When(() => !Frost.Here)
+                .Trigger("Send it away", () => Frost.Dismiss(), "Send away").Flags(host).When(() => Frost.Here)
+                .Trigger("Take me there", () => Frost.GoThere(), "Go").Tip("Puts you in front of it, at a safe distance.")
+                .Header("Where it comes to")
+                .Text(Frost.Where).Id("BossPlace")
+                .Trigger("Show me the place", () => Frost.Mark(), "Show").Tip("A light in the sky for ten seconds.")
+                .Trigger("Make it the place where I stand", () => Frost.SetPlace(true), "Set here").Tip("For all bosses, on this map. It is saved. The host's place counts.")
+                .Trigger("Back to the game's place", () => Frost.SetPlace(false), "Back")
+                .Header("How to beat it");
+            if (which == Beasts.Monkey)
+                p.Text("A giant ape with a crown. He runs in from the edge of the map and slams the ground, and giant jungle trees shoot up.")
+                    .Text("<b>1.</b> Cut the 4 golden rings: both wrists and both ankles. A boomerang or thunder spear works too.")
+                    .Text("<b>2.</b> Then cut the red jewel on top of his crown. At half health he gets furious, and two rings grow back.")
+                    .Text("You can hook on to his trees.")
+                    .Header("His attacks")
+                    .Text("<b>Slam:</b> trees shoot out of the glowing circles, and a ring runs over the ground. Be in the air, and not over a circle.")
+                    .Text("<b>Bananas:</b> he goes to a tree, picks its bananas and throws them. They burst where the circles are.")
+                    .Text("<b>Leap:</b> he jumps to where you are. Leave the big circle, and be off the ground when he lands.")
+                    .Text("<b>Spin:</b> when you are close, his tail sweeps around him. Go up.")
+                    .Text("<b>Chest beating:</b> three rings over the ground, one after another. Stay in the air.");
+            else if (which == Beasts.Roc)
+                p.Text("A giant bird that circles high above its place.")
+                    .Text("<b>1.</b> Cut the feathers on both wings, its tail and the crest on its head. Each time it falls to the ground for a few seconds.")
+                    .Text("<b>2.</b> Then cut the glowing storm stone on its back, between the wings.")
+                    .Header("Its attacks")
+                    .Text("<b>Dive:</b> it swoops down at you. Get out of its way.")
+                    .Text("<b>Feathers:</b> a volley that hits where the blue circles are.")
+                    .Text("<b>Lightning:</b> strikes the blue circles after a moment, all the way up. Leave them.")
+                    .Text("<b>Gust:</b> it comes down low and blows you away. That does not hurt, but it costs you your place.");
+            else if (which == Beasts.Wyrm)
+                p.Text("A worm as long as a train that swims under the ground. The dust shows where it is.")
+                    .Text("<b>1.</b> Cut the 4 glowing plates on its body when it is out of the ground.")
+                    .Text("<b>2.</b> Then cut the purple stone at the end of its tail.")
+                    .Text("When a plate breaks, it crawls over the ground for a few seconds: that is your chance.")
+                    .Header("Its attacks")
+                    .Text("<b>Burst:</b> it comes up right under you, in an arc, and dives back in. Leave the circle. Its head hurts when you touch it.")
+                    .Text("<b>Rocks:</b> it sticks its head out and spits rocks at the circles.")
+                    .Text("<b>Circling:</b> it swims around you, half out of the ground. Stay away from its head, and cut its body.")
+                    .Text("<b>Sinkhole:</b> the ground in the big circle falls in. Be in the air or outside it.");
+            else
+                p.Text("A giant spider that comes down on a thread.")
+                    .Text("<b>1.</b> Cut her 4 front legs, the ones with the red bands. A cut leg falls off.")
+                    .Text("<b>2.</b> Then cut the red mark on her back. At half health two legs grow back, and she calls crawlers.")
+                    .Header("Her attacks")
+                    .Text("<b>Webs:</b> they do not kill, but you can hardly move for 6 seconds. Then she jumps on you.")
+                    .Text("<b>Pounce:</b> she jumps to the big circle. Leave it.")
+                    .Text("<b>Leg stabs:</b> when you are close, spikes come down on the small circles.")
+                    .Text("<b>Poison:</b> green pools that stay for 9 seconds. Do not land in them.");
+            p.Text("<b>One hit and you are dead.</b> Harder cuts do more damage, with no limit.")
+                .Header("Reward")
+                .Text($"Everyone who hurt it gets {Paint(Frost.WinCoins + " coins", Gold)} and {Paint(Frost.WinXp + " XP", Green)}.")
+                .Text(Small("It has more health when more players have DoggoLeveling 1.27 or newer. Only they can see it."));
+        }
+
+        private static void DungeonPage(PageBuilder p)
+        {
+            const EntryFlags host = EntryFlags.MasterOnly | EntryFlags.InRoomOnly;
+            p.Text(Dungeon.Status).Id("DungeonStatus")
+                .Trigger("Start the dungeon", () => { Games.Pick = Array.IndexOf(Games.Names, "Dungeon"); Games.Start(); }, "Start").Flags(host)
+                .Trigger("Stop the game", () => Games.Stop("Game stopped"), "Stop").Flags(host)
+                .Text(Small("It opens the dungeon and brings everyone in."))
+                .Header("How to play")
+                .Text("<b>Everyone plays together</b>, on foot, with blades. Hooks and gas are off inside.")
+                .Text("<b>Each round is a new room.</b> Monsters come out of the dark gates. Cut them all and the next door opens.")
+                .Text("<b>Goblins</b> run at you and stab. <b>Skeletons</b> keep their distance and throw bones: step aside.")
+                .Text("<b>Every third room has a mini boss:</b> the Goblin Chief, who slams his club and charges, or the Bone Knight, who spins his sword and throws bones.")
+                .Text("<b>Red circles</b> show where something is about to hit.")
+                .Text("<b>A hit</b> sends you back to the door and costs the team a heart. A beaten mini boss gives 2 hearts back. No hearts left: the dungeon wins.")
+                .Header("Reward")
+                .Text($"Coins and XP for every room, more the deeper you get, and three times as much for a room with a mini boss.")
+                .Header("The room");
+            MapRows(p, "dungeon", "dungeon");
+            p.Text(Warning("Every player needs DoggoLeveling 1.27 or newer."));
+        }
+
+        private static void ColosseumPage(PageBuilder p)
+        {
+            const EntryFlags host = EntryFlags.MasterOnly | EntryFlags.InRoomOnly;
+            p.Text(Games.Status).Id("HillStatus")
+                .Trigger("Start King of the hill", () => { Games.Pick = Array.IndexOf(Games.Names, "King of the hill"); Games.Start(); }, "Start").Flags(host)
+                .Trigger("Stop the game", () => Games.Stop("Game stopped"), "Stop").Flags(host)
+                .Header("King of the hill")
+                .Text("Stand <b>alone</b> on the hill in the middle: two points each second. Everyone has blades, and a few hits knock you out and send you back to the edge.")
+                .Int("Points to win", Games.HillPoints, 10, 200, 10).Id("HillPoints2")
+                .Int("Health", Games.FightHealth, 1, 20).Id("HillHealth")
+                .Text(Small("You can also start a Blade fight or Tag while everyone is in the colosseum."))
+                .Header("The colosseum");
+            MapRows(p, "colosseum", "colosseum");
+            p.Text(Warning("Every player needs DoggoLeveling 1.27 or newer."));
+        }
+
+        private static void FortPage(PageBuilder p)
+        {
+            MapRows(p, "fort", "paintball fort");
+            p.Text("A second paintball map: a tower in the middle, two yards with walls, stands to shoot from, and low walls to hide behind.")
+                .Toggle("Play paintball games on the fort", Games.PaintFort).Id("FortGames")
+                .Text(Warning("Every player needs DoggoLeveling 1.27 or newer."));
+        }
+
         private static void FlagPage(PageBuilder p)
         {
             const EntryFlags host = EntryFlags.MasterOnly | EntryFlags.InRoomOnly;
@@ -458,15 +580,29 @@ namespace DoggoLeveling
         {
             if (Paintball.Points == null) return;
             MapRows(p, "paint", "paintball map");
-            p.Header("How to play")
+            p.SubPage("The second map: the fort", "fort").Pic("i_paint")
+                .Header("Paint guns");
+            for (int i = 0; i < Paintball.Weapons.Length; i++)
+            {
+                int w = i;
+                var gun = Paintball.Weapons[w];
+                if (w > 0)
+                    p.Trigger(gun.Name, () => Paintball.Use(w), $"{gun.Price:N0} coins").Id("BuyGun" + w).Confirm($"Buy the {gun.Name}?").When(() => !Paintball.Owns(w)).EnabledWhen(() => Progress.Get("coins") >= gun.Price, "Not enough coins yet");
+                p.Trigger(gun.Name, () => Paintball.Use(w), "Take it").Id("TakeGun" + w).When(() => Paintball.Owns(w) && Paintball.Chosen != w)
+                    .Status(gun.Name, () => Paint("In your hand", Green)).Id("HaveGun" + w).When(() => Paintball.Owns(w) && Paintball.Chosen == w)
+                    .Text(Small(gun.About)).Id("AboutGun" + w);
+            }
+            p.Text(Small("Players with DoggoLeveling 1.27 see which gun you hold. The host of a game can decide that everyone uses the Marker."))
+                .Header("How to play")
                 .Text("<b>Trigger</b> shoots, <b>grip</b> reloads. The green bar on the gun is how much paint is left.")
                 .Text("<b>A hit knocks the other player out:</b> paint on their screen, no gun for 3 seconds, and back to a start place. In a game the team gets a point.")
-                .Text(Paintball.Best).Id("PaintBest").When(() => Gym.Here && Gym.Kind == "paint")
+                .Text(Paintball.Best).Id("PaintBest").When(() => Gym.Here && Gym.Paints)
                 .Text(Warning("Both players need DoggoLeveling 1.26 or newer."))
                 .Text(Small("Start a game on the Games page: pick Paintball. Without a game it is everyone against everyone."))
                 .Header("Settings")
                 .Int("Hits to win", Paintball.Points, 3, 100).Id("PaintPoints")
-                .Toggle("Gun in my left hand", Paintball.LeftHanded);
+                .Toggle("Gun in my left hand", Paintball.LeftHanded)
+                .Toggle("Games I host: everyone uses the Marker", Paintball.PlainGuns).Id("PaintPlain");
         }
 
         private static void GymPage(PageBuilder p)

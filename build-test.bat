@@ -9,8 +9,11 @@ if not exist "%AoQGameDir%AttackOnQuest_Data\Managed\Assembly-CSharp.dll" (
   pause
   exit /b 1
 )
+rem The version number from DoggoLeveling.csproj, for the name of the folder and the zip.
+set "VER="
+for /f "tokens=3 delims=<>" %%v in ('findstr /c:"<Version>" DoggoLeveling.csproj') do set "VER=%%v"
+if "%VER%"=="" set "VER=test"
 if not exist TEST mkdir TEST
-if exist TEST\DoggoLeveling.dll del TEST\DoggoLeveling.dll
 dotnet build DoggoLeveling.csproj -c Release -nologo --no-incremental -p:DoggoTest=true > build-log.txt 2>&1
 if errorlevel 1 (
   findstr /c:"error" build-log.txt
@@ -19,7 +22,11 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-copy /y bin\Release\DoggoLeveling.dll TEST\ >nul
+if not exist "TEST\DoggoLeveling-%VER%" mkdir "TEST\DoggoLeveling-%VER%"
+copy /y bin\Release\DoggoLeveling.dll "TEST\DoggoLeveling-%VER%\" >nul
 del bin\Release\DoggoLeveling.dll
-echo TEST BUILD OK. Look in the TEST folder. Do not release this one.
+if exist "TEST\DoggoLeveling-%VER%.zip" del "TEST\DoggoLeveling-%VER%.zip"
+powershell -NoProfile -Command "Compress-Archive -Path 'TEST\DoggoLeveling-%VER%' -DestinationPath 'TEST\DoggoLeveling-%VER%.zip' -Force" >> build-log.txt 2>&1
+echo TEST BUILD OK: version %VER%.
+echo The mod is in TEST\DoggoLeveling-%VER% and zipped as TEST\DoggoLeveling-%VER%.zip. Do not release this one.
 pause

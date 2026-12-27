@@ -130,6 +130,18 @@ namespace DoggoLeveling
             A("mt1", 1, v, "Move Mountains", "Beat the Mountain Titan", 500);
             A("mt5", 5, v, "Lumberjack", "Beat the Mountain Titan 5 times", 1500);
             A("mt25", 25, v, "Peak Performance", "Beat the Mountain Titan 25 times", 5000);
+            v = S("monkey");
+            A("mk1", 1, v, "Banana Split", "Beat the Monkey King", 500);
+            A("mk5", 5, v, "King Of The Jungle", "Beat the Monkey King 5 times", 1500);
+            v = S("roc");
+            A("rc1", 1, v, "Storm Chaser", "Beat the Storm Roc", 500);
+            A("rc5", 5, v, "Clear Skies", "Beat the Storm Roc 5 times", 1500);
+            v = S("wyrm");
+            A("wy1", 1, v, "Worm On A Hook", "Beat the Sand Wyrm", 500);
+            A("wy5", 5, v, "Dune Rider", "Beat the Sand Wyrm 5 times", 1500);
+            v = S("widow");
+            A("wd1", 1, v, "Squashed", "Beat the Widow Queen", 500);
+            A("wd5", 5, v, "No More Webs", "Beat the Widow Queen 5 times", 1500);
 
             group = Groups[3];
             v = S("best_force");
@@ -183,6 +195,16 @@ namespace DoggoLeveling
             A("win1", 1, v, "Winner", "Win a team game", 100);
             A("win10", 10, v, "Winning Team", "Win 10 team games", 500);
             A("win50", 50, v, "Champion", "Win 50 team games", 2000);
+            v = S("dungeon_best");
+            A("dg3", 3, v, "Dungeon Crawler", "Clear room 3 of the dungeon", 300);
+            A("dg6", 6, v, "Knight Fall", "Clear room 6 of the dungeon", 800);
+            A("dg12", 12, v, "Dungeon Master", "Clear room 12 of the dungeon", 2500);
+            v = S("minibosses");
+            A("mb1", 1, v, "Chief Problem", "Beat a mini boss in the dungeon", 200);
+            A("mb10", 10, v, "Throne Taker", "Beat 10 mini bosses in the dungeon", 1500);
+            v = S("paint_kos");
+            A("pk10", 10, v, "Painter", "Knock out 10 players in paintball", 200);
+            A("pk100", 100, v, "Paint Storm", "Knock out 100 players in paintball", 1500);
 
             group = Groups[5];
             v = () => Progress.Level;

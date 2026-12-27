@@ -1,12 +1,14 @@
 # DoggoLeveling
 
-Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 12 hours (from 75), 181 awards that pay coins, 25 pets, a basketball gym, a boomerang and thunder spears you buy with coins, games for the host, and races.
+Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 12 hours (from 75), 196 awards that pay coins, 25 pets, a basketball gym, a boomerang and thunder spears you buy with coins, six bosses, a dungeon, paintball with guns to buy, games for the host, and races.
 
 > **Careful: leaderboard.** While your perks are on, your kills do **not** count for the kill leaderboard. Kills with the boomerang or thunder
 > spears never count. Switch perks off in the Shop if you want your kills to count. See *Leaderboards* below.
 
 ## Download
 **[Download DoggoLeveling-1.26.0.zip](../../raw/main/DoggoLeveling-1.26.0.zip)** (version 1.26.1, test version)
+
+The code here is already version 1.27.0. The download gets it as soon as it is built.
 
 ## Install
 1. Install BepInEx 5 (x64) and start the game once.
@@ -38,9 +40,25 @@ and hurts the Armored and the Warhammer Titan. Other players with DoggoLeveling 
 
 ## Games
 The host of a server can start a game on the Games page: wave survival, boss rush, titan rain, horde, size rounds, tag, hide and seek,
-capture the flag, dodgeball, paintball, blade fights and team blade fights, and random events. Nobody else can start one.
+capture the flag, dodgeball, paintball, blade fights and team blade fights, the dungeon, king of the hill, hot potato, kill race,
+floor is lava, and random events. Nobody else can start one.
 In capture the flag, dodgeball, paintball and team blade fights everyone on the winning team gets 200 coins and 300 XP. When time runs out, the team that is ahead wins.
 The titan games work for everyone. The others need DoggoLeveling on at least 2 players.
+
+New in 1.27, and every player needs 1.27 for them:
+- **King of the hill:** in the colosseum, a round arena with pillars. Everyone has blades. Stand alone on the hill in the middle: two points each second. First to 40 wins.
+- **Hot potato:** one player holds a bomb and passes it on by touching someone. Whoever holds it when it goes off is out. The last one wins.
+- **Kill race:** the first player with 10 titan kills wins.
+- **Floor is lava:** after 10 seconds the floor is lava. Stand on it for more than a second and you are out. The last one in the air wins.
+
+The winner of these gets 200 coins and 300 XP. The host sets the points and kills on the Games page.
+
+## Dungeon
+*Games*, *Dungeon*: a game for everyone together, on foot, with blades. **Each round is a new room**, and there are six different ones.
+Goblins run at you and stab; skeletons keep their distance and throw bones. **Every third room has a mini boss:** the Goblin Chief, who slams his club
+and charges, or the Bone Knight, who spins his sword and throws bones. Red circles show where something is about to hit.
+A hit sends you back to the door and costs the team a heart. A beaten mini boss gives 2 hearts back. With no hearts left, the dungeon wins.
+Every room pays coins and XP, more the deeper you get, and three times as much for a room with a mini boss. The monsters get stronger each room.
 
 ## Gym
 The host can open a gym with a basketball court, high above the map (*Games*, *Gym with basketball*). Go in and out from that page.
@@ -52,19 +70,32 @@ Dodgeball: hit the other team with a ball before it touches anything, or catch t
 You can't cross the middle line. Whoever is out goes to the seats. The last team standing wins the round.
 
 ## Paintball
-*Games*, *Paintball* opens a second map with a fort, towers and a base for each team. Everyone in it holds a paint gun: trigger to shoot, grip to reload.
+*Games*, *Paintball* opens a map with a fort, towers and a base for each team. Everyone in it holds a paint gun: trigger to shoot, grip to reload.
 **A hit knocks the other player out:** paint on their screen, no gun for 3 seconds, and back to a start place. That works with and without a game.
 In a game (pick *Paintball* on the Games page) each knockout is a point. First to 25 wins. Both players need 1.26 or newer.
+
+**Paint guns to buy** (on the Paintball page, with coins). Everyone has the Marker.
+
+| Gun | Coins | What it is good at |
+|---|---|---|
+| Marker | free | 30 shots, steady fire |
+| Pistol | 1,500 | Fast and exact, quick to reload. 12 shots, one for each pull |
+| Shotgun | 4,000 | Seven balls of paint at once. Best up close. 6 shots |
+| Rifle | 6,000 | Automatic: hold the trigger. 40 shots, but they spread |
+| Sniper | 8,000 | One fast, straight shot across the whole map. 5 shots, and slow |
+
+Players with 1.27 see which gun you hold. The host of a game can switch on *everyone uses the Marker*, so that nobody has an advantage.
+There is also a second paintball map, **the fort**: a tower in the middle, two yards with walls, and stands to shoot from. The host picks the map on the Games page.
 
 ## Capture the flag
 It has its own arena with two forts and a bridge (*Games*, *Capture the flag*). Touch their flag to take it on your back and carry it to the flag in your
 own base, while your own flag is home. In your half you can knock out the other team by touching them; in their half they can do it to you.
 Whoever is knocked out drops the flag. Touch your own dropped flag to send it home; after 20 seconds it goes by itself.
 A light in the sky shows where the flags are. A draw is decided by the next flag. The host can also give everyone a paint gun.
-Everyone who plays needs 1.26 or newer. Only one of the gym, the paintball map and the flag arena can be open.
+Everyone who plays needs 1.26 or newer. Only one of the gym, the paintball maps, the flag arena, the colosseum and the dungeon can be open.
 
-## Bosses: Frost Titan and Mountain Titan
-The host of a server can summon one of them on the normal map (*Games*). It appears at a **fixed place**: the game's own place for bosses,
+## Bosses
+There are six. The host of a server can summon one of them at a time on the normal map (*Games*). It appears at a **fixed place**: the game's own place for bosses,
 or one that the host picks for that map on the boss page. *Take me there* brings you close to it. One hit kills you. Harder cuts do more damage, with no limit.
 Everyone who hurt it gets 2,000 coins and 3,000 XP. Its health goes up by 75% for every other player with DoggoLeveling, also when they join later.
 
@@ -74,6 +105,22 @@ a swipe, a frost burst and cold breath. At half health it gets faster and three 
 **Mountain Titan:** one of the game's own titans, about 60 metres tall, with a forest on its back. Cut the 4 knots of roots on its elbows and knees, then its nape.
 Boulders, roots out of the ground, thorns when you hang on to it for too long, a ring when it falls on its knees, and other titans that it calls.
 At half health it gets faster and two knots grow back. Players without the mod see a giant titan without the forest; the players with the mod decide the fight.
+
+The next four are new in 1.27. Only players with DoggoLeveling 1.27 see them. Each has four weak spots to cut first, and then one that ends the fight.
+At half health they get furious: faster, and two weak spots grow back. Circles on the ground show where something is about to hit.
+
+**Monkey King:** a giant ape with a crown. He runs in from the edge of the map and slams the ground, and giant jungle trees shoot up; you can hook on to them.
+He goes to a tree, picks its bananas and throws them at you, where they burst. He also leaps at you, sweeps his tail around him, and beats his chest,
+which sends rings over the ground. Cut the 4 golden rings on his wrists and ankles, then the red jewel on his crown.
+
+**Storm Roc:** a giant bird that circles above its place. It dives at you, shoots feathers, calls lightning and blows you away.
+Cut the feathers on both wings, its tail and its crest, then the storm stone on its back. Each time you cut some off, it falls to the ground for a few seconds.
+
+**Sand Wyrm:** a worm as long as a train that swims under the ground; the dust shows where it is. It bursts out under you, spits rocks, circles you
+and makes the ground fall in. Cut its 4 glowing plates when it is out, then the purple stone on its tail.
+
+**Widow Queen:** a giant spider that comes down on a thread. Her webs do not kill, but you can hardly move, and then she jumps on you.
+She stabs with her legs when you are close and leaves pools of poison. Cut her 4 legs with the red bands, then the red mark on her back.
 
 ## Races
 Build a course on the Races page (in Games) by adding checkpoints where you stand, then race alone or start a race for everyone.

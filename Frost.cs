@@ -93,10 +93,10 @@ namespace DoggoLeveling
         private static readonly float[] nextCut = new float[2];
         private static float nextThrown;
 
-        internal static bool Here => Ice || Mountain.Here;
+        internal static bool Here => Ice || Mountain.Here || Beasts.Here;
         private static bool Ice => on && root != null;
         /// <summary>Its cold breath makes you slow.</summary>
-        internal static float Slow => Time.time < slowUntil ? 0.45f : 1f;
+        internal static float Slow => (Time.time < slowUntil ? 0.45f : 1f) * Beasts.Slow;
         private static bool Rage => health[Nape] < Most(Nape) / 2;
         private static int Most(int i) => Mathf.RoundToInt((i == Nape ? NapeHealth : PlateHealth) * strength);
         private static int PlatesLeft { get { int n = 0; for (int i = 0; i < Nape; i++) if (health[i] > 0) n++; return n; } }
@@ -162,6 +162,7 @@ namespace DoggoLeveling
             attack = act = -1;
             dying = 0f;
             Mountain.Clear();
+            Beasts.Clear();
         }
 
         // ---- the menu ----
@@ -172,6 +173,7 @@ namespace DoggoLeveling
         internal static string Status()
         {
             if (!PhotonNetwork.InRoom) return "Host a server first. It can be a private one.";
+            if (Beasts.Here) return Beasts.Status();
             if (Mountain.Here) return Mountain.Status();
             if (!Here) return "It is not here.";
             int n = PlatesLeft;
@@ -251,7 +253,7 @@ namespace DoggoLeveling
         internal static void GoThere()
         {
             if (!Place(out var at, out _) || Gym.Inside) { Plugin.Say("Go to the normal map first", true); return; }
-            if (Here) at = Mountain.Here ? Mountain.At : pos;
+            if (Here) at = Beasts.Here ? Beasts.At : Mountain.Here ? Mountain.At : pos;
             Vector3 way = new Vector3(-at.x, 0f, -at.z);         // on the side of the middle of the map
             Vector3 to = at + (way.magnitude > 45f ? way.normalized : Vector3.forward) * (Mountain.Here ? 75f : 42f);
             to.y = Ground(to, at.y);
@@ -263,7 +265,13 @@ namespace DoggoLeveling
         {
             var pm = PlayerManager.instance;
             if (!Games.Host) { Plugin.Say("Only the host of a server can summon it", true); return; }
-            if (on || Mountain.Here) { Plugin.Say("There is a boss here already", true); return; }
+            if (on || Mountain.Here || Beasts.Here) { Plugin.Say("There is a boss here already", true); return; }
+            if (which >= styles.Length)                  // the four of Beasts.cs
+            {
+                if (pm == null || pm.player == null || Gym.Inside || !Place(out var spot, out _)) { Plugin.Say("Not now. Go to the normal map and try again", true); return; }
+                Beasts.Summon(which - styles.Length, spot, pm.player.transform.position);
+                return;
+            }
             if (which < 0 || which >= styles.Length || which == 0 && styles[0].Look == null || pm == null || pm.player == null || Gym.Inside || Time.time < quiet || !Place(out pos, out _)) { Plugin.Say("Not now. Go to the normal map and try again", true); return; }
             kind = which;
             Vector3 way = pm.player.transform.position - pos;
@@ -314,6 +322,7 @@ namespace DoggoLeveling
         /// <summary>For the host: takes this much of everything that is left of its health.</summary>
         internal static void Weaken(int percent)
         {
+            if (Beasts.Here) { Beasts.Weaken(percent); return; }
             if (Mountain.Here) { Mountain.Weaken(percent); return; }
             if (!Games.Host || !on) { Plugin.Say("There is no boss here", true); return; }
             for (int i = 0; i < health.Length; i++) if (health[i] > 0) health[i] = Mathf.Max(1, health[i] * (100 - Mathf.Clamp(percent, 0, 99)) / 100);
@@ -323,6 +332,7 @@ namespace DoggoLeveling
 
         internal static void Dismiss()
         {
+            if (Beasts.Here) { Beasts.Dismiss(); return; }
             if (Mountain.Here) { Mountain.Dismiss(); return; }
             if (!Games.Host || !on) return;
             Link.SendOwn("frostgone");
@@ -452,8 +462,28 @@ namespace DoggoLeveling
             c.height = height;
         }
 
+        /// <summary>The layer that hooks hold on to.</summary>
+        internal static int HookLayer()
+        {
+            var pm = PlayerManager.instance;
+            var gh = pm != null && pm.player != null ? pm.player.GetComponent<GrapplingHook>() : null;
+            if (gh != null && (gh.hookable.value & 1) == 0) for (int i = 1; i < 32; i++) if ((gh.hookable.value & (1 << i)) != 0) return i;
+            return 0;
+        }
+
+        /// <summary>Something for the hooks to hold on to, on another boss or one of its trees.</summary>
+        internal static void Capsule(Transform on, Vector3 centre, float radius, float height)
+        {
+            var o = new GameObject("body") { layer = HookLayer() };
+            o.transform.SetParent(on, false);
+            o.transform.localPosition = centre;
+            var c = o.AddComponent<CapsuleCollider>();
+            c.radius = radius;
+            c.height = height;
+        }
+
         /// <summary>Part of the boss, so thunder spears explode on it.</summary>
-        internal static bool Is(Collider c) => root != null && c != null && c.transform.IsChildOf(root.transform);          // the Mountain Titan is one of the game's own
+        internal static bool Is(Collider c) => Beasts.Is(c) || root != null && c != null && c.transform.IsChildOf(root.transform);          // the Mountain Titan is one of the game's own
 
         private static readonly RaycastHit[] hits = new RaycastHit[32];
 
@@ -818,6 +848,7 @@ namespace DoggoLeveling
         /// <summary>My boomerang or thunder spear came by here.</summary>
         internal static void Thrown(Vector3 p, float reach, int amount)
         {
+            if (Beasts.Here) { Beasts.Thrown(p, reach, amount); return; }
             if (Mountain.Here) { Mountain.Thrown(p, reach, amount); return; }
             if (!Ice || Time.time < nextThrown) return;
             int spot = Spot(p, reach);
