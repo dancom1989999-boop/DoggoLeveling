@@ -54,6 +54,7 @@ namespace DoggoLeveling
             BeastPage(menu.Page("ember", "Ember Dragon"), Beasts.Dragon);
             BeastPage(menu.Page("golem", "Stone Golem"), Beasts.Golem);
             BeastPage(menu.Page("samurai", "Ghost Samurai"), Beasts.Samurai);
+            BeastPage(menu.Page("ripper", "Wall Ripper"), Beasts.Ripper);
             QuestPage(menu.Page("quests", "Quests, skills, prestige"));
             StylePage(menu, menu.Page("style", "Hats, trails, titles"));
             ClanPage(menu.Page("clan", "Clan and gifts"));
@@ -615,6 +616,17 @@ namespace DoggoLeveling
                     .Text("<b>Cracks:</b> the ground cracks away from it in six lines. Stand between them, or be in the air.")
                     .Text("<b>Roll:</b> it curls up and rolls over you. Get out of its line.")
                     .Text("<b>Walls:</b> a wall of stone comes up around you, and one falls into the middle. Get out over the top.");
+            else if (which == Beasts.Ripper)
+                p.Text("A giant nearly as tall as the wall. " + Paint("It only comes to Shiganshina.", Orange))
+                    .Text("<b>What it does:</b> it tears the back wall in two and pulls it apart. Then it roars, every house flies to the walls, and big titans pour in through the hole.")
+                    .Text("<b>How to beat it:</b> it wears four slabs of the wall: on both shoulders, on its chest and on its back. Blades bounce off them.")
+                    .Text("Put " + Paint("both hooks", Gold) + " into one slab and hold on. After a moment it tears off. You rip its armour the way it ripped the wall.")
+                    .Text("Under each slab is a red wound. Only wounds can be cut. At half health it tears two new slabs out of the wall.")
+                    .Header("Its attacks")
+                    .Text("<b>Pieces of wall:</b> it throws them at the circles.")
+                    .Text("<b>Stamp:</b> a very big circle around it. Be off the ground.")
+                    .Text("<b>Claws:</b> they sweep over the ground in front of it. Go up high, or behind it.")
+                    .Text(Small("When it is beaten or sent away, the wall closes and the houses fly home. The wall's shape is read from your own game files, version 0.5.0. With another version it walks through the wall without tearing it."));
             else if (which == Beasts.Samurai)
                 p.Text("The ghost of a giant swordsman. " + Paint("Blades go right through him", Orange) + " while his guard is up.")
                     .Text("<b>How to beat him:</b> it is a duel. Stay close when he lifts his sword over you. When it says " + Paint("NOW!", Gold) + " swing as hard as you can. That breaks his guard, and you can cut him for a few seconds.")
@@ -647,11 +659,11 @@ namespace DoggoLeveling
         private static void BossesPage(PageBuilder p)
         {
             const EntryFlags host = EntryFlags.MasterOnly | EntryFlags.InRoomOnly;
-            var beasts = new string[Beasts.Count];
+            var beasts = new string[Beasts.Count - 1];       // the Wall Ripper comes alone
             for (int i = 0; i < beasts.Length; i++) beasts[i] = Beasts.Name(i);
             p.Text("Only the " + Paint("host of the server", Gold) + " can summon a boss. Open one to summon it and to read how to beat it.")
                 .Text(Frost.Status).Id("BossStatus")
-                .Header("The ten bosses")
+                .Header("The bosses")
                 .SubPage("Frost Titan", "frost").Pic("i_frost")
                 .SubPage("Mountain Titan", "mountain").Pic("i_mountain")
                 .SubPage("Monkey King", "monkey")
@@ -662,6 +674,7 @@ namespace DoggoLeveling
                 .SubPage("Ember Dragon", "ember")
                 .SubPage("Stone Golem", "golem")
                 .SubPage("Ghost Samurai", "samurai")
+                .SubPage("Wall Ripper  " + Small("only in Shiganshina"), "ripper")
                 .Header("Hard version")
                 .Text("Twice the health, faster, and less time between attacks. Every player gets " + Paint("5,000 coins", Gold) + " and " + Paint("7,000 XP", Green) + " instead of 2,000 and 3,000, and a golden trophy.")
                 .Trigger("Hard bosses: off", () => Frost.SetHard(true), "Switch on").Flags(host).Id("HardOff").When(() => !Frost.Hard)

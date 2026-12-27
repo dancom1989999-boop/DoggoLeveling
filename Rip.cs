@@ -1,0 +1,326 @@
+// What the Wall Ripper does to Shiganshina: the back wall is torn in two and pulled apart, and every house flies to the walls.
+// The wall's shape is read from the game's own files on this PC (version 0.5.0): the mod brings none of it along. When the boss is gone, all of it goes back.
+// The same as rip.c and wallfile.c of the Quest version.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace DoggoLeveling
+{
+    internal static class Rip
+    {
+        private const float Flight = 2.2f, HingeX = 400f, HingeZ = -454f;
+        private sealed class House { internal Transform T; internal Collider Col; internal Renderer Rend; internal GameObject Copy; internal Vector3 P0, P1; internal Quaternion Q0, Q1; internal float U, Delay, High; }
+        private sealed class Shape { internal Vector3[] Pos; internal Vector2[] Uv; internal int[] Tri; }
+
+        private static readonly List<House> hs = new List<House>();
+        private static readonly GameObject[] wallGo = new GameObject[6];      // mine: the rest, the left half, the right half, each as wall and as bricks
+        private static readonly Mesh[] wallMesh = new Mesh[6];
+        private static GameObject oldWalls, oldBrick;
+        private static bool looked, made, failed;
+        private static float wallU, wantWall, thrown, driven;
+        private static string where = "";
+        private static uint dice;
+
+        internal static bool Map => Plugin.Map.Contains("Shiganshina");
+        internal static bool WallOpen => made;
+
+        private static float Roll() { dice = unchecked(dice * 1103515245u + 12345u); return ((dice >> 16) & 0x7fff) / 32768f; }
+
+        // ---- the houses ----
+
+        /// <summary>Where each one ends up: heaped against the wall on its own side of the town, three deep, one on top of the other.</summary>
+        private static void Plan()
+        {
+            var count = new int[2, 400];
+            dice = 20261227;
+            foreach (var h in hs)
+            {
+                Vector3 p = h.P0;
+                int side = p.x >= 0f ? 1 : 0;
+                float s, wx, wz, nx, nz, sg = side == 1 ? 1f : -1f;
+                if (p.z <= 55f) { s = p.z + 440f; wx = sg * 392f; wz = p.z; nx = -sg; nz = 0f; }           // the straight walls on both sides
+                else                                     // the round wall at the front
+                {
+                    float a = Mathf.Clamp(Mathf.Atan2(Mathf.Abs(p.x), p.z - 55f), 0.12f, Mathf.PI / 2f);
+                    s = 495f + (Mathf.PI / 2f - a) * 392f; wx = sg * Mathf.Sin(a) * 392f; wz = 55f + Mathf.Cos(a) * 392f; nx = -sg * Mathf.Sin(a); nz = -Mathf.Cos(a);
+                }
+                int b = (int)Mathf.Clamp(s / 16f, 0f, 399f), k = count[side, b]++, row = k % 3, level = k / 3;
+                float deep = 10f + row * 13f + Roll() * 4f, along = (Roll() - 0.5f) * 8f;
+                h.P1 = new Vector3(wx + nx * deep - nz * along, p.y + level * 12.5f, wz + nz * deep + nx * along);
+                float tx = (Roll() - 0.5f) * 50f + (level > 0 ? (Roll() - 0.5f) * 50f : 0f), ty = Roll() * 360f, tz = (Roll() - 0.5f) * 50f;
+                h.Q1 = Quaternion.Euler(tx, ty, tz);
+                h.Delay = Mathf.Sqrt(p.x * p.x + (p.z + 400f) * (p.z + 400f)) / 170f;                       // the roar runs through the town from the back wall
+                h.High = 30f + Roll() * 45f;
+            }
+        }
+
+        private static void Look()
+        {
+            looked = true;
+            foreach (var c in Object.FindObjectsOfType<MeshCollider>())
+            {
+                var t = c.transform;
+                if (t.parent == null || !c.gameObject.name.StartsWith("House", StringComparison.Ordinal) || !t.parent.name.StartsWith("Houses_", StringComparison.Ordinal)) continue;
+                var r = c.GetComponent<MeshRenderer>();
+                if (r == null) continue;
+                hs.Add(new House { T = t, Col = c, Rend = r, P0 = t.position, Q0 = t.rotation });
+            }
+            hs.Sort((x, y) =>
+            {
+                int ax = Mathf.FloorToInt(x.P0.x + 0.5f), bx = Mathf.FloorToInt(y.P0.x + 0.5f);
+                return ax != bx ? ax.CompareTo(bx) : Mathf.FloorToInt(x.P0.z + 0.5f).CompareTo(Mathf.FloorToInt(y.P0.z + 0.5f));
+            });
+            Plan();
+            Safe.Log.LogInfo($"{hs.Count} houses for the Wall Ripper to throw");
+        }
+
+        private static void Houses(float dt)
+        {
+            float now = Time.time;
+            int fresh = 0;
+            if (hs.Count == 0 || hs[0].T == null) return;
+            for (int i = 0; i < hs.Count; i++)
+            {
+                var h = hs[i];
+                float u = thrown > 0f ? Mathf.Clamp01((now - thrown - h.Delay) / Flight) : Mathf.Clamp01(h.U - dt / 1.6f);
+                if (u == h.U || h.T == null) continue;
+                if (h.Copy == null)                      // the game draws all houses as one piece that can't move: this one gets its own picture
+                {
+                    if (fresh++ >= 50) continue;         // not all in the same moment
+                    var mesh = (h.Col as MeshCollider)?.sharedMesh;
+                    if (mesh == null || h.Rend.sharedMaterial == null) { h.U = u; continue; }
+                    h.Copy = new GameObject("DoggoLeveling_House");
+                    h.Copy.transform.SetParent(h.T, false);
+                    h.Copy.AddComponent<MeshFilter>().sharedMesh = mesh;
+                    h.Copy.AddComponent<MeshRenderer>().sharedMaterial = h.Rend.sharedMaterial;
+                    h.Rend.enabled = false;
+                    h.Col.enabled = false;
+                    if (i % 9 == 0) Beasts.AddBit("bdust", h.P0 + Vector3.up * 3f, new Vector3(0f, 2f, 0f), 1.6f, 6f, 9f, false);
+                    if (i % 40 == 0) Sfx.Play("break", h.P0, 0.8f, 60f, UnityEngine.Random.Range(0.5f, 0.8f));
+                }
+                float was = h.U, e = Mathf.SmoothStep(0f, 1f, u), air = 4f * u * (1f - u);
+                h.U = u;
+                if (u <= 0f)                             // home again
+                {
+                    h.T.SetPositionAndRotation(h.P0, h.Q0);
+                    Object.Destroy(h.Copy);
+                    h.Copy = null;
+                    h.Rend.enabled = true;
+                    h.Col.enabled = true;
+                    continue;
+                }
+                h.T.SetPositionAndRotation(Vector3.Lerp(h.P0, h.P1, e) + Vector3.up * (h.High * air), Quaternion.Slerp(h.Q0, h.Q1, e) * Quaternion.Euler(air * 140f, 0f, air * 100f));
+                if (u >= 1f && was < 1f)                 // it lies there now: you can stand on it and hook it
+                {
+                    h.Col.enabled = true;
+                    if (i % 12 == 0) Beasts.AddBit("bdust", h.P1 + Vector3.up * 2f, new Vector3(0f, 1.5f, 0f), 1.4f, 7f, 9f, false);
+                    if (i % 30 == 0) Sfx.Play("break", h.P1, 0.9f, 70f, UnityEngine.Random.Range(0.4f, 0.7f));
+                }
+                else if (u < 1f && was >= 1f) h.Col.enabled = false;
+            }
+        }
+
+        // ---- the wall's shape, from the game's own files ----
+
+        private static float Half(ushort h)
+        {
+            int e = (h >> 10) & 31, m = h & 1023;
+            float v = e == 0 ? m * Mathf.Pow(2f, -24f) : e == 31 ? 65504f : (1f + m / 1024f) * Mathf.Pow(2f, e - 15);
+            return (h & 0x8000) != 0 ? -v : v;
+        }
+
+        // Where it is in the files of version 0.5.0: 32 bytes for each corner (the place first, the place in the picture last), then the triangles as short numbers.
+        private static Shape Read(string assets, string res, int verts, long vAt, int idx, long iAt, Vector3 most)
+        {
+            var v = new byte[verts * 32];
+            var t = new byte[idx * 2];
+            using (var f = File.OpenRead(res)) { f.Seek(vAt, SeekOrigin.Begin); if (f.Read(v, 0, v.Length) != v.Length) return null; }
+            using (var f = File.OpenRead(assets)) { f.Seek(iAt, SeekOrigin.Begin); if (f.Read(t, 0, t.Length) != t.Length) return null; }
+            var s = new Shape { Pos = new Vector3[verts], Uv = new Vector2[verts], Tri = new int[idx] };
+            Vector3 top = Vector3.zero;
+            for (int i = 0; i < verts; i++)
+            {
+                var p = new Vector3(BitConverter.ToSingle(v, i * 32), BitConverter.ToSingle(v, i * 32 + 4), BitConverter.ToSingle(v, i * 32 + 8));
+                if (!(Mathf.Abs(p.x) < 1000f && Mathf.Abs(p.y) < 1000f && Mathf.Abs(p.z) < 1000f)) return null;
+                s.Pos[i] = p;
+                top = Vector3.Max(top, p);
+                s.Uv[i] = new Vector2(Half(BitConverter.ToUInt16(v, i * 32 + 28)), Half(BitConverter.ToUInt16(v, i * 32 + 30)));
+            }
+            for (int i = 0; i < idx; i++) { s.Tri[i] = BitConverter.ToUInt16(t, i * 2); if (s.Tri[i] >= verts) return null; }
+            // It is really the wall: as wide, as high and as long as it has to be.
+            return Mathf.Abs(top.x - most.x) < 0.5f && Mathf.Abs(top.y - most.y) < 0.5f && Mathf.Abs(top.z - most.z) < 0.5f ? s : null;
+        }
+
+        /// <summary>Which piece a triangle belongs to: 0 = what stays, 1 = the left half of the back wall (x below 0), 2 = the right half, -1 = it breaks off.</summary>
+        private static int Piece(Shape m, int t, bool bricks)
+        {
+            Vector3 a = m.Pos[m.Tri[t * 3]], b = m.Pos[m.Tri[t * 3 + 1]], c = m.Pos[m.Tri[t * 3 + 2]];
+            float back = bricks ? 0f : -440.5f, lo = Mathf.Min(a.x, Mathf.Min(b.x, c.x)), hi = Mathf.Max(a.x, Mathf.Max(b.x, c.x));
+            if (a.z >= back || b.z >= back || c.z >= back) return 0;
+            if (lo < -0.01f && hi > 0.01f) return -1;    // right where it tears
+            return a.x + b.x + c.x < 0f ? 1 : 2;
+        }
+
+        private static Mesh PartMesh(Shape m, int which, bool bricks, Vector3 origin)
+        {
+            var map = new int[m.Pos.Length];
+            for (int i = 0; i < map.Length; i++) map[i] = -1;
+            var v = new List<Vector3>();
+            var uv = new List<Vector2>();
+            var t = new List<int>();
+            for (int i = 0; i < m.Tri.Length / 3; i++)
+            {
+                if (Piece(m, i, bricks) != which) continue;
+                for (int k = 0; k < 3; k++)
+                {
+                    int o = m.Tri[i * 3 + k];
+                    if (map[o] < 0) { map[o] = v.Count; v.Add(m.Pos[o] - origin); uv.Add(m.Uv[o]); }
+                    t.Add(map[o]);
+                }
+            }
+            if (t.Count < 3) return null;
+            var n = new Vector3[v.Count];
+            for (int i = 0; i < t.Count; i += 3)
+            {
+                Vector3 face = Vector3.Cross(v[t[i + 1]] - v[t[i]], v[t[i + 2]] - v[t[i]]);
+                for (int k = 0; k < 3; k++) n[t[i + k]] += face;
+            }
+            for (int i = 0; i < n.Length; i++) n[i] = n[i].sqrMagnitude > 1e-12f ? n[i].normalized : Vector3.up;
+            var mesh = new Mesh { name = "DoggoLeveling_Wall" };
+            mesh.SetVertices(v);
+            mesh.SetNormals(new List<Vector3>(n));
+            mesh.SetUVs(0, uv);
+            mesh.SetTriangles(t, 0);
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        /// <summary>One piece of mine: a copy of the game's own wall with another shape in it, so it has the same stone, the same light and shade,
+        /// and you bump into it and can hook it the same way.</summary>
+        private static GameObject PieceGo(Mesh mesh, GameObject like, Vector3 at)
+        {
+            if (mesh == null || like == null) return null;
+            var go = Object.Instantiate(like);
+            var f = go.GetComponent<MeshFilter>();
+            var c = go.GetComponent<MeshCollider>();
+            if (f == null || c == null) { Object.Destroy(go); return null; }
+            f.sharedMesh = mesh;
+            c.sharedMesh = mesh;
+            go.transform.SetPositionAndRotation(at, Quaternion.identity);
+            return go;
+        }
+
+        private static void Show(GameObject go, bool on)
+        {
+            if (go == null) return;
+            var r = go.GetComponent<MeshRenderer>();
+            var c = go.GetComponent<MeshCollider>();
+            if (r != null) r.enabled = on;
+            if (c != null) c.enabled = on;
+        }
+
+        private static void WallGone()
+        {
+            for (int i = 0; i < 6; i++)
+            {
+                if (wallGo[i] != null) Object.Destroy(wallGo[i]);
+                if (wallMesh[i] != null) Object.Destroy(wallMesh[i]);
+                wallGo[i] = null; wallMesh[i] = null;
+            }
+            Show(oldWalls, true);
+            Show(oldBrick, true);
+            oldWalls = oldBrick = null;
+            made = false;
+        }
+
+        private static void WallMake()
+        {
+            failed = true;                               // once for each level
+            GameObject walls = GameObject.Find("Walls"), brick = GameObject.Find("Brick");
+            if (walls == null || brick == null || walls.GetComponent<MeshCollider>() == null || brick.GetComponent<MeshCollider>() == null)
+            {
+                Safe.Log.LogWarning("The wall of this map was not found: the Wall Ripper comes through it without tearing it.");
+                return;
+            }
+            Shape w = null, b = null;
+            try
+            {
+                string assets = Path.Combine(Application.dataPath, "sharedassets2.assets"), res = assets + ".resS";
+                if (File.Exists(assets) && File.Exists(res) && new FileInfo(assets).Length == 6119004)
+                {
+                    w = Read(assets, res, 5373, 242658748, 8109, 2953296, new Vector3(410.94f, 91.23f, 466.91f));
+                    b = Read(assets, res, 482, 242830684, 810, 2993936, new Vector3(16.77f, 87.76f, 464.46f));
+                }
+            }
+            catch (Exception e) { Safe.Log.LogWarning("Reading the wall's shape: " + e.Message); }
+            if (w == null || b == null) { Safe.Log.LogWarning("The wall's shape could not be read from the game's files: this is not version 0.5.0. The Wall Ripper comes through the wall without tearing it."); return; }
+            bool ok = true;
+            for (int i = 0; i < 3; i++)
+            {
+                Vector3 at = i == 0 ? Vector3.zero : new Vector3(i == 1 ? -HingeX : HingeX, 0f, HingeZ);
+                wallMesh[i * 2] = PartMesh(w, i, false, at);
+                wallMesh[i * 2 + 1] = PartMesh(b, i, true, at);
+                wallGo[i * 2] = PieceGo(wallMesh[i * 2], walls, at);
+                wallGo[i * 2 + 1] = PieceGo(wallMesh[i * 2 + 1], brick, at);
+                ok &= wallGo[i * 2] != null && wallGo[i * 2 + 1] != null;
+            }
+            oldWalls = walls;
+            oldBrick = brick;
+            if (!ok) { WallGone(); Safe.Log.LogWarning("The pieces of the wall could not be made."); return; }
+            Show(walls, false);
+            Show(brick, false);
+            made = true;
+            failed = false;
+        }
+
+        private static void Wall(float dt)
+        {
+            if (wantWall > 0f && !made && !failed && Map) WallMake();
+            if (!made) { wallU = 0f; return; }
+            if (wallGo[2] == null) { made = false; return; }
+            float before = wallU;
+            wallU = driven > 0f ? wantWall : Mathf.Clamp01(wallU - dt / 3f);        // when the boss is gone it shuts by itself
+            if (wallU == before && wallU > 0f) return;
+            float e = Mathf.SmoothStep(0f, 1f, wallU);
+            for (int i = 1; i < 3; i++)
+            {
+                float s = i == 1 ? -1f : 1f;
+                for (int k = 0; k < 2; k++) wallGo[i * 2 + k].transform.SetPositionAndRotation(new Vector3(s * (HingeX + 38f * e), 0f, HingeZ), Quaternion.Euler(0f, -s * 5f * e, 0f));
+            }
+            if (wallU <= 0f && driven <= 0f) WallGone();
+        }
+
+        /// <summary>Every frame while it is here. wall: 0 shut to 1 torn open; thrownAt: when the houses flew, 0 = not yet.</summary>
+        internal static void Drive(float wall, float thrownAt)
+        {
+            if (where != Plugin.Map) { Clear(); where = Plugin.Map; }      // another level: what I knew is gone
+            wantWall = Mathf.Clamp01(wall);
+            thrown = thrownAt;
+            driven = Time.time;
+            if (!looked && Map) Look();
+        }
+
+        internal static void Tick()
+        {
+            if (!looked && !made) return;
+            if (hs.Count > 0 && hs[0].T == null || where != Plugin.Map) { Clear(); return; }
+            if (driven > 0f && Time.time - driven > 0.6f) { driven = 0f; wantWall = 0f; thrown = 0f; }      // it is gone
+            float dt = Mathf.Min(Time.deltaTime, 0.1f);
+            Wall(dt);
+            Houses(dt);
+        }
+
+        /// <summary>Another level: the objects went with it.</summary>
+        internal static void Clear()
+        {
+            hs.Clear();
+            for (int i = 0; i < 6; i++) { wallGo[i] = null; wallMesh[i] = null; }
+            oldWalls = oldBrick = null;
+            looked = made = failed = false;
+            wallU = wantWall = thrown = driven = 0f;
+        }
+    }
+}

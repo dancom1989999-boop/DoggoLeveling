@@ -60,7 +60,7 @@ namespace DoggoLeveling
             UnityEngine.SceneManagement.SceneManager.sceneLoaded += (s, m) => 
             {
                 if (m == UnityEngine.SceneManagement.LoadSceneMode.Additive) return;
-                Arms.Forget(); Ruins.Clear(); Rooms.Clear(); Boomerang.Clear(); Link.Clear(); Spears.Clear(); Skins.Clear(); Wear.Clear(); Pets.Clear(); Extra.Clear(); AwardPopup.Clear(); Gym.Clear(); Dungeon.Clear(); Frost.Clear(); Spawner.Clear(); Games.Clear();
+                Arms.Forget(); Ruins.Clear(); Rip.Clear(); Rooms.Clear(); Boomerang.Clear(); Link.Clear(); Spears.Clear(); Skins.Clear(); Wear.Clear(); Pets.Clear(); Extra.Clear(); AwardPopup.Clear(); Gym.Clear(); Dungeon.Clear(); Frost.Clear(); Spawner.Clear(); Games.Clear();
                 Try("race course", Races.OnScene);
                 Try("graphics", Detail.Game);
             };
@@ -157,6 +157,7 @@ namespace DoggoLeveling
             try { Beasts.Tick(); } catch (Exception e) { Safe.WarnOnce("beasts", "bosses: " + e); }
             try { Detail.Tick(); } catch (Exception e) { Safe.WarnOnce("detail", "graphics: " + e); }
             try { Ruins.Tick(); } catch (Exception e) { Safe.WarnOnce("ruins", "houses: " + e); }
+            try { Rip.Tick(); } catch (Exception e) { Safe.WarnOnce("rip", "the wall of Shiganshina: " + e); }
             try { Dungeon.Tick(); Games.Tick(); } catch (Exception e) { Safe.WarnOnce("dungeon", "dungeon and games: " + e); }
             try { NewGames.Tick(); Arms.StopBuzz(); } catch (Exception e) { Safe.WarnOnce("party", "new games: " + e); }
             try { Extra.Tick(); } catch (Exception e) { Safe.WarnOnce("extra", "quests and looks: " + e); }

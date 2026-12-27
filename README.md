@@ -1,17 +1,27 @@
 # DoggoLeveling
 
-Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 12 hours (from 75), 196 awards that pay coins, 25 pets, a basketball gym, a boomerang and thunder spears you buy with coins, ten bosses, a dungeon, paintball with guns to buy, games for the host, and races.
+Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 12 hours (from 75), 196 awards that pay coins, 25 pets, a basketball gym, a boomerang and thunder spears you buy with coins, eleven bosses, a dungeon, paintball with guns to buy, games for the host, and races.
 
 > **Careful: leaderboard.** While your perks are on, your kills do **not** count for the kill leaderboard. Kills with the boomerang or thunder
 > spears never count. Switch perks off in the Shop if you want your kills to count. See *Leaderboards* below.
 
 ## Download
-**[Download DoggoLeveling-1.33.1.zip](../../raw/main/DoggoLeveling-1.33.1.zip)** (version 1.33.1, test version)
+**[Download DoggoLeveling-1.33.1.zip](../../raw/main/DoggoLeveling-1.33.1.zip)** (version 1.33.1, test version. 1.34 with the Wall Ripper is in the source here and comes as a download soon)
 
 ## Install
 1. Install BepInEx 5 (x64) and start the game once.
 2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Games, Bosses, Shop, Pets, Awards and Settings.
 3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. Delete any older DoggoLeveling folder there, so there is only one copy.
+
+## New in 1.34
+**A new boss: the Wall Ripper.** It only comes to Shiganshina, and only the host of a server can summon it (menu: *Bosses*).
+- It walks up to the back wall from outside, puts its claws in and **tears the wall in two**. The two halves are pulled apart.
+- It steps through and roars: **every house in the town flies to the walls** and piles up there.
+- Then **big titans pour in** through the hole, and more keep coming while it lives.
+- **How to beat it:** it wears four slabs of the wall, on both shoulders, its chest and its back. Blades bounce off them. Put **both hooks** into one slab and hold on, and it tears off. Under it is a wound: only wounds can be cut. At half health it tears two new slabs out of the wall.
+- When it is beaten or sent away, the wall closes and the houses fly home.
+
+The wall's shape is read from your own game files (version 0.5.0), so the mod does not bring any part of the game with it. With another version of the game the boss still comes, but it walks through the wall without tearing it. Every player needs 1.34 to see it.
 
 ## New in 1.33.1
 **The menu is tidier.** Nothing was taken out, it is only sorted. Players with 1.33.0 and 1.33.1 can play together.

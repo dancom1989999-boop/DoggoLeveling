@@ -16,7 +16,7 @@ namespace DoggoLeveling
 {
     internal static partial class Beasts
     {
-        internal const int Monkey = 0, Roc = 1, Wyrm = 2, Widow = 3, Kraken = 4, Dragon = 5, Golem = 6, Samurai = 7;
+        internal const int Monkey = 0, Roc = 1, Wyrm = 2, Widow = 3, Kraken = 4, Dragon = 5, Golem = 6, Samurai = 7, Ripper = 8;
         private const int Arrive = 0, HurtAct = 1, Roar = 2, A1 = 3, A2 = 4, A3 = 5, A4 = 6, A5 = 7, A6 = 8, Acts = 9, Core = 4, Segs = 12;
         internal const int Tree = 1, Shot = 2, Ring = 3, Zone = 4;
         // Monkey King: slam, bananas, leap, spin, swinging through his trees.  Storm Roc: dive, feathers, lightning, gust.
@@ -29,7 +29,8 @@ namespace DoggoLeveling
             new[] { 6.2f, 2f, 2.6f, 2.6f, 3.2f, 2.4f, 1.9f, 6.6f, 3.6f }, new[] { 4f, 6f, 2f, 3.4f, 2.6f, 3.6f, 2.6f, 0f, 6f },
             new[] { 3.8f, 5f, 2f, 3.8f, 3f, 4.2f, 3f, 0f, 4.2f }, new[] { 4.5f, 2.2f, 2f, 2.4f, 2.4f, 2.6f, 3f, 0f, 5.4f },
             new[] { 4f, 2.2f, 2f, 2.8f, 3.2f, 2.8f, 2.4f, 4.4f, 3.6f }, new[] { 4f, 9f, 2f, 3.4f, 3.4f, 4.4f, 2.8f, 0f, 6f },
-            new[] { 4f, 3f, 2.6f, 2.8f, 3.6f, 3f, 2.4f, 6f, 17f }, new[] { 3f, 6f, 2.4f, 2.6f, 2.4f, 2.8f, 3f, 8f, 0f }
+            new[] { 4f, 3f, 2.6f, 2.8f, 3.6f, 3f, 2.4f, 6f, 17f }, new[] { 3f, 6f, 2.4f, 2.6f, 2.4f, 2.8f, 3f, 8f, 0f },
+            new[] { 19f, 3f, 5f, 3.4f, 3.2f, 3.6f, 0f, 0f, 0f }
         };
         private static readonly int[] GuardSeg = { 2, 5, 7, 9 };          // which parts of the wyrm's body carry a glowing ring
 
@@ -101,6 +102,12 @@ namespace DoggoLeveling
                 Name = "Ghost Samurai", Stat = "samurai", Arrives = "The Ghost Samurai is here! Blades go through him. Swing hard just when he strikes at you", Guards = "", Hit = "Cut!",
                 Open = "", Furious = "The Ghost Samurai is furious! Now there are four of him. Only the real one has a shadow", Got = "The Ghost Samurai got you",
                 Model = "samurai", Bar = "8FE3FF", Scale = 6f, Top = 19f, Pitch = 1.3f, Wide = 5f, Middle = 8f, Groups = "bhtlr12uv345678", Like = Monkey
+            },
+            new Kind
+            {
+                Name = "Wall Ripper", Stat = "ripper", Arrives = "Something huge is behind the back wall of Shiganshina! Get away from the wall", Guards = "", Hit = "Wound hit!",
+                Open = "", Furious = "The Wall Ripper is furious! It tears new slabs out of the wall, and more titans come", Got = "The Wall Ripper got you",
+                Model = "ripper", Bar = "E5383B", Scale = 26f, Top = 86f, Pitch = 0.35f, Wide = 22f, Middle = 40f, Groups = "bhtlr12uv345678", Like = Monkey
             }
         };
 
@@ -598,6 +605,7 @@ namespace DoggoLeveling
             if (Like == Roc || which == Widow) pos = shown = Up(home, which != Widow ? 150f : 70f);
             if (which == Wyrm || which == Kraken || which == Golem) pos = shown = Up(home, which != Wyrm ? -22f : -10f);
             yaw = facing = YawOf(-away);
+            if (which == Ripper) { pos = shown = new Vector3(0f, home.y, -560f); yaw = facing = 0f; }       // outside, behind the back wall
             Away(root); Away(bar);
             root = bar = null;
             FellTrees();

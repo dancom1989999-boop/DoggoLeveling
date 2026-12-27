@@ -191,3 +191,19 @@ spot kraken 1 2 -0.498 0.63 0.594 2.9
 spot kraken 2 3 0.772 0.63 0.068 2.9
 spot kraken 3 4 -0.772 0.63 0.068 2.9
 spot kraken 4 b 0 1.72 0.48 2.8
+parent ripper ulvr42315r6l7b8b
+hit ripper b 0 1.1 0 0 2.1 0 0.42
+hit ripper h 0 0.03 0.02 0 0.33 0.02 0.24
+hit ripper r 0 0 0 0.2 -0.72 0.08 0.17
+hit ripper v 0 0 0 0.02 -0.76 0.22 0.15
+hit ripper 1 0 0 0 0.04 -0.48 0.06 0.19
+hit ripper 3 0 0 0 0 -0.44 -0.06 0.16
+hit ripper l 0 0 0 -0.2 -0.72 0.08 0.17
+hit ripper u 0 0 0 -0.02 -0.76 0.22 0.15
+hit ripper 2 0 0 0 -0.04 -0.48 0.06 0.19
+hit ripper 4 0 0 0 0 -0.44 -0.06 0.16
+spot ripper 0 r 0.18 -0.14 0 9
+spot ripper 1 l -0.18 -0.14 0 9
+spot ripper 2 b 0 1.86 0.4 10
+spot ripper 3 b 0 1.86 -0.4 10
+spot ripper 4 h 0 0.18 0.02 6

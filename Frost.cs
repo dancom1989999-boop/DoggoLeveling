@@ -289,6 +289,7 @@ namespace DoggoLeveling
         {
             if (!Games.Host) { Plugin.Say("Only the host of a server can summon it", true); return; }
             if (Here) { Plugin.Say("There is a boss here already", true); return; }
+            if (which - styles.Length == Beasts.Ripper) { Plugin.Say("The Wall Ripper comes alone", true); return; }
             pair = true;
             Summon(which);
             if (!Beasts.Here) { pair = false; return; }
@@ -358,6 +359,13 @@ namespace DoggoLeveling
             if (which >= styles.Length)                  // the four of Beasts.cs
             {
                 if (pm == null || pm.player == null || Gym.Inside || !Place(out var spot, out _)) { Plugin.Say("Not now. Go to the normal map and try again", true); return; }
+                if (which - styles.Length == Beasts.Ripper)        // it comes through the back wall of Shiganshina, and nowhere else
+                {
+                    if (!Rip.Map) { Plugin.Say("The Wall Ripper only comes to Shiganshina", true); return; }
+                    if (pair || second || rush >= 0) { Plugin.Say("The Wall Ripper comes alone", true); return; }
+                    spot = Beasts.RipperHome;
+                    spot.y = Ground(spot, 0f);
+                }
                 Beasts.Summon(which - styles.Length, spot, pm.player.transform.position);
                 return;
             }
