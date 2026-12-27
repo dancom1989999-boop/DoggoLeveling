@@ -13,6 +13,12 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Games, Bosses, Shop, Pets, Awards and Settings.
 3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. Delete any older DoggoLeveling folder there, so there is only one copy.
 
+## New in 1.36.1
+Fixes for the Wall Ripper. Players with 1.36.0 and 1.36.1 can play together.
+- **Hooks hold on to its titans now.** Every part of a Wallborn can be grappled.
+- **The torn wall and the night sky for everyone.** The wall's shape (and on PC the night sky) is read from each player's own game files. Until now that only worked with exactly the same build of the game that I have. Now the mod finds them by their names, so another build of 0.5.0 works too.
+- **If it still can't be done on someone's device**, they see a line that says why, and the host sees it too (on PC it is also written to the BepInEx log).
+
 ## New in 1.36
 **The Wall Ripper is a whole fight now**, and three fixes for the mini games.
 

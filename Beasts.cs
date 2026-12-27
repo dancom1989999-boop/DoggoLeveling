@@ -1401,6 +1401,15 @@ namespace DoggoLeveling
             if (!what.StartsWith("beast", StringComparison.Ordinal)) return false;
             if (what == "beastruin") { Ruins.Message(from, d); return true; }
             if (what == "beastrip" || what == "beastwb") { RipperMessage(from, what, d); return true; }
+            if (what == "beastwhy")                      // another player says why the wall is not torn or the sky not changed on their device
+            {
+                if (d.Length > 1 && d[1] is string reason && reason.Length < 200)
+                {
+                    Safe.Log.LogWarning($"{Games.Name(from.ActorNumber)} does not see it all: {reason}");
+                    if (Games.Host && !from.IsLocal) Plugin.Show($"{Games.Name(from.ActorNumber)} does not see it all: {reason}");
+                }
+                return true;
+            }
             if (what == "beast")
             {
                 if (!from.IsMasterClient || Games.Host || Time.time < quiet || d.Length < 12 || !(d[1] is int k) || !(d[2] is Vector3 p) || !(d[3] is float y) || !(d[4] is int[] hp) || !(d[5] is float s)

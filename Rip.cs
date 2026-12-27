@@ -168,12 +168,113 @@ namespace DoggoLeveling
         }
 
         // Where it is in the files of version 0.5.0: 32 bytes for each corner (the place first, the place in the picture last), then the triangles as short numbers.
-        private static Shape Read(string assets, string res, int verts, long vAt, int idx, long iAt, Vector3 most)
+        /// <summary>Why the wall could not be torn here, for the player and for the host.</summary>
+        private static string why = "";
+        private static bool told;
+
+        private static uint U32(byte[] d, long p) => BitConverter.ToUInt32(d, (int)p);
+
+        /// <summary>The next shape with this name at or after "from" in one of the game's files. Nothing is known beforehand but how the game's
+        /// engine writes a shape down, so it also works with another build of the same version. The same as mesh_find of the Quest version.</summary>
+        private static bool FindMesh(byte[] d, string name, int from, out int verts, out int idx, out long iAt, out long vAt, out string res, out int found)
+        {
+            verts = idx = found = 0; iAt = vAt = 0; res = null;
+            int l = name.Length, pad = (l + 3) & ~3;
+            long n = d.Length;
+            for (int at = from; at + 4 + pad + 400 < n; at++)
+            {
+                if (d[at] != l || d[at + 1] != 0 || d[at + 2] != 0 || d[at + 3] != 0) continue;
+                bool same = true;
+                for (int k = 0; k < pad && same; k++) same = d[at + 4 + k] == (k < l ? (byte)name[k] : (byte)0);
+                if (!same) continue;
+                long p = at + 4 + pad;
+                if (p + 4 > n) continue;
+                uint sub = U32(d, p);
+                if (sub < 1 || sub > 16) continue;
+                p += 4 + sub * 48;
+                if (p + 48 > n) continue;
+                bool plain = true;
+                for (int k = 0; k < 9; k++) if (k != 6 && U32(d, p + k * 4) != 0) plain = false;      // no shapes to blend, no bones (the seventh is only a number)
+                if (!plain) continue;
+                p += 36 + 4;                             // and four small switches
+                if (U32(d, p) != 0) continue;            // short numbers for the triangles
+                p += 4;
+                uint isz = U32(d, p); p += 4;
+                if (isz < 6 || isz > 1u << 26 || isz % 6 != 0) continue;
+                long indexAt = p;
+                p += isz; p = (p + 3) & ~3L;
+                if (p + 8 > n) continue;
+                uint vc = U32(d, p), ch = U32(d, p + 4); p += 8;
+                if (vc < 3 || vc > 400000 || ch > 32) continue;
+                p += ch * 4;
+                if (p + 4 > n) continue;
+                uint ds = U32(d, p); p += 4;
+                if (ds > 1u << 26) continue;
+                p += ds; p = (p + 3) & ~3L;
+                bool bad = false;
+                for (int k = 0; k < 10 && !bad; k++)     // the packed way of writing it down: ten lists, all empty here
+                {
+                    bool floats = k < 4 || k == 7;
+                    if (p + 20 > n) { bad = true; break; }
+                    p += floats ? 12 : 4;
+                    uint c = U32(d, p); p += 4;
+                    if (c > 1u << 26) { bad = true; break; }
+                    p += c; p = (p + 3) & ~3L;
+                    p += 4;
+                }
+                if (bad) continue;
+                p += 4 + 24 + 4;                         // one more number, the box around it, what it is used for
+                for (int k = 0; k < 2 && !bad; k++)      // what you bump into, worked out beforehand
+                {
+                    if (p + 4 > n) { bad = true; break; }
+                    uint c = U32(d, p); p += 4;
+                    if (c > 1u << 28) { bad = true; break; }
+                    p += c; p = (p + 3) & ~3L;
+                }
+                if (bad) continue;
+                p += 8;
+                if (p + 12 > n) continue;
+                uint off = U32(d, p), size = U32(d, p + 4), pl = U32(d, p + 8); p += 12;
+                if (pl < 6 || pl > 60 || p + pl > n || size != vc * 32) continue;      // 32 bytes for each corner: the place first, the place in the picture last
+                string path = System.Text.Encoding.ASCII.GetString(d, (int)p, (int)pl);
+                if (!path.EndsWith(".resS", StringComparison.Ordinal)) continue;
+                verts = (int)vc; idx = (int)(isz / 2); iAt = indexAt; vAt = off; res = path; found = at;
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>Every file of the game that can hold shapes, until the one with this name and this size is found.</summary>
+        private static Shape Find(string name, Vector3 most)
+        {
+            var files = new List<string>(Directory.GetFiles(Application.dataPath, "sharedassets*.assets"));
+            string first = Path.Combine(Application.dataPath, "sharedassets2.assets");      // where it is in the build I know
+            files.Sort((x, y) => string.Equals(x, first, StringComparison.OrdinalIgnoreCase) ? -1 : string.Equals(y, first, StringComparison.OrdinalIgnoreCase) ? 1 : string.CompareOrdinal(x, y));
+            foreach (string file in files)
+            {
+                long len = new FileInfo(file).Length;
+                if (len < 1000 || len > 200L << 20) continue;
+                byte[] d = File.ReadAllBytes(file);
+                int from = 0;
+                while (FindMesh(d, name, from, out int verts, out int idx, out long iAt, out long vAt, out string resName, out int found))
+                {
+                    from = found + 1;
+                    string res = Path.Combine(Application.dataPath, resName);
+                    if (!File.Exists(res)) continue;
+                    var s = Read(d, res, verts, vAt, idx, iAt, most);
+                    if (s != null) return s;
+                }
+            }
+            return null;
+        }
+
+        private static Shape Read(byte[] d, string res, int verts, long vAt, int idx, long iAt, Vector3 most)
         {
             var v = new byte[verts * 32];
             var t = new byte[idx * 2];
             using (var f = File.OpenRead(res)) { f.Seek(vAt, SeekOrigin.Begin); if (f.Read(v, 0, v.Length) != v.Length) return null; }
-            using (var f = File.OpenRead(assets)) { f.Seek(iAt, SeekOrigin.Begin); if (f.Read(t, 0, t.Length) != t.Length) return null; }
+            if (iAt + t.Length > d.Length) return null;
+            Buffer.BlockCopy(d, (int)iAt, t, 0, t.Length);
             var s = new Shape { Pos = new Vector3[verts], Uv = new Vector2[verts], Tri = new int[idx] };
             Vector3 top = Vector3.zero;
             for (int i = 0; i < verts; i++)
@@ -277,21 +378,19 @@ namespace DoggoLeveling
             GameObject walls = GameObject.Find("Walls"), brick = GameObject.Find("Brick");
             if (walls == null || brick == null || walls.GetComponent<MeshCollider>() == null || brick.GetComponent<MeshCollider>() == null)
             {
+                why = "the wall of this map was not found";
                 Safe.Log.LogWarning("The wall of this map was not found: the Wall Ripper comes through it without tearing it.");
                 return;
             }
             Shape w = null, b = null;
             try
             {
-                string assets = Path.Combine(Application.dataPath, "sharedassets2.assets"), res = assets + ".resS";
-                if (File.Exists(assets) && File.Exists(res) && new FileInfo(assets).Length == 6119004)
-                {
-                    w = Read(assets, res, 5373, 242658748, 8109, 2953296, new Vector3(410.94f, 91.23f, 466.91f));
-                    b = Read(assets, res, 482, 242830684, 810, 2993936, new Vector3(16.77f, 87.76f, 464.46f));
-                }
+                w = Find("Walls", new Vector3(410.94f, 91.23f, 466.91f));
+                b = w != null ? Find("Brick", new Vector3(16.77f, 87.76f, 464.46f)) : null;
+                why = w == null ? "the wall was not found in the game's files" : b == null ? "the gate was not found in the game's files" : "";
             }
-            catch (Exception e) { Safe.Log.LogWarning("Reading the wall's shape: " + e.Message); }
-            if (w == null || b == null) { Safe.Log.LogWarning("The wall's shape could not be read from the game's files: this is not version 0.5.0. The Wall Ripper comes through the wall without tearing it."); return; }
+            catch (Exception e) { why = "reading the game's files: " + e.Message; Safe.Log.LogWarning("Reading the wall's shape: " + e.Message); }
+            if (w == null || b == null) { Safe.Log.LogWarning("The wall's shape could not be read from the game's files (" + why + "). The Wall Ripper comes through the wall without tearing it."); return; }
             bool ok = true;
             for (int i = 0; i < 3; i++)
             {
@@ -304,7 +403,7 @@ namespace DoggoLeveling
             }
             oldWalls = walls;
             oldBrick = brick;
-            if (!ok) { WallGone(); Safe.Log.LogWarning("The pieces of the wall could not be made."); return; }
+            if (!ok) { why = "the pieces of the wall could not be made"; WallGone(); Safe.Log.LogWarning("The pieces of the wall could not be made."); return; }
             Show(walls, false);
             Show(brick, false);
             made = true;
@@ -361,6 +460,12 @@ namespace DoggoLeveling
             float dt = Mathf.Min(Time.deltaTime, 0.1f);
             Wall(dt);
             Houses(dt);
+            if (failed && !told && wantWall > 0f)        // say it, and tell the host, so it can be mended
+            {
+                told = true;
+                Plugin.Show("The wall can't be torn open on this computer: " + why + ". The fight is the same");
+                Link.SendOwn("beastwhy", why);
+            }
         }
 
         /// <summary>Another level: the objects went with it.</summary>
@@ -369,7 +474,7 @@ namespace DoggoLeveling
             hs.Clear();
             for (int i = 0; i < 6; i++) { wallGo[i] = null; wallMesh[i] = null; }
             oldWalls = oldBrick = null;
-            looked = made = failed = false;
+            looked = made = failed = told = false;
             wallU = wantWall = thrown = driven = 0f;
             shakeAt = 0f; wasShaking = false;
         }

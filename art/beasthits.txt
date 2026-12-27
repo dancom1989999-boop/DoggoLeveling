@@ -208,4 +208,24 @@ spot ripper 2 b 0 1.86 0.4 10
 spot ripper 3 b 0 1.86 -0.4 10
 spot ripper 4 h 0 0.24 0.02 6
 parent wallborn ulvr3142
+hit wallborn b 0 1.15 0 0 2.1 0 0.34
+hit wallborn h 0 0.08 0.04 0 0.36 0.04 0.22
+hit wallborn r 0 0 0 0.16 -0.64 0.06 0.16
+hit wallborn v 0 0 0 0.02 -0.64 0.2 0.15
+hit wallborn 2 0 0 0 0.04 -0.48 0.06 0.18
+hit wallborn 4 0 0 0 0 -0.46 -0.06 0.15
+hit wallborn l 0 0 0 -0.16 -0.64 0.06 0.16
+hit wallborn u 0 0 0 -0.02 -0.64 0.2 0.15
+hit wallborn 1 0 0 0 -0.04 -0.48 0.06 0.18
+hit wallborn 3 0 0 0 0 -0.46 -0.06 0.15
 parent wallbrute ulvr3142
+hit wallbrute b 0 1.15 0 0 2.1 0 0.459
+hit wallbrute h 0 0.08 0.04 0 0.36 0.04 0.22
+hit wallbrute r 0 0 0 0.216 -0.64 0.06 0.16
+hit wallbrute v 0 0 0 0.027 -0.64 0.2 0.15
+hit wallbrute 2 0 0 0 0.054 -0.48 0.06 0.18
+hit wallbrute 4 0 0 0 0 -0.46 -0.06 0.15
+hit wallbrute l 0 0 0 -0.216 -0.64 0.06 0.16
+hit wallbrute u 0 0 0 -0.027 -0.64 0.2 0.15
+hit wallbrute 1 0 0 0 -0.054 -0.48 0.06 0.18
+hit wallbrute 3 0 0 0 0 -0.46 -0.06 0.15
