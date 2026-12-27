@@ -26,7 +26,9 @@ if not exist "TEST\DoggoLeveling-%VER%" mkdir "TEST\DoggoLeveling-%VER%"
 copy /y bin\Release\DoggoLeveling.dll "TEST\DoggoLeveling-%VER%\" >nul
 del bin\Release\DoggoLeveling.dll
 if exist "TEST\DoggoLeveling-%VER%.zip" del "TEST\DoggoLeveling-%VER%.zip"
-powershell -NoProfile -Command "Compress-Archive -Path 'TEST\DoggoLeveling-%VER%' -DestinationPath 'TEST\DoggoLeveling-%VER%.zip' -Force" >> build-log.txt 2>&1
+rem tar makes a zip that opens everywhere. Very old Windows has no tar: then PowerShell makes it.
+tar -a -c -f "TEST\DoggoLeveling-%VER%.zip" -C TEST "DoggoLeveling-%VER%" >> build-log.txt 2>&1
+if not exist "TEST\DoggoLeveling-%VER%.zip" powershell -NoProfile -Command "Compress-Archive -Path 'TEST\DoggoLeveling-%VER%' -DestinationPath 'TEST\DoggoLeveling-%VER%.zip' -Force" >> build-log.txt 2>&1
 echo TEST BUILD OK: version %VER%.
 echo The mod is in TEST\DoggoLeveling-%VER% and zipped as TEST\DoggoLeveling-%VER%.zip. Do not release this one.
 pause
