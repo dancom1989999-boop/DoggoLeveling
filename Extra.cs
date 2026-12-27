@@ -294,7 +294,7 @@ namespace DoggoLeveling
         {
             var p = PhotonNetwork.InRoom && GiftTo > 0 ? PhotonNetwork.CurrentRoom.GetPlayer(GiftTo) : null;
             if (p == null || p.IsLocal) { Plugin.Say("Pick a player first", true); return; }
-            if (!(p.CustomProperties != null && p.CustomProperties.TryGetValue(Link.Mine, out object o) && o is string v && Version.TryParse(v, out var version) && version >= new Version(1, 32))) { Plugin.Say(FriendName() + " needs DoggoLeveling 1.32 or newer", true); return; }
+            if (!(p.CustomProperties != null && p.CustomProperties.TryGetValue(Link.Mine, out object o) && o is string v && System.Version.TryParse(v, out var version) && version >= new System.Version(1, 32))) { Plugin.Say(FriendName() + " needs DoggoLeveling 1.32 or newer", true); return; }
             if (Time.unscaledTime < nextGift) { Plugin.Say("Wait a moment", true); return; }
             int coins = Gifts[Mathf.Clamp(GiftCoins, 0, Gifts.Length - 1)];
             if (!Progress.Spend(coins)) return;
