@@ -61,7 +61,7 @@ namespace DoggoLeveling
             var l = new List<Award>();
             string group = Groups[0];
             // Coins for each: more for every next step of the same thing, unless it says its own amount.
-            int[] steps = { 50, 100, 250, 500, 750, 1000, 1500, 2000, 3000, 5000 };
+            int[] steps = { 100, 200, 400, 600, 800, 1000, 1500, 2000, 3000, 5000 };
             int step = 0;
             Func<int> before = null;
             void A(string id, int goal, Func<int> value, string name, string how, int coins = 0)

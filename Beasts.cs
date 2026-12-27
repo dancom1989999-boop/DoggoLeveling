@@ -569,9 +569,8 @@ namespace DoggoLeveling
             Link.Announce($"The {K.Name} is beaten!");
             Link.SendOwn("beastdead");
             Die();
-            foreach (int a in helped)
-                if (a == Me) Progress.WonFrost(K.Stat, K.Name);
-                else if (PhotonNetwork.CurrentRoom.GetPlayer(a) != null) Link.SendOwnTo(a, "beastwin", kind);
+            Progress.WonFrost(K.Stat, K.Name);           // the reward is for every player in the server, also those who never got a cut in
+            Link.SendOwn("beastwin", kind);
         }
 
         private static void WalkTo(Vector3 to, float speed, float dt)

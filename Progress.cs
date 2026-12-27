@@ -28,8 +28,8 @@ namespace DoggoLeveling
         internal const int TopForce = 1400;
 
         internal const int TaskXp = 200;
-        internal static int TaskCoins => 100 + 10 * Perk("tasks");
-        internal static int RefreshCost => 50 - 5 * Perk("cheap");
+        internal static int TaskCoins => 400 + 40 * Perk("tasks");
+        internal static int RefreshCost => 150 - 15 * Perk("cheap");
 
         internal static List<Award> awards;
 
@@ -140,7 +140,8 @@ namespace DoggoLeveling
 
                 int xp = crawler ? 12 : abnormal ? 15 : 10;
                 Task("xp", xp);
-                Earn(xp, 1);
+                // Coins: 10 for a titan, 12 for a crawler, 15 for an abnormal; 5 more for a hard cut, and 1 more for each kill in a row, up to 10.
+                Earn(xp, xp + (force >= 600 && force < 50000 ? HardCoins : 0) + Mathf.Min(combo - 1, ComboCoins));
                 Style(thrown);
                 KillPerks();
                 Pets.Cheer();
@@ -149,6 +150,7 @@ namespace DoggoLeveling
             catch (Exception e) { Safe.WarnOnce("progress", "progress: " + e.Message); }
         }
 
+        internal const int KillCoins = 10, HardCoins = 5, ComboCoins = 10, LuckyCoins = 25, LevelCoins = 100, BossCoins = 150;
         private static int combo;
         private static float comboEnds, lastKill = -100f, killBefore = -100f, rushEnds;
         private static readonly Queue<float> recent = new Queue<float>();       // when the kills of the last 2 minutes were
@@ -185,16 +187,16 @@ namespace DoggoLeveling
             if (Perk("killgas") > 0) AddGas(6f * Perk("killgas"));
             if (UnityEngine.Random.value < 0.1f * Perk("killblade")) RepairBlades();
             if (UnityEngine.Random.value >= 0.05f * Perk("lucky")) return;
-            Pay(5);
+            Pay(LuckyCoins);
             Add("lucky", 1);
-            Tell("Lucky! +5 coins");
+            Tell($"Lucky! +{LuckyCoins} coins");
         }
 
         /// <summary>How many titans one throw or one spear got.</summary>
         internal static void MostHits(string stat, int hits) { if (hits <= Get(stat)) return; Set(stat, hits); CheckAwards(); }
 
         private static void Count(string stat) { Add(stat, 1); Task(stat, 1); }
-        private static void BossPostfix() { Add("bosses", 1); Task("boss", 1); Earn(150 + 30 * Perk("bounty"), 20 + 4 * Perk("bounty")); CheckAwards(); }
+        private static void BossPostfix() { Add("bosses", 1); Task("boss", 1); Earn(150 + 30 * Perk("bounty"), BossCoins + BossCoins / 5 * Perk("bounty")); CheckAwards(); }
 
         private static void DeathPostfix()
         {
@@ -202,7 +204,7 @@ namespace DoggoLeveling
             foreach (var k in new[] { "life", "life_cr", "life_ab", "life_no" }) if (Get(k) != 0) Set(k, 0);
         }
 
-        internal const int WinXp = 300, WinCoins = 200;
+        internal const int WinXp = 300, WinCoins = 500;
         private static float nextWin;
 
         /// <summary>My team won a game. At most once a minute, so quick games over and over don't pay.</summary>
@@ -218,6 +220,8 @@ namespace DoggoLeveling
         }
 
         private static float nextRoomPay;
+        /// <summary>Coins for a room of the dungeon: 80 for the first, 20 more for each next one, up to 460. Three times that with a mini boss.</summary>
+        internal static int RoomCoins(int room) => 60 + 20 * Mathf.Clamp(room, 1, 20);
 
         /// <summary>A room of the dungeon is cleared and I was in it.</summary>
         internal static void DungeonRoom(int room, bool boss)
@@ -228,7 +232,7 @@ namespace DoggoLeveling
             Add("dungeon_rooms", 1);
             Best("dungeon_best", room);
             if (boss) Add("minibosses", 1);
-            Earn((60 + 20 * Mathf.Min(room, 20)) * k, (40 + 15 * Mathf.Min(room, 24)) * k);
+            Earn((60 + 20 * Mathf.Min(room, 20)) * k, RoomCoins(room) * k);
             Plugin.Show($"Room {room} cleared! +{Get("coins") - coins:N0} coins, +{Get("xp") - xp:N0} XP");
             CheckAwards();
         }
@@ -238,7 +242,7 @@ namespace DoggoLeveling
 
         private static float nextFrost;
 
-        /// <summary>I helped to beat the Frost Titan.</summary>
+        /// <summary>A boss was beaten while I was in the server.</summary>
         internal static void WonFrost(string which, string name)
         {
             if (Time.unscaledTime < nextFrost) return;
@@ -261,8 +265,8 @@ namespace DoggoLeveling
             Pay(Get("cents") / 100);
             Set("cents", Get("cents") % 100);
             if (Level <= before) return;
-            Pay(10);
-            Tell($"Level {Level}! +10 coins");
+            Pay(LevelCoins);
+            Tell($"Level {Level}! +{LevelCoins} coins");
         }
 
         private static void Pay(int coins) { Add("coins", coins); Add("earned", coins); Best("best_coins", Get("coins")); }
@@ -284,8 +288,8 @@ namespace DoggoLeveling
         /// <summary>How many perks are at this level or higher.</summary>
         internal static int PerksAt(int level) { int c = 0; foreach (var p in PerkIds) if (Owned(p) >= level) c++; return c; }
 
-        /// <summary>What a level costs: 25 for the first, 50 for the second, and so on.</summary>
-        internal static int Cost(int level) => 25 * level;
+        /// <summary>What a level costs: 100 for the first, 200 for the second, and so on.</summary>
+        internal static int Cost(int level) => 100 * level;
 
         internal static void Buy(string id)
         {

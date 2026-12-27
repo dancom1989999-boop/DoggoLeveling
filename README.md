@@ -8,39 +8,63 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 ## Download
 **[Download DoggoLeveling-1.28.0.zip](../../raw/main/DoggoLeveling-1.28.0.zip)** (version 1.28.0, test version)
 
+The code here is already version 1.29.0 (the coins redone, see *Coins* below). The download follows as soon as it is built.
+
 ## Install
 1. Install BepInEx 5 (x64) and start the game once.
 2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Shop, Pets, Awards, Games and Settings.
 3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. Delete any older DoggoLeveling folder there, so there is only one copy.
+
+## Coins
+Redone in 1.29, so that what you earn fits what things cost.
+
+| What you do | Coins |
+|---|---|
+| Kill a titan / crawler / abnormal | 10 / 12 / 15 |
+| A hard cut (600 force or more) | +5 |
+| Kills in a row (within 10 seconds) | +1 for each, up to +10 |
+| Kill one of the game's own bosses | 150 |
+| Finish a challenge | 400 |
+| Reach a new level | 100 |
+| Win a game | 500 |
+| A room of the dungeon | 80 for the first, 20 more for each next one, up to 460. Three times that with a mini boss |
+| Beat a boss of this mod | 2,000 |
+| Awards | 100 to 5,000 each, once |
+
+**Bosses and the dungeon pay everyone.** When a boss falls, every player in the server who has DoggoLeveling gets the reward, also those who did not get a cut in.
+Every player who is in the dungeon gets the coins for each room.
+
+What things cost: a perk level 100 to 500, handles and grips 250, blades and capes 800 to 3,000, pets 1,500 to 12,000, paint guns 1,000 to 5,000,
+the boomerang and the thunder spears 6,000 each. Coins and things you already have stay as they are.
 
 ## Perks and starting over
 *Shop*, *Take perks off* takes a perk level off again and gives its coins back. *Settings*, *Reset everything* starts you at level 1.
 The save from before the reset is kept as `progress-before-reset.txt`.
 
 ## Challenges
-You get three at a time, and three new ones at midnight and at noon. Each gives 200 XP and 100 coins.
-Don't like them? Swap all three for 50 coins.
+You get three at a time, and three new ones at midnight and at noon. Each gives 200 XP and 400 coins.
+Don't like them? Swap all three for 150 coins.
 
 ## Awards
-181 of them, shown with the same pop-up as the achievements of the game. Each pays coins once, from 50 for an easy one to 10,000 for unlocking every other award.
+181 of them, shown with the same pop-up as the achievements of the game. Each pays coins once, from 100 for an easy one to 10,000 for unlocking every other award.
 
 ## Pets
 25 pets that follow you: 21 to buy for 1,500 to 12,000 coins, and 4 you get for 40, 80, 120 and 160 awards. They walk, hop or fly beside you
 and keep up while you swing. They are only for looks. Players with DoggoLeveling see each other's pets.
 
 ## Boomerang
-Costs 10,000 coins. Hold the left stick in and press Y to throw it (any button or stick works, see Settings). It cuts napes on the way out and back.
+Costs 6,000 coins. Hold the left stick in and press Y to throw it (any button or stick works, see Settings). It cuts napes on the way out and back.
 It doesn't hurt bosses. Other players with DoggoLeveling see it fly.
 
 ## Thunder spears
-Cost 10,000 coins. Hold the left stick in and press X to fire one (any button or stick works, see Settings). It explodes when it hits a titan, kills titans close by
+Cost 6,000 coins. Hold the left stick in and press X to fire one (any button or stick works, see Settings). It explodes when it hits a titan, kills titans close by
 and hurts the Armored and the Warhammer Titan. Other players with DoggoLeveling see them.
 
 ## Games
 The host of a server can start a game on the Games page: wave survival, boss rush, titan rain, horde, size rounds, tag, hide and seek,
 capture the flag, dodgeball, paintball, blade fights and team blade fights, the dungeon, king of the hill, hot potato, kill race,
 floor is lava, and random events. Nobody else can start one.
-In capture the flag, dodgeball, paintball and team blade fights everyone on the winning team gets 200 coins and 300 XP. When time runs out, the team that is ahead wins.
+In capture the flag, dodgeball, paintball and team blade fights everyone on the winning team gets 500 coins and 300 XP. When time runs out, the team that is ahead wins.
 The titan games work for everyone. The others need DoggoLeveling on at least 2 players.
 
 New in 1.27, and every player needs 1.27 for them:
@@ -49,14 +73,14 @@ New in 1.27, and every player needs 1.27 for them:
 - **Kill race:** the first player with 10 titan kills wins.
 - **Floor is lava:** after 10 seconds the floor is lava. Stand on it for more than a second and you are out. The last one in the air wins.
 
-The winner of these gets 200 coins and 300 XP. The host sets the points and kills on the Games page.
+The winner of these gets 500 coins and 300 XP. The host sets the points and kills on the Games page.
 
 ## Dungeon
 *Games*, *Dungeon*: a game for everyone together, on foot, with blades. **Each round is a new room**, and there are six different ones.
 Goblins run at you and stab; skeletons keep their distance and throw bones. **Every third room has a mini boss:** the Goblin Chief, who slams his club
 and charges, or the Bone Knight, who spins his sword and throws bones. Red circles show where something is about to hit.
 A hit sends you back to the door and costs the team a heart. A beaten mini boss gives 2 hearts back. With no hearts left, the dungeon wins.
-Every room pays coins and XP, more the deeper you get, and three times as much for a room with a mini boss. The monsters get stronger each room.
+Every room pays coins and XP to everyone in the dungeon: 80 coins for the first room, 20 more for each next one, and three times as much for a room with a mini boss. The monsters get stronger each room.
 
 ## Gym
 The host can open a gym with a basketball court, high above the map (*Games*, *Gym with basketball*). Go in and out from that page.
@@ -77,10 +101,10 @@ In a game (pick *Paintball* on the Games page) each knockout is a point. First t
 | Gun | Coins | What it is good at |
 |---|---|---|
 | Marker | free | 30 shots, steady fire |
-| Pistol | 1,500 | Fast and exact, quick to reload. 12 shots, one for each pull |
-| Shotgun | 4,000 | Seven balls of paint at once. Best up close. 6 shots |
-| Rifle | 6,000 | Automatic: hold the trigger. 40 shots, but they spread |
-| Sniper | 8,000 | One fast, straight shot across the whole map. 5 shots, and slow |
+| Pistol | 1,000 | Fast and exact, quick to reload. 12 shots, one for each pull |
+| Shotgun | 2,500 | Seven balls of paint at once. Best up close. 6 shots |
+| Rifle | 3,500 | Automatic: hold the trigger. 40 shots, but they spread |
+| Sniper | 5,000 | One fast, straight shot across the whole map. 5 shots, and slow |
 
 Players with 1.27 see which gun you hold. The host of a game can switch on *everyone uses the Marker*, so that nobody has an advantage.
 There is also a second paintball map, **the fort**: a tower in the middle, two yards with walls, and stands to shoot from. The host picks the map on the Games page.
@@ -95,7 +119,7 @@ Everyone who plays needs 1.26 or newer. Only one of the gym, the paintball maps,
 ## Bosses
 There are six. The host of a server can summon one of them at a time on the normal map (*Games*). It appears at a **fixed place**: the game's own place for bosses,
 or one that the host picks for that map on the boss page. *Take me there* brings you close to it. One hit kills you. Harder cuts do more damage, with no limit.
-Everyone who hurt it gets 2,000 coins and 3,000 XP. Its health goes up by 75% for every other player with DoggoLeveling, also when they join later.
+Every player in the server who has DoggoLeveling gets 2,000 coins and 3,000 XP when it falls, also those who did not get a cut in. Its health goes up by 75% for every other player with DoggoLeveling, also when they join later.
 
 **Frost Titan:** break its 7 ice plates, then cut the glowing core in its nape. Ice spikes, snowballs, a leap with a ring of ice, icicle rain, an ice beam,
 a swipe, a frost burst and cold breath. At half health it gets faster and three plates grow back. Only players with DoggoLeveling see it.

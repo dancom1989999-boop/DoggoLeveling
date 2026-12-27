@@ -307,9 +307,8 @@ namespace DoggoLeveling
             Link.SendOwn("mountdead");
             Die();
             titan.photonView.RPC("TitanKilled_RPC", RpcTarget.All);          // falls, and is gone ten seconds later: all the game's own
-            foreach (int a in helped)
-                if (a == PhotonNetwork.LocalPlayer.ActorNumber) Progress.WonFrost("mountain", "Mountain Titan");
-                else if (PhotonNetwork.CurrentRoom.GetPlayer(a) != null) Link.SendOwnTo(a, "mountwin");
+            Progress.WonFrost("mountain", "Mountain Titan");      // the reward is for every player in the server, also those who never got a cut in
+            Link.SendOwn("mountwin");
         }
 
         private static void Die()

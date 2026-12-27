@@ -83,6 +83,13 @@ namespace DoggoLeveling
                 .Status("Leaderboard", () => Paint(FairPlay.Status(), FairPlay.Counts ? Green : Grey)).Tip("Kills with perks, the boomerang or thunder spears never count there.")
                 .Text(NextAward).Id("NextAward");
 
+            p.Header("How you earn coins")
+                .Text($"<b>Kills:</b> {Paint(Progress.KillCoins.ToString(), Gold)} for a titan, 12 for a crawler, 15 for an abnormal. {Progress.HardCoins} more for a hard cut, and 1 more for each kill in a row, up to {Progress.ComboCoins}.")
+                .Text($"<b>Challenges:</b> {Paint("400", Gold)} each.  <b>The game's own bosses:</b> {Paint(Progress.BossCoins.ToString(), Gold)}.  <b>A new level:</b> {Paint(Progress.LevelCoins.ToString(), Gold)}.")
+                .Text($"<b>Bosses:</b> {Paint(Frost.WinCoins.ToString("N0"), Gold)} for every player in the server.  <b>Dungeon:</b> {Paint(Progress.RoomCoins(1).ToString(), Gold)} to {Paint(Progress.RoomCoins(20).ToString(), Gold)} a room for everyone in it, three times that with a mini boss.")
+                .Text($"<b>Winning a game:</b> {Paint(Progress.WinCoins.ToString(), Gold)}.  <b>Awards:</b> 100 to 5,000 each.")
+                .Text(Small("What things cost: a perk level 100 to 500, handles 250, blades and capes 800 to 3,000, pets 1,500 to 12,000, paint guns 1,000 to 5,000, boomerang and thunder spears 6,000 each."));
+
             p.Header("Challenges")
                 .Text(() => Small($"Each one gives {Progress.TaskXp} XP and {Progress.TaskCoins} coins. New ones in {Progress.TimeLeft()}.")).Id("ChallengeInfo");
             for (int i = 0; i < 3; i++)
@@ -441,7 +448,7 @@ namespace DoggoLeveling
                     .Text("<b>Cold breath:</b> makes you slow. And stay away from its feet.");
             p.Text("<b>One hit and you are dead.</b> Harder cuts do more damage, with no limit.")
                 .Header("Reward")
-                .Text($"Everyone who hurt it gets {Paint(Frost.WinCoins + " coins", Gold)} and {Paint(Frost.WinXp + " XP", Green)}.")
+                .Text($"Every player in the server who has DoggoLeveling gets {Paint(Frost.WinCoins.ToString("N0") + " coins", Gold)} and {Paint(Frost.WinXp.ToString("N0") + " XP", Green)}, also those who did not get a cut in.")
                 .Text(Small(hill ? "It has more health when more players have DoggoLeveling. Others see a giant titan without the forest, and can't hurt it."
                     : "It has more health when more players have DoggoLeveling. Only they can see it."));
             if (hill) p.Header("More bosses").When(() => Spawner.Beast != null)
@@ -505,7 +512,7 @@ namespace DoggoLeveling
                     .Text("<b>Poison:</b> green pools that stay for 9 seconds. Do not land in them.");
             p.Text("<b>One hit and you are dead.</b> Harder cuts do more damage, with no limit.")
                 .Header("Reward")
-                .Text($"Everyone who hurt it gets {Paint(Frost.WinCoins + " coins", Gold)} and {Paint(Frost.WinXp + " XP", Green)}.")
+                .Text($"Every player in the server who has DoggoLeveling gets {Paint(Frost.WinCoins.ToString("N0") + " coins", Gold)} and {Paint(Frost.WinXp.ToString("N0") + " XP", Green)}, also those who did not get a cut in.")
                 .Text(Small("It has more health when more players have DoggoLeveling. For these four bosses everyone needs 1.28 or newer, or they see something else than you."));
         }
 
@@ -524,7 +531,7 @@ namespace DoggoLeveling
                 .Text("<b>Red circles</b> show where something is about to hit.")
                 .Text("<b>A hit</b> sends you back to the door and costs the team a heart. A beaten mini boss gives 2 hearts back. No hearts left: the dungeon wins.")
                 .Header("Reward")
-                .Text($"Coins and XP for every room, more the deeper you get, and three times as much for a room with a mini boss.")
+                .Text($"Everyone in the dungeon gets coins and XP for every room: {Paint(Progress.RoomCoins(1) + " coins", Gold)} for the first, 20 more for each next one, and three times as much for a room with a mini boss.")
                 .Header("The room");
             MapRows(p, "dungeon", "dungeon");
             p.Text(Warning("Every player needs DoggoLeveling 1.27 or newer."));

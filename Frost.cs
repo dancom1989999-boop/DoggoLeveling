@@ -622,9 +622,8 @@ namespace DoggoLeveling
             }
             Link.Announce($"The {S.Name} is beaten!");
             Link.SendOwn("frostdead");
-            foreach (int a in helped)
-                if (a == PhotonNetwork.LocalPlayer.ActorNumber) Progress.WonFrost(S.Short, S.Name);
-                else if (PhotonNetwork.CurrentRoom.GetPlayer(a) != null) Link.SendOwnTo(a, "frostwin");
+            Progress.WonFrost(S.Short, S.Name);          // the reward is for every player in the server, also those who never got a cut in
+            Link.SendOwn("frostwin");
             Die();
         }
 

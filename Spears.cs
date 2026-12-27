@@ -19,7 +19,7 @@ namespace DoggoLeveling
 {
     internal static class Spears
     {
-        internal const int Cost = 10000;
+        internal const int Cost = 6000;
         private const float Speed = 90f, Drop = 5f, Radius = 8f, Wait = 2f;
         private const int BossDamage = 300;
 
