@@ -37,6 +37,7 @@ namespace DoggoLeveling
             Home(menu, menu.Page("home", "Home"));
             GamesPage(menu.Page("games", "Games"));
             BossesPage(menu.Page("bosses", "Bosses"));
+            LevelsPage(menu.Page("levels", "Better levels"));
             Shop(menu, menu.Page("shop", "Shop"));
             PetsPage(menu.Page("pets", "Pets"));
             Awards(menu, menu.Page("awards", "Awards"));
@@ -382,6 +383,16 @@ namespace DoggoLeveling
 
         // ---- games, races, settings ----
 
+        private static void LevelsPage(PageBuilder p)
+        {
+            p.Text("Maps of the game, made bigger and better. In a server the " + Paint("host", Gold) + " switches them, and everyone with the mod sees them.")
+                .Header("Titan Forest")
+                .Toggle("Better Titan Forest", Forest.Wanted, Forest.Set).Flags(EntryFlags.MasterOnly).Id("BetterForest").Tip("Off = the map as it always was.")
+                .Text(Forest.Status).Id("BetterForestText");
+            if (Forest.Limit != null) p.Int("Titans at once", Forest.Limit, 12, 40).Flags(EntryFlags.MasterOnly).Id("ForestTitans").Tip("The game's own limit is 12. If the game gets slow, choose fewer.");
+            p.Text(Small("The forest goes on far behind its old edge: new trees, a big lodge instead of the cabin, villages, mills, towers, ruins, refill stations, and one giant house of a lumberjack. Titans begin out there too, near the players.")).Id("ForestInfo");
+        }
+
         private static void GamesPage(PageBuilder p)
         {
             const EntryFlags host = EntryFlags.MasterOnly | EntryFlags.InRoomOnly;
@@ -389,9 +400,6 @@ namespace DoggoLeveling
             p.Text("Only the " + Paint("host of the server", Gold) + " can start a game. Open a game to start it and to read how it works.")
                 .Text(Games.Status).Id("GameStatus")
                 .Trigger("Stop the game", () => Games.Stop("Game stopped"), "Stop").Flags(host).Id("StopHub").When(() => Games.Running)
-                .Header("The Titan Forest")
-                .Toggle("Better Titan Forest", Forest.Wanted, Forest.Set).Flags(EntryFlags.MasterOnly).Id("BetterForest").Tip("The Titan Forest goes on behind its old edge: new trees, houses, refill stations and titans out there, and a big lodge instead of the cabin. The host switches it for everyone with the mod.")
-                .Text(Forest.Status).Id("BetterForestText")
                 .Header("Together against monsters")
                 .SubPage("Dungeon", "dungeon")
                 .SubPage("Zombies", "zombies")
