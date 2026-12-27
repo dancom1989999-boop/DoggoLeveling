@@ -14,9 +14,10 @@ namespace DoggoLeveling
     {
         private const float Flight = 2.2f, HingeX = 400f, HingeZ = -454f;
         private sealed class House { internal Transform T; internal Collider Col; internal Renderer Rend; internal GameObject Copy; internal Vector3 P0, P1; internal Quaternion Q0, Q1; internal float U, Delay, High; internal int Tower = -1; }
-        // Some houses do not fly to the walls: they pile up into ten towers in the town, as high as the Wall Ripper. You hook on to them.
-        private const int Towers = 10, TowerHouses = 11;
-        private static readonly float[,] TowerAt = { { -110f, -310f }, { 110f, -310f }, { 0f, -225f }, { -205f, -190f }, { 205f, -190f }, { -95f, -105f }, { 95f, -105f }, { 0f, 10f }, { -190f, 40f }, { 190f, 40f } };
+        // Some houses do not fly to the walls: they pile up into twenty towers in the town, as high as the Wall Ripper. You hook on to them.
+        internal const int Towers = 20;
+        private const int TowerHouses = 11;
+        private static readonly float[,] TowerAt = { { -110f, -310f }, { 110f, -310f }, { 0f, -225f }, { -205f, -190f }, { 205f, -190f }, { -95f, -105f }, { 95f, -105f }, { 0f, 10f }, { -190f, 40f }, { 190f, 40f }, { -300f, -300f }, { 300f, -300f }, { -310f, -70f }, { 310f, -70f }, { -95f, 130f }, { 95f, 130f }, { -270f, 170f }, { 270f, 170f }, { 0f, 230f }, { 0f, -110f } };
         private static readonly float[] towerY = new float[Towers];
         private static float shakeAt;
         private static bool wasShaking;

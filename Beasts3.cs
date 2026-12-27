@@ -486,7 +486,7 @@ namespace DoggoLeveling
                     nextDust = now + 0.08f;
                     Vector3 me = have ? head : feet, p = new Vector3(me.x + Random.Range(-60f, 60f), me.y + Random.Range(20f, 60f), me.z + Random.Range(-60f, 60f));
                     AddBit(Random.Range(0, 5) < 3 ? "brock" : "bdust", p, new Vector3(Random.Range(-2f, 2f), -18f, Random.Range(-2f, 2f)), 2.5f, Random.Range(0.6f, 2.2f), 0.02f, true);
-                    AddBit("brock", Rip.TowerTop(Random.Range(0, 10)) + Random.insideUnitSphere * 12f, new Vector3(Random.Range(-6f, 6f), -4f, Random.Range(-6f, 6f)), 3f, Random.Range(1.5f, 3.5f), 0.02f, true);
+                    AddBit("brock", Rip.TowerTop(Random.Range(0, Rip.Towers)) + Random.insideUnitSphere * 12f, new Vector3(Random.Range(-6f, 6f), -4f, Random.Range(-6f, 6f)), 3f, Random.Range(1.5f, 3.5f), 0.02f, true);
                     if (Random.Range(0, 3) == 0) Dust(new Vector3(me.x + Random.Range(-90f, 90f), gy + 1f, me.z + Random.Range(-90f, 90f)), 12f);
                 }
             }

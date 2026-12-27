@@ -618,7 +618,7 @@ namespace DoggoLeveling
                     .Text("<b>Walls:</b> a wall of stone comes up around you, and one falls into the middle. Get out over the top.");
             else if (which == Beasts.Ripper)
                 p.Text("A giant of black rock, nearly as tall as the wall. " + Paint("It only comes to Shiganshina.", Orange))
-                    .Text("<b>1. The wall:</b> it tears the back wall in two and roars through the hole. Every house flies away. Most heap up against the walls, and some pile up into " + Paint("ten towers of rubble", Gold) + " in the town.")
+                    .Text("<b>1. The wall:</b> it tears the back wall in two and roars through the hole. Every house flies away. Most heap up against the walls, and some pile up into " + Paint("twenty towers of rubble", Gold) + " in the town.")
                     .Text("<b>2. Its titans:</b> it waits outside and sends its own titans in, the Wallborn. They are rock: only the " + Paint("glowing nape", Gold) + " at the back of the neck can be cut. The big ones need more than one cut. Cut down enough of them (the line at the top counts).")
                     .Text("<b>3. Angry:</b> then it roars, the whole town shakes, and it comes in. Now you can beat it.")
                     .Text("<b>How to beat it:</b> it wears four slabs of the wall: on both shoulders, on its chest and on its back. Blades bounce off them.")
