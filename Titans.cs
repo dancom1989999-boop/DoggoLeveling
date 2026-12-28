@@ -311,7 +311,7 @@ namespace DoggoLeveling
             internal Component T; internal NavMeshAgent Agent; internal PhotonView View;
             internal float Born, Run, NextLaugh, Dance, Danced, Side, Walk, Stride, Mad, Arms, Pace, SetTo, Turning, Eats, Ate = -99f;      // since when it holds somebody, and since when it chews
             internal bool Scary, Then, Holds, Paced; internal int Hand, Sang = -1; internal readonly Crazy Now = new Crazy(), Speed = new Crazy();      // Then: it dances afterwards. Holds: it is me
-            internal int Id, Mode = -1; internal CrazyBody Body; internal Behaviour[] Looks; internal bool NoLooks; internal Vector3 Last; internal bool Fast, Told, Turns = true, Stopped, Off; internal Vector3 At; internal Quaternion Turn;
+            internal int Id, Mode = -1; internal CrazyBody Body; internal Behaviour[] Looks; internal bool NoLooks; internal Vector3 Last; internal bool Fast, Turns = true, Stopped, Off; internal Vector3 At; internal Quaternion Turn;
         }
         private static readonly Dictionary<int, Super> supers = new Dictionary<int, Super>();
         private static readonly HashSet<int> looked = new HashSet<int>();
@@ -373,7 +373,6 @@ namespace DoggoLeveling
                 if (far < 90f && now > s.NextLaugh) { s.NextLaugh = now + Random.Range(35f, 80f); Sfx.Play("giggle", Eyes(s.T), 0.9f, 14f, Random.Range(0.7f, 1f)); }
                 if (s.Body == null && now - s.Born > 0.8f && far < 260f && (!s.Scary || FaceReady(s, now))) s.Body = new CrazyBody(s.T, Body(s.T), s.Scary);
                 if (s.Then && now > s.Ate + Chews) { s.Then = false; Dance(s); }
-                if (!s.Told && far < 95f && Sees(s.T, head)) { s.Told = true; Plugin.Show(s.Scary ? "SUPER ABNORMAL! Don't let it see you" : "SUPER ABNORMAL! It is completely mad"); }
                 if (!PhotonNetwork.InRoom || PhotonNetwork.IsMasterClient) Act(s, now, dt);      // the host moves them
                 else if (s.Stopped || !s.Turns || s.Paced || s.Dance > 0f) { Free(s); s.Dance = 0f; }      // I am not the host any more
             }
@@ -453,14 +452,14 @@ namespace DoggoLeveling
             way.y = 0f;
             float mine = tr.eulerAngles.y, ahead = way.sqrMagnitude > 0.5f ? Quaternion.LookRotation(way).eulerAngles.y : mine, to = mine, most = 0f;
             bool still = mode == Crazy.Freeze || mode == Crazy.Stare || mode == Crazy.Loom;
-            float fast = still ? 0f : s.Run * (mode == Crazy.Sprint ? 1.4f : mode == Crazy.Gallop ? 1.25f : mode == Crazy.Stalk ? 0.4f : mode == Crazy.Puppet || mode == Crazy.Clutch || mode == Crazy.Drunk ? 0.7f : 0.85f);
+            float fast = still ? 0f : s.Run * (mode == Crazy.Sprint ? 1.6f : mode == Crazy.Gallop ? 1.45f : mode == Crazy.Stalk ? 0.4f : mode == Crazy.Puppet || mode == Crazy.Clutch || mode == Crazy.Drunk ? 0.8f : 1f);
             s.Pace += (fast - s.Pace) * (1f - Mathf.Exp(-3f * dt));      // it speeds up and slows down, it never jumps from one to the other
             bool halt = still && s.Pace < 0.8f;
             if (halt != s.Stopped) { a.isStopped = halt; s.Stopped = halt; }
             a.speed = s.SetTo = Mathf.Max(s.Pace, 0.5f); s.Paced = true;
             switch (mode)
             {
-                case Crazy.Spin: Hands(s); tr.rotation *= Quaternion.Euler(0f, s.Side * 300f * Mathf.SmoothStep(0f, 1f, since / 1.2f) * Mathf.SmoothStep(0f, 1f, (Crazy.Slot - since) / 1.2f) * dt, 0f); break;      // spins on while it runs
+                case Crazy.Spin: Hands(s); tr.rotation *= Quaternion.Euler(0f, s.Side * 400f * Mathf.SmoothStep(0f, 1f, since / 1.2f) * Mathf.SmoothStep(0f, 1f, (Crazy.Slot - since) / 1.2f) * dt, 0f); break;      // spins on while it runs
                 case Crazy.Back: Hands(s); to = ahead + 180f; most = 240f; break;            // backwards
                 case Crazy.Crab: Hands(s); to = ahead + 90f * s.Side; most = 240f; break;    // sideways
                 case Crazy.Stare: case Crazy.Loom:                                           // it turns slowly with you
@@ -515,7 +514,7 @@ namespace DoggoLeveling
                 bool busy = false, dances = now < s.Danced, holds = s.Eats > 0f, chews = now < s.Ate + Chews, own = dances || holds || chews, quiet = mode == Crazy.Stare || mode == Crazy.Stalk || mode == Crazy.Loom;
                 foreach (var f in Fields(calm, s.T, "pickingUp", "kneeling", "eyesHit")) busy |= Safe.Get(s.T, f, false);      // it reaches down, kneels or can't see: that is the game's
                 bool grabs = Safe.Get(s.T, Fields(attack, s.T, "attacking")[0], false) || far < s.Body.Tall * 2.3f;      // so its hands still find you, and you its nape
-                float want = holds ? now < s.Eats + Eating ? 1f : 0f : own ? 1f : busy || mode == Crazy.Plain ? 0f : grabs && !quiet ? 0.4f : 1f;
+                float want = holds ? now < s.Eats + Eating ? 1f : 0f : own ? 1f : busy || mode == Crazy.Plain ? 0f : grabs && !quiet ? 0.55f : 1f;
                 s.Mad = Mathf.MoveTowards(s.Mad, want, dt);
                 s.Arms = Mathf.MoveTowards(s.Arms, grabs && !own ? 0.25f : 1f, dt * 2.5f);
                 Looks(s, s.Mad > 0.5f && s.Arms > 0.5f);
@@ -606,7 +605,6 @@ namespace DoggoLeveling
             Free(s);
             s.Danced = Time.time + DanceFor;
             s.At = t.transform.position; s.Turn = Quaternion.Euler(0f, t.transform.eulerAngles.y, 0f);
-            Plugin.Show("The Super Abnormal dances!");
             if (!PhotonNetwork.InRoom || PhotonNetwork.IsMasterClient) s.Dance = Time.time + DanceFor;
         }
 

@@ -13,6 +13,14 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Games, Bosses, Shop, Pets, Awards and Settings.
 3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. Delete any older DoggoLeveling folder there, so there is only one copy.
 
+## New in 1.48
+
+- **Super Abnormals are crazier again:** more than half of the time now, and faster when they sprint, gallop and spin.
+- **They have their normal colours back.** Only the rare scary ones are pale with black hair.
+- **No text any more** when one is near or when it dances. You have to spot them yourself.
+
+Everyone in a server needs 1.48, or you don't see the same moves.
+
 ## New in 1.47
 
 **The Super Abnormal**

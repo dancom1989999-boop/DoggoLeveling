@@ -12,7 +12,7 @@ namespace DoggoLeveling
     internal sealed class Crazy
     {
         internal const int Flail = 0, Sprint = 1, Freeze = 2, Spin = 3, Back = 4, Crab = 5, Clutch = 6, Drunk = 7, Gallop = 8, Puppet = 9, Stare = 10, Stalk = 11, Loom = 12, Dance = 13, Eat = 14, Chew = 15,
-            Plain = 16;                                        // most of the time it is a titan like any other, so you can hit it
+            Plain = 16;                                        // every now and then it is a titan like any other, so you can hit it
         internal const float Slot = 5.4f, Beat = 0.6f;         // so long it does one thing; one beat of its dance
         internal Vector3 Hips, Chest, Head;
         internal readonly Vector3[] Arm = new Vector3[4], Leg_ = new Vector3[4];
@@ -32,7 +32,7 @@ namespace DoggoLeveling
 
         // when it is mad: every third thing or so is quiet, and that is worse
         private static readonly int[] things = { Stare, Sprint, Flail, Stalk, Back, Puppet, Loom, Gallop, Freeze, Stare, Crab, Spin, Stalk, Clutch, Drunk, Loom };
-        private static int Does(int slot, int id) => Hash(unchecked((uint)(slot * 13 + id * 57 + 3))) < 0.62f ? Plain : things[(int)(Hash(unchecked((uint)(slot * 7 + id * 131))) * 15.999f)];
+        private static int Does(int slot, int id) => Hash(unchecked((uint)(slot * 13 + id * 57 + 3))) < 0.4f ? Plain : things[(int)(Hash(unchecked((uint)(slot * 7 + id * 131))) * 15.999f)];
 
         /// <summary>What it does now, and for how long already.</summary>
         internal static int Mode(int id, double time, out float since)
@@ -263,6 +263,8 @@ namespace DoggoLeveling
         private readonly Transform[] bone = new Transform[Names.Length];
         private readonly Quaternion[] was = new Quaternion[20], wrote = new Quaternion[20];
         private readonly Vector3[] arms_ = new Vector3[5];
+        private static readonly int[] parts = { 6, 7, 9, 10, 12, 13, 15, 16 };
+        private readonly Vector3[] points = new Vector3[8];
         private readonly float[] size;
         private Vector3 hipsWas, hipsWrote, mouthAt, teethAt;
         private Transform mouth, teeth;
@@ -273,7 +275,7 @@ namespace DoggoLeveling
         internal float Tall;                                   // how high its hips are
         internal Vector3 HeadAt => bone[5].position;
 
-        /// <summary>Finds its bones, and gives it its look: pale and dead, with black hair. A scary one gets the face and the nails, too.</summary>
+        /// <summary>Finds its bones, and gives a scary one its look: pale and dead, with black hair, the face and the nails.</summary>
         internal CrazyBody(Component titan, Renderer skin, bool scary)
         {
             root = titan.transform;
@@ -293,13 +295,12 @@ namespace DoggoLeveling
             Tall = Mathf.Max(0.5f, 1.143f * (Vector3.Distance(bone[12].position, bone[13].position) + Vector3.Distance(bone[13].position, bone[14].position)));      // from its legs, so it may be sitting now
             for (int i = 0; i < 5; i++) arms_[i] = bone[longer[i]].localPosition;
             Ready = true;
-            if (bone[24] == null) return;                      // another kind of titan
+            if (!scary || bone[24] == null) return;            // the others look like any titan
             if (skin != null)
             {
                 var mats = skin.materials;
                 for (int i = 0; i < mats.Length; i++) if (mats[i] != null && mats[i].HasProperty("_Color")) mats[i].color = i == 0 && mats.Length > 1 ? new Color(0.05f, 0.045f, 0.05f) : new Color(0.5f, 0.59f, 0.63f);
             }
-            if (!scary) return;
             if (skin is SkinnedMeshRenderer s && s.sharedMesh != null) for (int i = 0; i < s.sharedMesh.blendShapeCount; i++) s.SetBlendShapeWeight(i, 0f);      // the face was made for this head
             var face = Beasts.Model("madface");
             if (face == null) return;
@@ -372,6 +373,19 @@ namespace DoggoLeveling
                 int a = 6 + i * 3, l = 12 + i * 3;
                 Aim(a, a + 1, q * c.Arm[i * 2], arms); Aim(a + 1, a + 2, q * c.Arm[i * 2 + 1], arms);
                 Aim(l, l + 1, q * c.Leg_[i * 2], k); Aim(l + 1, l + 2, q * c.Leg_[i * 2 + 1], k); Aim(l + 2, 18 + i, toes, k * 0.8f);
+            }
+            var back = Quaternion.Inverse(q);
+            for (int i = 0; i < 8; i++)                        // no arm or leg turns faster than this, however far apart two moves are: else it could flip over
+            {
+                int p = parts[i];
+                Vector3 dir = back * (bone[p + 1].position - bone[p].position).normalized;
+                float limit = (i < 4 ? 400f / Mathf.Max(arms, 0.2f) : 800f / Mathf.Max(k, 0.2f)) * dt;      // less so while the game moves it
+                if (Began && Vector3.Angle(points[i], dir) > limit)
+                {
+                    dir = Vector3.RotateTowards(points[i], dir, limit * Mathf.Deg2Rad, 0f).normalized;
+                    Aim(p, p + 1, q * dir, 1f);
+                }
+                points[i] = dir;
             }
             if (c.Reach > 0.01f && bone[22 + side] != null)    // the hand that holds somebody
             {
