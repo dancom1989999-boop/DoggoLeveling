@@ -398,6 +398,8 @@ namespace DoggoLeveling
                 .Text(Forest.Camp.Status).Id("LevelsTrainingText")
                 .SubPage("Utgard", "utgard").Id("ToUtgard")
                 .Text(Forest.Utgard.Status).Id("LevelsUtgardText")
+                .Header("Is something wrong on a map?")
+                .Trigger("Take pictures of this map", () => Tour.Start(), "Start").Id("MapTour").Tip("Stand still for about 25 seconds. The mod looks at the map from many places and measures how fast it runs. The pictures are saved on this PC only, in BepInEx, folder DoggoPictures.")
                 .Text(Small("More maps can come later. Only the host of a server can switch a whole map, and everyone with the mod sees it. The better look you can always use for yourself.")).Id("LevelsInfo");
         }
 

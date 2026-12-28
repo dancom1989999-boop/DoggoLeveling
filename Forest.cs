@@ -21,7 +21,7 @@ namespace DoggoLeveling
         private const float CellSize = 160f;
         private enum Kind { House, Refill, Tree, Grove }
         private sealed class Shape { internal string Name; internal int Vn, Tn, Bn, Glow, Raw; internal float Step; internal byte[] Packed; internal float[] Box; internal Mesh Mesh, Lamps; internal bool Known, Leaves; internal int Stand; internal float Yaw; }      // each building is packed on its own, and there is only one of each
-        private sealed class Thing { internal Kind Kind; internal int What, State, Boxes; internal bool Felled; internal Cell Cell; internal Vector3 At; internal float Yaw; internal GameObject Go; internal Renderer[] Skins; internal bool Hid; }      // State: 0 not there, 1 being built, 2 there
+        private sealed class Thing { internal bool One; internal Kind Kind; internal int What, State, Boxes; internal bool Felled; internal Cell Cell; internal Vector3 At; internal float Yaw; internal GameObject Go; internal Renderer[] Skins; internal bool Hid; }      // State: 0 not there, 1 being built, 2 there
         private sealed class Cell { internal int X, Z, Trees, Here; internal GameObject Go; internal Mesh Mesh; internal bool Shown, Far; }
         private struct Swap { internal Material Mat; internal Texture Old; }
         private struct Stretch { internal Transform T; internal Vector3 Was; }
@@ -198,12 +198,25 @@ namespace DoggoLeveling
             m.SetShaderPassEnabled("Always", false);           // or it copies the whole screen each time
             m.SetInt("_SrcBlend", 1); m.SetInt("_DstBlend", 1); m.SetInt("_ZWrite", 0); m.SetInt("_Cull", 2);
             under[m] = low;
+            var one = new Material(m) { name = m.name + "_near", renderQueue = queue };
+            one.SetShaderPassEnabled("Always", false);
+            one.SetInt("_DstBlend", 0); one.SetInt("_ZWrite", 1);
+            close[m] = one;
             return m;
+        }
+
+        // Where no mist reaches, the black layer below is not needed: then a shape is drawn once and not twice
+        private static readonly Dictionary<Material, Material> close = new Dictionary<Material, Material>();
+        internal static void Layers(Renderer r, Material m, bool near)
+        {
+            if (r == null || m == null || !under.TryGetValue(m, out var low) || low == null || !close.TryGetValue(m, out var one) || one == null) return;
+            if (near) { one.color = m.color; r.sharedMaterials = new[] { one }; }
+            else r.sharedMaterials = new[] { low, m };
         }
 
         private static MaterialPropertyBlock block;
         private static int blocks;
-        internal static void Drop(Material m) { if (ReferenceEquals(m, null)) return; under.Remove(m); if (m != null) Object.Destroy(m); }
+        internal static void Drop(Material m) { if (ReferenceEquals(m, null)) return; under.Remove(m); if (close.TryGetValue(m, out var one)) { close.Remove(m); if (one != null) Object.Destroy(one); } if (m != null) Object.Destroy(m); }
 
         /// <summary>The colours of the light somewhere: in the deepest corner, from the sky, from the sun or the moon, from lamps.</summary>
         internal sealed class Daylight { internal Color Deep, Sky, Sun, Lamp; }
@@ -698,7 +711,7 @@ namespace DoggoLeveling
         private static void Lose(Thing t)
         {
             if (t.Go != null) Object.Destroy(t.Go);
-            t.Go = null; t.State = t.Boxes = 0; t.Skins = null; t.Hid = false;
+            t.Go = null; t.State = t.Boxes = 0; t.Skins = null; t.Hid = t.One = false;
             if (t.Kind != Kind.House || shapes == null) return;
             var s = shapes[t.What];                            // nobody else uses it
             if (s.Mesh != null) Object.Destroy(s.Mesh);
@@ -712,6 +725,10 @@ namespace DoggoLeveling
             if (parent != null) go.transform.SetParent(parent, false);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var r = go.AddComponent<MeshRenderer>();
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;      // the shade is in their colours: real shadows would only cost time
+            r.receiveShadows = false;
+            r.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
+            r.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
             if (!ReferenceEquals(mat, null) && under.TryGetValue(mat, out var low) && low != null)
             {
                 r.sharedMaterials = new[] { low, mat };
@@ -832,6 +849,7 @@ namespace DoggoLeveling
             {
                 var turn = Quaternion.Euler(0f, t.Yaw, 0f);
                 t.Go = Look("DoggoLeveling_House", null, MeshOf(s), houseMat);
+                if (up > 0) Layers(t.Go.GetComponent<Renderer>(), houseMat, true);      // the mist of the forest is nearly black: one layer is enough
                 if (s.Lamps != null) Look("lamps", t.Go.transform, s.Lamps, lampMat);
                 t.Go.transform.SetPositionAndRotation(t.At, turn);
                 Sky.Lamps(t.Go.transform, s.Lamps);
@@ -889,6 +907,16 @@ namespace DoggoLeveling
 
         /// <summary>From here on there is only mist, also at the edge of what you see: it counts straight ahead, not around you.</summary>
         private static float MistEnd => RenderSettings.fog && RenderSettings.fogMode == FogMode.Linear ? RenderSettings.fogEndDistance * 1.6f + 60f : 1e9f;
+
+        /// <summary>Near things reach hardly into the mist: drawn once and not twice.</summary>
+        private static void Near(Thing t, float d)
+        {
+            if (t.Go == null || t.State != 2 || t.Kind != Kind.House) return;
+            bool one = d < (t.One ? 48f : 40f);
+            if (one == t.One) return;
+            t.One = one;
+            Layers(t.Go.GetComponent<Renderer>(), houseMat, one);
+        }
 
         private static void Hide(Thing t, bool hide)
         {
@@ -1178,7 +1206,7 @@ namespace DoggoLeveling
             if (busyUntil > 0f && Time.time > busyUntil) FreeEdge();
             var pm = PlayerManager.instance;
             if (pm == null || pm.player == null) return;
-            Stream(pm.player.transform.position);
+            Stream(Tour.From(pm.player.transform.position));
             Sky.Place = 1;
             if (lampMat != null) lampMat.color = Color.Lerp(LampDay, LampNight, Sky.Dark);
             if (PhotonNetwork.InRoom && !PhotonNetwork.IsMasterClient) return;

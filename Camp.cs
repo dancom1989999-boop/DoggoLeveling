@@ -44,7 +44,7 @@ namespace DoggoLeveling
 
             // the light of this map as the game made it: a yellow sun, quite low in the north, and a lot of light from the sky
             internal static readonly Vector3 SunWay = new Vector3(-0.099f, 0.558f, 0.824f);
-            internal static readonly Daylight Light = new Daylight { Deep = new Color(0.17f, 0.17f, 0.18f), Sky = new Color(0.50f, 0.51f, 0.53f), Sun = new Color(0.70f, 0.65f, 0.52f), Lamp = new Color(0.9f, 0.58f, 0.28f) };
+            internal static readonly Daylight Light = new Daylight { Deep = new Color(0.30f, 0.29f, 0.28f), Sky = new Color(0.54f, 0.54f, 0.55f), Sun = new Color(0.70f, 0.65f, 0.52f), Lamp = new Color(0.9f, 0.58f, 0.28f) };
 
             internal static void Init()
             {
@@ -261,7 +261,7 @@ namespace DoggoLeveling
             }
 
             private static void Lift(Way w) { if (w.Go != null) Object.Destroy(w.Go); if (w.Mesh != null) Object.Destroy(w.Mesh); w.Go = null; w.Mesh = null; }
-            private static void Away(Thing t) { if (t.Go != null) Object.Destroy(t.Go); t.Go = null; t.State = t.Boxes = 0; t.Skins = null; t.Hid = false; }
+            private static void Away(Thing t) { if (t.Go != null) Object.Destroy(t.Go); t.Go = null; t.State = t.Boxes = 0; t.Skins = null; t.Hid = t.One = false; }
 
             private static void Put(Thing t)
             {
@@ -302,7 +302,7 @@ namespace DoggoLeveling
                 float mist = MistEnd;
                 watch.Restart();
                 LightTick();
-                foreach (var t in stands) if (t.State != 2) left++; else Hide(t, Forest.Flat(me, t.At.x, t.At.z) > mist);
+                foreach (var t in stands) if (t.State != 2) left++; else { float d = Forest.Flat(me, t.At.x, t.At.z); Hide(t, d > mist); Near(t, d); }
                 while (left > 0 && watch.Elapsed.TotalMilliseconds < Budget)
                 {
                     Thing best = null;
@@ -362,7 +362,7 @@ namespace DoggoLeveling
                 }
                 var pm = PlayerManager.instance;
                 if (pm == null || pm.player == null) return;
-                Around(pm.player.transform.position);
+                Around(Tour.From(pm.player.transform.position));
                 Sky.Place = 2;
                 if ((!PhotonNetwork.InRoom || PhotonNetwork.IsMasterClient) && Time.time >= push) { push = Time.time + 0.08f; LeadTitans(); }      // the houses are solid for titans, too
             }

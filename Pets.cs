@@ -218,10 +218,18 @@ namespace DoggoLeveling
             return true;
         }
 
+        private static Color dimmed = Color.white;
+
         internal static void Tick()
         {
             if (Show == null || All.Length == 0) return;
             if (Time.unscaledTime > next) { next = Time.unscaledTime + 1f; Look(); }
+            var soft = Sky.Soft;
+            if (soft != dimmed)                                // by day in Utgard a white pet would be only white
+            {
+                dimmed = soft;
+                foreach (var m in paint.Values) if (m != null) foreach (var c in new[] { "_Color", "_BaseColor" }) if (m.HasProperty(c)) m.SetColor(c, soft);
+            }
             var pm = PlayerManager.instance;
             foreach (var f in all.Values)
             {

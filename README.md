@@ -13,6 +13,22 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Games, Bosses, Shop, Pets, Awards and Settings.
 3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. Delete any older DoggoLeveling folder there, so there is only one copy.
 
+## New in 1.52
+
+**Utgard, made better after a look at it in the real game**
+
+* **Greywatch stands straight.** The bell tower no longer leans, all roofs are whole, the gate doors hang straight, and the whole yard is paved.
+* **Nothing lies around in odd places any more:** no fallen chairs, loose planks, heaps of earth, or carts and tents on top of the walls of the old keep.
+* **By day the mountains and trees are no longer white.** Bright pets keep their colours in the daylight, too.
+* **Faster:** near buildings are drawn once instead of twice, and small things like mugs, books and chair legs are only drawn when you are near.
+* **Take pictures of this map** (menu, Better levels): the mod looks at the map from many places, measures the speed, and saves it on your PC only, in `BepInEx/DoggoPictures`. Good for showing what is wrong on a map.
+* **Foxwood Camp:** the shaded sides and the insides of the houses are brighter, and flags no longer hang over the windows. The gap in the back wall of the office is closed, no logs or bookcases block the back doors, no bunk is stuck in a chimney, and the drill yard has no grid and no stray stone strips.
+* **Stairs:** in the office of the camp you can really go upstairs now (a ceiling was in the way), and in the castle's great hall the stairs to the gallery are free.
+* **Mountains:** no more stripes like curtains, in the camp and around the castle.
+* **Campfires:** real pointed flames instead of a glowing cube, in every map.
+
+Everyone in a server needs 1.52, because the walls of Utgard have changed.
+
 ## New in 1.51
 
 **All buildings of the camp and the Titan Forest were repaired.** Roofs and walls no longer flicker, roofs and flags can be seen from both sides, lanterns and signs no longer float, invisible walls that stuck out are gone, and roads no longer run through fences. Houses also have real light and shade now: before, they looked flat.
@@ -22,7 +38,7 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 * **Training** has its own page like the Titan Forest: Foxwood Camp (off, small, whole), day and night, and "Only the better look".
 * **Utgard** is new, with two maps of its own to choose from:
   * **The old keep:** the castle of the game with new pictures for stone, wood and ground, furnished rooms, a yard, woods and mountains.
-  * **Greywatch:** a bigger fortress of its own design in the place of the castle: a gate, a wall you can walk on, a leaning bell tower, a great hall, a library, bedrooms, a kitchen, and rope bridges between the towers.
+  * **Greywatch:** a bigger fortress of its own design in the place of the castle: a gate, a wall you can walk on, a tall bell tower, a great hall, a library, bedrooms, a kitchen, and rope bridges between the towers.
   * "Only the better look" works here too, just for you and on every server.
 * **Day and night** on all three maps. The host chooses it.
 * **The whole map is loaded** when it starts, so nothing appears in front of you any more. If it gets slow, choose lower graphics or the small camp.

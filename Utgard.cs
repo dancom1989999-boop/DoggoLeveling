@@ -21,16 +21,16 @@ namespace DoggoLeveling
         {
             private const string RoomKey = "dgUtgard";
             private const double Budget = 6.0;                    // ms for one picture of the game, until everything stands
-            private sealed class Way { internal float X, Z; internal Vector3[] V; internal Vector2[] Uv; internal Color[] C, Now; internal int[] T; internal GameObject Go; internal Mesh Mesh; }
+            private sealed class Way { internal float X, Z; internal Vector3[] V; internal Vector2[] Uv; internal Color[] C, Now; internal Vector3 Last = Vector3.one * 1e6f; internal int[] T; internal GameObject Go; internal Mesh Mesh; }
             private sealed class Layout { internal readonly List<Item> Items = new List<Item>(); internal readonly List<Way> Ways = new List<Way>(); internal float[] Circles, Trees; }
-            private sealed class Item { internal int What; internal Vector3 At; internal float Yaw, Far; internal int State, Turn, Box; internal GameObject Go; internal Renderer[] Looks; internal bool Hidden; }      // What: -1 a refill station. State: 0 not there, 1 its walls are being made, 2 there
+            private sealed class Item { internal int What; internal Vector3 At; internal float Yaw, Far; internal int State, Turn, Box; internal GameObject Go; internal Renderer[] Looks; internal bool Hidden, One, Bare; internal Renderer Main, Few; }      // What: -1 a refill station. State: 0 not there, 1 its walls are being made, 2 there
             private sealed class Turned { internal Quaternion Q; internal readonly List<Vector3> At = new List<Vector3>(), Size = new List<Vector3>(); }      // all boxes of a shape that are turned the same way
             private sealed class Model
             {
                 internal Shape S; internal float Reach, Wide; internal bool Leaves, Redo;
                 internal volatile int State;                      // 0 nothing yet, 1 unpacked and ready, -1 broken
-                internal Vector3[] V; internal Vector2[] Uv; internal Color[] C; internal int[] T, Lit; internal List<Turned> Boxes;
-                internal Mesh Mesh, Lamps;
+                internal Vector3[] V; internal Vector2[] Uv; internal Color[] C; internal int[] T, Lit, Few; internal int Tiny; internal float Low, High; internal List<Turned> Boxes;
+                internal Mesh Mesh, Lamps, Small;                  // Small: mugs, books, legs of chairs. Only drawn when you are near
             }
             private struct Pic { internal Material Mat; internal Texture Old; }
 
@@ -146,7 +146,8 @@ namespace DoggoLeveling
                         int many = r.ReadInt32();
                         s.Packed = r.ReadBytes(many);
                         r.ReadBytes((4 - many % 4) % 4);
-                        list[i] = new Model { S = s, Leaves = s.Name.StartsWith("leaves") };
+                        int tiny = (s.Glow >> 16) * 3; s.Glow &= 0xFFFF;
+                        list[i] = new Model { S = s, Tiny = tiny, Leaves = s.Name.StartsWith("leaves") };
                     }
                     foreach (var m in list) m.Reach = r.ReadSingle();
                     foreach (var l in layouts)
@@ -204,13 +205,15 @@ namespace DoggoLeveling
                     g.At.Add(new Quaternion(-g.Q.x, -g.Q.y, -g.Q.z, g.Q.w) * new Vector3(b[i], b[i + 1], b[i + 2]));
                     g.Size.Add(new Vector3(b[i + 3], b[i + 4], b[i + 5]) * 2f);
                 }
-                foreach (var o in v) m.Wide = Mathf.Max(m.Wide, new Vector2(o.x, o.z).magnitude);
+                m.Low = 1e9f; m.High = -1e9f;
+                foreach (var o in v) { m.Wide = Mathf.Max(m.Wide, new Vector2(o.x, o.z).magnitude); if (o.y < m.Low) m.Low = o.y; if (o.y > m.High) m.High = o.y; }
                 int body = s.Tn - s.Glow;
                 float co = Mathf.Cos(yaw * Mathf.Deg2Rad), si = Mathf.Sin(yaw * Mathf.Deg2Rad);      // the moon as this shape sees it
                 m.C = m.Leaves ? null : Shade(v, n, uv, t, body, b, Light, new Vector3(moon.x * co - moon.z * si, moon.y, moon.x * si + moon.z * co), spun, rays);
                 m.V = v; m.Uv = uv; m.Boxes = groups;
-                m.T = new int[body]; m.Lit = new int[s.Glow];
-                Array.Copy(t, m.T, body); Array.Copy(t, body, m.Lit, 0, s.Glow);
+                int big = body - m.Tiny;
+                m.T = new int[big]; m.Few = new int[m.Tiny]; m.Lit = new int[s.Glow];
+                Array.Copy(t, m.T, big); Array.Copy(t, big, m.Few, 0, m.Tiny); Array.Copy(t, body, m.Lit, 0, s.Glow);
                 m.State = 1;
             }
 
@@ -318,7 +321,7 @@ namespace DoggoLeveling
                 if (pm == null || pm.player == null || pm.loadCurrentScene == null) return 0;
                 Material trunk = MatAt("TallTreeTrunk"), leaf = MatAt("TallTreeLeaves");
                 if (trunk == null || leaf == null) { lookProblem = "Waiting for the trees of this map."; return 0; }
-                if (!pics.ContainsKey("bark")) { pics["bark"] = PictureLit("forest_bark.jpg", x => 1f - Mathf.Pow(1f - x, 2.8f)); return 2; }      // as bright as the old one: the light of the map is painted over it
+                if (!pics.ContainsKey("bark")) { pics["bark"] = PictureLit("forest_bark.jpg", x => 1f - Mathf.Pow(1f - x, 1.5f)); return 2; }      // as bright as the old one: the light of the map is painted over it
                 if (leafTex == null) { leafTex = Picture("forest_leaves.png"); if (leafTex != null) leafTex.mipMapBias = -0.7f; return 2; }
                 if (Pic1("utgard_ground.jpg")) return 2;
                 if (withCastle) for (int i = 0; i < Parts.GetLength(0); i++) if (Pic1(Parts[i, 1])) return 2;
@@ -529,6 +532,26 @@ namespace DoggoLeveling
                 return 1;
             }
 
+            private static Mesh Part(Model m, int[] of, bool white)
+            {
+                if (of == null || of.Length == 0) return null;
+                var place = new Dictionary<int, int>();
+                var v = new List<Vector3>(); var uv = new List<Vector2>(); var c = new List<Color>(); var t = new int[of.Length];
+                for (int i = 0; i < of.Length; i++)
+                {
+                    if (!place.TryGetValue(of[i], out int k))
+                    {
+                        place[of[i]] = k = v.Count;
+                        v.Add(m.V[of[i]]); uv.Add(m.Uv[of[i]]); c.Add(white || m.C == null ? Color.white : m.C[of[i]]);
+                    }
+                    t[i] = k;
+                }
+                var part = new Mesh { name = "DoggoLeveling_Part" };
+                part.SetVertices(v); part.SetUVs(0, uv); part.SetColors(c); part.SetTriangles(t, 0);
+                part.RecalculateBounds();
+                return part;
+            }
+
             private static void MeshOf(Model m)
             {
                 if (m.Mesh != null) return;
@@ -538,11 +561,8 @@ namespace DoggoLeveling
                 m.Mesh.triangles = m.T;
                 m.Mesh.RecalculateBounds();
                 if (m.Leaves) m.Mesh.RecalculateNormals();
-                if (m.Lit.Length == 0) return;                  // lamps and windows are a shape of their own
-                var v = new Vector3[m.Lit.Length]; var uv = new Vector2[v.Length]; var c = new Color[v.Length]; var t = new int[v.Length];
-                for (int i = 0; i < v.Length; i++) { v[i] = m.V[m.Lit[i]]; uv[i] = m.Uv[m.Lit[i]]; c[i] = Color.white; t[i] = i; }
-                m.Lamps = new Mesh { name = "DoggoLeveling_Lamps", vertices = v, uv = uv, colors = c, triangles = t };
-                m.Lamps.RecalculateBounds();
+                m.Lamps = Part(m, m.Lit, true);                 // lamps and windows are a shape of their own, and so are the small things
+                m.Small = Part(m, m.Few, false);
             }
 
             /// <summary>No mist reaches the ways, so they get thinner the way the ground gets misty: they are never suddenly there.</summary>
@@ -551,6 +571,8 @@ namespace DoggoLeveling
                 float from = RenderSettings.fogStartDistance, to = Mathf.Max(from + 1f, RenderSettings.fogEndDistance);
                 bool here = Forest.Flat(me, w.X, w.Z) < to + 70f;
                 if (w.Go == null || !here && !w.Go.activeSelf) return;
+                if (here && w.Go.activeSelf && (me - w.Last).sqrMagnitude < 4f) return;      // nearly the same place as last time
+                w.Last = me;
                 if (here)
                 {
                     if (w.Now == null) w.Now = (Color[])w.C.Clone();
@@ -576,6 +598,9 @@ namespace DoggoLeveling
                     MeshOf(m);
                     i.Go = Look("DoggoLeveling_Keep", root.transform, m.Mesh, m.Leaves ? leaves : stone);
                     if (m.Lamps != null) Look("lamps", i.Go.transform, m.Lamps, shine);
+                    i.One = i.Bare = false;
+                    i.Main = m.Leaves ? null : i.Go.GetComponent<Renderer>();
+                    i.Few = m.Small != null ? Look("small", i.Go.transform, m.Small, stone).GetComponent<Renderer>() : null;
                     if (i.What < 0 && refill != null)          // the game's own station, unseen, does the work
                     {
                         var o = Object.Instantiate(refill, Vector3.up * 0.8f, refill.transform.rotation);
@@ -704,15 +729,17 @@ namespace DoggoLeveling
                 g.transform.localScale = new Vector3(18f, 1f, 18f);
                 g.transform.position = new Vector3(start.x, Top - 0.5f, start.z);
             }
-            private static void Empty(Model m) { if (m.Mesh == null) return; m.V = null; m.Uv = null; m.C = null; m.T = m.Lit = null; m.State = 0; }      // the mesh has them; the boxes stay small
+            private static void Empty(Model m) { if (m.Mesh == null) return; m.V = null; m.Uv = null; m.C = null; m.T = m.Lit = m.Few = null; m.State = 0; }      // the mesh has them; the boxes stay small
 
+            private static readonly float[] Smalls = { 10f, 16f, 24f, 32f, 42f, 55f };      // from how far away small things are drawn
             private static readonly float[] ByGraphics = { 1.3f, 1.8f };
             /// <summary>Nothing is thrown away. Small things deep in the mist are only not drawn, and with low graphics a bit earlier.</summary>
             private static void See(Vector3 me)
             {
                 if (Time.time < nextSee) return;
-                nextSee = Time.time + 0.4f;
+                nextSee = Time.time + 0.25f;
                 float mist = RenderSettings.fog && RenderSettings.fogMode == FogMode.Linear ? RenderSettings.fogEndDistance * 1.15f : 1e9f;
+                float clear = RenderSettings.fog && RenderSettings.fogMode == FogMode.Linear ? RenderSettings.fogStartDistance + 5f : 1e9f, few = Smalls[Mathf.Clamp(Detail.Level, 0, 5)];
                 foreach (var i in now.Items)
                 {
                     if (i.Looks == null) continue;
@@ -721,9 +748,22 @@ namespace DoggoLeveling
                     if (Detail.Level < ByGraphics.Length && m.Reach < 300f) most = Mathf.Min(most, m.Reach * ByGraphics[Detail.Level]);
                     float d = Forest.Flat(me, i.At.x, i.At.z);
                     bool hide = i.Hidden ? d > most - 8f : d > most;
+                    if (i.Main != null)
+                    {
+                        // all of it nearer than the mist: one layer is enough
+                        float up = Mathf.Max(Mathf.Abs(i.At.y + m.High - me.y), Mathf.Abs(i.At.y + m.Low - me.y)), last = Mathf.Sqrt((d + m.Wide) * (d + m.Wide) + up * up);
+                        bool one = last < clear + (i.One ? 12f : 0f);
+                        if (one != i.One) { i.One = one; Layers(i.Main, stone, one); if (i.Few != null) Layers(i.Few, stone, one); }
+                    }
+                    if (i.Few != null)
+                    {
+                        float dy = Mathf.Max(0f, Mathf.Max(me.y - i.At.y - m.High, i.At.y + m.Low - me.y)), by = Mathf.Max(0f, d - m.Wide);
+                        bool bare = by * by + dy * dy > (i.Bare ? few * few : (few + 6f) * (few + 6f));
+                        if (bare != i.Bare || hide != i.Hidden) { i.Bare = bare; i.Few.enabled = !hide && !bare; }
+                    }
                     if (hide == i.Hidden) continue;
                     i.Hidden = hide;
-                    foreach (var r in i.Looks) if (r != null) r.enabled = !hide;
+                    foreach (var r in i.Looks) if (r != null && r != i.Few) r.enabled = !hide;
                 }
             }
 
@@ -750,13 +790,13 @@ namespace DoggoLeveling
                 if (lampMat == shine) lampMat = null;
                 stone = shine = leaves = ways = null;
                 refill = null;
-                if (now != null) foreach (var i in now.Items) { i.Go = null; i.Looks = null; i.State = 0; }
+                if (now != null) foreach (var i in now.Items) { i.Go = null; i.Looks = null; i.Main = i.Few = null; i.State = 0; }
                 if (upSize > 0) Sky.Place = 0;
                 order = null; done = 0; standing = all = false;
                 upSize = 0;
                 if (mine) Bring();
             }
-            private static void Lose(Model m) { if (m.Mesh != null) Object.Destroy(m.Mesh); if (m.Lamps != null) Object.Destroy(m.Lamps); m.Mesh = m.Lamps = null; m.State = 0; }
+            private static void Lose(Model m) { if (m.Mesh != null) Object.Destroy(m.Mesh); if (m.Lamps != null) Object.Destroy(m.Lamps); if (m.Small != null) Object.Destroy(m.Small); m.Mesh = m.Lamps = m.Small = null; m.State = 0; }
 
             /// <summary>How high the floor under this place is.</summary>
             private static float Below(Vector3 p)
@@ -815,12 +855,13 @@ namespace DoggoLeveling
                 var pm = PlayerManager.instance;
                 if (!Up || pm == null || pm.player == null) return;
                 var me = pm.player.transform.position;
+                if (all) me = Tour.From(me);
                 if (farGo != null) farGo.transform.position = new Vector3(me.x, 0f, me.z);      // always equally far away
                 if (leaves != null && leaves.mainTexture == null) leaves.mainTexture = leafTex;
                 if (!all) { Building(me); if (!Up) return; }
                 if (shine != null) shine.color = Color.Lerp(LampDay, LampNight, Sky.Dark);
                 See(me);
-                for (int i = 0; i < 4 && i < now.Ways.Count; i++) Dim(now.Ways[turn++ % now.Ways.Count], me);
+                for (int i = 0; i < 2 && i < now.Ways.Count; i++) Dim(now.Ways[turn++ % now.Ways.Count], me);
                 if (Mine && Time.time >= push) { push = Time.time + 0.08f; LeadTitans(); }      // walls are solid for titans, too
             }
         }

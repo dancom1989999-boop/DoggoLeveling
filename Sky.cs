@@ -119,12 +119,14 @@ namespace DoggoLeveling
             if (night < 0.01f && light < 0.01f && fire < 0.01f)
             {
                 Show(veil, false); Show(glare, false); Show(dome, false); Show(stars, false); Show(moon, false); Show(sun, false);
+                lifted = Color.white; dayNow = 0f;
                 FogBack(); FarTick();
                 return;
             }
             var tint = new Color(0.02f + 0.16f * red, 0.035f + 0.045f * red, 0.10f - 0.06f * red, (AoQMM.ModMenu.IsOpen ? 0.35f : look.Veil) * night);      // less while you read the menu
             if (look.Dark) tint = new Color(0.55f, 0.24f, 0.08f, 0.14f * red);
             var gain = new Color(1f + Gain.r * light, 1f + Gain.g * light, 1f + Gain.b * light);
+            lifted = gain; dayNow = light;
             FogTake();
             var fog = Color.Lerp(fogWas, look.Night, night * look.Much);
             if (look.Dark)
@@ -245,6 +247,11 @@ namespace DoggoLeveling
             if (hides) Bare("DoggoLeveling_Behind", go.transform, go.GetComponent<MeshFilter>().sharedMesh, hideMat);
         }
 
+        private static Color lifted = Color.white;      // how much brighter the day of a dark map makes everything
+        private static float dayNow;
+        /// <summary>For bright things of ours, or they turn plain white in that day.</summary>
+        internal static Color Soft => new Color(1f / Mathf.Pow(lifted.r, 0.75f), 1f / Mathf.Pow(lifted.g, 0.75f), 1f / Mathf.Pow(lifted.b, 0.75f));
+
         private static void FarTick()
         {
             if (far.Count == 0) return;
@@ -252,6 +259,11 @@ namespace DoggoLeveling
             if (fogOurs) c = new Color(fogSet.r / Mathf.Max(0.02f, fogWas.r), fogSet.g / Mathf.Max(0.02f, fogWas.g), fogSet.b / Mathf.Max(0.02f, fogWas.b));
             float grey = (c.r + c.g + c.b) / 3f;
             c = Color.Lerp(c, new Color(grey, grey, grey), 0.5f);      // not too blue
+            if (place == 3)                                    // the veil of day is drawn over them as well
+            {
+                float k = Mathf.Lerp(0.36f, 1.15f, dayNow);
+                c = new Color(k / lifted.r, k / lifted.g, k * 1.04f / lifted.b);
+            }
             foreach (var m in far) if (m != null) m.color = c;
         }
 
