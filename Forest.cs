@@ -256,12 +256,15 @@ namespace DoggoLeveling
             var dir = new Vector3[rays];
             for (int i = 0; i < rays; i++) { float u = (i + 0.5f) / rays, q = Mathf.Sqrt(u), a = i * 2.39996f; dir[i] = new Vector3(q * Mathf.Cos(a), Mathf.Sqrt(1f - u), q * Mathf.Sin(a)); }
             var near = new int[boxes];
-            var known = new Dictionary<(int, int, int, int), Color>();
+            var known = new Dictionary<long, Color>();
             var o = new Color[v.Length];
             for (int i = 0; i < v.Length; i++)
             {
                 Vector3 p = v[i], up = n[i];
-                var key = (Mathf.RoundToInt(p.x * 10f), Mathf.RoundToInt(p.y * 10f), Mathf.RoundToInt(p.z * 10f), (Mathf.RoundToInt(up.x * 8f) + 8) * 289 + (Mathf.RoundToInt(up.y * 8f) + 8) * 17 + Mathf.RoundToInt(up.z * 8f) + 8);
+                long key = Mathf.RoundToInt(p.x * 10f) + 32768L;      // place and direction in one number: .NET 4.6 knows no tuples
+                key = key * 65536L + Mathf.RoundToInt(p.y * 10f) + 32768L;
+                key = key * 65536L + Mathf.RoundToInt(p.z * 10f) + 32768L;
+                key = key * 5000L + (Mathf.RoundToInt(up.x * 8f) + 8) * 289 + (Mathf.RoundToInt(up.y * 8f) + 8) * 17 + Mathf.RoundToInt(up.z * 8f) + 8;
                 if (known.TryGetValue(key, out o[i])) continue;
                 var from = p + up * 0.05f;
                 int many = 0;
