@@ -232,7 +232,7 @@ namespace DoggoLeveling
                 if (refill == null) refill = GameObject.Find("Box-Refill");
                 foreach (var w in ways) { Lay(w, ground, 0.05f); w.Go.SetActive(false); }      // they come with Dim
                 Lay(hills, far, 0f);
-                hills.Go.transform.localScale = Vector3.one * 0.66f;      // they stand around the middle of the map and stay there. So small that the highest top is not behind the end of what can be seen, from any corner
+                hills.Go.transform.localScale = Vector3.one;      // they stand wide around the middle of the map and stay there: SeeFar lets the eyes reach them from every corner
                 hills.Go.transform.position = new Vector3(-10f, 0f, 65f);
                 Sky.Far(hills.Go, far);
                 foreach (var s in own) { s.Stand = 0; s.Leaves = s.Name.StartsWith("leaves"); }
@@ -251,6 +251,7 @@ namespace DoggoLeveling
             internal static void Down()
             {
                 Sky.Place = 0;
+                NearAgain();
                 NoJobs();
                 foreach (var t in stands) Away(t);
                 if (own != null) foreach (var s in own) { if (s.Mesh != null) Object.Destroy(s.Mesh); if (s.Lamps != null) Object.Destroy(s.Lamps); if (s.Small != null) Object.Destroy(s.Small); s.Small = null; s.From = null; s.Mesh = s.Lamps = null; s.Box = null; }
@@ -321,6 +322,28 @@ namespace DoggoLeveling
                 }
                 for (int i = 0; i < 4 && i < ways.Count; i++) Dim(ways[turn++ % ways.Count], me);
                 if (lampMat != null) lampMat.color = Color.Lerp(LampDay, LampNight, Sky.Dark);
+                SeeFar();
+            }
+
+            private static Camera farCam;
+            private static float farWas, farNext;
+            private const float FarSee = 1500f;
+
+            /// <summary>The game's eyes end at about 1000 m. The mountains stand up to 1300 m from the far corner of the map, so here the eyes see further. Put back when the map goes.</summary>
+            private static void SeeFar()
+            {
+                if (Time.unscaledTime < farNext) return;
+                farNext = Time.unscaledTime + 0.25f;
+                var c = Camera.main;
+                if (c == null || c.farClipPlane >= FarSee) return;
+                if (farCam != c) { NearAgain(); farCam = c; farWas = c.farClipPlane; }
+                c.farClipPlane = FarSee;
+            }
+
+            private static void NearAgain()
+            {
+                if (farCam != null && farCam.farClipPlane == FarSee) farCam.farClipPlane = farWas;
+                farCam = null;
             }
 
             internal static void Tick()
