@@ -57,6 +57,7 @@ namespace DoggoLeveling
             BeastPage(menu.Page("golem", "Stone Golem"), Beasts.Golem);
             BeastPage(menu.Page("samurai", "Ghost Samurai"), Beasts.Samurai);
             BeastPage(menu.Page("ripper", "Wall Ripper"), Beasts.Ripper);
+            BeastPage(menu.Page("jack", "Giant Lumberjack"), Beasts.Jack);
             QuestPage(menu.Page("quests", "Quests, skills, prestige"));
             StylePage(menu, menu.Page("style", "Hats, trails, titles"));
             ClanPage(menu.Page("clan", "Clan and gifts"));
@@ -660,6 +661,23 @@ namespace DoggoLeveling
                     .Text("<b>The run:</b> it puts its head down and runs at you. The circles show its way: get out of it, or be higher than 60 m.")
                     .Text("<b>Spikes:</b> it slams both hands down, and spikes of rock shoot out of the ground in rows. Stand between the rows, or be in the air.")
                     .Text(Small("While it is here it is night over Shiganshina, with the night sky of Utgard Keep. When it is beaten or sent away, the wall closes, the houses fly home and it is day again. The wall's shape and the night sky are read from your own game files, version 0.5.0. With another version it walks through the wall without tearing it, and the sky stays as it is."));
+            else if (which == Beasts.Jack)
+                p.Text("A giant who lives in the giant house, far out in the forest. " + Paint("He only comes in the Better Titan Forest.", Orange) + " Summon him, then press Take me there: you stand in front of his door while he wakes up.")
+                    .Text("<b>1. The axe.</b> Cut the " + Paint("glowing notch in both his boots", Gold) + ". Then he sways like a tree. Put " + Paint("both hooks into him", Gold) + " from a bit further away and hold on: you pull him over. TIMBER! While he lies there, cut his nape.")
+                    .Text("If nobody pulls him over in 9 seconds he stands firm again. Every fall costs him a sixth of his health.")
+                    .Text("<b>2. The chainsaw,</b> from half of his health on. He rages, all the trees shake, and he starts his saw. Cut open his " + Paint("three red cans of fuel", Gold) + ": one on each hip and one on his back. Now he is soaked. Hit his " + Paint("chainsaw", Gold) + ": the sparks set him on fire.")
+                    .Text("Most of the time he burns, runs around and falls: you have won.")
+                    .Text("<b>3. The forest burns.</b> Sometimes he gets up again, sets the whole forest on fire and takes the axe AND the saw, with all his health. Now he is too hot to be cut. Look for the " + Paint("trees with a glowing ring", Gold) + ": put both hooks into one, hold on, and it falls on him if he is close enough. Three trees bury him, four on hard.")
+                    .Choice("His third phase", Beasts.ThirdModes, () => Beasts.Third, i => Beasts.Third = i).Inputs(ChoiceInput.Cycle | ChoiceInput.Dropdown).Id("JackThird").Tip("The setting of the host counts.")
+                    .Header("His attacks")
+                    .Text("<b>Trees:</b> the ones he cuts are really gone until the fight is over. A falling tree kills. Get out from under it.")
+                    .Text("<b>Axe throw:</b> it spins at you, spikes come out of the ground where it hits, and a ring runs out. Then it flies back to him: do not stand in its way.")
+                    .Text("<b>Tree spear:</b> he throws a whole tree at the big circle.")
+                    .Text("<b>Rolling logs:</b> they come at you in a fan. Go up.")
+                    .Text("<b>Whirl and split:</b> when you are close. Go up high, or away from in front of him.")
+                    .Text("<b>With the saw:</b> he runs you down and every tree in his way falls. He kicks trees that bounce three times. He swings the saw low and high, saws up the ground so that stones fly, and jumps with the saw first.")
+                    .Text("<b>With both:</b> the axe flies around him, three rings of fire run over the ground, and a stamp shakes fire out of the trees.")
+                    .Text(Small("Everyone in the fight needs 1.44 or newer. The trees are the ones of your own game."));
             else if (which == Beasts.Samurai)
                 p.Text("The ghost of a giant swordsman. " + Paint("Blades go right through him", Orange) + " while his guard is up.")
                     .Text("<b>How to beat him:</b> it is a duel. Stay close when he lifts his sword over you. When it says " + Paint("NOW!", Gold) + " swing as hard as you can. That breaks his guard, and you can cut him for a few seconds.")
@@ -692,7 +710,7 @@ namespace DoggoLeveling
         private static void BossesPage(PageBuilder p)
         {
             const EntryFlags host = EntryFlags.MasterOnly | EntryFlags.InRoomOnly;
-            var beasts = new string[Beasts.Count - 1];       // the Wall Ripper comes alone
+            var beasts = new string[Beasts.Count - 2];       // the Wall Ripper and the Giant Lumberjack come alone
             for (int i = 0; i < beasts.Length; i++) beasts[i] = Beasts.Name(i);
             p.Text("Only the " + Paint("host of the server", Gold) + " can summon a boss. Open one to summon it and to read how to beat it.")
                 .Text(Frost.Status).Id("BossStatus")
@@ -708,6 +726,7 @@ namespace DoggoLeveling
                 .SubPage("Stone Golem", "golem")
                 .SubPage("Ghost Samurai", "samurai")
                 .SubPage("Wall Ripper  " + Small("only in Shiganshina"), "ripper")
+                .SubPage("Giant Lumberjack  " + Small("only in the Better Titan Forest"), "jack")
                 .Header("Hard version")
                 .Text("Twice the health, faster, and less time between attacks. Every player gets " + Paint("5,000 coins", Gold) + " and " + Paint("7,000 XP", Green) + " instead of 2,000 and 3,000, and a golden trophy.")
                 .Trigger("Hard bosses: off", () => Frost.SetHard(true), "Switch on").Flags(host).Id("HardOff").When(() => !Frost.Hard)

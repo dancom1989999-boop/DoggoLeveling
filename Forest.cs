@@ -21,7 +21,7 @@ namespace DoggoLeveling
         private const float CellSize = 160f;
         private enum Kind { House, Refill, Tree, Grove }
         private sealed class Shape { internal string Name; internal int Vn, Tn, Bn, Glow, Raw; internal float Step; internal byte[] Packed; internal float[] Box; internal Mesh Mesh, Lamps; }      // each building is packed on its own, and there is only one of each
-        private sealed class Thing { internal Kind Kind; internal int What, State, Boxes; internal Cell Cell; internal Vector3 At; internal float Yaw; internal GameObject Go; }      // State: 0 not there, 1 being built, 2 there
+        private sealed class Thing { internal Kind Kind; internal int What, State, Boxes; internal bool Felled; internal Cell Cell; internal Vector3 At; internal float Yaw; internal GameObject Go; }      // State: 0 not there, 1 being built, 2 there
         private sealed class Cell { internal int X, Z, Trees, Here; internal GameObject Go; internal Mesh Mesh; internal bool Shown; }
         private struct Swap { internal Material Mat; internal Texture Old; }
         private struct Stretch { internal Transform T; internal Vector3 Was; }
@@ -503,6 +503,7 @@ namespace DoggoLeveling
             }
             stretched.Clear(); refillLooks.Clear();
             FreeEdge();
+            TreesBack();
             foreach (var t in things) Lose(t);
             foreach (var c in cells) { if (c.Go != null) Object.Destroy(c.Go); if (c.Mesh != null) Object.Destroy(c.Mesh); c.Go = null; c.Mesh = null; c.Shown = false; }
             if (shapes != null) foreach (var s in shapes) { if (s != null && s.Mesh != null) Object.Destroy(s.Mesh); if (s != null && s.Lamps != null) Object.Destroy(s.Lamps); if (s != null) s.Mesh = s.Lamps = null; }
@@ -588,7 +589,7 @@ namespace DoggoLeveling
             if (t.Kind == Kind.Tree)
             {
                 t.State = 2;
-                if (bark[t.What] == null) return;
+                if (t.Felled || bark[t.What] == null) return;
                 t.Go = Object.Instantiate(bark[t.What], t.At, turn);      // its copy brings what you bump into and hook on to
                 t.Go.name = "DoggoLeveling_Tree";
                 var r = t.Go.GetComponent<Renderer>();
@@ -653,7 +654,7 @@ namespace DoggoLeveling
             var mid = new Vector3((c.X + 0.5f) * CellSize, 0f, (c.Z + 0.5f) * CellSize);
             foreach (var e in things)
             {
-                if (e.Cell != c) continue;
+                if (e.Cell != c || e.Felled) continue;
                 var q = Quaternion.Euler(0f, e.Yaw, 0f);
                 for (int h = 0; h < Highs; h++)
                     for (int k = 0; k <= sides; k++)
@@ -692,7 +693,7 @@ namespace DoggoLeveling
                     var t = things[i];
                     if (t.Kind == Kind.Grove && Detail.Level == 0) { if (t.State == 2) Lose(t); continue; }
                     float dx = t.At.x - me.x, dz = t.At.z - me.z, r = Reaches[(int)t.Kind] * f * (t.Kind == Kind.House && shapes[t.What] == giantShape ? 1.6f : 1f), d = Mathf.Sqrt(dx * dx + dz * dz) / r;
-                    if (t.State == 2) { if (round == 0 && i > 0 && d > 1f + 60f / r && lost < 3) { Lose(t); lost++; } else if (round == 0 && t.Cell != null && t.Go != null) t.Cell.Here++; }
+                    if (t.State == 2) { if (round == 0 && i > 0 && d > 1f + 60f / r && lost < 3) { Lose(t); lost++; } else if (round == 0 && t.Cell != null && (t.Go != null || t.Felled)) t.Cell.Here++; }
                     else if (d < near) { near = d; best = t; }
                 }
                 if (best == null) break;
@@ -707,6 +708,111 @@ namespace DoggoLeveling
                 if (want && c.Go == null && !made) { FarTrunks(c); made = true; }
                 if (c.Go != null && want != c.Shown) { c.Shown = want; c.Go.SetActive(want); }
             }
+        }
+
+        // ---- trees that the lumberjack cuts down. Everybody has the same ones, with the same numbers ----
+
+        internal static bool TreeIs(int i) => up == 2 && i >= 0 && i < things.Count && things[i].Kind == Kind.Tree;
+        internal static bool TreeStands(int i) => TreeIs(i) && !things[i].Felled;
+        internal static float TreeYaw(int i) => things[i].Yaw;
+
+        /// <summary>The middle of its trunk at the ground, how thick it is there and how high it is.</summary>
+        internal static Vector3 Tree(int i, out float thick, out float high)
+        {
+            int p = things[i].What * Highs * 4;
+            thick = trunk[p + 7];
+            high = trunk[p + (Highs - 1) * 4];
+            return things[i].At + Quaternion.Euler(0f, things[i].Yaw, 0f) * new Vector3(trunk[p + 1], 0f, trunk[p + 2]);
+        }
+
+        internal static Vector3 Tree(int i) => Tree(i, out _, out _);
+
+        /// <summary>The closest one that stands, at least and at most so far from here. -1 = there is none.</summary>
+        internal static int TreeNear(Vector3 p, float least, float most)
+        {
+            int best = -1;
+            if (up != 2) return -1;
+            for (int i = 0; i < things.Count; i++)
+            {
+                if (things[i].Kind != Kind.Tree || things[i].Felled) continue;
+                float d = Flat(p, things[i].At.x, things[i].At.z);
+                if (d >= least && d < most) { most = d; best = i; }
+            }
+            return best;
+        }
+
+        /// <summary>Any one that stands within this distance.</summary>
+        internal static int TreeAny(Vector3 p, float most)
+        {
+            int n = 0, pick = -1;
+            if (up != 2) return -1;
+            for (int i = 0; i < things.Count; i++)
+                if (things[i].Kind == Kind.Tree && !things[i].Felled && Flat(p, things[i].At.x, things[i].At.z) < most && UnityEngine.Random.Range(0, ++n) == 0) pick = i;
+            return pick;
+        }
+
+        /// <summary>It is gone, or it stands again.</summary>
+        internal static void TreeFell(int i, bool felled)
+        {
+            if (!TreeIs(i) || things[i].Felled == felled) return;
+            var t = things[i];
+            var foot = Tree(i);
+            Lose(t);
+            t.Felled = felled;
+            int k = -1;
+            for (int c = 0; c + 3 < circles.Length; c += 4)
+            {
+                float d = Flat(foot, circles[c], circles[c + 1]);
+                if (d < 6f && (k < 0 || d < Flat(foot, circles[k], circles[k + 1]))) k = c;
+            }
+            if (k >= 0) circles[k + 3] = felled ? -1000f : 95f;      // nobody has to walk around it any more
+            var o = t.Cell;
+            if (o == null) return;
+            if (o.Go != null) Object.Destroy(o.Go);
+            if (o.Mesh != null) Object.Destroy(o.Mesh);
+            o.Go = null; o.Mesh = null; o.Shown = false;
+        }
+
+        internal static void TreesBack() { for (int i = 0; i < things.Count; i++) if (things[i].Kind == Kind.Tree && things[i].Felled) TreeFell(i, false); }
+        internal static void TreesFelled(List<int> into, int most) { for (int i = 0; i < things.Count && up == 2; i++) if (things[i].Kind == Kind.Tree && things[i].Felled && into.Count < most) into.Add(i); }
+
+        /// <summary>The look of this tree on its own, turning around the middle of its trunk at the ground.</summary>
+        internal static GameObject TreeLook(int i)
+        {
+            if (!TreeIs(i)) return null;
+            int w = things[i].What, p = w * Highs * 4;
+            var g = new GameObject("DoggoLeveling_Felled");
+            var off = new Vector3(-trunk[p + 1], 0f, -trunk[p + 2]);
+            if (barkMesh[w] != null) Look("trunk", g.transform, barkMesh[w], barkMat).transform.localPosition = off;
+            if (leafMesh[w] != null) Look("leaves", g.transform, leafMesh[w], leafMat).transform.localPosition = off;
+            g.transform.SetPositionAndRotation(Tree(i), Quaternion.Euler(0f, things[i].Yaw, 0f));
+            return g;
+        }
+
+        /// <summary>It leans to that side by so many degrees. Its foot stays where it is.</summary>
+        internal static void TreeLean(int i, float side, float deg)
+        {
+            if (!TreeIs(i) || things[i].Go == null) return;
+            var tilt = Quaternion.Euler(0f, side, 0f) * Quaternion.Euler(deg, 0f, 0f) * Quaternion.Euler(0f, -side, 0f);
+            var foot = Tree(i);
+            things[i].Go.transform.SetPositionAndRotation(foot + tilt * (things[i].At - foot), tilt * Quaternion.Euler(0f, things[i].Yaw, 0f));
+        }
+
+        /// <summary>All the trees around here shake. 0 = they stand still again.</summary>
+        internal static void ShakeTrees(Vector3 p, float much)
+        {
+            float t = Time.time % 1000f;
+            for (int i = 0; i < things.Count && up == 2; i++)
+                if (things[i].Kind == Kind.Tree && things[i].Go != null && Flat(p, things[i].At.x, things[i].At.z) < 330f) TreeLean(i, i * 77 % 360 + t * 40f, much * Mathf.Sin(t * 21f + i));
+        }
+
+        /// <summary>The giant's house: the middle of its floor, and where its door looks.</summary>
+        internal static bool Giant(out Vector3 at, out float yaw)
+        {
+            at = Vector3.zero; yaw = 0f;
+            if (up != 2) return false;
+            foreach (var t in things) if (t.Kind == Kind.House && shapes[t.What] == giantShape) { at = t.At; yaw = t.Yaw; return true; }
+            return false;
         }
 
         // ---- titans ----

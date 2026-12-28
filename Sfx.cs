@@ -16,7 +16,7 @@ namespace DoggoLeveling
         internal static ConfigEntry<float> Volume;
         private static Dictionary<string, byte[]> packed;
         private static readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
-        private static readonly AudioSource[] voices = new AudioSource[18];
+        private static readonly AudioSource[] voices = new AudioSource[26];
         private static readonly float[] started = new float[18];
         private static GameObject root;
 

@@ -53,8 +53,9 @@ namespace DoggoLeveling
 
         private static string OwnStatus()
         {
-            int p = health[Core] * 100 / Mathf.Max(1, Most(Core));
+            int p = (int)(health[Core] * 100L) / Mathf.Max(1, Most(Core));
             if (kind == Ripper) return RipperStatus();
+            if (kind == Jack) return JackStatus();
             if (kind == Golem) return act == A6 ? $"Stone Golem: now you! {health[3]} of {OrderLength} right" : act == A5 ? "Stone Golem: watch its runes!" : $"Stone Golem: {health[Core]} more times its runes in the right order";
             if (kind == Kraken) return $"Kraken: {p}% left. Hit its powder barrels back at it";
             if (kind == Dragon) return OpenNow ? $"Ember Dragon: {p}% left. It is down! Cut the stone on its back" : $"Ember Dragon: {p}% left. Hide behind a pillar of ice when it dives";
@@ -69,6 +70,7 @@ namespace DoggoLeveling
             sinceShow = 0;
             for (int i = 0; i < 4; i++) pillarBack[i] = 0f;
             RipperStart();
+            JackStart();
         }
 
         private static void OwnGone()
@@ -79,6 +81,7 @@ namespace DoggoLeveling
             for (int i = 0; i < 3; i++) { Away(twin[i]); twin[i] = null; }
             Away(glow); Away(shade);
             RipperGone();
+            JackGone();
             glow = shade = null;
         }
 
@@ -197,6 +200,7 @@ namespace DoggoLeveling
             float t = act >= 0 ? Time.time - actAt : 0f;
             if (!Alive || amount < 1) return false;
             if (kind == Ripper) return RipperHit(p, reach, amount);
+            if (kind == Jack) return JackHit(p, reach, amount);
             if (kind == Kraken)
             {
                 var b = BarrelNear(p, reach);
@@ -250,6 +254,7 @@ namespace DoggoLeveling
         {
             if (!on || amount < 1) return;
             if (kind == Ripper) { RipperHeard(what, amount, by); return; }
+            if (kind == Jack) { JackHeard(what, amount, by); return; }
             if (kind == Kraken) { if (what >= 1000) BarrelBack(what - 1000, amount); return; }
             if (kind == Dragon) { if (OpenNow && what == Core) Damage(Core, amount, by); return; }
             if (kind == Samurai)
@@ -281,6 +286,7 @@ namespace DoggoLeveling
         {
             var list = new List<Vector3>();
             if (kind == Ripper) { for (int i = 0; i < 4; i++) if (health[i] <= 0) list.Add(SpotAt(i)); }
+            else if (kind == Jack) JackAim(list);
             else if (kind == Kraken) { foreach (var b in barrels) if (b.State == 2) list.Add(Up(b.B, 1f)); }
             else if (kind == Dragon) { if (OpenNow) list.Add(SpotAt(Core)); }
             else if (kind == Golem) { if (act == A6) for (int i = 0; i < 5; i++) list.Add(SpotAt(i)); }
@@ -312,6 +318,7 @@ namespace DoggoLeveling
             goal = T;
             goal.y = FloorAt(T, T.y - 1.5f);
             if (kind == Ripper) return RipperLead(dt, T, has, d, speed, ref goal);
+            if (kind == Jack) return JackLead(dt, T, has, d, speed, ref goal);
             if (kind == Kraken)
             {
                 if (a == Arrive) { pos = Up(home, -22f * (1f - Sm((t - 0.8f) / 2.4f))); return -1; }
@@ -452,6 +459,7 @@ namespace DoggoLeveling
         private static void OwnActing(Vector3 head, bool have)
         {
             if (kind == Ripper) RipperActs();
+            else if (kind == Jack) JackActs(head, have);
             else if (kind == Kraken) KrakenActs();
             else if (kind == Dragon) DragonActs(head, have);
             else if (kind == Golem) GolemActs(head, have);
@@ -672,6 +680,7 @@ namespace DoggoLeveling
         {
             float now = Time.time;
             if (kind == Ripper) { RipperTick(); return; }
+            if (kind == Jack) { JackTick(); return; }
             if (kind == Kraken) { BarrelsTick(); return; }
             if (kind == Dragon)
                 for (int i = 0; i < 4; i++)
@@ -719,6 +728,7 @@ namespace DoggoLeveling
         private static void OwnLimbs(float t, float w, ref float sl, ref float sr, ref float el, ref float er, ref float zl, ref float zr, ref float hl, ref float hr, ref float kl, ref float kr, ref float pitch, ref float roll, ref float lift, ref float nod)
         {
             if (kind == Ripper) { RipperLimbs(t, w, ref sl, ref sr, ref el, ref er, ref zl, ref zr, ref hl, ref hr, ref kl, ref kr, ref pitch, ref roll, ref lift, ref nod); return; }
+            if (kind == Jack) { JackLimbs(t, w, ref sl, ref sr, ref el, ref er, ref zl, ref zr, ref hl, ref hr, ref kl, ref kr, ref pitch, ref roll, ref lift, ref nod); return; }
             if (kind == Golem)
             {
                 if (act == A1 || act == A4)

@@ -16,8 +16,8 @@ namespace DoggoLeveling
 {
     internal static partial class Beasts
     {
-        internal const int Monkey = 0, Roc = 1, Wyrm = 2, Widow = 3, Kraken = 4, Dragon = 5, Golem = 6, Samurai = 7, Ripper = 8;
-        private const int Arrive = 0, HurtAct = 1, Roar = 2, A1 = 3, A2 = 4, A3 = 5, A4 = 6, A5 = 7, A6 = 8, Acts = 9, Core = 4, Segs = 12;
+        internal const int Monkey = 0, Roc = 1, Wyrm = 2, Widow = 3, Kraken = 4, Dragon = 5, Golem = 6, Samurai = 7, Ripper = 8, Jack = 9;
+        private const int Arrive = 0, HurtAct = 1, Roar = 2, A1 = 3, A2 = 4, A3 = 5, A4 = 6, A5 = 7, A6 = 8, Acts = 23, Core = 4, Segs = 12;
         internal const int Tree = 1, Shot = 2, Ring = 3, Zone = 4;
         // Monkey King: slam, bananas, leap, spin, swinging through his trees.  Storm Roc: dive, feathers, lightning, gust.
         // Sand Wyrm: erupt, spit, circle, sinkhole.  Widow Queen: webs, pounce, stabs, poison.
@@ -30,7 +30,9 @@ namespace DoggoLeveling
             new[] { 3.8f, 5f, 2f, 3.8f, 3f, 4.2f, 3f, 0f, 4.2f }, new[] { 4.5f, 2.2f, 2f, 2.4f, 2.4f, 2.6f, 3f, 0f, 5.4f },
             new[] { 4f, 2.2f, 2f, 2.8f, 3.2f, 2.8f, 2.4f, 4.4f, 3.6f }, new[] { 4f, 9f, 2f, 3.4f, 3.4f, 4.4f, 2.8f, 0f, 6f },
             new[] { 4f, 3f, 2.6f, 2.8f, 3.6f, 3f, 2.4f, 6f, 17f }, new[] { 3f, 6f, 2.4f, 2.6f, 2.4f, 2.8f, 3f, 8f, 0f },
-            new[] { 17.5f, 3f, 5f, 3.6f, 4.2f, 3.9f, 7.5f, 4.4f, 6f }
+            new[] { 17.5f, 3f, 5f, 3.6f, 4.2f, 3.9f, 7.5f, 4.4f, 6f },
+            // the lumberjack: arrive, -, roar, throw, spear, spin, split, logs, chop | rage, rush, kick, frenzy, spray, drop | wobble, felled, burn | inferno, cross, waves, rain, crushed
+            new[] { 15.5f, 3f, 2.8f, 6.6f, 5.2f, 4.4f, 3.2f, 4.4f, 5.4f, 9.6f, 4.4f, 4.6f, 5.3f, 4.1f, 4f, 9f, 8.8f, 8.6f, 7f, 7.2f, 4.6f, 4.4f, 4.6f }
         };
         private static readonly int[] GuardSeg = { 2, 5, 7, 9 };          // which parts of the wyrm's body carry a glowing ring
 
@@ -108,6 +110,12 @@ namespace DoggoLeveling
                 Name = "Wall Ripper", Stat = "ripper", Arrives = "Something huge is behind the back wall of Shiganshina! Get away from the wall", Guards = "", Hit = "Wound hit!",
                 Open = "", Furious = "The Wall Ripper is furious!", Got = "The Wall Ripper got you",
                 Model = "ripper", Bar = "E5383B", Scale = 26f, Top = 86f, Pitch = 0.35f, Wide = 22f, Middle = 40f, Groups = "bhtlr12uv345678", Like = Monkey
+            },
+            new Kind
+            {
+                Name = "Giant Lumberjack", Stat = "jack", Arrives = "Something snores in the giant house, far out in the forest.. The Giant Lumberjack is waking up!", Guards = "", Hit = "Notch hit!",
+                Open = "", Furious = "The Giant Lumberjack is furious!", Got = "The Giant Lumberjack got you",
+                Model = "jack", Bar = "E5383B", Scale = 10f, Top = 28f, Pitch = 0.8f, Wide = 5f, Middle = 13f, Groups = "bhlr12uv3456xsABC", Like = Monkey
             }
         };
 
@@ -124,7 +132,7 @@ namespace DoggoLeveling
         private static readonly int[] health = new int[5];
         private static readonly bool[] had = new bool[5], legShown = new bool[4];
         private static readonly HashSet<int> helped = new HashSet<int>();
-        private static readonly float[] Widths = { 5f, 6f, 4f, 5f, 7f, 6f, 6f, 2.2f, 0f };      // how wide each boss is for trees and houses
+        private static readonly float[] Widths = { 5f, 6f, 4f, 5f, 7f, 6f, 6f, 2.2f, 0f, 0f };      // how wide each boss is for trees and houses
         private static float nextCrash;
         private static int act = -1, cues, seq, lastAct = -1, target = -1, want = -1;
         private static Vector3 pos, shown, aim, home, from, flat = Vector3.forward;
@@ -154,13 +162,14 @@ namespace DoggoLeveling
         internal static int Count => kinds.Length;
         /// <summary>Stuck in a web: my running speed.</summary>
         internal static float Slow => Time.time < slowUntil ? 0.4f : 1f;
-        private static int Most(int i) => Own ? i < Core ? 1 : kind == Golem ? 3 : Mathf.RoundToInt((kind == Ripper ? 30000f : 9000f) * strength) : Mathf.RoundToInt((i == Core ? 9000 : 1500) * strength);
+        private static int Most(int i) => Own ? i < Core ? 1 : kind == Golem ? 3 : Mathf.RoundToInt((kind == Ripper ? 30000f : kind == Jack ? 18000f : 9000f) * strength) : Mathf.RoundToInt((i == Core ? 9000 : 1500) * strength);
         private static int GuardsLeft { get { int n = 0; for (int i = 0; i < Core; i++) if (health[i] > 0) n++; return n; } }
         private static bool Alive => on && root != null;
         private static int Me => PhotonNetwork.InRoom ? PhotonNetwork.LocalPlayer.ActorNumber : 1;
 
         internal static void Init()
         {
+            JackInit();
             models = new Dictionary<string, Pet>();
             foreach (var p in Pets.Read(Pics.Lines("beasts.txt"))) models[p.Id] = p;
             parents.Clear(); hits.Clear(); spots.Clear();
@@ -347,7 +356,7 @@ namespace DoggoLeveling
 
         internal static void Hazard(int type, string model, Vector3 a, Vector3 b, float t0, float t1, float t2, float r, float h, Vector3 scale, string mark, int fx)
         {
-            if (hz.Count < 72) hz.Add(new Hz { Owner = Owner, Type = type, Model = model, Mark = mark, Fx = fx, A = a, B = b, S = scale, T0 = t0, T1 = t1, T2 = t2, R = r, H = h });
+            if (hz.Count < 110) hz.Add(new Hz { Owner = Owner, Type = type, Model = model, Mark = mark, Fx = fx, A = a, B = b, S = scale, T0 = t0, T1 = t1, T2 = t2, R = r, H = h });
         }
 
         /// <summary>Whose danger the next ones are (a monster of the dungeon), 0 = nobody's.</summary>
@@ -594,7 +603,7 @@ namespace DoggoLeveling
         {
             if (Model(kinds[which].Model) == null) { Plugin.Say("beasts.txt is missing from the mod", true); return; }
             kind = which;
-            if (which != Ripper) where = Forest.Free(where, 9f);
+            if (which != Ripper && which != Jack) where = Forest.Free(where, 9f);
             home = where;
             var away = new Vector3(where.x - caller.x, 0f, where.z - caller.z);
             away = away.magnitude > 2f ? away.normalized : Vector3.forward;
@@ -614,6 +623,7 @@ namespace DoggoLeveling
             if (which == Wyrm || which == Kraken || which == Golem) pos = shown = Up(home, which != Wyrm ? -22f : -10f);
             yaw = facing = YawOf(-away);
             if (which == Ripper) { pos = shown = new Vector3(0f, home.y, -560f); yaw = facing = 0f; }       // outside, behind the back wall
+            if (which == Jack) { JkWake(0f, out pos, out yaw); shown = pos; facing = yaw; }      // asleep in his house
             Away(root); Away(bar);
             root = bar = null;
             FellTrees();
@@ -625,6 +635,7 @@ namespace DoggoLeveling
         internal static void Weaken(int percent)
         {
             if (!Games.Host || !on) return;
+            if (kind == Jack) { JackWeaken(); Plugin.Say("The Giant Lumberjack: on to the next part of the fight"); return; }
             if (kind == Golem) { if (percent > 50) health[Core] = 1; }
             else for (int i = Own ? Core : 0; i < 5; i++) if (health[i] > 0) health[i] = Mathf.Max(1, health[i] * (100 - Mathf.Clamp(percent, 0, 99)) / 100);
             SendState(true);
@@ -1224,7 +1235,7 @@ namespace DoggoLeveling
             }
             if (dying > 0f)
             {
-                float k = Mathf.Clamp01((Time.time - dying) / 3.5f);
+                float k = kind == Jack ? 0f : Mathf.Clamp01((Time.time - dying) / 3.5f);      // he lies already
                 if (kind != Wyrm) roll += 80f * k;
                 lift -= K.Wide * 0.17f * k * k;
                 pitch += 20f * k;
@@ -1364,6 +1375,7 @@ namespace DoggoLeveling
             {
                 if (Time.time - dying > 4f) { Remove(); return; }
                 Pose(dt);
+                if (kind == Jack && root != null) JackDying();
                 if (bar != null) bar.transform.localScale = Vector3.one * 0.001f;
                 return;
             }
@@ -1379,7 +1391,9 @@ namespace DoggoLeveling
             if (root == null && !BuildIt()) return;
             Vector3 before = shown;
             shown = Vector3.Distance(shown, pos) > (kind == Kraken ? 8f : kind == Samurai && (act == A3 || act == A5) ? 5f : 60f) ? pos : Vector3.Lerp(shown, pos, 1f - Mathf.Exp(-10f * dt));
-            facing += Mathf.DeltaAngle(facing, yaw) * (1f - Mathf.Exp(-8f * dt));
+            float since = act >= 0 ? Time.time - actAt : 0f;         // while it whirls around, nothing turns it back
+            bool whirls = kind == Monkey ? act == A4 && since > 0.4f && since < 1.4f : kind == Kraken ? act == A4 && since > 0.9f && since < 1.8f : kind == Jack && act == JSpin && since > 0.8f && since < 3.7f;
+            if (!whirls) facing += Mathf.DeltaAngle(facing, yaw) * (1f - Mathf.Exp(-8f * dt));
             moved = Mathf.Lerp(moved, Vector3.Distance(shown, before) / Mathf.Max(dt, 0.001f), 6f * dt);
             if (moved > 12f && wide > 0f && Time.time > nextCrash && Forest.Whole && Forest.Touches(shown, wide + 0.8f))      // it runs into something: bark and stones fly
             {
@@ -1424,6 +1438,7 @@ namespace DoggoLeveling
             if (!what.StartsWith("beast", StringComparison.Ordinal)) return false;
             if (what == "beastruin") { Ruins.Message(from, d); return true; }
             if (what == "beastrip" || what == "beastwb") { RipperMessage(from, what, d); return true; }
+            if (what == "beastfall" || what == "beastjack") { JackMessage(from, what, d); return true; }
             if (what == "beastwhy")                      // another player says why the wall is not torn or the sky not changed on their device
             {
                 if (d.Length > 1 && d[1] is string reason && reason.Length < 200)
@@ -1437,7 +1452,7 @@ namespace DoggoLeveling
             {
                 if (!from.IsMasterClient || Games.Host || Time.time < quiet || d.Length < 12 || !(d[1] is int k) || !(d[2] is Vector3 p) || !(d[3] is float y) || !(d[4] is int[] hp) || !(d[5] is float s)
                     || !(d[6] is float age) || !(d[7] is int a) || !(d[8] is float actAge) || !(d[9] is Vector3 to) || !(d[10] is int q) || !(d[11] is Vector3 hm)) return true;
-                if (k < 0 || k >= kinds.Length || hp.Length != 5 || !Ok(p) || !Ok(to) || !Ok(hm) || !Ok(y) || !Ok(s) || !Ok(age) || !Ok(actAge) || a < -1 || a >= Acts) return true;
+                if (k < 0 || k >= kinds.Length || hp.Length != 5 || !Ok(p) || !Ok(to) || !Ok(hm) || !Ok(y) || !Ok(s) || !Ok(age) || !Ok(actAge) || a < -1 || a >= Length[k].Length) return true;
                 bool first = !on || k != kind || Vector3.Distance(hm, home) > 1f;       // another place: it was called again
                 if (first)
                 {

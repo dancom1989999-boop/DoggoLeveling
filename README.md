@@ -13,6 +13,20 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Games, Bosses, Shop, Pets, Awards and Settings.
 3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. Delete any older DoggoLeveling folder there, so there is only one copy.
 
+## New in 1.44
+**A new boss: the Giant Lumberjack.** He lives in the giant house of the Better Titan Forest and only comes there. The host summons him (menu: *Bosses*); then press *Take me there*, and you stand in front of his door while he wakes up, takes his axe from the wall and comes out to fell a tree.
+- **1. The axe.** Cut the glowing notch in **both his boots**. He sways like a tree. Put **both hooks into him** from a bit further away and hold on: you pull him over. TIMBER! Cut his nape while he lies there. Every fall costs him a sixth of his health.
+- **2. The chainsaw**, from half of his health on. He rages, all the trees around shake, and he starts his saw. Cut open his **three red cans of fuel** (both hips and the back). Then hit his **chainsaw**: the sparks set him on fire. Mostly that is his end.
+- **3. The forest burns.** One time in five he gets up again, sets the whole forest on fire and takes the axe AND the saw, with all his health. Now he is too hot to be cut. Trees with a **glowing ring** can be pulled down on him with both hooks. Three bury him, four on hard. The host can set this phase to *Always* or *Never*.
+- **He really cuts down the trees of the forest.** He throws his axe and it flies back, throws trees like spears, sends rolling logs, kicks trees that bounce, runs you down through the forest, jumps with the saw first, and more. A falling tree kills. When the fight is over all trees stand again.
+- 17 new sounds for him: axe, falling trees, chainsaw, fire and his voice.
+
+**Fixed**
+- **The hole in the roof** over the back room of the lodge.
+- The Monkey King and the Kraken turn all the way round when they spin. Before, they only shook.
+
+Everyone in a server needs 1.44 to see the same fight.
+
 ## New in 1.43
 **The floor of the Titan Forest**
 - **It does not repeat any more.** Before, the same six metres lay next to each other everywhere. Now the picture is larger, and it lies over itself again, turned, in another size and in changing colours, with darker, greener and browner places.

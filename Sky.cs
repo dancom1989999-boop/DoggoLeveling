@@ -19,6 +19,9 @@ namespace DoggoLeveling
         private static float when = 0.1f, dark, nextWord, nextHear;      // 0 .5 day, .5 .6 evening, .6 .9 night, .9 1 morning
         private static int mode, heardWord = -1;
         private static bool hadWord, fogOurs;
+        private static float burn, burnWant;
+        /// <summary>The forest is on fire: everything glows red, and it flickers.</summary>
+        internal static void Burn(float much) => burnWant = much;
         private static Color fogWas;
         private static GameObject veil;
         private static Material veilMat;
@@ -74,7 +77,7 @@ namespace DoggoLeveling
         /// <summary>The night is a thin dark blue veil around your eyes, and lamps are drawn after it: the light of this map is painted on and can't be turned down.</summary>
         private static void VeilTick(Transform eye)
         {
-            if (dark < 0.01f)
+            if (dark < 0.01f && burn < 0.01f)
             {
                 if (veil != null) veil.SetActive(false);
                 FogBack();
@@ -103,7 +106,15 @@ namespace DoggoLeveling
             float red = when > 0.48f && when < 0.62f || when > 0.88f ? Mathf.Sin(dark * Mathf.PI) : 0f;      // the light of a low sun
             veilMat.color = new Color(0.02f + 0.16f * red, 0.035f + 0.045f * red, 0.10f - 0.06f * red, (AoQMM.ModMenu.IsOpen ? 0.35f : 0.58f) * dark);      // less while you read the menu
             if (!fogOurs) { fogOurs = true; fogWas = RenderSettings.fogColor; }
-            RenderSettings.fogColor = Color.Lerp(fogWas, new Color(0.05f, 0.07f, 0.13f), dark * 0.6f);
+            var fog = Color.Lerp(fogWas, new Color(0.05f, 0.07f, 0.13f), dark * 0.6f);
+            if (burn >= 0.01f)
+            {
+                float f = burn * (0.85f + 0.15f * Mathf.Sin(Time.time * 9f) * Mathf.Sin(Time.time * 3.7f));
+                var night = veilMat.color;
+                veilMat.color = new Color(Mathf.Lerp(0.02f, 0.62f, f), Mathf.Lerp(0.035f, 0.17f, f), Mathf.Lerp(0.1f, 0.02f, f), night.a + (0.3f - night.a * 0.4f) * f);
+                fog = Color.Lerp(fog, new Color(0.42f, 0.13f, 0.04f), burn * 0.6f);
+            }
+            RenderSettings.fogColor = fog;
         }
 
         private static void FogBack() { if (fogOurs) RenderSettings.fogColor = fogWas; fogOurs = false; }
@@ -276,9 +287,9 @@ namespace DoggoLeveling
         }
 
         /// <summary>The same level goes on without the forest.</summary>
-        internal static void Down() { FogBack(); Clear(); }
+        internal static void Down() { burn = burnWant = 0f; FogBack(); Clear(); }
         /// <summary>Another level was loaded: it brings its own fog.</summary>
-        internal static void Forget() { fogOurs = false; Clear(); }
+        internal static void Forget() { burn = burnWant = 0f; fogOurs = false; Clear(); }
 
         internal static void Tick()
         {
@@ -287,6 +298,7 @@ namespace DoggoLeveling
             var eye = pm.centerEyeAnchor.transform;
             float dt = Mathf.Min(Time.deltaTime, 0.1f);
             TimeTick(dt);
+            burn = Mathf.MoveTowards(burn, burnWant, dt * 0.5f);
             VeilTick(eye);
             if (eye.position.y > 350f) return;
             BirdsTick(eye.position, dt);

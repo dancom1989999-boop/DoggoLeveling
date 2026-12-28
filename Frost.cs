@@ -260,6 +260,7 @@ namespace DoggoLeveling
             if (Here) at = Beasts.Here ? Beasts.At : Mountain.Here ? Mountain.At : pos;
             Vector3 way = new Vector3(-at.x, 0f, -at.z);         // on the side of the middle of the map
             Vector3 to = at + (way.magnitude > 45f ? way.normalized : Vector3.forward) * (Mountain.Here ? 75f : 42f);
+            if (Beasts.Here && Forest.Giant(out var house, out float turn) && Vector3.Distance(at, house) < 60f) to = Forest.Free(house + Quaternion.Euler(0f, turn, 0f) * new Vector3(26f, 0f, 105f), 4f);      // in front of the giant's door
             to.y = Ground(to, at.y);
             string why = Admin.Place(to, true);
             if (why != null) Plugin.Say("Not now: you " + why.Replace("is ", "are "), true);
@@ -289,7 +290,7 @@ namespace DoggoLeveling
         {
             if (!Games.Host) { Plugin.Say("Only the host of a server can summon it", true); return; }
             if (Here) { Plugin.Say("There is a boss here already", true); return; }
-            if (which - styles.Length == Beasts.Ripper) { Plugin.Say("The Wall Ripper comes alone", true); return; }
+            if (which - styles.Length >= Beasts.Ripper) { Plugin.Say("This one comes alone", true); return; }
             pair = true;
             Summon(which);
             if (!Beasts.Here) { pair = false; return; }
@@ -365,6 +366,11 @@ namespace DoggoLeveling
                     if (pair || second || rush >= 0) { Plugin.Say("The Wall Ripper comes alone", true); return; }
                     spot = Beasts.RipperHome;
                     spot.y = Ground(spot, 0f);
+                }
+                if (which - styles.Length == Beasts.Jack)          // he sleeps in the giant house of the better Titan Forest
+                {
+                    if (!Forest.Giant(out spot, out _)) { Plugin.Say("He lives in the Better Titan Forest. Go to the Titan Forest map and switch it on: Titan Forest page", true); return; }
+                    if (pair || second || rush >= 0) { Plugin.Say("The Giant Lumberjack comes alone", true); return; }
                 }
                 Beasts.Summon(which - styles.Length, spot, pm.player.transform.position);
                 return;
