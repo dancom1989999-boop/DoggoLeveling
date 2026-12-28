@@ -1,6 +1,6 @@
 # DoggoLeveling
 
-Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 12 hours (from 75), 196 awards that pay coins, 25 pets, a basketball gym, a boomerang and thunder spears you buy with coins, eleven bosses, a dungeon, paintball with guns to buy, games for the host, and races.
+Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 12 hours (from 75), 198 awards that pay coins, 25 pets, a basketball gym, a boomerang and thunder spears you buy with coins, eleven bosses, a dungeon, paintball with guns to buy, games for the host, and races.
 
 > **Careful: leaderboard.** While your perks are on, your kills do **not** count for the kill leaderboard. Kills with the boomerang or thunder
 > spears never count. Switch perks off in the Shop if you want your kills to count. See *Leaderboards* below.
@@ -12,6 +12,35 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 1. Install BepInEx 5 (x64) and start the game once.
 2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Games, Bosses, Shop, Pets, Awards and Settings.
 3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. Delete any older DoggoLeveling folder there, so there is only one copy.
+
+## New in 1.51
+
+**All buildings of the camp and the Titan Forest were repaired.** Roofs and walls no longer flicker, roofs and flags can be seen from both sides, lanterns and signs no longer float, invisible walls that stuck out are gone, and roads no longer run through fences. Houses also have real light and shade now: before, they looked flat.
+
+**Better levels: three maps, each with its own page**
+
+* **Training** has its own page like the Titan Forest: Foxwood Camp (off, small, whole), day and night, and "Only the better look".
+* **Utgard** is new, with two maps of its own to choose from:
+  * **The old keep:** the castle of the game with new pictures for stone, wood and ground, furnished rooms, a yard, woods and mountains.
+  * **Greywatch:** a bigger fortress of its own design in the place of the castle: a gate, a wall you can walk on, a leaning bell tower, a great hall, a library, bedrooms, a kitchen, and rope bridges between the towers.
+  * "Only the better look" works here too, just for you and on every server.
+* **Day and night** on all three maps. The host chooses it.
+* **The whole map is loaded** when it starts, so nothing appears in front of you any more. If it gets slow, choose lower graphics or the small camp.
+
+**A new boss: Captain Rusk** (Training only, menu: *Bosses*). She gives a speech to her soldiers at the parade ground, stops, points at you and yells, and then all of them run at you.
+
+* Cut the soldiers with your blades, or shoot: your flare gun is a pistol while the fight lasts, with 8 shots.
+* A soldier raises the sword before every strike. Move away in time.
+* When all of them are down, she fights herself. Watch for her red line, let her lunge miss, or shoot the three buckles of her coat. Only then can you hurt her.
+* More players, more soldiers. If Foxwood Camp is off, the small camp is switched on for the fight.
+
+**Everybody sees the same**
+
+* **Pets are in the same place for everyone**, and just as big.
+* **You choose where your pet is:** anywhere in a full circle around you (menu: *Pets*).
+* Fixed between players: zombie doors between PC and Quest, cuts with both blades on bosses, games that went on after the host had left, things that late joiners did not see, and more.
+
+Everyone in a server needs 1.51.
 
 ## New in 1.50
 

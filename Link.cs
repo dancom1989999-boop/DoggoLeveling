@@ -93,8 +93,8 @@ namespace DoggoLeveling
 
         // ---- messages ----
 
-        internal static void SendThrow(Vector3 from, Vector3 dir) =>
-            PhotonNetwork.RaiseEvent(ThrowEvent, new object[] { from, dir }, new RaiseEventOptions { Receivers = ReceiverGroup.Others }, SendOptions.SendReliable);
+        internal static void SendThrow(Vector3 from, Vector3 dir, float far = 45f) =>
+            PhotonNetwork.RaiseEvent(ThrowEvent, new object[] { from, dir, far }, new RaiseEventOptions { Receivers = ReceiverGroup.Others }, SendOptions.SendReliable);
 
         /// <summary>Between players with DoggoLeveling only.</summary>
         internal static void SendOwn(params object[] data)
@@ -124,9 +124,10 @@ namespace DoggoLeveling
         {
             if (!(d[0] is string what))
             {
-                if (Is(See) && d.Length > 1 && d[0] is Vector3 p && d[1] is Vector3 dir && Ready(from, "throw", 1f)) Boomerang.Launch(p, dir, false);
+                if (Is(See) && d.Length > 1 && d[0] is Vector3 p && d[1] is Vector3 dir && Ready(from, "throw", 1f)) Boomerang.Seen(from.ActorNumber, p, dir, d.Length > 2 && d[2] is float far ? far : 45f);
             }
             else if (what == "spear") { if (Is(See) && d.Length > 2 && d[1] is Vector3 at && d[2] is Vector3 vel && Ready(from, "spear", 0.5f)) Spears.Fired(from, at, vel); }
+            else if (what == "petpos") { if (Is(See)) Pets.Message(from, what, d); }
             else if (what == "spearstuck") { if (d.Length > 1 && d[1] is Vector3 at) Spears.Stuck(from.ActorNumber, at); }
             else if (what == "spearhit")
             {
@@ -135,7 +136,7 @@ namespace DoggoLeveling
             }
             else if (Admin.Message(from, what, d) || Gym.Message(from, what, d)) return;
             else if (Dodge.Message(from, what, d) || Ctf.Message(from, what, d) || Paintball.Message(from, what, d) || Frost.Message(from, what, d) || Mountain.Message(from, what, d) || Titans.Message(from, what, d)) return;
-            else if (Beasts.Message(from, what, d) || Dungeon.Message(from, what, d) || Games.Message(from, what) || Extra.Message(from, what, d) || NewGames.Message(from, what, d)) return;
+            else if (Beasts.Message(from, what, d) || Rebels.Message(from, what, d) || Dungeon.Message(from, what, d) || Games.Message(from, what) || Extra.Message(from, what, d) || NewGames.Message(from, what, d)) return;
             else if (what == "gamewon") { if (from.IsMasterClient && Ready(from, "gamewon", 30f)) Progress.WonGame(); }
             else if (Is(Race)) Races.Message(from, what, d);
         }
@@ -198,6 +199,13 @@ namespace DoggoLeveling
             if (cooldown.TryGetValue(k, out float t) && Time.unscaledTime < t) return false;
             cooldown[k] = Time.unscaledTime + wait;
             return true;
+        }
+
+        /// <summary>For things that rightly come a few at once, like a cut with both blades: this many, and each of them only so often.</summary>
+        internal static bool Few(PunPlayer from, string what, int many, float wait)
+        {
+            for (int i = 0; i < many; i++) if (Ready(from, what + "#" + i, wait)) return true;
+            return false;
         }
 
         internal static void Send(ReceiverGroup to, params object[] data) =>
@@ -353,7 +361,8 @@ namespace DoggoLeveling
             return -1;
         }
 
-        private static bool Foes(int a, int b) { int x = Team(a); return a != b && (x < 0 || x != Team(b)); }
+        // Who has no team in a team fight, because they came later, is nobody's foe.
+        private static bool Foes(int a, int b) { if (a == b) return false; if (!(Room(TeamKey) is string s) || s.Length == 0) return true; int x = Team(a), y = Team(b); return x >= 0 && y >= 0 && x != y; }
 
         /// <summary>Another player's head as the game shows it: where it is and how it is turned.</summary>
         internal static bool HeadPose(NetworkAssign na, out Vector3 pos, out Quaternion turn)

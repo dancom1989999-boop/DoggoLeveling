@@ -25,21 +25,31 @@ namespace DoggoLeveling
 
     internal static class Pets
     {
-        private const string Key = "dgPet";
+        private const string Key = "dgPet", AtKey = "dgPetAt", SizeKey = "dgPetSize";
+        private const float Away = 1.7f;                 // so far from you, all the way around
 
         internal static Pet[] All = new Pet[0];          // your choice is saved as the place in this list + 1, so only add at the end
         internal static ConfigEntry<bool> Show;
         internal static ConfigEntry<float> Size;
-        internal static ConfigEntry<bool> Left;
+        internal static ConfigEntry<int> Angle;
 
         internal static void Init()
         {
             var c = Plugin.Cfg;
             Show = c.Bind("Pets", "ShowMyPet", true, "Show the pet that follows you.");
-            Size = c.Bind("Pets", "Size", 1f, new ConfigDescription("How big pets are for you.", new AcceptableValueRange<float>(0.5f, 2f)));
-            Left = c.Bind("Pets", "OnTheLeft", false, "Your pet stays on your left side instead of your right.");
+            Size = c.Bind("Pets", "Size", 1f, new ConfigDescription("How big your pet is, for everyone.", new AcceptableValueRange<float>(0.5f, 2f)));
+            Angle = c.Bind("Pets", "Around", -1, new ConfigDescription("Where your pet is around you, in degrees: 0 in front, 90 right, 180 behind, 270 left.", new AcceptableValueRange<int>(-1, 359)));
+            var left = c.Bind("Pets", "OnTheLeft", false, "Old: is now \"Around\".");
+            if (Angle.Value < 0) Angle.Value = left.Value ? 330 : 30;       // the first time: the side it was on
+            if (left.Value) left.Value = false;
+            AoQMM.ModMenu.HideInAutoConfig(left);
             All = Read(Pics.Lines("pets.txt"));
         }
+
+        internal static int Around => Angle.Value < 0 ? 30 : Angle.Value;
+        private static readonly string[] sides = { "In front", "Front right", "Right", "Back right", "Behind you", "Back left", "Left", "Front left" };
+        /// <summary>An angle around you in words.</summary>
+        internal static string Side(int angle) => sides[((angle % 360 + 360) % 360 * 2 + 45) / 90 % 8];
 
         // ---- the list ----
 
@@ -142,6 +152,10 @@ namespace DoggoLeveling
             internal Vector3 Pos, LastHead;
             internal float Side, Facing, Speed, Pace, Phase, Ground, NextLook, Cheer = -9f;
             internal bool Placed, OnGround, Turning;
+            internal int Around = 30;                    // where it stays, and how big it is: its owner's choice
+            internal float Size = 1f;
+            internal Vector3 Told;                       // where its owner sees it
+            internal float ToldFacing, Heard = -99f;
         }
 
         private static readonly Dictionary<int, Follower> all = new Dictionary<int, Follower>();      // by player number, 0 = mine
@@ -161,7 +175,48 @@ namespace DoggoLeveling
         }
 
         /// <summary>My pet is happy about a kill.</summary>
-        internal static void Cheer() { if (all.TryGetValue(0, out var f)) f.Cheer = Time.time; }
+        internal static void Cheer()
+        {
+            if (!all.TryGetValue(0, out var f)) return;
+            f.Cheer = Time.time;
+            if (f.Placed && PhotonNetwork.InRoom && Show.Value) Link.SendOwn("petpos", f.Pos, f.Facing, true);
+        }
+
+        // ---- the same place for everyone ----
+
+        private static float nextTell, nextWord;
+        private static Vector3 toldPos;
+        private static float toldFacing;
+        private static int calm;
+
+        /// <summary>My pet is here. About 6 times a second while it moves, surely when it stops, and now and then for who came later.</summary>
+        private static void Tell(Follower f)
+        {
+            float now = Time.unscaledTime;
+            if (now < nextTell || !PhotonNetwork.InRoom || PhotonNetwork.CurrentRoom.PlayerCount < 2) return;
+            nextTell = now + 0.16f;
+            bool moved = (f.Pos - toldPos).sqrMagnitude > 0.0025f || Mathf.Abs(Mathf.DeltaAngle(f.Facing, toldFacing)) > 6f;
+            if (moved) calm = 0;
+            else if (++calm != 2 && now < nextWord) return;
+            toldPos = f.Pos;
+            toldFacing = f.Facing;
+            nextWord = now + 2f;
+            if (calm == 2) Link.SendOwn("petpos", f.Pos, f.Facing); else Link.SendFast("petpos", f.Pos, f.Facing);
+        }
+
+        /// <summary>True if the message was this one.</summary>
+        internal static bool Message(Photon.Realtime.Player from, string what, object[] d)
+        {
+            if (what != "petpos") return false;
+            if (d.Length < 3 || !(d[1] is Vector3 at) || !(d[2] is float turn) || !(at.sqrMagnitude < 1e10f) || !(Mathf.Abs(turn) < 1e6f) || !all.TryGetValue(from.ActorNumber, out var f)) return true;
+            bool joy = d.Length > 3 && d[3] is bool b && b;
+            if (!joy && !Link.Ready(from, "petpos", 0.05f)) return true;
+            if (joy && Link.Ready(from, "petjoy", 0.3f)) f.Cheer = Time.time;
+            f.Told = at;
+            f.ToldFacing = turn % 360f;
+            f.Heard = Time.time;
+            return true;
+        }
 
         internal static void Tick()
         {
@@ -173,10 +228,18 @@ namespace DoggoLeveling
                 if (f.Go == null) continue;
                 if (Paintball.Hunt) { if (f.Go.activeSelf) f.Go.SetActive(false); continue; }        // prop hunt: a pet would show where someone hides
                 if (!f.Go.activeSelf) f.Go.SetActive(true);
-                if (!f.Mine) { if (f.Owner != null && Link.Head(f.Owner, out var head)) Move(f, head, f.Owner.transform.eulerAngles.y, f.Owner.transform); }
-                else if (pm != null && pm.centerEyeAnchor != null) Move(f, pm.centerEyeAnchor.transform.position, pm.centerEyeAnchor.transform.eulerAngles.y, pm.player != null ? pm.player.transform : null);
+                if (!f.Mine) { if (f.Owner != null && Link.Head(f.Owner, out var head)) Move(f, head, Link.HeadPose(f.Owner, out _, out var turned) ? Yaw(turned * Vector3.forward, f.Side) : f.Owner.transform.eulerAngles.y, f.Owner.transform); }
+                else if (pm != null && pm.centerEyeAnchor != null)
+                {
+                    f.Around = Around;
+                    f.Size = Size.Value;
+                    Move(f, pm.centerEyeAnchor.transform.position, pm.centerEyeAnchor.transform.eulerAngles.y, pm.player != null ? pm.player.transform : null);
+                    if (f.Placed) Tell(f);
+                }
             }
         }
+
+        private static float Yaw(Vector3 way, float before) { way.y = 0f; return way.sqrMagnitude > 0.01f ? Quaternion.LookRotation(way).eulerAngles.y : before; }
 
         /// <summary>Once a second: who has which pet.</summary>
         private static void Look()
@@ -188,6 +251,8 @@ namespace DoggoLeveling
             if (PhotonNetwork.InRoom)
             {
                 Link.Publish(Key, mine != null && Show.Value ? mine.Id : "");
+                Link.Publish(AtKey, Around);
+                Link.Publish(SizeKey, Mathf.RoundToInt(Size.Value * 100f));
                 if (Link.Is(Link.See))
                     foreach (var na in Object.FindObjectsOfType<NetworkAssign>())
                     {
@@ -217,6 +282,13 @@ namespace DoggoLeveling
                 owners.TryGetValue(kv.Key, out f.Owner);
                 all[kv.Key] = f;
             }
+            foreach (var kv in all)
+            {
+                if (kv.Key == 0 || !owners.TryGetValue(kv.Key, out var na) || na == null || na.photonView == null || na.photonView.Owner == null) continue;
+                var props = na.photonView.Owner.CustomProperties;
+                kv.Value.Around = props.TryGetValue(AtKey, out object a) && a is int turn ? Mathf.Clamp(turn, 0, 359) : 30;
+                kv.Value.Size = props.TryGetValue(SizeKey, out object b) && b is int big ? Mathf.Clamp(big, 50, 200) * 0.01f : 1f;
+            }
         }
 
         private static readonly RaycastHit[] hits = new RaycastHit[16];
@@ -235,8 +307,11 @@ namespace DoggoLeveling
             if (off > 50f) f.Turning = true; else if (off < 6f) f.Turning = false;
             if (f.Turning) f.Side = Mathf.LerpAngle(f.Side, yaw, 1f - Mathf.Exp(-3f * dt));
             f.Speed = Mathf.Lerp(f.Speed, way.magnitude / dt, 1f - Mathf.Exp(-6f * dt));
+            // Another player's: where they see it themselves. When they fly, their picture here is late, so it stays at the same side of them instead.
+            float fast = Mathf.Clamp01((f.Speed - 3f) / 5f), told = !mine && Time.time - f.Heard < 5f ? 1f - fast : 0f;
+            if (told > 0.9f) { var side = f.Told - head; side.y = 0f; if (side.magnitude > 0.8f && side.magnitude < 3f) f.Side = Mathf.LerpAngle(f.Side, Yaw(side, f.Side) - f.Around, 1f - Mathf.Exp(-3f * dt)); }
 
-            Vector3 goal = head + Quaternion.Euler(0f, f.Side, 0f) * new Vector3(mine && Left.Value ? -1f : 1f, 0f, mine ? 1.5f : 0.3f);
+            Vector3 goal = head + Quaternion.Euler(0f, f.Side + f.Around, 0f) * new Vector3(0f, 0f, Away);
             if (Time.time > f.NextLook)
             {
                 f.NextLook = Time.time + 0.1f;
@@ -253,11 +328,12 @@ namespace DoggoLeveling
             }
             bool walks = f.OnGround && f.Speed < 14f && !flies;
             goal.y = walks ? f.Ground : f.OnGround && flies ? Mathf.Max(f.Ground + 0.4f, head.y - 0.65f) : head.y - 0.8f;
+            if (told > 0f) goal = Vector3.Lerp(goal, f.Told, told);
 
             Vector3 before = f.Pos;
             if (!f.Placed || (goal - f.Pos).magnitude > 25f) { f.Pos = before = goal; f.Facing = yaw; f.Placed = true; }
-            f.Pos += way * (0.92f * Mathf.Clamp01((f.Speed - 3f) / 5f));        // at hook speed it has to keep up
-            f.Pos = Vector3.Lerp(f.Pos, goal, 1f - Mathf.Exp(-4f * dt));
+            f.Pos += way * (0.92f * fast);               // at hook speed it has to keep up
+            f.Pos = Vector3.Lerp(f.Pos, goal, 1f - Mathf.Exp((told > 0.5f ? -9f : -4f) * dt));
             if (walks) f.Pos.y = Mathf.Lerp(f.Pos.y, goal.y, 1f - Mathf.Exp(-12f * dt));
 
             Vector3 step = f.Pos - before;
@@ -265,12 +341,13 @@ namespace DoggoLeveling
             f.Pace = Mathf.Lerp(f.Pace, step.magnitude / dt, 1f - Mathf.Exp(-8f * dt));
             Vector3 look = f.Pace > 0.5f ? step : head - f.Pos;                 // where it goes, or at its owner
             look.y = 0f;
-            if (look.sqrMagnitude > 1e-6f) f.Facing = Mathf.LerpAngle(f.Facing, Quaternion.LookRotation(look).eulerAngles.y, 1f - Mathf.Exp(-6f * dt));
+            if (told > 0.5f) f.Facing = Mathf.LerpAngle(f.Facing, f.ToldFacing, 1f - Mathf.Exp(-9f * dt));
+            else if (look.sqrMagnitude > 1e-6f) f.Facing = Mathf.LerpAngle(f.Facing, Quaternion.LookRotation(look).eulerAngles.y, 1f - Mathf.Exp(-6f * dt));
 
             // ---- how it moves ----
             float busy = Mathf.Clamp01(f.Pace / 1.2f), t = Time.time;
             f.Phase += dt * (6f + Mathf.Min(f.Pace, 5f) * 2.4f);
-            float up = 0f, lean = 0f, swing = 0f, size = Size.Value;
+            float up = 0f, lean = 0f, swing = 0f, size = f.Size;
             if (!walks) { up = Mathf.Sin(t * 2.2f) * 0.05f; lean = Mathf.Min(f.Speed, 20f) * 0.9f; swing = Mathf.Sin(t * 6f) * 14f; }
             else if (f.Pet.Moves == "hop") { up = Mathf.Abs(Mathf.Sin(f.Phase)) * 0.13f * busy; lean = Mathf.Cos(f.Phase) * 10f * busy; }
             else { up = Mathf.Abs(Mathf.Sin(f.Phase)) * 0.02f * busy; swing = Mathf.Sin(f.Phase) * 32f * busy; }

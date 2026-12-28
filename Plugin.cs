@@ -49,7 +49,7 @@ namespace DoggoLeveling
             Try("gym", Gym.Init);
             Try("paintball", Paintball.Init);
             Try("capture the flag", Ctf.Init);
-            Try("bosses", () => { Frost.Init(); Mountain.Init(h); Beasts.Init(); });
+            Try("bosses", () => { Frost.Init(); Mountain.Init(h); Beasts.Init(); Rebels.Init(h); });
             Try("better Titan Forest", Forest.Init);
             Try("day and night", Sky.Init);
             Try("handles", Skins.Init);
@@ -171,12 +171,14 @@ namespace DoggoLeveling
             try { Ctf.Tick(); } catch (Exception e) { Safe.WarnOnce("flags", "capture the flag: " + e); }
             try { Frost.Tick(); } catch (Exception e) { Safe.WarnOnce("frost", "frost titan: " + e); }
             try { Beasts.Tick(); } catch (Exception e) { Safe.WarnOnce("beasts", "bosses: " + e); }
+            try { Rebels.Tick(); } catch (Exception e) { Safe.WarnOnce("rebels", "Captain Rusk: " + e); }
             try { Detail.Tick(); } catch (Exception e) { Safe.WarnOnce("detail", "graphics: " + e); }
             try { Ruins.Tick(); } catch (Exception e) { Safe.WarnOnce("ruins", "houses: " + e); }
             try { Spawner.PlaceTick(); } catch (Exception e) { Safe.WarnOnce("place", "titans through the wall: " + e); }
             try { Titans.Tick(); } catch (Exception e) { Safe.WarnOnce("titans", "titans: " + e); }
             try { Night.Tick(); } catch (Exception e) { Safe.WarnOnce("nighttick", "night over Shiganshina: " + e); }
             try { Forest.Tick(); } catch (Exception e) { Safe.WarnOnce("forest", "better Titan Forest: " + e); }
+            try { Sky.Tick(); } catch (Exception e) { Safe.WarnOnce("sky", "day, night and birds: " + e); }
             try { Air.Tick(); } catch (Exception e) { Safe.WarnOnce("airtick", "dust and trails: " + e); }
             try { Rip.Tick(); } catch (Exception e) { Safe.WarnOnce("rip", "the wall of Shiganshina: " + e); }
             try { Dungeon.Tick(); Games.Tick(); } catch (Exception e) { Safe.WarnOnce("dungeon", "dungeon and games: " + e); }

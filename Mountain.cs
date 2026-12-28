@@ -325,7 +325,7 @@ namespace DoggoLeveling
             if (!what.StartsWith("mount", System.StringComparison.Ordinal)) return false;
             if (what == "mounthit")
             {
-                if (Games.Host && d.Length > 2 && d[1] is int spot && d[2] is int amount && Link.Ready(from, "mounthit", 0.1f)) Damage(spot, amount, from.ActorNumber);
+                if (Games.Host && d.Length > 2 && d[1] is int spot && d[2] is int amount && Link.Few(from, "mounthit", 4, 0.4f)) Damage(spot, amount, from.ActorNumber);
                 return true;
             }
             if (!from.IsMasterClient) return true;
@@ -335,7 +335,7 @@ namespace DoggoLeveling
                     if (d.Length < 7 || !(d[1] is int view) || !(d[2] is int[] left) || !(d[3] is float strong) || !(d[4] is float age) || !(d[5] is float big) || !(d[6] is bool awake) || left.Length != health.Length || view <= 0) return true;
                     if (view == goneId && Time.time - goneAt < 30f || over) return true;
                     bool first = view != id;
-                    if (first) { if (id != 0) Remove(); Start(view, Mathf.Clamp(age, 0f, 3600f)); }
+                    if (first) { if (id != 0) Remove(); Start(view, Mathf.Clamp(age, 0f, 3600f)); placed = true; }       // the host has put it in its place, also if I am the host later
                     heard = Time.time;
                     size = Mathf.Clamp(big, 1f, 12f);
                     strength = Mathf.Clamp(strong, 0.5f, 20f);

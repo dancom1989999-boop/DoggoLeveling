@@ -142,12 +142,26 @@ namespace DoggoLeveling
             Link.SendOwn("beastruin", new[] { t.At.x, t.At.y, t.At.z });
         }
 
+        private static int players;
+        private static float tellAll;
+
         internal static void Tick()
         {
             if (all.Count == 0 || Time.time < next) return;
             next = Time.time + 1f;
             var pm = PlayerManager.instance;
             bool have = pm != null && pm.player != null, boss = Frost.Here;
+            // Who came later sees them all standing: tell them which are down.
+            int n = Photon.Pun.PhotonNetwork.InRoom ? Photon.Pun.PhotonNetwork.CurrentRoom.PlayerCount : 0;
+            if (n > players && Games.Host) tellAll = Time.time + 10f;
+            players = n;
+            if (tellAll > 0f && Time.time > tellAll)
+            {
+                tellAll = 0f;
+                var f = new List<float>();
+                if (boss && Games.Host) foreach (var t in all) if (t.Back > 0f && f.Count < 24) { f.Add(t.At.x); f.Add(t.At.y); f.Add(t.At.z); }
+                if (f.Count > 0) Link.SendOwn("beastruin", f.ToArray());
+            }
             Vector3 me = have ? pm.player.transform.position : Vector3.zero;
             foreach (var t in all)
             {

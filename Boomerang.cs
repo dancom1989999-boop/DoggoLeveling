@@ -24,6 +24,7 @@ namespace DoggoLeveling
             public Vector3 From, Dir;
             public float Age, Far = Reach, Wide = Cut;
             public int Hits;
+            public int By;
             public bool Mine, Seeks, Dungeon;
             public Dictionary<Component, Transform> Targets;    // titans not cut yet, with their nape
         }
@@ -57,13 +58,27 @@ namespace DoggoLeveling
                 next = Time.time + Wait - 0.3f * Progress.Perk("boomwait");
                 FairPlay.Shot("the boomerang");
                 Launch(hand.position, hand.forward, true);
-                if (PhotonNetwork.InRoom) Link.SendThrow(hand.position, hand.forward);
+                if (PhotonNetwork.InRoom && flying.Count > 0)
+                {
+                    var t = flying[flying.Count - 1];    // the others see it fly as far as mine, and to what it is going to bend to
+                    var way = t.Dir;
+                    float far = t.Far;
+                    if (t.Dungeon ? DoggoLeveling.Dungeon.Aim(t.From, t.Dir, 17f, out var goal) : Frost.Aim(t.From, t.Dir, t.Far * 1.1f, out goal)) { way = (goal - t.From).normalized; far = (goal - t.From).magnitude; }
+                    Link.SendThrow(t.From, way, far);
+                }
             }
             for (int i = flying.Count - 1; i >= 0; i--)
                 if (!Fly(flying[i], hand)) { if (flying[i].Go != null) UnityEngine.Object.Destroy(flying[i].Go); flying.RemoveAt(i); }
         }
 
         /// <summary>Someone else's throw is only a picture here: their own game does the cutting.</summary>
+        internal static void Seen(int by, Vector3 from, Vector3 dir, float far)
+        {
+            int n = flying.Count;
+            Launch(from, dir, false);
+            if (flying.Count > n) { flying[n].By = by; flying[n].Far = far > 1f && far < 120f ? far : Reach; }
+        }
+
         internal static void Launch(Vector3 from, Vector3 dir, bool mine)
         {
             if (flying.Count > 20) return;
@@ -97,7 +112,7 @@ namespace DoggoLeveling
             t.Age += Time.deltaTime;
             float f = t.Age / Flight;
             if (f >= 1f || t.Go == null) return false;
-            Vector3 origin = t.Mine && hand != null ? Vector3.Lerp(t.From, hand.position, f) : t.From;
+            Vector3 origin = t.Mine && hand != null ? Vector3.Lerp(t.From, hand.position, f) : !t.Mine && Games.HeadOf(t.By, out var home) && (home - t.From).sqrMagnitude < 3600f ? Vector3.Lerp(t.From, home - Vector3.up * 0.4f, f) : t.From;      // back to where they are now
             Vector3 at = origin + t.Dir * Mathf.Sin(f * Mathf.PI) * t.Far;
             t.Go.transform.SetPositionAndRotation(at, Quaternion.Euler(0f, t.Age * 1500f, 0f));
             if (!t.Mine) return true;

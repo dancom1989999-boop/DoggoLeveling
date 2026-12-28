@@ -104,6 +104,17 @@ namespace DoggoLeveling
             Arms.Clear();
         }
 
+        /// <summary>The host is gone and I am the new one: their game is over.</summary>
+        internal static void Left()
+        {
+            if (on || seenPhase == 2) return;
+            foreach (var v in Views) Gone(v);
+            Views.Clear();
+            seenPhase = 2;
+            seenRoom = 0;
+            Link.SendOwn("dunover", 0);
+        }
+
         /// <summary>Other graphics: they are built again.</summary>
         internal static void Rebuild() { foreach (var v in Views) if (v.Go != null) { Object.Destroy(v.Go); v.Go = null; } }
 
@@ -959,10 +970,10 @@ namespace DoggoLeveling
                 for (int i = 0; i < ids.Length; i++) Damage(ids[i], amounts[i], effects[i]);
             }
             else if (what == "dunhurt") { if (Games.Host && Link.Ready(from, "dunhurt", 2f)) LoseHeart(from.ActorNumber); }
-            else if (what == "dunclear") { if (host && d.Length > 2 && d[1] is int n && d[2] is bool boss && Link.Ready(from, "dunclear", 5f)) Cleared(n, boss); }
+            else if (what == "dunclear") { if (host && d.Length > 2 && d[1] is int n && d[2] is bool boss && n >= 1 && n <= (Mode != 0 ? 999 : Rooms.Last) && Link.Ready(from, "dunclear", 5f)) Cleared(n, boss); }
             else if (what == "dunchest") { if (host && !Games.Host && d.Length > 2 && d[1] is int kindOf && d[2] is Vector3 spot && spot.sqrMagnitude < 1600f && Link.Ready(from, "dunchest", 4f)) Rooms.Chest(kindOf, spot); }
             else if (what == "dunbuy") { if (Games.Host && d.Length > 1 && d[1] is int thing && Link.Ready(from, "dunbuy", 0.5f)) Hears(from.ActorNumber, thing); }
-            else if (what == "dundoor") { if (Games.Host && on && d.Length > 1 && d[1] is int door) OpenDoor(door, from.ActorNumber); }
+            else if (what == "dundoor" || what == "zdoor") { if (Games.Host && on && d.Length > 1 && d[1] is int door) OpenDoor(door, from.ActorNumber); }
             else if (what == "dunover") { if (host) { seenPhase = 2; seenRoom = 0; } }
             return true;
         }

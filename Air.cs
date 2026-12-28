@@ -184,15 +184,31 @@ namespace DoggoLeveling
         internal static Material Plain(string shader, Texture picture, int queue)
         {
             var s = Shader.Find(shader);
-            return s != null ? new Material(s) { mainTexture = picture, renderQueue = queue, hideFlags = HideFlags.HideAndDontSave } : null;
+            if (s == null) return null;
+            var m = new Material(s) { renderQueue = queue, hideFlags = HideFlags.HideAndDontSave };
+            if (picture != null) m.mainTexture = picture;
+            return m;
+        }
+
+        /// <summary>For what shines: the pictures of the sheet, added to what is behind them.</summary>
+        internal static Material Shining(int queue)
+        {
+            if (sheet == null) sheet = Forest.Picture("forest_sheet.png");
+            return sheet == null ? null : Plain("Mobile/Particles/Additive", sheet, queue) ?? Plain("Legacy Shaders/Particles/Additive", sheet, queue) ?? Plain("Sprites/Default", sheet, queue);
+        }
+
+        /// <summary>Where one picture of the sheet is, for four corners.</summary>
+        internal static void Corners(int pic, Vector2[] u, int o)
+        {
+            float u0 = pic % 4 * 0.25f + 0.003f, v1 = 1f - pic / 4 * 0.25f - 0.003f, e = 0.244f;
+            u[o] = new Vector2(u0, v1 - e); u[o + 1] = new Vector2(u0, v1); u[o + 2] = new Vector2(u0 + e, v1); u[o + 3] = new Vector2(u0 + e, v1 - e);
         }
 
         private static bool Make(int k)
         {
             if (sheet == null) sheet = Forest.Picture("forest_sheet.png");
             if (sheet == null) return false;
-            if (mat[k] == null)                                // what shines is drawn after the dark of the night
-                mat[k] = k == 0 ? Plain("Sprites/Default", sheet, 3000) : Plain("Mobile/Particles/Additive", sheet, 3700) ?? Plain("Legacy Shaders/Particles/Additive", sheet, 3700) ?? Plain("Sprites/Default", sheet, 3700);
+            if (mat[k] == null) mat[k] = k == 0 ? Plain("Sprites/Default", sheet, 3000) : Shining(3700);      // what shines is drawn after the dark of the night
             if (mat[k] == null) return false;
             if (mesh[k] == null)
             {
@@ -260,8 +276,7 @@ namespace DoggoLeveling
                     Vector3 X = x * co + y * si, Y = y * co - x * si;
                     int o = i * 4;
                     v[o] = b.At - X - Y; v[o + 1] = b.At - X + Y; v[o + 2] = b.At + X + Y; v[o + 3] = b.At + X - Y;
-                    float u0 = b.Pic % 4 * 0.25f + 0.003f, v1 = 1f - b.Pic / 4 * 0.25f - 0.003f, e = 0.244f;
-                    u[o] = new Vector2(u0, v1 - e); u[o + 1] = new Vector2(u0, v1); u[o + 2] = new Vector2(u0 + e, v1); u[o + 3] = new Vector2(u0 + e, v1 - e);
+                    Corners(b.Pic, u, o);
                     c[o] = c[o + 1] = c[o + 2] = c[o + 3] = new Color32(b.Colour.r, b.Colour.g, b.Colour.b, (byte)a);
                     i++;
                 }

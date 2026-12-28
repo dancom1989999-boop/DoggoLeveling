@@ -39,6 +39,8 @@ namespace DoggoLeveling
             BossesPage(menu.Page("bosses", "Bosses"));
             LevelsPage(menu.Page("levels", "Better levels"));
             ForestPage(menu.Page("forest", "Titan Forest"));
+            TrainingPage(menu.Page("training", "Training"));
+            UtgardPage(menu.Page("utgard", "Utgard"));
             Shop(menu, menu.Page("shop", "Shop"));
             PetsPage(menu.Page("pets", "Pets"));
             Awards(menu, menu.Page("awards", "Awards"));
@@ -58,6 +60,7 @@ namespace DoggoLeveling
             BeastPage(menu.Page("samurai", "Ghost Samurai"), Beasts.Samurai);
             BeastPage(menu.Page("ripper", "Wall Ripper"), Beasts.Ripper);
             BeastPage(menu.Page("jack", "Giant Lumberjack"), Beasts.Jack);
+            RuskPage(menu.Page("rusk", "Captain Rusk"));
             QuestPage(menu.Page("quests", "Quests, skills, prestige"));
             StylePage(menu, menu.Page("style", "Hats, trails, titles"));
             ClanPage(menu.Page("clan", "Clan and gifts"));
@@ -334,8 +337,9 @@ namespace DoggoLeveling
             if (Pets.Show != null)
                 p.Header("My pet")
                     .Toggle("Show my pet", Pets.Show)
-                    .Toggle("On my left side", Pets.Left)
-                    .Float("Pet size", Pets.Size, 0.5f, 2f, 0.1f, "0.0").Tip("Only for what you see.");
+                    .Int("Where it is around me", Pets.Angle, 0, 359, 1).Tip("In degrees, all the way around you: 0 in front, 90 right, 180 behind, 270 left.")
+                    .Status("It stays", () => Pets.Side(Pets.Around)).Id("PetSide")
+                    .Float("Pet size", Pets.Size, 0.5f, 2f, 0.1f, "0.0").Tip("Everyone sees your pet this big.");
             p.Text(Small("Players with DoggoLeveling see each other's pets."));
         }
 
@@ -390,11 +394,10 @@ namespace DoggoLeveling
             p.Text("Maps of the game, made better. Each one has its own page.")
                 .SubPage("Titan Forest", "forest").Id("ToForest")
                 .Text(Forest.Status).Id("LevelsForestText")
-                .Header("Training")
-                .Choice("Foxwood Camp", Forest.Camp.Sizes, Forest.Camp.Choice, Forest.Camp.Choose).Flags(EntryFlags.MasterOnly).Id("FoxwoodCamp").Tip("A camp next to the Training field: barracks, a mess hall, a smithy, tall frames to swing through and a training course. The small one is quicker to walk through and easier for the game.")
-                .Text(Forest.Camp.Status).Id("FoxwoodCampText")
-                .Toggle("Only the better look", Forest.Camp.LookOnly, Forest.Camp.SetLook).Id("CampLook").Tip("Better trees, leaves and grass, without the camp. Only you see it, and it works on every server.")
-                .Text(Forest.Camp.LookStatus).Id("CampLookText")
+                .SubPage("Training", "training").Id("ToTraining")
+                .Text(Forest.Camp.Status).Id("LevelsTrainingText")
+                .SubPage("Utgard", "utgard").Id("ToUtgard")
+                .Text(Forest.Utgard.Status).Id("LevelsUtgardText")
                 .Text(Small("More maps can come later. Only the host of a server can switch a whole map, and everyone with the mod sees it. The better look you can always use for yourself.")).Id("LevelsInfo");
         }
 
@@ -404,11 +407,41 @@ namespace DoggoLeveling
                 .Toggle("Better Titan Forest", Forest.Wanted, Forest.Set).Flags(EntryFlags.MasterOnly).Id("BetterForest").Tip("Off = the map as it always was.")
                 .Text(Forest.Status).Id("BetterForestText");
             if (Forest.Limit != null) p.Int("Titans at once", Forest.Limit, 12, 40).Flags(EntryFlags.MasterOnly).Id("ForestTitans").Tip("The game's own limit is 12. If the game gets slow, choose fewer.");
-            if (Sky.Mode != null) p.Choice("Day and night", Sky.Modes, () => Sky.Mine, Sky.Choose).Flags(EntryFlags.MasterOnly).Id("ForestDay").Tip("A whole day takes 14 minutes.").Text(Sky.Status).Id("ForestDayText");
+            DayAndNight(p, "Forest");
             p.Header("Only for you")
                 .Toggle("Only the better look", Forest.LookOnly, Forest.SetLook).Id("ForestLook").Tip("Better trees, leaves and floor, without the new places. Only you see it, and it works on every server.")
                 .Text(Forest.LookStatus).Id("ForestLookText")
                 .Text(Small("The forest goes on far behind its old edge: a big lodge instead of the cabin, villages, mills, towers, ruins, refill stations, one giant house of a lumberjack, birds, crickets, and nights with lamps and fireflies. Titans walk around in all of it.")).Id("ForestInfo");
+        }
+
+        private static void TrainingPage(PageBuilder p)
+        {
+            p.Text("Only the " + Paint("host of the server", Gold) + " can switch these. Everyone with the mod sees them.").Id("CampHost")
+                .Choice("Foxwood Camp", Forest.Camp.Sizes, Forest.Camp.Choice, Forest.Camp.Choose).Flags(EntryFlags.MasterOnly).Id("FoxwoodCamp").Tip("Off = the map as it always was. The small one is quicker to walk through and easier for the game.")
+                .Text(Forest.Camp.Status).Id("FoxwoodCampText");
+            DayAndNight(p, "Camp");
+            p.Header("Only for you")
+                .Toggle("Only the better look", Forest.Camp.LookOnly, Forest.Camp.SetLook).Id("CampLook").Tip("Better trees, leaves and grass, without the camp. Only you see it, and it works on every server.")
+                .Text(Forest.Camp.LookStatus).Id("CampLookText")
+                .Text(Small("A camp in the woods next to the Training field: barracks, a mess hall, a smithy, tall frames to swing through, a course of beams, walls and nets, and nights with stars, a moon and warm lamps.")).Id("CampInfo");
+        }
+
+        private static void UtgardPage(PageBuilder p)
+        {
+            p.Text("Only the " + Paint("host of the server", Gold) + " can switch these. Everyone with the mod sees them.").Id("UtgardHost")
+                .Choice("Map", Forest.Utgard.Sizes, Forest.Utgard.Choice, Forest.Utgard.Choose).Flags(EntryFlags.MasterOnly).Id("UtgardMap").Tip("Off = the map as it always was. The old keep = the game's castle, much better. Greywatch = a bigger fortress of our own in its place.")
+                .Text(Forest.Utgard.Status).Id("UtgardText");
+            DayAndNight(p, "Utgard");
+            p.Header("Only for you")
+                .Toggle("Only the better look", Forest.Utgard.LookOnly, Forest.Utgard.SetLook).Id("UtgardLook").Tip("Better pictures for the castle, the trees and the ground, without new things. Only you see it, and it works on every server.")
+                .Text(Forest.Utgard.LookStatus).Id("UtgardLookText")
+                .Text(Small("The old keep: new stone and wood, rooms with furniture and fires, and wild hills around it. Greywatch: high walls, towers to climb, halls, stairs and warm lamps. When you switch, whoever is at the castle stands at the start again.")).Id("UtgardInfo");
+        }
+
+        /// <summary>One clock for all better maps.</summary>
+        private static void DayAndNight(PageBuilder p, string id)
+        {
+            if (Sky.Mode != null) p.Choice("Day and night", Sky.Modes, () => Sky.Mine, Sky.Choose).Flags(EntryFlags.MasterOnly).Id(id + "Day").Tip("A whole day takes 14 minutes. It is the same time on all better maps.").Text(Sky.Status).Id(id + "DayText");
         }
 
         private static void GamesPage(PageBuilder p)
@@ -706,11 +739,35 @@ namespace DoggoLeveling
                 .Text(Small("It has more health when more players have DoggoLeveling. Broken houses and trees come back after a while. Everyone needs 1.33 or newer, or they see something else than you."));
         }
 
+        /// <summary>The commander of the camp: see Rebels.cs.</summary>
+        private static void RuskPage(PageBuilder p)
+        {
+            const EntryFlags host = EntryFlags.MasterOnly | EntryFlags.InRoomOnly;
+            p.Text(Frost.Status).Id("BossStatus")
+                .Trigger("Go and listen to Captain Rusk", () => Frost.Summon(Frost.Commander), "Start").Flags(host).When(() => !Frost.Here).Tip("Takes everybody to the parade ground.")
+                .Trigger("Send her away", () => Frost.Dismiss(), "Send away").Flags(host).When(() => Frost.Here)
+                .Trigger("Take me there", () => Frost.GoThere(), "Go").When(() => Rebels.Here)
+                .Header("How to beat her")
+                .Text("The commander of Foxwood Camp speaks to her soldiers, and somebody ate her plum cake. She thinks it was you. " + Paint("Only on the Training map.", Orange) + " If the camp is off, the small one is switched on first.")
+                .Text("<b>1. Her soldiers:</b> 24 of them, and 8 more for every other player. One cut or one bullet is enough for each. They lift their sword before they strike: step back, or go up.")
+                .Text("<b>The pistol:</b> in this fight your " + Paint("flare gun is a pistol", Gold) + ". 8 shots. To reload, point it at the ground for 2 seconds, or refill your gas or blades.")
+                .Text("<b>2. Captain Rusk:</b> her coat is too thick for blades and bullets, until she " + Paint("staggers", Gold) + ". Then hit her as hard as you can.")
+                .Text("Make her stagger: " + Paint("dodge her lunge", Gold) + ", or shoot the " + Paint("three brass buckles", Gold) + " off her coat.")
+                .Header("Her attacks")
+                .Text("<b>Lunge:</b> a red strip on the ground shows her way. Get out of it.")
+                .Text("<b>Pistol:</b> a red line follows you, then it stands still, and she shoots. Move to the side at that moment. Below half of her health she shoots three times.")
+                .Text("<b>Help:</b> twice she points and calls six more soldiers.")
+                .Text("<b>One hit and you are dead</b>, but you come back to the yard. Harder cuts do more damage, with no limit.")
+                .Header("Reward")
+                .Text($"Every player in the server who has DoggoLeveling gets {Paint(Frost.WinCoins.ToString("N0") + " coins", Gold)} and {Paint(Frost.WinXp.ToString("N0") + " XP", Green)}, also those who did not hit her.")
+                .Text(Small("Everyone in the fight needs 1.51 or newer. Quest and PC players can fight together."));
+        }
+
         // ---- hard bosses, two at once, the boss rush, trophies ----
 
         private static int pairWith;
-        private static string BossName(int i) => i < 2 ? Frost.Names[i] : Beasts.Name(i - 2);
-        private static string BossStat(int i) => i == 0 ? "frost" : i == 1 ? "mountain" : Beasts.Stat(i - 2);
+        private static string BossName(int i) => i == Frost.Commander ? Rebels.Name : i < 2 ? Frost.Names[i] : Beasts.Name(i - 2);
+        private static string BossStat(int i) => i == Frost.Commander ? Rebels.Stat : i == 0 ? "frost" : i == 1 ? "mountain" : Beasts.Stat(i - 2);
 
         private static void BossesPage(PageBuilder p)
         {
@@ -732,6 +789,7 @@ namespace DoggoLeveling
                 .SubPage("Ghost Samurai", "samurai")
                 .SubPage("Wall Ripper  " + Small("only in Shiganshina"), "ripper")
                 .SubPage("Giant Lumberjack  " + Small("only in the Better Titan Forest"), "jack")
+                .SubPage("Captain Rusk  " + Small("only in Training"), "rusk")
                 .Header("Hard version")
                 .Text("Twice the health, faster, and less time between attacks. Every player gets " + Paint("5,000 coins", Gold) + " and " + Paint("7,000 XP", Green) + " instead of 2,000 and 3,000, and a golden trophy.")
                 .Trigger("Hard bosses: off", () => Frost.SetHard(true), "Switch on").Flags(host).Id("HardOff").When(() => !Frost.Hard)
@@ -747,7 +805,7 @@ namespace DoggoLeveling
                 .Trigger("Stop the boss rush", () => Frost.BossRush(), "Stop").Flags(host).Id("RushStop").When(() => Frost.Rushing)
                 .Trigger("Send it away", () => Frost.Dismiss(), "Send away").Flags(host).When(() => Frost.Here && !Frost.Rushing)
                 .Header("Trophies");
-            for (int i = 0; i < 2 + Beasts.Count; i++)
+            for (int i = 0; i <= Frost.Commander; i++)
             {
                 int k = i;
                 p.Status(BossName(k), () =>

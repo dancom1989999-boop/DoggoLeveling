@@ -1489,11 +1489,11 @@ namespace DoggoLeveling
                 else if (a < 0) act = -1;
                 return true;
             }
-            if (what == "beasthit") { if (Games.Host && d.Length > 2 && d[1] is int spot && d[2] is int amount && Link.Ready(from, "beasthit", 0.1f)) { if (Own) OwnHeard(spot, amount, from.ActorNumber); else Damage(spot, amount, from.ActorNumber); } }
+            if (what == "beasthit") { if (Games.Host && d.Length > 2 && d[1] is int spot && d[2] is int amount && Link.Few(from, "beasthit", 4, 0.4f)) { if (Own) OwnHeard(spot, amount, from.ActorNumber); else Damage(spot, amount, from.ActorNumber); } }
             else if (what == "beastbar") { if (from.IsMasterClient && !Games.Host && d.Length > 1 && d[1] is int barrel) BarrelBack(barrel, 0); }
             else if (what == "beastdead") { if (from.IsMasterClient && on) Die(); }
             else if (what == "beastgone") { if (from.IsMasterClient) Remove(); }
-            else if (what == "beastwin") { if (from.IsMasterClient && d.Length > 1 && d[1] is int won && won >= 0 && won < kinds.Length && Link.Ready(from, "beastwin", 4f)) Progress.WonFrost(kinds[won].Stat, kinds[won].Name); }
+            else if (what == "beastwin") { if (from.IsMasterClient && d.Length > 1 && d[1] is int won && won >= 0 && won < kinds.Length && Link.Ready(from, "beastwin" + won, 4f)) Progress.WonFrost(kinds[won].Stat, kinds[won].Name); }
             return true;
         }
     }

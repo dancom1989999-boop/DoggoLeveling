@@ -142,6 +142,9 @@ namespace DoggoLeveling
             v = S("widow");
             A("wd1", 1, v, "Squashed", "Beat the Widow Queen", 500);
             A("wd5", 5, v, "No More Webs", "Beat the Widow Queen 5 times", 1500);
+            v = S("rusk");
+            A("rk1", 1, v, "Who Ate The Cake?", "Beat Captain Rusk", 500);
+            A("rk5", 5, v, "Not A Crumb Left", "Beat Captain Rusk 5 times", 1500);
 
             group = Groups[3];
             v = S("best_force");

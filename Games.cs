@@ -302,10 +302,23 @@ namespace DoggoLeveling
 
         // ---- upkeep, twice a second ----
 
+        private static bool guest;                       // I was in this server, and somebody else was the host
+
+        /// <summary>The host has left in the middle of a game and I am the host now: nobody leads it any more, so it is over for everyone.</summary>
+        private static void TakeOver()
+        {
+            guest = false;
+            if (running != null || eventName != null || Link.ExtrasHere) return;
+            Dodge.End(); Paintball.End(); Ctf.End(); Dungeon.Left(); NewGames.SportEnd(); NewGames.RoyaleEnd();
+            if (Link.Room(Link.FightKey) is int f && f > 0 || Link.Room(KillsKey) is int k && k > 0 || Link.Room(LavaKey) is int l && l > 0) { Publish(); Link.Announce("The host has left. The game is over"); }
+        }
+
         internal static void SlowTick()
         {
+            if (Host && guest) TakeOver();
             if (!Host)
             {
+                guest = PhotonNetwork.InRoom;
                 waiting = null;
                 if (running != null || eventName != null) { running = null; Reset(); }
                 return;
@@ -744,7 +757,7 @@ namespace DoggoLeveling
         /// <summary>True if the message was one of these.</summary>
         internal static bool Message(PunPlayer from, string what)
         {
-            if (what == "gamekill") { if (Host && Link.Ready(from, "gamekill", 0.3f)) RaceKill(from.ActorNumber); return true; }
+            if (what == "gamekill") { if (Host && Link.Few(from, "gamekill", 6, 1.8f)) RaceKill(from.ActorNumber); return true; }
             if (what == "lavaout") { if (Host && Link.Ready(from, "lavaout", 2f)) LavaGone(from.ActorNumber); return true; }
             return false;
         }

@@ -18,7 +18,7 @@ namespace DoggoLeveling
         internal static class Camp
         {
             private const string RoomKey = "dgCamp";
-            private sealed class Way { internal float X, Z; internal Vector3[] V; internal Vector2[] Uv; internal Color[] C; internal int[] T; internal GameObject Go; internal Mesh Mesh; }
+            private sealed class Way { internal float X, Z; internal Vector3[] V; internal Vector2[] Uv; internal Color[] C, Now; internal int[] T; internal GameObject Go; internal Mesh Mesh; }
             private sealed class Layout { internal readonly List<Thing> Stands = new List<Thing>(); internal readonly List<Way> Ways = new List<Way>(); internal float[] Camps, Trees; }
             private static readonly Layout[] layouts = { new Layout(), new Layout() };      // the whole one, the small one
             private static ConfigEntry<int> size;                 // 0 off, 1 the whole one, 2 the small one
@@ -27,20 +27,24 @@ namespace DoggoLeveling
             private static int lookTries, upSize, lastWant;
             private static float lookNext;
             private static string lookProblem = "";
-            private static Texture2D grassTex;
+            private static Texture2D grassTex, campBark;
             private static Material grass;
             private static Shape[] own;
-            private static float[] reach, camps, trees;
+            private static float[] camps, trees;
             private static List<Thing> stands = layouts[0].Stands;
             private static List<Way> ways = layouts[0].Ways;
             private static Way hills;
             private static Material leaves, ground, far;
-            private static int says = -1, tries;
+            private static int says = -1, tries, turn;
             private static float next, nextRoom, push;
             private static string at = "", problem = "";
             internal static bool Up => upSize > 0;
             internal static float[] Circles => camps;
             internal static float[] Trees => trees;
+
+            // the light of this map as the game made it: a yellow sun, quite low in the north, and a lot of light from the sky
+            internal static readonly Vector3 SunWay = new Vector3(-0.099f, 0.558f, 0.824f);
+            internal static readonly Daylight Light = new Daylight { Deep = new Color(0.17f, 0.17f, 0.18f), Sky = new Color(0.50f, 0.51f, 0.53f), Sun = new Color(0.70f, 0.65f, 0.52f), Lamp = new Color(0.9f, 0.58f, 0.28f) };
 
             internal static void Init()
             {
@@ -115,7 +119,7 @@ namespace DoggoLeveling
                         s.Packed = r.ReadBytes(size);
                         r.ReadBytes((4 - size % 4) % 4);
                     }
-                    reach = Floats(r, list.Length);
+                    Floats(r, list.Length);                    // from how far away it was there: everything always is now
                     foreach (var l in layouts)
                     {
                         l.Stands.Clear(); l.Ways.Clear();
@@ -150,17 +154,16 @@ namespace DoggoLeveling
             {
                 var pm = PlayerManager.instance;
                 if (pm == null || pm.player == null || pm.loadCurrentScene == null) return 0;
-                if (barkTex == null) barkTex = Picture("forest_bark.jpg");
+                if (campBark == null) campBark = PictureLit("forest_bark.jpg", x => 1f - Mathf.Pow(1f - x, 2.8f));      // the trunks here are much brighter than those of the forest
                 if (leafTex == null) { leafTex = Picture("forest_leaves.png"); if (leafTex != null) leafTex.mipMapBias = -0.7f; }
                 if (grassTex == null) { grassTex = Picture("camp_grass.jpg"); if (grassTex != null) grassTex.anisoLevel = 9; }
-                if (barkTex == null || leafTex == null || grassTex == null) { lookProblem = "The pictures of the better look are missing from the mod"; return -1; }
+                if (campBark == null || leafTex == null || grassTex == null) { lookProblem = "The pictures of the better look are missing from the mod"; return -1; }
                 Material plain = MatNamed("TallTreeTrunk"), leaf = MatNamed("TallTreeLeaves");
                 if (plain == null || leaf == null) { lookProblem = "Waiting for the trees of this map."; return 0; }
-                Better("TallTreeTrunk", plain.mainTexture, barkTex);
+                Better("TallTreeTrunk", plain.mainTexture, campBark);
                 Better("TallTreeLeaves", leaf.mainTexture, leafTex);
-                grass = new Material(plain) { name = "DoggoLeveling_Meadow", mainTexture = grassTex, color = new Color(1.22f, 1.18f, 1.24f) };      // about as bright as the old ground
+                grass = Solid("Meadow", grassTex, new Color(1.22f, 1.18f, 1.24f), true, 2000, plain);      // about as bright as the old ground
                 Meadow();
-                Stronger(plain, new Color(0.80f, 0.78f, 0.70f));      // the game's own colour is a strong brown
                 Detail.Pictures();
                 lookUp = true;
                 lookProblem = "";
@@ -175,6 +178,7 @@ namespace DoggoLeveling
                 var v = new Vector3[side * side * 4];
                 var n = new Vector3[v.Length];
                 var uv = new Vector2[v.Length];
+                var c = new Color[v.Length];
                 var t = new int[side * side * 6];
                 float N(float x, float z) => Mathf.Clamp01(Mathf.PerlinNoise(x, z));
                 for (int i = 0, a = 0; i < side * side; i++)
@@ -186,18 +190,19 @@ namespace DoggoLeveling
                         int right = k > 1 ? 1 : 0, up = k == 1 || k == 2 ? 1 : 0, x = i % side + right, z = i / side + up;
                         float ny = 0.80f + 0.20f * (0.6f * N(x * 0.33f, z * 0.33f) + 0.4f * N(x * 0.9f + 9f, z * 0.9f + 4f));
                         v[a] = new Vector3((x - side / 2) * big, 0f, (z - side / 2) * big);
-                        n[a] = new Vector3(0f, ny, Mathf.Sqrt(1f - ny * ny));
+                        n[a] = Vector3.up;
+                        c[a] = new Color(ny * 0.5f, ny * 0.5f, ny * 0.5f);
                         uv[a] = new Vector2(right + 0.42f * N(x * 0.47f + 3f, z * 0.47f), up + 0.42f * N(x * 0.47f, z * 0.47f + 21f));
                     }
                 }
-                FloorPart(new Mesh { name = "DoggoLeveling_Floor", vertices = v, normals = n, uv = uv, triangles = t }, grass, 0f);
+                FloorPart(new Mesh { name = "DoggoLeveling_Floor", vertices = v, normals = n, uv = uv, colors = c, triangles = t }, grass, 0f);
                 foreach (var old in Terrain.activeTerrains) if (old != null && old.enabled) { floors.Add(old); old.enabled = false; }      // what you stand on stays, only its look goes
             }
 
             private static void LookDown()
             {
                 UndoLook();
-                if (grass != null) Object.Destroy(grass);
+                Drop(grass);
                 grass = null;
                 lookUp = false;
             }
@@ -217,16 +222,23 @@ namespace DoggoLeveling
                 Material plain = MatNamed("TallTreeTrunk"), leaf = MatNamed("TallTreeLeaves");
                 var flat = Shader.Find("Sprites/Default");
                 if (plain == null || leaf == null || flat == null) { problem = "Waiting for the trees of this map."; return 0; }
-                houseMat = new Material(plain) { name = "DoggoLeveling_House", mainTexture = houseTex, color = new Color(0.80f, 0.86f, 0.84f) };      // the light here is yellow from the sun and a bit red from the side
-                lampMat = new Material(plain) { name = "DoggoLeveling_Lamps", mainTexture = houseTex, color = new Color(1.5f, 1.5f, 1.4f) };
+                houseMat = Solid("House", houseTex, Color.white, true, 2000, plain);
+                lampMat = Solid("Lamps", houseTex, LampDay, false, 3700, plain);      // after the dark of the night: lamps and windows shine
                 leaves = new Material(leaf) { name = "DoggoLeveling_Leaves", mainTexture = leafTex };
                 ground = new Material(flat) { name = "DoggoLeveling_Way", mainTexture = roadTex, renderQueue = 2606 };      // after everything solid and after the sky
                 far = new Material(flat) { name = "DoggoLeveling_Mountains", renderQueue = 2550 };
                 refill = GameObject.Find("Refills/Box-Refill");
                 if (refill == null) refill = GameObject.Find("Box-Refill");
-                foreach (var w in ways) Lay(w, ground, 0.05f);
+                foreach (var w in ways) { Lay(w, ground, 0.05f); w.Go.SetActive(false); }      // they come with Dim
                 Lay(hills, far, 0f);
-                foreach (var t in stands) { t.State = t.Boxes = 0; t.Go = null; }
+                hills.Go.transform.localScale = Vector3.one * 0.93f;      // the highest tops would be behind the end of what can be seen
+                Sky.Far(hills.Go, far);
+                foreach (var s in own) { s.Stand = 0; s.Leaves = s.Name.StartsWith("leaves"); }
+                foreach (var t in stands)
+                {
+                    t.State = t.Boxes = 0; t.Go = null;
+                    if (t.Kind == Kind.House) { own[t.What].Stand++; own[t.What].Yaw = t.Yaw; }
+                }
                 Detail.Pictures();
                 upSize = which;
                 problem = "";
@@ -236,24 +248,26 @@ namespace DoggoLeveling
 
             internal static void Down()
             {
+                Sky.Place = 0;
+                NoJobs();
                 foreach (var t in stands) Away(t);
                 if (own != null) foreach (var s in own) { if (s.Mesh != null) Object.Destroy(s.Mesh); if (s.Lamps != null) Object.Destroy(s.Lamps); s.Mesh = s.Lamps = null; s.Box = null; }
                 foreach (var w in ways) Lift(w);
                 if (hills != null) Lift(hills);
-                foreach (var m in new[] { leaves, ground, far, houseMat, lampMat }) if (m != null) Object.Destroy(m);
+                foreach (var m in new[] { leaves, ground, far, houseMat, lampMat }) Drop(m);
                 leaves = ground = far = houseMat = lampMat = null;
                 refill = null;
                 upSize = 0;
             }
 
             private static void Lift(Way w) { if (w.Go != null) Object.Destroy(w.Go); if (w.Mesh != null) Object.Destroy(w.Mesh); w.Go = null; w.Mesh = null; }
-            private static void Away(Thing t) { if (t.Go != null) Object.Destroy(t.Go); t.Go = null; t.State = t.Boxes = 0; }
+            private static void Away(Thing t) { if (t.Go != null) Object.Destroy(t.Go); t.Go = null; t.State = t.Boxes = 0; t.Skins = null; t.Hid = false; }
 
             private static void Put(Thing t)
             {
                 if (t.Kind != Kind.House) { Make(t); return; }
                 var s = own[t.What];
-                if (s.Name.StartsWith("leaves"))
+                if (s.Leaves)
                 {
                     t.State = 2;
                     t.Go = Look("DoggoLeveling_Leaves", null, MeshOf(s), leaves);
@@ -262,26 +276,50 @@ namespace DoggoLeveling
                 else MakeHouse(t, s);
             }
 
-            private static readonly float[] ByGraphics = { 0.6f, 0.8f, 1f, 1.15f, 1.35f, 1.6f };
+                        /// <summary>No mist reaches the ways, so they get thinner the way the ground gets misty: they are never suddenly there.</summary>
+            private static void Dim(Way w, Vector3 me)
+            {
+                bool here = Forest.Flat(me, w.X, w.Z) < RenderSettings.fogEndDistance + 70f;
+                if (w.Go == null || !here && !w.Go.activeSelf) return;
+                if (here)
+                {
+                    if (w.Now == null) w.Now = (Color[])w.C.Clone();
+                    float from = RenderSettings.fogStartDistance, to = Mathf.Max(from + 1f, RenderSettings.fogEndDistance);
+                    for (int i = 0; i < w.Now.Length; i++)
+                    {
+                        float dx = w.X + w.V[i].x - me.x, dz = w.Z + w.V[i].z - me.z;
+                        w.Now[i].a = w.C[i].a * Mathf.Clamp01((to - Mathf.Sqrt(dx * dx + dz * dz + me.y * me.y)) / (to - from));
+                    }
+                    w.Mesh.colors = w.Now;
+                }
+                if (w.Go.activeSelf != here) w.Go.SetActive(here);
+            }
+
+            /// <summary>All of it is built when the map comes up, the nearest first, and it stays.</summary>
             private static void Around(Vector3 me)
             {
-                Thing best = null;
-                float near = 1e9f, much = ByGraphics[Mathf.Clamp(Detail.Level, 0, 5)];
-                int lost = 0;
-                foreach (var t in stands)
+                int left = 0;
+                float mist = MistEnd;
+                watch.Restart();
+                LightTick();
+                foreach (var t in stands) if (t.State != 2) left++; else Hide(t, Forest.Flat(me, t.At.x, t.At.z) > mist);
+                while (left > 0 && watch.Elapsed.TotalMilliseconds < Budget)
                 {
-                    float d = Forest.Flat(me, t.At.x, t.At.z), r = t.Kind == Kind.House ? reach[t.What] : 330f;
-                    if (r < 300f) r *= much;
-                    if (t.State > 0 && d > r + 40f && lost < 3) { Away(t); lost++; continue; }
-                    if (t.State != 2 && d < r && d < near) { near = d; best = t; }
+                    Thing best = null;
+                    float near = 1e9f;
+                    foreach (var t in stands)
+                    {
+                        if (t.State == 2) continue;
+                        float d = Forest.Flat(me, t.At.x, t.At.z);
+                        if (d < near) { near = d; best = t; }
+                    }
+                    if (best == null) break;
+                    Put(best);
+                    if (best.State == 2) left--;
                 }
-                if (best != null) Put(best);
-                foreach (var w in ways)                        // the mist does not dim them, so from far away they are not there
-                {
-                    bool here = Forest.Flat(me, w.X, w.Z) < 210f;
-                    if (w.Go != null && w.Go.activeSelf != here) w.Go.SetActive(here);
-                }
+                for (int i = 0; i < 4 && i < ways.Count; i++) Dim(ways[turn++ % ways.Count], me);
                 if (hills.Go != null) hills.Go.transform.position = new Vector3(me.x, 0f, me.z);      // always equally far away
+                if (lampMat != null) lampMat.color = Color.Lerp(LampDay, LampNight, Sky.Dark);
             }
 
             internal static void Tick()
@@ -325,6 +363,7 @@ namespace DoggoLeveling
                 var pm = PlayerManager.instance;
                 if (pm == null || pm.player == null) return;
                 Around(pm.player.transform.position);
+                Sky.Place = 2;
                 if ((!PhotonNetwork.InRoom || PhotonNetwork.IsMasterClient) && Time.time >= push) { push = Time.time + 0.08f; LeadTitans(); }      // the houses are solid for titans, too
             }
         }

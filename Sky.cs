@@ -1,9 +1,11 @@
-// The better Titan Forest lives: day and night, birds, crickets and fireflies. The same as sky.c of the Quest version.
+// The better maps live: day and night, stars and a moon, birds, crickets, fireflies and lamps that glow. The same as sky.c of the Quest version.
+// The code of a map says when all of it stands (Sky.Place) and may name its far mountains (Sky.Far) and its lamps (Sky.Lamps). Everything is undone when it goes.
 using System.Collections.Generic;
 using AoQShared;
 using BepInEx.Configuration;
 using Photon.Pun;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
 
 namespace DoggoLeveling
@@ -11,25 +13,55 @@ namespace DoggoLeveling
     internal static class Sky
     {
         // ---- the time ----
-        // A day takes 14 minutes. The host tells the room once a minute where it is, so everybody has the same time, also who comes later.
+        // A day takes 14 minutes. The host tells the room once a minute where it is, and once more when somebody comes in, so everybody has the same time.
         private const float Day = 840f;
         private const string Key = "dgDay";
         internal static readonly string[] Modes = { "They go round", "Always day", "Always night" };
         internal static ConfigEntry<string> Mode;
         private static float when = 0.1f, dark, nextWord, nextHear;      // 0 .5 day, .5 .6 evening, .6 .9 night, .9 1 morning
-        private static int mode, heardWord = -1;
+        private static int mode, heardWord = -1, people;
         private static bool hadWord, fogOurs;
         private static float burn, burnWant;
         /// <summary>The forest is on fire: everything glows red, and it flickers.</summary>
         internal static void Burn(float much) => burnWant = much;
-        private static Color fogWas;
+        private static Color fogWas, fogSet;
+        private static int fogScene, place, ticked = -1;
+
+        /// <summary>What is different about a map: how thick the night is, its mist at night (and how much of that) and by day.</summary>
+        private sealed class Look { internal float Veil, Much; internal Color Night, Day; internal bool Dark; }      // Dark: the map itself is at night, here the day is what is added
+        private static readonly Look[] looks =
+        {
+            null,
+            new Look { Veil = 0.58f, Night = new Color(0.05f, 0.07f, 0.13f), Much = 0.6f },
+            new Look { Veil = 0.66f, Night = new Color(0.05f, 0.07f, 0.13f), Much = 0.7f },
+            new Look { Dark = true, Day = new Color(0.56f, 0.60f, 0.63f), Much = 1f },
+        };
+        private static readonly Color Gain = new Color(1.35f, 1.30f, 1.10f);      // how much light the day adds where the map itself is dark
+
+        /// <summary>The better map that stands now: 0 none, 1 Titan Forest, 2 Training, 3 Utgard.</summary>
+        internal static int Place
+        {
+            get => place;
+            set
+            {
+                if (value < 0 || value >= looks.Length) value = 0;
+                if (value == 0) { lamps.Clear(); lampsOf.Clear(); far.Clear(); }
+                if (value == place) return;
+                burn = burnWant = 0f;
+                FogBack(); Clear();
+                place = value;
+                dark = place != 0 && looks[place].Dark ? 1f : 0f;      // it begins the way the map is, and then the time comes
+            }
+        }
+        /// <summary>How much of a night it is on the better map: 0 day, 1 night.</summary>
+        internal static float Dark => place != 0 ? dark : 0f;
         private static GameObject veil;
         private static Material veilMat;
         private static Mesh veilMesh, birdMesh, cricketMesh;
 
         internal static void Init()
         {
-            Mode = Plugin.Cfg.Bind("Maps", "BetterTitanForestDay", Modes[0], new ConfigDescription("Better Titan Forest: day and night. In a server the host decides.", new AcceptableValueList<string>(Modes)));
+            Mode = Plugin.Cfg.Bind("Maps", "BetterTitanForestDay", Modes[0], new ConfigDescription("The better maps: day and night. In a server the host decides.", new AcceptableValueList<string>(Modes)));
         }
 
         private static float Smooth(float t) => Mathf.SmoothStep(0f, 1f, t);
@@ -40,7 +72,7 @@ namespace DoggoLeveling
 
         internal static string Status()
         {
-            if (!Forest.Here) return "";
+            if (place == 0) return "";
             return mode != 0 ? Modes[mode] + "." : "Now it is " + (when < 0.48f ? "day" : when < 0.62f ? "evening" : when < 0.88f ? "night" : "morning") + ".";
         }
 
@@ -60,7 +92,9 @@ namespace DoggoLeveling
                 {
                     if (!hadWord && Link.Room(Key) is int old) when = old % 100000 / 10000f;      // the last host may have had another time
                     hadWord = true;
-                    if (changed || Time.time > nextWord) SayTime();
+                    int now = PhotonNetwork.CurrentRoom.PlayerCount;
+                    if (changed || now > people || Time.time > nextWord) SayTime();
+                    people = now;
                 }
             }
             else if (Time.time > nextHear)
@@ -74,50 +108,377 @@ namespace DoggoLeveling
             dark = Mathf.MoveTowards(dark, mode == 1 ? 0f : mode == 2 ? 1f : DarkAt(when), dt * 0.12f);
         }
 
-        /// <summary>The night is a thin dark blue veil around your eyes, and lamps are drawn after it: the light of this map is painted on and can't be turned down.</summary>
+        /// <summary>The night is a thin dark blue veil around your eyes, and lamps are drawn after it: the light of the maps is painted on and can't be turned down.
+        /// Where the map itself is dark, the day is a veil of light that makes everything behind it more than twice as bright.</summary>
         private static void VeilTick(Transform eye)
         {
-            if (dark < 0.01f && burn < 0.01f)
+            var look = looks[place];
+            bool here = eye.position.y < 350f;                 // not in the rooms high above the map
+            float night = look.Dark || !here ? 0f : dark, light = look.Dark && here ? 1f - dark : 0f, fire = here ? burn : 0f;
+            float red = here && (when > 0.48f && when < 0.62f || when > 0.88f) ? Mathf.Sin(dark * Mathf.PI) : 0f;      // the light of a low sun
+            if (night < 0.01f && light < 0.01f && fire < 0.01f)
             {
-                if (veil != null) veil.SetActive(false);
-                FogBack();
+                Show(veil, false); Show(glare, false); Show(dome, false); Show(stars, false); Show(moon, false); Show(sun, false);
+                FogBack(); FarTick();
                 return;
             }
-            if (veil == null)
+            var tint = new Color(0.02f + 0.16f * red, 0.035f + 0.045f * red, 0.10f - 0.06f * red, (AoQMM.ModMenu.IsOpen ? 0.35f : look.Veil) * night);      // less while you read the menu
+            if (look.Dark) tint = new Color(0.55f, 0.24f, 0.08f, 0.14f * red);
+            var gain = new Color(1f + Gain.r * light, 1f + Gain.g * light, 1f + Gain.b * light);
+            FogTake();
+            var fog = Color.Lerp(fogWas, look.Night, night * look.Much);
+            if (look.Dark)
+            {
+                fog = Color.Lerp(fogWas, look.Day, light);
+                fog = new Color(fog.r / gain.r, fog.g / gain.g, fog.b / gain.b);      // the veil of light comes over it, too
+            }
+            if (fire >= 0.01f)
+            {
+                float f = fire * (0.85f + 0.15f * Mathf.Sin(Time.time * 9f) * Mathf.Sin(Time.time * 3.7f));
+                tint = new Color(Mathf.Lerp(0.02f, 0.62f, f), Mathf.Lerp(0.035f, 0.17f, f), Mathf.Lerp(0.1f, 0.02f, f), tint.a + (0.3f - tint.a * 0.4f) * f);
+                fog = Color.Lerp(fog, new Color(0.42f, 0.13f, 0.04f), fire * 0.6f);
+            }
+            if (tint.a >= 0.01f)
             {
                 if (veilMat == null) veilMat = Air.Plain("Sprites/Default", Texture2D.whiteTexture, 3600);
-                if (veilMat == null) return;
-                if (veilMesh == null)
-                {
-                    var v = new Vector3[8];
-                    for (int i = 0; i < 8; i++) v[i] = new Vector3((i & 1) != 0 ? 0.3f : -0.3f, (i & 2) != 0 ? 0.3f : -0.3f, (i & 4) != 0 ? 0.2f : -0.2f);
-                    var white = new Color32[8];
-                    for (int i = 0; i < 8; i++) white[i] = new Color32(255, 255, 255, 255);
-                    int[] side = { 0, 1, 3, 2, 4, 6, 7, 5, 0, 4, 5, 1, 2, 3, 7, 6, 0, 2, 6, 4, 1, 5, 7, 3 };
-                    var t = new List<int>();
-                    for (int i = 0; i < 24; i += 4) t.AddRange(new[] { side[i], side[i + 1], side[i + 2], side[i], side[i + 2], side[i + 3] });
-                    veilMesh = new Mesh { name = "DoggoLeveling_Night", hideFlags = HideFlags.HideAndDontSave, vertices = v, colors32 = white, triangles = t.ToArray() };
-                    veilMesh.RecalculateBounds();
-                }
-                veil = Forest.Look("DoggoLeveling_Night", eye, veilMesh, veilMat);
-                veil.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                if (veil == null && veilMat != null) veil = Bare("DoggoLeveling_Night", eye, VeilShape(), veilMat);
+                if (veilMat != null) veilMat.color = tint;
             }
-            veil.SetActive(true);
-            float red = when > 0.48f && when < 0.62f || when > 0.88f ? Mathf.Sin(dark * Mathf.PI) : 0f;      // the light of a low sun
-            veilMat.color = new Color(0.02f + 0.16f * red, 0.035f + 0.045f * red, 0.10f - 0.06f * red, (AoQMM.ModMenu.IsOpen ? 0.35f : 0.58f) * dark);      // less while you read the menu
-            if (!fogOurs) { fogOurs = true; fogWas = RenderSettings.fogColor; }
-            var fog = Color.Lerp(fogWas, new Color(0.05f, 0.07f, 0.13f), dark * 0.6f);
-            if (burn >= 0.01f)
+            Show(veil, tint.a >= 0.01f);
+            if (light >= 0.01f)
             {
-                float f = burn * (0.85f + 0.15f * Mathf.Sin(Time.time * 9f) * Mathf.Sin(Time.time * 3.7f));
-                var night = veilMat.color;
-                veilMat.color = new Color(Mathf.Lerp(0.02f, 0.62f, f), Mathf.Lerp(0.035f, 0.17f, f), Mathf.Lerp(0.1f, 0.02f, f), night.a + (0.3f - night.a * 0.4f) * f);
-                fog = Color.Lerp(fog, new Color(0.42f, 0.13f, 0.04f), burn * 0.6f);
+                if (glareMat == null) glareMat = Mix(UnityEngine.Rendering.BlendMode.DstColor, UnityEngine.Rendering.BlendMode.One, false, 2900) ?? Air.Plain("Sprites/Default", Texture2D.whiteTexture, 2900);      // before smoke, glass and the menu
+                if (glare == null && glareMat != null) glare = Bare("DoggoLeveling_Day", eye, GlareShape(), glareMat);
+                if (glareMat != null) glareMat.color = glareMat.shader.name == "Sprites/Default" ? new Color(0.75f, 0.78f, 0.8f, 0.16f * light) : new Color(Mathf.Sqrt(gain.r) - 1f, Mathf.Sqrt(gain.g) - 1f, Mathf.Sqrt(gain.b) - 1f, 1f);      // it is drawn twice
             }
-            RenderSettings.fogColor = fog;
+            Show(glare, light >= 0.01f);
+            FogSet(fog);
+            FarTick();
+            if (place != 1) HeavenTick(eye.position, look, fog, gain, light, red);      // the forest has a roof of leaves
         }
 
-        private static void FogBack() { if (fogOurs) RenderSettings.fogColor = fogWas; fogOurs = false; }
+        private static void Show(GameObject go, bool yes) { if (go != null && go.activeSelf != yes) go.SetActive(yes); }
+
+        private static GameObject Bare(string name, Transform parent, Mesh mesh, Material mat)
+        {
+            var go = Forest.Look(name, parent, mesh, mat);
+            var r = go.GetComponent<Renderer>();
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            r.receiveShadows = false;
+            return go;
+        }
+
+        /// <summary>A material that mixes with what is behind it in its own way. null: this game has none that can.</summary>
+        private static Material Mix(UnityEngine.Rendering.BlendMode mine, UnityEngine.Rendering.BlendMode behind, bool depth, int queue)
+        {
+            foreach (string name in new[] { "Hidden/Internal-Colored", "Particles/Standard Unlit" })
+            {
+                var s = Shader.Find(name);
+                if (s == null) continue;
+                var m = new Material(s) { renderQueue = queue, hideFlags = HideFlags.HideAndDontSave };
+                if (!m.HasProperty("_SrcBlend") || !m.HasProperty("_DstBlend") || !m.HasProperty("_ZWrite")) { Object.Destroy(m); continue; }
+                m.SetInt("_SrcBlend", (int)mine); m.SetInt("_DstBlend", (int)behind); m.SetInt("_ZWrite", depth ? 1 : 0);
+                if (m.HasProperty("_Cull")) m.SetInt("_Cull", 0);
+                return m;
+            }
+            return null;
+        }
+
+        private static Mesh VeilShape()
+        {
+            if (veilMesh != null) return veilMesh;
+            var v = new Vector3[8];
+            for (int i = 0; i < 8; i++) v[i] = new Vector3((i & 1) != 0 ? 0.3f : -0.3f, (i & 2) != 0 ? 0.3f : -0.3f, (i & 4) != 0 ? 0.2f : -0.2f);
+            var white = new Color32[8];
+            for (int i = 0; i < 8; i++) white[i] = new Color32(255, 255, 255, 255);
+            int[] side = { 0, 1, 3, 2, 4, 6, 7, 5, 0, 4, 5, 1, 2, 3, 7, 6, 0, 2, 6, 4, 1, 5, 7, 3 };
+            var t = new List<int>();
+            for (int i = 0; i < 24; i += 4) t.AddRange(new[] { side[i], side[i + 1], side[i + 2], side[i], side[i + 2], side[i + 3] });
+            veilMesh = new Mesh { name = "DoggoLeveling_Night", hideFlags = HideFlags.HideAndDontSave, vertices = v, colors32 = white, triangles = t.ToArray() };
+            veilMesh.RecalculateBounds();
+            return veilMesh;
+        }
+
+        /// <summary>The same box with each side twice: one time can't make anything more than twice as bright.</summary>
+        private static Mesh GlareShape()
+        {
+            if (glareMesh != null) return glareMesh;
+            var one = VeilShape();
+            var t = new List<int>(one.triangles);
+            t.AddRange(one.triangles);
+            glareMesh = new Mesh { name = "DoggoLeveling_Day", hideFlags = HideFlags.HideAndDontSave, vertices = one.vertices, colors32 = one.colors32, triangles = t.ToArray() };
+            glareMesh.RecalculateBounds();
+            return glareMesh;
+        }
+
+        // ---- the mist. A boss that changes it goes first: then it is left alone until it is as it was ----
+
+        private static void FogTake()
+        {
+            int scene = SceneManager.GetActiveScene().handle;
+            if (fogOurs && scene == fogScene) return;
+            fogOurs = true; fogScene = scene;                  // a new level brings its own
+            fogWas = fogSet = RenderSettings.fogColor;
+        }
+
+        private static void FogSet(Color c) { if (RenderSettings.fogColor == fogSet) RenderSettings.fogColor = fogSet = c; }
+
+        private static void FogBack()
+        {
+            if (fogOurs && SceneManager.GetActiveScene().handle == fogScene) RenderSettings.fogColor = fogWas;
+            fogOurs = false;
+        }
+
+        // ---- far mountains: no light and no mist reach them, so they get the colour of the mist ----
+
+        private static readonly List<Material> far = new List<Material>();
+        private static Material hideMat;
+        private static bool hides;
+
+        /// <summary>The far mountains of a map: they go dark and bright with the mist, and the stars are behind them.</summary>
+        internal static void Far(GameObject go, Material mat)
+        {
+            if (go == null || mat == null) return;
+            far.Add(mat);
+            if (hideMat == null) hideMat = Mix(UnityEngine.Rendering.BlendMode.Zero, UnityEngine.Rendering.BlendMode.One, true, mat.renderQueue + 1);
+            hides = hideMat != null;
+            if (hides) Bare("DoggoLeveling_Behind", go.transform, go.GetComponent<MeshFilter>().sharedMesh, hideMat);
+        }
+
+        private static void FarTick()
+        {
+            if (far.Count == 0) return;
+            var c = Color.white;
+            if (fogOurs) c = new Color(fogSet.r / Mathf.Max(0.02f, fogWas.r), fogSet.g / Mathf.Max(0.02f, fogWas.g), fogSet.b / Mathf.Max(0.02f, fogWas.b));
+            float grey = (c.r + c.g + c.b) / 3f;
+            c = Color.Lerp(c, new Color(grey, grey, grey), 0.5f);      // not too blue
+            foreach (var m in far) if (m != null) m.color = c;
+        }
+
+        // ---- the sky: at night a dark one with stars and a moon, over a dark map a bright one with a sun ----
+
+        private const int Around = 32;
+        private static readonly float[] Rows = { -16f, -5f, 0f, 4f, 9f, 16f, 26f, 40f, 62f, 90f };
+        private static GameObject glare, dome, stars, moon, sun;
+        private static Material glareMat, domeMat, starMat, moonMat, sunMat;
+        private static Mesh glareMesh, domeMesh, starMesh, moonMesh, sunMesh;
+        private static Texture2D lightsTex;
+        private static readonly Color[] domeColours = new Color[(Around + 1) * 10];
+        private static float nextDome;
+
+        private static Vector3 Way(float around, float up) { float a = around * Mathf.Deg2Rad, u = up * Mathf.Deg2Rad; return new Vector3(Mathf.Sin(a) * Mathf.Cos(u), Mathf.Sin(u), Mathf.Cos(a) * Mathf.Cos(u)); }
+
+        /// <summary>From the east over the south to the west. t: 0 it comes up, 1 it is gone.</summary>
+        private static Vector3 Arc(float t, float high) => Way(90f + 180f * t, high * Mathf.Sin(t * Mathf.PI) - 3f);
+
+        private static Mesh DomeShape()
+        {
+            if (domeMesh != null) return domeMesh;
+            var v = new Vector3[domeColours.Length];
+            var t = new List<int>();
+            for (int r = 0; r < Rows.Length; r++)
+                for (int k = 0; k <= Around; k++)
+                {
+                    int o = r * (Around + 1) + k;
+                    v[o] = Way(k * 360f / Around, Rows[r]) * 960f;
+                    if (r + 1 < Rows.Length && k < Around) t.AddRange(new[] { o, o + Around + 1, o + Around + 2, o, o + Around + 2, o + 1 });
+                }
+            domeMesh = new Mesh { name = "DoggoLeveling_Sky", hideFlags = HideFlags.HideAndDontSave, vertices = v, colors = domeColours, triangles = t.ToArray() };
+            domeMesh.MarkDynamic();
+            domeMesh.RecalculateBounds();
+            return domeMesh;
+        }
+
+        /// <summary>A star on the left, the moon on the right, made with numbers.</summary>
+        private static Texture2D Lights()
+        {
+            if (lightsTex != null) return lightsTex;
+            const int n = 128;
+            var px = new Color32[n * 2 * n];
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    float u = (x + 0.5f) / n * 2f - 1f, w = (y + 0.5f) / n * 2f - 1f, d = Mathf.Sqrt(u * u + w * w), edge = Mathf.Clamp01((1f - d) * 4f);
+                    px[y * n * 2 + x] = new Color(1f, 1f, 1f, edge * Mathf.Clamp01(Mathf.Exp(-d * d * 40f) + 0.35f * Mathf.Exp(-d * 5f)));
+                    float disc = Mathf.Clamp01((0.36f - d) * 40f), spots = Mathf.Clamp01((Mathf.PerlinNoise(u * 5f + 7f, w * 5f + 3f) - 0.42f) * 3.5f), rough = Mathf.PerlinNoise(u * 17f + 40f, w * 17f + 9f);
+                    float b = 1f - 0.24f * spots - 0.1f * rough;
+                    px[y * n * 2 + n + x] = new Color(b, b, Mathf.Min(1f, b * 1.03f), Mathf.Max(disc, edge * 0.3f * Mathf.Exp(-Mathf.Max(0f, d - 0.36f) * 6f)));
+                }
+            lightsTex = new Texture2D(n * 2, n, TextureFormat.RGBA32, true) { name = "DoggoLeveling_Moon", wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
+            lightsTex.SetPixels32(px);
+            lightsTex.Apply(true, true);
+            return lightsTex;
+        }
+
+        private static void Quad(List<Vector3> v, List<Vector2> uv, List<Color> c, List<int> t, Vector3 way, float size, bool right, Color colour)
+        {
+            var q = Quaternion.LookRotation(way);
+            int o = v.Count;
+            for (int i = 0; i < 4; i++)
+            {
+                float x = i > 1 ? 1f : -1f, y = i == 1 || i == 2 ? 1f : -1f;
+                v.Add(way * 975f + q * new Vector3(x * size, y * size, 0f));
+                uv.Add(new Vector2((right ? 0.75f : 0.25f) + x * 0.245f, 0.5f + y * 0.49f));
+                c.Add(colour);
+            }
+            t.AddRange(new[] { o, o + 1, o + 2, o, o + 2, o + 3 });
+        }
+
+        private static Mesh LightShape(ref Mesh mesh, int kind)      // 0 the stars, 1 the moon, 2 the sun: they look at the middle
+        {
+            if (mesh != null) return mesh;
+            var v = new List<Vector3>(); var uv = new List<Vector2>(); var c = new List<Color>(); var t = new List<int>();
+            if (kind == 1) Quad(v, uv, c, t, Vector3.forward, 62f, true, Color.white);
+            else if (kind == 2) Quad(v, uv, c, t, Vector3.forward, 150f, false, Color.white);
+            else
+            {
+                var dice = new System.Random(7);
+                float R() => (float)dice.NextDouble();
+                for (int i = 0; i < 900; i++)
+                {
+                    float y = R() * 2f - 1f, a = R() * 6.2832f, s = Mathf.Sqrt(1f - y * y), big = R(), warm = R();
+                    big *= big * big;
+                    Quad(v, uv, c, t, new Vector3(Mathf.Cos(a) * s, y, Mathf.Sin(a) * s), 2.6f + 5f * big, false, new Color(0.8f + 0.2f * warm, 0.88f, 1f - 0.2f * warm, 0.35f + 0.65f * big));
+                }
+            }
+            mesh = new Mesh { name = "DoggoLeveling_Stars", hideFlags = HideFlags.HideAndDontSave };
+            mesh.SetVertices(v); mesh.SetUVs(0, uv); mesh.SetColors(c); mesh.SetTriangles(t, 0);
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        private static void Heavenly(ref GameObject go, ref Material mat, ref Mesh mesh, int kind, int queue, Vector3 at, Quaternion turn, Color colour)
+        {
+            if (colour.a < 0.01f) { Show(go, false); return; }
+            if (mat == null) mat = Air.Plain("Sprites/Default", Lights(), queue);
+            if (mat == null) return;
+            if (go == null) go = Bare("DoggoLeveling_Stars", null, LightShape(ref mesh, kind), mat);
+            Show(go, true);
+            mat.color = colour;
+            go.transform.SetPositionAndRotation(at, turn);
+        }
+
+        private static void HeavenTick(Vector3 eye, Look look, Color fog, Color gain, float light, float red)
+        {
+            float night = look.Dark ? 0f : dark, much = Mathf.Max(look.Dark ? light : dark, red);
+            float day = mode == 1 ? 0.35f : mode == 2 ? 2f : Mathf.Repeat(when - 0.93f, 1f) / 0.62f, moonAt = mode == 2 ? 0.4f : mode == 1 ? 2f : Mathf.Repeat(when - 0.5f, 1f) / 0.46f;
+            var sunWay = Arc(Mathf.Clamp01(day), 52f);
+            if (much >= 0.01f)
+            {
+                if (domeMat == null) domeMat = Air.Plain("Sprites/Default", Texture2D.whiteTexture, 2540);      // over the sky of the map, behind its mountains
+                if (dome == null && domeMat != null) { dome = Bare("DoggoLeveling_Sky", null, DomeShape(), domeMat); nextDome = 0f; }
+                if (dome != null) dome.transform.position = eye;
+                if (dome != null && Time.time > nextDome)
+                {
+                    nextDome = Time.time + 0.15f;
+                    float sink = when > 0.88f || when < 0.2f ? 90f : 270f;      // where the sky is red
+                    Color low = look.Dark ? look.Day : new Color(fog.r * 1.1f, fog.g * 1.15f, fog.b * 1.35f), top = look.Dark ? new Color(0.34f, 0.51f, 0.76f) : new Color(0.03f, 0.05f, 0.14f);
+                    for (int i = 0; i < domeColours.Length; i++)
+                    {
+                        float up = Rows[i / (Around + 1)], round = i % (Around + 1) * 360f / Around;
+                        var c = Color.Lerp(low, top, Smooth(Mathf.Clamp01(up / 55f)));
+                        if (look.Dark && day <= 1f) c = Color.Lerp(c, new Color(1f, 0.96f, 0.86f), 0.7f * Mathf.Pow(Mathf.Max(0f, Vector3.Dot(Way(round, up), sunWay)), 14f));
+                        float a = look.Dark ? light : Mathf.Clamp01(night * 1.15f) * 0.97f;
+                        float g = red * Mathf.Exp(-up * up / 260f) * (0.3f + 0.7f * Mathf.Pow(0.5f + 0.5f * Mathf.Cos((round - sink) * Mathf.Deg2Rad), 2f));
+                        c = Color.Lerp(c, new Color(1f, 0.47f, 0.2f), g * 0.85f);
+                        a += (1f - a) * g * 0.8f;
+                        domeColours[i] = new Color(c.r / gain.r, c.g / gain.g, c.b / gain.b, a);
+                    }
+                    domeMesh.colors = domeColours;
+                }
+            }
+            Show(dome, much >= 0.01f);
+            var turn = Quaternion.AngleAxis(when * 360f, new Vector3(0f, 0.6f, 0.8f));
+            Heavenly(ref stars, ref starMat, ref starMesh, 0, 3650, eye, turn, new Color(1f, 1f, 1f, far.Count > 0 && !hides ? 0f : Mathf.Clamp01((night - 0.45f) * 1.8f)));      // after the dark of the night
+            Heavenly(ref moon, ref moonMat, ref moonMesh, 1, 3651, eye, Quaternion.LookRotation(Arc(Mathf.Clamp01(moonAt), 48f)), new Color(1f, 1f, 1f, moonAt > 1f || far.Count > 0 && !hides ? 0f : Mathf.Clamp01((night - 0.3f) * 1.6f)));
+            Heavenly(ref sun, ref sunMat, ref sunMesh, 2, 2545, eye, Quaternion.LookRotation(sunWay), new Color(1f / gain.r, 0.95f / gain.g, 0.8f / gain.b, look.Dark && day <= 1f ? light : 0f));
+        }
+
+        // ---- lamps and windows get a soft light around them at night ----
+
+        private struct Lamp { internal Vector3 At; internal float Size, Far; }
+        private const int MostLamps = 64;
+        private static readonly List<Lamp> lamps = new List<Lamp>(), lit = new List<Lamp>();
+        private static readonly Dictionary<Mesh, Vector4[]> lampsOf = new Dictionary<Mesh, Vector4[]>();
+        private static readonly Vector3[] lampV = new Vector3[MostLamps * 4];
+        private static readonly Color32[] lampC = new Color32[MostLamps * 4];
+        private static GameObject lampGo;
+        private static Mesh lampMesh;
+        private static Material lampMat;
+        private static float nextLit, litTo;
+
+        /// <summary>The shining parts of a building that stands now: each lamp and window in them gets its light.</summary>
+        internal static void Lamps(Transform house, Mesh shining)
+        {
+            if (house == null || shining == null) return;
+            if (!lampsOf.TryGetValue(shining, out var spots))
+            {
+                var v = shining.vertices;
+                var t = shining.triangles;
+                var found = new List<Vector4>();               // the middle of what is close together, and how many corners it has
+                for (int i = 0; i + 2 < t.Length; i += 3)
+                {
+                    Vector3 p = (v[t[i]] + v[t[i + 1]] + v[t[i + 2]]) / 3f;
+                    int k = found.FindIndex(f => ((Vector3)f - p).sqrMagnitude < 1.7f);
+                    if (k < 0) found.Add(new Vector4(p.x, p.y, p.z, 1f));
+                    else { var f = found[k]; var m = ((Vector3)f * f.w + p) / (f.w + 1f); found[k] = new Vector4(m.x, m.y, m.z, f.w + 1f); }
+                }
+                lampsOf[shining] = spots = found.ToArray();
+            }
+            foreach (var s in spots) lamps.Add(new Lamp { At = house.TransformPoint(s), Size = Mathf.Clamp(shining.bounds.size.y, 1.3f, 2.1f) });
+        }
+
+        private static void LampsTick(Vector3 eye)
+        {
+            float glow = eye.y > 350f ? 0f : Mathf.Clamp01((dark - 0.25f) * 1.5f);
+            if (glow < 0.01f || lamps.Count == 0) { Show(lampGo, false); return; }
+            if (Time.time > nextLit)                           // the nearest ones
+            {
+                nextLit = Time.time + 0.3f;
+                lit.Clear();
+                foreach (var l in lamps) { var n = l; n.Far = (l.At - eye).magnitude; if (n.Far < 170f) lit.Add(n); }
+                lit.Sort((a, b) => a.Far.CompareTo(b.Far));
+                litTo = lit.Count > MostLamps ? lit[MostLamps].Far : 170f;
+                if (lit.Count > MostLamps) lit.RemoveRange(MostLamps, lit.Count - MostLamps);
+            }
+            if (lampMat == null) lampMat = Air.Shining(3690);
+            if (lampMat == null) return;
+            if (lampMesh == null)
+            {
+                var uv = new Vector2[MostLamps * 4];
+                var t = new int[MostLamps * 6];
+                for (int i = 0; i < MostLamps; i++)
+                {
+                    int o = i * 4, q = i * 6;
+                    Air.Corners(Air.Glow, uv, o);
+                    t[q] = o; t[q + 1] = o + 1; t[q + 2] = o + 2; t[q + 3] = o; t[q + 4] = o + 2; t[q + 5] = o + 3;
+                }
+                lampMesh = new Mesh { name = "DoggoLeveling_Glow", hideFlags = HideFlags.HideAndDontSave };
+                lampMesh.MarkDynamic();
+                lampMesh.vertices = lampV; lampMesh.uv = uv; lampMesh.colors32 = lampC; lampMesh.triangles = t;
+                lampMesh.bounds = new Bounds(Vector3.zero, Vector3.one * 18000f);
+            }
+            if (lampGo == null) lampGo = Bare("DoggoLeveling_Glow", null, lampMesh, lampMat);
+            Show(lampGo, true);
+            for (int i = 0; i < MostLamps; i++)
+            {
+                int o = i * 4;
+                if (i >= lit.Count) { lampV[o] = lampV[o + 1] = lampV[o + 2] = lampV[o + 3] = new Vector3(0f, -50f, 0f); continue; }
+                var l = lit[i];
+                var to = eye - l.At;
+                float d = to.magnitude, s = l.Size * (1f + d * 0.006f), a = glow * Mathf.Clamp01((litTo - d) / (0.35f * litTo)) * Mathf.Clamp01((d - 0.8f) / 3f);
+                a *= 0.9f + 0.1f * Mathf.Sin(Time.time * 6f + l.At.x * 3f) * Mathf.Sin(Time.time * 2.3f + l.At.z);
+                var z = d > 0.01f ? to / d : Vector3.forward;
+                var x = Vector3.Cross(Vector3.up, z).normalized;
+                var y = Vector3.Cross(z, x) * s;
+                x *= s;
+                var p = l.At + z * Mathf.Min(0.35f, d * 0.3f);      // a little in front of the wall it is on
+                lampV[o] = p - x - y; lampV[o + 1] = p - x + y; lampV[o + 2] = p + x + y; lampV[o + 3] = p + x - y;
+                lampC[o] = lampC[o + 1] = lampC[o + 2] = lampC[o + 3] = new Color32(255, 158, 70, (byte)(a * 105f));
+            }
+            lampMesh.vertices = lampV;
+            lampMesh.colors32 = lampC;
+        }
 
         // ---- birds ----
 
@@ -162,7 +523,7 @@ namespace DoggoLeveling
                 if (b.Go == null)
                 {
                     int c = i % 5 == 4 ? 2 : i % 2;
-                    if (birdMat[c] == null) birdMat[c] = Forest.Tinted(c == 0 ? new Color(0.35f, 0.42f, 0.6f) : c == 1 ? new Color(0.8f, 0.8f, 0.85f) : new Color(2.1f, 2.3f, 3f));
+                    if (birdMat[c] == null) birdMat[c] = Forest.Tinted(c == 0 ? new Color(0.35f, 0.42f, 0.6f) : c == 1 ? new Color(0.8f, 0.8f, 0.85f) : new Color(1.6f, 1.75f, 2.3f));
                     if (birdMat[c] == null) return;
                     b.Go = Forest.Look("DoggoLeveling_Bird", null, BirdShape(), birdMat[c]);
                     b.At = NearMe(me, 60f, 140f, 20f, 60f);
@@ -240,7 +601,7 @@ namespace DoggoLeveling
                 var c = crickets[i];
                 if (c.Go == null)
                 {
-                    if (cricketMat == null) cricketMat = Forest.Tinted(new Color(0.9f, 1.5f, 0.6f));
+                    if (cricketMat == null) cricketMat = Forest.Tinted(new Color(0.55f, 0.92f, 0.45f));
                     if (cricketMat == null) return;
                     c.Go = Forest.Look("DoggoLeveling_Cricket", null, CricketShape(), cricketMat);
                     c.Go.transform.localScale = Vector3.one * Rnd(1.1f, 1.7f);
@@ -281,18 +642,17 @@ namespace DoggoLeveling
             for (int i = 0; i < 3; i++) { if (birdMat[i] != null) Object.Destroy(birdMat[i]); birdMat[i] = null; }
             if (cricketMat != null) Object.Destroy(cricketMat);
             cricketMat = null;
-            if (veil != null) Object.Destroy(veil);
-            veil = null;
+            foreach (var g in new[] { veil, glare, dome, stars, moon, sun, lampGo }) if (g != null) Object.Destroy(g);
+            veil = glare = dome = stars = moon = sun = lampGo = null;
+            lit.Clear(); nextLit = 0f;
             hadWord = false; heardWord = -1; dark = 0f; nextWord = 0f;
         }
 
-        /// <summary>The same level goes on without the forest.</summary>
-        internal static void Down() { burn = burnWant = 0f; FogBack(); Clear(); }
-        /// <summary>Another level was loaded: it brings its own fog.</summary>
-        internal static void Forget() { burn = burnWant = 0f; fogOurs = false; Clear(); }
-
+        /// <summary>Every frame. It does nothing while no better map stands.</summary>
         internal static void Tick()
         {
+            if (place == 0 || ticked == Time.frameCount) return;
+            ticked = Time.frameCount;
             var pm = PlayerManager.instance;
             if (pm == null || pm.centerEyeAnchor == null) return;
             var eye = pm.centerEyeAnchor.transform;
@@ -300,6 +660,7 @@ namespace DoggoLeveling
             TimeTick(dt);
             burn = Mathf.MoveTowards(burn, burnWant, dt * 0.5f);
             VeilTick(eye);
+            LampsTick(eye.position);
             if (eye.position.y > 350f) return;
             BirdsTick(eye.position, dt);
             CricketsTick(eye.position, dt);
