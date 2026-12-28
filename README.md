@@ -13,6 +13,10 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Games, Bosses, Shop, Pets, Awards and Settings.
 3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. Delete any older DoggoLeveling folder there, so there is only one copy.
 
+## New in 1.58
+
+* **Titan Forest, things in the air:** the roofs of the watch towers, beacons, huts, mills and the tree house stand on their posts and walls, the lanterns of the lodge hang on chains, stairs inside have a beam under them, sign boards sit on their post, the balloon's burner is held over the basket, and more of that kind in about 30 buildings.
+
 ## New in 1.57
 
 * **Utgard is no valley any more:** the ring of mountains is gone. The land is open on all sides: rolling country with long round hills, grey stones on some of them and dark strips of wood far away, running out into the mist. What stands far away stands still and no longer moves along with you, and you see 1800 m far there.
@@ -41,7 +45,7 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 * **Faster on PC:** the side branches of the trees and the blankets have fewer faces.
 * A sheet of paper is drawn with cloth now: its place in the picture is needed for the leaves.
 
-Everyone in a server needs 1.57.
+Everyone in a server needs 1.58.
 
 ## New in 1.54
 
