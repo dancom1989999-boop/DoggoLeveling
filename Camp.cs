@@ -298,14 +298,13 @@ namespace DoggoLeveling
                 if (w.Go.activeSelf != here) w.Go.SetActive(here);
             }
 
-            /// <summary>All of it is built when the map comes up, the nearest first, and it stays.</summary>
+            /// <summary>All of it is built when the map comes up, the nearest first, and it stays: the whole map is always there, also what stands deep in the mist. Only the small things inside come and go.</summary>
             private static void Around(Vector3 me)
             {
                 int left = 0;
-                float mist = MistEnd;
                 watch.Restart();
                 LightTick();
-                foreach (var t in stands) if (t.State != 2) left++; else { float d = Forest.Flat(me, t.At.x, t.At.z); Hide(t, d > mist); Near(t, d); if (t.Few != null) FewSee(t, d, me, t.Kind == Kind.House ? own[t.What] : null); }
+                foreach (var t in stands) if (t.State != 2) left++; else { float d = Forest.Flat(me, t.At.x, t.At.z); Hide(t, false); Near(t, d); if (t.Few != null) FewSee(t, d, me, t.Kind == Kind.House ? own[t.What] : null); }
                 while (left > 0 && watch.Elapsed.TotalMilliseconds < Budget)
                 {
                     Thing best = null;
