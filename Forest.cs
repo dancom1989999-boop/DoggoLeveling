@@ -20,7 +20,7 @@ namespace DoggoLeveling
         private const string Key = "dgForest";
         private const float CellSize = 160f;
         private enum Kind { House, Refill, Tree, Grove }
-        private sealed class Shape { internal string Name; internal int Vn, Tn, Bn, Raw; internal float Step; internal byte[] Packed; internal float[] Box; internal Mesh Mesh; }      // each building is packed on its own, and there is only one of each
+        private sealed class Shape { internal string Name; internal int Vn, Tn, Bn, Glow, Raw; internal float Step; internal byte[] Packed; internal float[] Box; internal Mesh Mesh, Lamps; }      // each building is packed on its own, and there is only one of each
         private sealed class Thing { internal Kind Kind; internal int What, State, Boxes; internal Cell Cell; internal Vector3 At; internal float Yaw; internal GameObject Go; }      // State: 0 not there, 1 being built, 2 there
         private sealed class Cell { internal int X, Z, Trees, Here; internal GameObject Go; internal Mesh Mesh; internal bool Shown; }
         private struct Swap { internal Material Mat; internal Texture Old; }
@@ -33,12 +33,21 @@ namespace DoggoLeveling
         private static Shape refillShape, giantShape;
         private static readonly List<Thing> things = new List<Thing>();
         private static readonly List<Cell> cells = new List<Cell>();
-        private static float[] circles, walk, trunk;           // x, z, how wide; x, z; for 8 kinds at 6 heights: height, x, z, how thick
+        private static float[] circles, solid, walk, trunk;    // x, z, how wide, how high: the new things, and the trees of the map itself; x, z; for 8 kinds at 6 heights: height, x, z, how thick
 
         private static ConfigEntry<bool> wantIt;
         private static FieldInfo fRespawning;
         private static readonly Dictionary<Type, FieldInfo> agents = new Dictionary<Type, FieldInfo>();
-        private static bool up, readTried;
+        private static int up;                                 // 1 only looks better, 2 the whole forest stands
+        private static bool readTried;
+        private static ConfigEntry<bool> wantLook;
+        private sealed class Tint { internal Material Mat; internal Color Was; }
+        private static readonly List<Tint> tints = new List<Tint>();
+        private static readonly List<Terrain> floors = new List<Terrain>();
+        private static GameObject floorGo;
+        private static Mesh floorMesh;
+        private static Material floorMat, lampMat;
+        private static Texture2D floorTex;
         private static int tried;
         private static float nextTry, busyUntil, nextPush, nextAsk;
         private static int roomSays = -1;                      // 1 on, 0 off, -1 nothing yet
@@ -66,6 +75,7 @@ namespace DoggoLeveling
         internal static void Init()
         {
             wantIt = Plugin.Cfg.Bind("Maps", "BetterTitanForest", false, "Better Titan Forest: the map goes on behind its old edge. In a server the host decides.");
+            wantLook = Plugin.Cfg.Bind("Maps", "BetterTitanForestLook", false, "Titan Forest: only the better trees, leaves and floor, for you alone, while the Better Titan Forest itself is off. Works on every server.");
             Limit = Plugin.Cfg.Bind("Maps", "BetterTitanForestTitans", 24, new ConfigDescription("Better Titan Forest: how many titans there are at once. The game's own limit is 12.", new AcceptableValueRange<int>(12, 40)));
             fRespawning = Safe.Field(typeof(LoadCurrentScene), "respawning");
             fMax = Safe.Field(typeof(NetworkSceneController), "maxTitans");
@@ -78,11 +88,17 @@ namespace DoggoLeveling
 
         private static bool Map => Plugin.Map.Contains("TitanForest");
         internal static bool Wanted() => PhotonNetwork.InRoom ? roomSays == 1 : wantIt != null && wantIt.Value;
-        internal static string Status() => !Wanted() ? "Better Titan Forest is off." : up ? "Better Titan Forest is on." : why != "" ? why : "Better Titan Forest is on. You see it on the Titan Forest map.";
+        /// <summary>May I switch it: the host, or alone.</summary>
+        internal static bool Mine => !PhotonNetwork.InRoom || PhotonNetwork.IsMasterClient;
+        internal static bool Whole => up == 2;
+        internal static bool LookOnly() => wantLook != null && wantLook.Value;
+        internal static void SetLook(bool on) { wantLook.Value = on; nextTry = 0f; tried = 0; Plugin.Say(on ? "Titan Forest: only the better look, for you alone" : "The better look on its own: off"); }
+        internal static string LookStatus() => up == 1 ? "You see the better look now." : up == 2 ? "The whole forest is on, so this is not needed now." : LookOnly() ? "You see it on the Titan Forest map." : "";
+        internal static string Status() => !Wanted() ? Mine ? "Better Titan Forest is off." : "Better Titan Forest is off. Only the host of this server can switch it." : up == 2 ? "Better Titan Forest is on." : why != "" ? why : "Better Titan Forest is on. You see it on the Titan Forest map.";
 
         internal static void Set(bool on)
         {
-            if (PhotonNetwork.InRoom && !PhotonNetwork.IsMasterClient) { Plugin.Say("Only the host can switch the Better Titan Forest", true); return; }
+            if (PhotonNetwork.InRoom && !PhotonNetwork.IsMasterClient) { Plugin.Say("Only the host can switch the Better Titan Forest. You can use \"Only the better look\"", true); return; }
             wantIt.Value = on;
             if (PhotonNetwork.InRoom) { Tell(on); roomSays = on ? 1 : 0; }
             nextTry = 0f; tried = 0;
@@ -127,7 +143,7 @@ namespace DoggoLeveling
                 for (int i = 0; i < shapes.Length; i++)
                 {
                     var s = shapes[i] = new Shape { Name = Encoding.ASCII.GetString(r.ReadBytes(12)).TrimEnd('\0') };
-                    s.Vn = r.ReadInt32(); s.Tn = r.ReadInt32(); s.Bn = r.ReadInt32(); s.Step = r.ReadSingle(); s.Raw = r.ReadInt32();
+                    s.Vn = r.ReadInt32(); s.Tn = r.ReadInt32(); s.Bn = r.ReadInt32(); s.Glow = r.ReadInt32(); s.Step = r.ReadSingle(); s.Raw = r.ReadInt32();
                     int size = r.ReadInt32();
                     s.Packed = r.ReadBytes(size);
                     r.ReadBytes((4 - size % 4) % 4);
@@ -147,18 +163,60 @@ namespace DoggoLeveling
                     things.Add(new Thing { Kind = Kind.Tree, What = what, Cell = c, At = new Vector3(f[0], 0f, f[1]), Yaw = f[2] });
                 }
                 for (int left = r.ReadInt32(); left > 0; left--) { var f = Floats(r, 3); things.Add(new Thing { Kind = Kind.Grove, At = new Vector3(f[0], 0f, f[1]), Yaw = f[2] }); }
-                circles = Floats(r, r.ReadInt32() * 3);
+                circles = Floats(r, r.ReadInt32() * 4);
+                solid = Floats(r, r.ReadInt32() * 4);
                 walk = Floats(r, r.ReadInt32() * 2);
                 trunk = Floats(r, 8 * Highs * 4);
             }
         }
 
-        private static Texture2D Picture(string name)
+        internal static Texture2D Picture(string name)
         {
             var b = Bytes(name);
             if (b == null) return null;
             var t = new Texture2D(2, 2, TextureFormat.RGBA32, true) { name = "DoggoLeveling_" + name, wrapMode = TextureWrapMode.Repeat, hideFlags = HideFlags.HideAndDontSave, anisoLevel = 4 };
             return t.LoadImage(b, true) ? t : null;
+        }
+
+        /// <summary>This map has almost no light for new things: all of it was painted on before. So their colours are made much stronger instead.</summary>
+        private static void Stronger(Material m, Color by)
+        {
+            if (m == null || tints.Exists(t => t.Mat == m)) return;
+            tints.Add(new Tint { Mat = m, Was = m.color });
+            m.color = by;
+        }
+
+        /// <summary>The material of the houses in another colour.</summary>
+        internal static Material Tinted(Color c) => houseMat != null ? new Material(houseMat) { color = c } : null;
+
+        /// <summary>The new floor of the forest: one flat shape over the old one, with roots, moss and leaves in its picture.</summary>
+        private static void NewFloor()
+        {
+            const int side = 60;
+            const float big = 48f;
+            floorMat = new Material(barkMat) { name = "DoggoLeveling_Floor", mainTexture = floorTex, color = new Color(10.5f, 13.6f, 15.6f) };
+            var v = new Vector3[side * side * 4];
+            var n = new Vector3[v.Length];
+            var uv = new Vector2[v.Length];
+            var t = new int[side * side * 6];
+            for (int i = 0, a = 0; i < side * side; i++)
+            {
+                int q = i * 6;
+                t[q] = a; t[q + 1] = a + 1; t[q + 2] = a + 2; t[q + 3] = a; t[q + 4] = a + 2; t[q + 5] = a + 3;
+                for (int k = 0; k < 4; k++, a++)
+                {
+                    int x = i % side + (k > 1 ? 1 : 0), z = i / side + (k == 1 || k == 2 ? 1 : 0);
+                    float ny = 0.52f + 0.48f * Mathf.Clamp01(0.6f * Mathf.PerlinNoise(x * 0.43f, z * 0.43f) + 0.4f * Mathf.PerlinNoise(x * 1.1f + 9f, z * 1.1f + 4f));      // soft light and dark places
+                    v[a] = new Vector3((x - side / 2) * big, 0f, (z - side / 2) * big);
+                    n[a] = new Vector3(Mathf.Sqrt(1f - ny * ny), ny, 0f);
+                    uv[a] = new Vector2(k > 1 ? 8f : 0f, k == 1 || k == 2 ? 8f : 0f);
+                }
+            }
+            floorMesh = new Mesh { name = "DoggoLeveling_Floor", vertices = v, normals = n, uv = uv, triangles = t };
+            floorMesh.RecalculateBounds();
+            floorGo = Look("DoggoLeveling_Floor", null, floorMesh, floorMat);
+            floorGo.transform.position = new Vector3(0f, 0.04f, 0f);
+            foreach (var old in Terrain.activeTerrains) if (old != null && old.enabled) { floors.Add(old); old.enabled = false; }      // what you stand on stays, only its look goes
         }
 
         // ---- up and down ----
@@ -247,7 +305,7 @@ namespace DoggoLeveling
             pm.pathFollower = all;
         }
 
-        private static int Build()                             // 1 done, 0 not yet, -1 it can't be done
+        private static int Build(bool whole)                             // 1 done, 0 not yet, -1 it can't be done
         {
             var pm = PlayerManager.instance;
             if (pm == null || pm.player == null || pm.loadCurrentScene == null) return 0;
@@ -256,7 +314,8 @@ namespace DoggoLeveling
             if (barkTex == null) barkTex = Picture("forest_bark.jpg");
             if (leafTex == null) { leafTex = Picture("forest_leaves.png"); if (leafTex != null) leafTex.mipMapBias = -0.7f; }
             if (houseTex == null) houseTex = Picture("forest_atlas.jpg");
-            if (barkTex == null || leafTex == null || houseTex == null) { why = "The pictures of the forest are missing from the mod"; return -1; }
+            if (floorTex == null) { floorTex = Picture("forest_ground.jpg"); if (floorTex != null) floorTex.anisoLevel = 9; }
+            if (barkTex == null || leafTex == null || houseTex == null || floorTex == null) { why = "The pictures of the forest are missing from the mod"; return -1; }
             int trees = 0;
             for (int i = 0; i < Types.Length; i++)
             {
@@ -278,7 +337,14 @@ namespace DoggoLeveling
             Better("CentreGround/SmallTrees/SmallTrees/SmallTreesLeaves", oldLeaf, leafTex);
             Better("OuterGround/OuterGroundTrees/OuterGroundLeaves", oldLeaf, leafTex);
             Better("MiddleGround/MiddleGroundTrees/MiddleGroundLeaves", oldLeaf, leafTex);
-            houseMat = new Material(barkMat) { name = "DoggoLeveling_House", mainTexture = houseTex };
+            houseMat = new Material(barkMat) { name = "DoggoLeveling_House", mainTexture = houseTex, color = new Color(11.5f, 15.3f, 17.8f) };
+            lampMat = new Material(barkMat) { name = "DoggoLeveling_Lamps", mainTexture = houseTex, color = new Color(24f, 29f, 30f), renderQueue = 3700 };      // after the dark of the night: lamps and windows shine
+            NewFloor();
+            Stronger(barkMat, new Color(10f, 13f, 14.5f));
+            Air.InForest = true;
+            up = 1;
+            why = "";
+            if (!whole) return 1;
             // the edge, the floor that titans stamp on, the roof of leaves
             HoldEdge();
             Wider("ReloadLevel", 2.7f);
@@ -291,7 +357,7 @@ namespace DoggoLeveling
             refill = GameObject.Find("Refills/Box-Refill");
             var old = GameObject.Find("WoodCabin");
             foreach (var t in things) { t.State = t.Boxes = 0; t.Go = null; }
-            up = true;
+            up = 2;
             var lodge = things.Count > 0 && things[0].Kind == Kind.House ? things[0] : null;      // at once, or you would fall through where the cabin was
             for (int i = 0; lodge != null && lodge.State < 2 && i < 200; i++) Make(lodge);
             if (lodge != null && lodge.State == 2 && old != null) { cabin = old; old.SetActive(false); }
@@ -309,7 +375,8 @@ namespace DoggoLeveling
 
         internal static void Clear()                           // another level was loaded
         {
-            if (up || swaps.Count > 0) Down(false);
+            if (up > 0 || swaps.Count > 0) Down(false);
+            Air.Clear();
             tried = 0; nextTry = Time.unscaledTime + 1f; why = "";
         }
 
@@ -317,7 +384,18 @@ namespace DoggoLeveling
         {
             foreach (var s in swaps) if (s.Mat != null && s.Old != null) s.Mat.mainTexture = s.Old;
             swaps.Clear();
-            if (sameLevel)
+            foreach (var t in tints) if (t.Mat != null) t.Mat.color = t.Was;
+            tints.Clear();
+            foreach (var f in floors) if (f != null) f.enabled = true;
+            floors.Clear();
+            if (floorGo != null) Object.Destroy(floorGo);
+            if (floorMesh != null) Object.Destroy(floorMesh);
+            if (floorMat != null) Object.Destroy(floorMat);
+            if (lampMat != null) Object.Destroy(lampMat);
+            floorGo = null; floorMesh = null; floorMat = lampMat = null;
+            if (sameLevel) Sky.Down(); else Sky.Forget();
+            Air.InForest = false;
+            if (sameLevel && up == 2)
             {
                 foreach (var s in stretched) if (s.T != null) s.T.localScale = s.Was;      // whoever stands outside is sent back by the game itself
                 if (cabin != null) cabin.SetActive(true);
@@ -331,7 +409,7 @@ namespace DoggoLeveling
             FreeEdge();
             foreach (var t in things) Lose(t);
             foreach (var c in cells) { if (c.Go != null) Object.Destroy(c.Go); if (c.Mesh != null) Object.Destroy(c.Mesh); c.Go = null; c.Mesh = null; c.Shown = false; }
-            if (shapes != null) foreach (var s in shapes) { if (s != null && s.Mesh != null) Object.Destroy(s.Mesh); if (s != null) s.Mesh = null; }
+            if (shapes != null) foreach (var s in shapes) { if (s != null && s.Mesh != null) Object.Destroy(s.Mesh); if (s != null && s.Lamps != null) Object.Destroy(s.Lamps); if (s != null) s.Mesh = s.Lamps = null; }
             guides.Clear();                                    // titans that still walk towards them keep them: they stay where they are until the level ends
             for (int i = 0; i < 8; i++) { bark[i] = null; barkMesh[i] = leafMesh[i] = null; }
             if (houseMat != null) Object.Destroy(houseMat);
@@ -339,7 +417,8 @@ namespace DoggoLeveling
             grove = refill = cabin = null;
             oldFollow = null;
             counter = null; counter1 = null; delayWas = 0f; outsideShare = 0; nextCount = 0f;
-            up = false;
+            stuck.Clear();
+            up = 0;
         }
 
         // ---- one thing after the other, the nearest first ----
@@ -351,10 +430,11 @@ namespace DoggoLeveling
             if (t.Kind != Kind.House || shapes == null) return;
             var s = shapes[t.What];                            // nobody else uses it
             if (s.Mesh != null) Object.Destroy(s.Mesh);
-            s.Mesh = null; s.Box = null;
+            if (s.Lamps != null) Object.Destroy(s.Lamps);
+            s.Mesh = s.Lamps = null; s.Box = null;
         }
 
-        private static GameObject Look(string name, Transform parent, Mesh mesh, Material mat)
+        internal static GameObject Look(string name, Transform parent, Mesh mesh, Material mat)
         {
             var go = new GameObject(name);
             if (parent != null) go.transform.SetParent(parent, false);
@@ -390,8 +470,19 @@ namespace DoggoLeveling
             p += s.Vn * 3;
             s.Box = new float[s.Bn * 10];
             Buffer.BlockCopy(raw, p, s.Box, 0, s.Bn * 40);
-            var m = new Mesh { name = "DoggoLeveling_" + s.Name, vertices = v, normals = normals, uv = uv, triangles = t };
+            var m = new Mesh { name = "DoggoLeveling_" + s.Name, vertices = v, normals = normals, uv = uv };
+            int body = s.Tn - s.Glow;
+            var solidPart = new int[body];
+            Array.Copy(t, solidPart, body);
+            m.triangles = solidPart;
             m.RecalculateBounds();
+            if (s.Glow > 0)                                    // its lamps and windows are a shape of their own
+            {
+                var lv = new Vector3[s.Glow]; var ln = new Vector3[s.Glow]; var lu = new Vector2[s.Glow]; var lt = new int[s.Glow];
+                for (int i = 0; i < s.Glow; i++) { int o = t[body + i]; lv[i] = v[o]; ln[i] = normals[o]; lu[i] = uv[o]; lt[i] = i; }
+                s.Lamps = new Mesh { name = "DoggoLeveling_Lamps", vertices = lv, normals = ln, uv = lu, triangles = lt };
+                s.Lamps.RecalculateBounds();
+            }
             return s.Mesh = m;
         }
 
@@ -420,6 +511,7 @@ namespace DoggoLeveling
             {
                 t.State = 2;
                 t.Go = Look("DoggoLeveling_Refill", null, MeshOf(refillShape), houseMat);
+                if (refillShape.Lamps != null) Look("lamps", t.Go.transform, refillShape.Lamps, lampMat);
                 t.Go.transform.position = t.At;
                 if (refill != null)
                 {
@@ -437,6 +529,7 @@ namespace DoggoLeveling
             if (t.State == 0)
             {
                 t.Go = Look("DoggoLeveling_House", null, MeshOf(s), houseMat);
+                if (s.Lamps != null) Look("lamps", t.Go.transform, s.Lamps, lampMat);
                 t.Go.transform.SetPositionAndRotation(t.At, turn);
                 t.State = 1;
                 return;
@@ -520,19 +613,73 @@ namespace DoggoLeveling
 
         // ---- titans ----
 
-        /// <summary>The new trunks and houses are not on the map that titans find their way with: they are led around them here.</summary>
-        private static Vector3 Around(Vector3 p, Vector3 goal, float wide, float step)
+        /// <summary>The new trunks and houses are not on the map that titans find their way with: they are led around them here. A list: x, z, how wide, how high.</summary>
+        private static bool Past(float[] list, ref Vector3 p, Vector3 goal, float wide, float step)
         {
-            for (int i = 0; i < circles.Length; i += 3)
+            bool hit = false;
+            for (int i = 0; i < list.Length; i += 4)
             {
-                float dx = p.x - circles[i], dz = p.z - circles[i + 1], r = circles[i + 2] + wide, d2 = dx * dx + dz * dz;
-                if (d2 >= r * r) continue;
-                float a = d2 > 0.0001f ? Mathf.Atan2(dz, dx) : 0f, side = (goal.x - circles[i]) * dz - (goal.z - circles[i + 1]) * dx;      // on which side the way is shorter
+                float dx = p.x - list[i], dz = p.z - list[i + 1], r = list[i + 2] + wide, d2 = dx * dx + dz * dz;
+                if (d2 >= r * r || p.y > list[i + 3]) continue;
+                float a = d2 > 0.0001f ? Mathf.Atan2(dz, dx) : 0f, side = (goal.x - list[i]) * dz - (goal.z - list[i + 1]) * dx;      // on which side the way is shorter
                 a += (side > 0f ? -1f : 1f) * step / r;
-                p.x = circles[i] + Mathf.Cos(a) * r;
-                p.z = circles[i + 1] + Mathf.Sin(a) * r;
+                p.x = list[i] + Mathf.Cos(a) * r;
+                p.z = list[i + 1] + Mathf.Sin(a) * r;
+                hit = true;
+            }
+            return hit;
+        }
+
+        private static Vector3 AroundNew(Vector3 p, Vector3 goal, float wide, float step)
+        {
+            for (int k = 0; k < 3 && Past(circles, ref p, goal, wide, k > 0 ? 0f : step); k++) { }      // again: out of one it may be in the next
+            return p;
+        }
+
+        /// <summary>Out of trunks and houses, around them towards the goal: for bosses and birds, with the trees of the map itself. The same place if nothing is there.</summary>
+        internal static Vector3 Around(Vector3 p, Vector3 goal, float wide, float step)
+        {
+            if (up != 2 || p.y < -5f) return p;
+            for (int k = 0; k < 4; k++)
+            {
+                bool one = Past(circles, ref p, goal, wide, k > 0 ? 0f : step), two = Past(solid, ref p, goal, wide, k > 0 ? 0f : step);
+                if (!one && !two) break;
             }
             return p;
+        }
+
+        internal static Vector3 Free(Vector3 p, float wide) => Around(p, p, wide, 0f);
+        internal static bool Touches(Vector3 p, float wide) => Free(p, wide) != p;
+
+        /// <summary>A titan that wants to go on but has not moved for a while is led to the side. If that does not help it begins again somewhere else.</summary>
+        private sealed class Still { internal Vector3 At; internal float Since; internal int Tries; }
+        private static readonly Dictionary<int, Still> stuck = new Dictionary<int, Still>();
+
+        private static Vector3 Unstick(Component t, NavMeshAgent agent, Vector3 at, Vector3 goal)
+        {
+            float now = Time.time;
+            int id = t.GetInstanceID();
+            if (!stuck.TryGetValue(id, out var s)) { if (stuck.Count > 200) stuck.Clear(); stuck[id] = s = new Still { At = at, Since = now }; }
+            var d = new Vector3(goal.x - at.x, 0f, goal.z - at.z);
+            if (Flat(at, s.At.x, s.At.z) > 2f) { if (now - s.Since < 3f) s.Tries = 0; s.At = at; s.Since = now; return at; }
+            if (now - s.Since < 4.5f || d.magnitude < 9f || Nearest(at.x, at.z) < 22f) return at;      // arrived, or it has found somebody
+            if (!Outside(at) && !Touches(at, 5f)) return at;   // not because of us
+            s.Since = now;
+            s.At = at;
+            d.Normalize();
+            if (s.Tries++ < 2) return Free(at + new Vector3(-d.z, 0f, d.x) * ((s.Tries % 2 == 1 ? 6f : -6f) * s.Tries) + d * 2f, 2.5f);      // to the side, a bit further each time
+            s.Tries = 0;
+            if (!Outside(at) || Nearest(at.x, at.z) < 90f) return at;      // never in front of somebody's eyes
+            for (int k = 0; k < 12; k++)
+            {
+                var w = Walk(OuterPlace());
+                if (Nearest(w.x, w.z) < 90f || Flat(at, w.x, w.z) > 320f) continue;
+                agent.enabled = false;
+                t.transform.position = w;
+                agent.enabled = true;
+                return w;
+            }
+            return at;
         }
 
         private static void GuideTick(float dt)
@@ -555,7 +702,7 @@ namespace DoggoLeveling
                     if (w >= 0) g.Goal = w;
                     continue;
                 }
-                g.At = Around(g.At + d.normalized * (2.6f * dt), to, 4f, 2.6f * dt);
+                g.At = AroundNew(g.At + d.normalized * (2.6f * dt), to, 4f, 2.6f * dt);
                 g.T.position = g.At;
             }
         }
@@ -645,7 +792,9 @@ namespace DoggoLeveling
                 var agent = AgentOf(t);
                 if (agent == null || !agent.enabled || !agent.isOnNavMesh) continue;
                 var at = agent.nextPosition;
-                var to = Around(at, agent.destination, 1.5f, 0.3f);
+                var goal = agent.destination;
+                var to = AroundNew(Unstick(t, agent, at, goal), goal, t is TitanAI_Multi m && Mountain.Is(m) ? 7f : 1.6f, 0.3f);
+                if (!agent.enabled || !agent.isOnNavMesh) continue;
                 if (to != at) agent.nextPosition = to;
             }
         }
@@ -656,23 +805,25 @@ namespace DoggoLeveling
             AskRoom();
             string map = Plugin.Map;
             if (map != where) { where = map; Clear(); }
-            if (up && bark[0] == null) Clear();                // the same map once more
-            bool want = Map && Wanted();
-            if (up && !want) { Down(true); tried = 0; Plugin.Show("The Better Titan Forest is off"); return; }
-            if (!up)
+            if (up > 0 && bark[0] == null) Clear();                // the same map once more
+            int want = !Map ? 0 : Wanted() ? 2 : LookOnly() ? 1 : 0;
+            if (up > 0 && want != up) { if (up == 2) Plugin.Show("The Better Titan Forest is off"); Down(true); tried = 0; nextTry = Time.unscaledTime + 0.2f; return; }
+            if (up == 0)
             {
-                if (!want || Time.unscaledTime < nextTry || tried > 5) return;
+                if (want == 0 || Time.unscaledTime < nextTry || tried > 5) return;
                 nextTry = Time.unscaledTime + 1.5f;
                 int r = -1;
-                try { r = Build(); }
+                try { r = Build(want == 2); }
                 catch (Exception e) { why = "The forest could not be built: " + e.Message; Safe.WarnOnce("forestbuild", "better Titan Forest: " + e); }
                 if (r <= 0) { if (r < 0) tried++; Down(true); if (tried > 5) Plugin.Say(why, true); }
                 return;
             }
+            if (up != 2) return;
             if (busyUntil > 0f && Time.time > busyUntil) FreeEdge();
             var pm = PlayerManager.instance;
             if (pm == null || pm.player == null) return;
             Stream(pm.player.transform.position);
+            try { Sky.Tick(); } catch (Exception e) { Safe.WarnOnce("sky", "day, night and birds: " + e); }
             if (PhotonNetwork.InRoom && !PhotonNetwork.IsMasterClient) return;
             if (Time.time >= nextLook) { nextLook = Time.time + 0.4f; LookHeads(); }
             int outs = 0;

@@ -186,11 +186,12 @@ namespace DoggoLeveling
 
         // ---- what the others see ----
 
-        private sealed class Seen { internal NetworkAssign Who; internal int Hat = -1; internal string Text = ""; internal GameObject Go; internal TMPro.TextMeshPro Sign; internal Vector3 Last; internal float Next; internal int Look; internal string Clan; }
+        private sealed class Seen { internal NetworkAssign Who; internal int Hat = -1; internal string Text = ""; internal GameObject Go; internal TMPro.TextMeshPro Sign; internal Vector3 Last; internal int Look, Dice; internal string Clan; }
         private static readonly Dictionary<int, Seen> seen = new Dictionary<int, Seen>();
         private static readonly List<int> gone = new List<int>();
-        private static float nextSlow, nextBit;
-        private static Vector3 last;
+        private static float nextSlow;
+        private static Vector3 last, older;
+        private static int dice;
 
         internal static void Clear() { seen.Clear(); }   // the objects go with the level
 
@@ -198,8 +199,6 @@ namespace DoggoLeveling
         internal static void Redo() { foreach (var s in seen.Values) { if (s.Go != null) Object.Destroy(s.Go); s.Hat = -1; } }
 
         private static void Drop(Seen s) { if (s.Go != null) Object.Destroy(s.Go); if (s.Sign != null) Object.Destroy(s.Sign.gameObject); }
-
-        private static void TrailBit(string model, Vector3 at) => Beasts.AddBit(model, at, Any * 0.6f, 0.9f, model == "iceshard" ? 0.8f : 0.3f, 0.02f, false);
 
         private static void WhoIsHere()
         {
@@ -250,7 +249,7 @@ namespace DoggoLeveling
             if (s.Go != null)
             {
                 s.Go.SetActive(true);
-                if (Link.HeadPose(s.Who, out var top, out var turned)) s.Go.transform.SetPositionAndRotation(top + turned * new Vector3(0f, 0.12f, 0f), turned);      // on the head itself, turned and tilted with it
+                if (Link.HeadPose(s.Who, out var top, out var turned)) s.Go.transform.SetPositionAndRotation(top + turned * new Vector3(0f, 0.12f, -0.085f), turned);      // on the head itself, turned and tilted with it
                 else s.Go.transform.SetPositionAndRotation(head + Vector3.up * 0.16f, Quaternion.Euler(0f, s.Who.transform.eulerAngles.y, 0f));
             }
 
@@ -266,11 +265,9 @@ namespace DoggoLeveling
                 s.Sign.transform.SetPositionAndRotation(head + Vector3.up * 0.78f, way.sqrMagnitude > 0.01f ? Quaternion.LookRotation(way) : Quaternion.identity);
                 s.Sign.transform.localScale = Vector3.one * (1f + far * 0.03f);
             }
-            if (trail <= 0 || trail >= Looks[Trail].Length || Time.time < s.Next) return;
-            float moved = Vector3.Distance(s.Last, head);
-            if (moved > 1.1f && moved < 30f) TrailBit(Looks[Trail][trail].Model, head - Vector3.up * 0.9f);
+            if (trail <= 0 || trail >= Looks[Trail].Length || Vector3.Distance(s.Last, head) < 0.4f) return;
+            Air.Trail(trail, s.Last - Vector3.up * 0.9f, head - Vector3.up * 0.9f, ref s.Dice);
             s.Last = head;
-            s.Next = Time.time + 0.12f;
         }
 
         // ---- coins for others ----
@@ -408,10 +405,9 @@ namespace DoggoLeveling
             Vector3 me = pm.centerEyeAnchor.transform.position;
             foreach (var s in seen.Values) Follow(s, me);
             int trail = Worn(Trail);                     // mine: behind me
-            if (trail == 0 || Time.time < nextBit) return;
-            nextBit = Time.time + 0.12f;
-            float moved = Vector3.Distance(last, me);
-            if (moved > 1.1f && moved < 30f) TrailBit(Looks[Trail][trail].Model, last - Vector3.up);
+            if (trail == 0 || Vector3.Distance(last, me) < 0.4f) return;
+            Air.Trail(trail, older - Vector3.up, last - Vector3.up, ref dice);
+            older = last;
             last = me;
         }
 

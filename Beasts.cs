@@ -124,6 +124,8 @@ namespace DoggoLeveling
         private static readonly int[] health = new int[5];
         private static readonly bool[] had = new bool[5], legShown = new bool[4];
         private static readonly HashSet<int> helped = new HashSet<int>();
+        private static readonly float[] Widths = { 5f, 6f, 4f, 5f, 7f, 6f, 6f, 2.2f, 0f };      // how wide each boss is for trees and houses
+        private static float nextCrash;
         private static int act = -1, cues, seq, lastAct = -1, target = -1, want = -1;
         private static Vector3 pos, shown, aim, home, from, flat = Vector3.forward;
         private static readonly Vector3[] sw = new Vector3[3];        // the three trees he swings through
@@ -269,6 +271,7 @@ namespace DoggoLeveling
 
         internal static void AddBit(string model, Vector3 where, Vector3 way, float time, float size, float grow, bool falls)
         {
+            if (Air.Instead(model, where, way, time, size, grow)) return;
             if (bits.Count >= Detail.MostBits) return;
             var g = Thing(model);
             if (g == null) return;
@@ -591,6 +594,7 @@ namespace DoggoLeveling
         {
             if (Model(kinds[which].Model) == null) { Plugin.Say("beasts.txt is missing from the mod", true); return; }
             kind = which;
+            if (which != Ripper) where = Forest.Free(where, 9f);
             home = where;
             var away = new Vector3(where.x - caller.x, 0f, where.z - caller.z);
             away = away.magnitude > 2f ? away.normalized : Vector3.forward;
@@ -1364,12 +1368,28 @@ namespace DoggoLeveling
                 return;
             }
             if (!on) return;
-            if (Games.Host) Lead(dt); else if (Time.time - heard > 12f) { Remove(); return; }
+            float wide = kind >= 0 && kind < Widths.Length ? Widths[kind] : 0f;      // trees and houses of the better Titan Forest are in their way too
+            if (Games.Host)
+            {
+                var was = pos;
+                Lead(dt);
+                if (wide > 0f && Forest.Whole) pos = Forest.Around(pos, act >= 0 ? aim : target >= 0 && Games.HeadOf(target, out var hunted) ? hunted : home, wide, Mathf.Min(Vector3.Distance(was, pos), 1f));
+            }
+            else if (Time.time - heard > 12f) { Remove(); return; }
             if (root == null && !BuildIt()) return;
             Vector3 before = shown;
             shown = Vector3.Distance(shown, pos) > (kind == Kraken ? 8f : kind == Samurai && (act == A3 || act == A5) ? 5f : 60f) ? pos : Vector3.Lerp(shown, pos, 1f - Mathf.Exp(-10f * dt));
             facing += Mathf.DeltaAngle(facing, yaw) * (1f - Mathf.Exp(-8f * dt));
             moved = Mathf.Lerp(moved, Vector3.Distance(shown, before) / Mathf.Max(dt, 0.001f), 6f * dt);
+            if (moved > 12f && wide > 0f && Time.time > nextCrash && Forest.Whole && Forest.Touches(shown, wide + 0.8f))      // it runs into something: bark and stones fly
+            {
+                nextCrash = Time.time + 1.3f;
+                var hit = shown + Quaternion.Euler(0f, facing, 0f) * Vector3.forward * wide;
+                Air.Dust(hit, 13f);
+                Burst("bleaf", hit + Vector3.up * 12f, 8, 9f, 1.2f);
+                for (int i = 0; i < 4; i++) AddBit("brock", hit + Vector3.up * 3f, UnityEngine.Random.insideUnitSphere * 9f + Vector3.up * 6f, 1.8f, UnityEngine.Random.Range(0.4f, 1f), 0.04f, true);
+                Sfx.Play("thud", hit, 1f, 60f, UnityEngine.Random.Range(0.7f, 0.9f));
+            }
             if (!Games.Host && Time.time > nextGround) { nextGround = Time.time + 0.3f; gy = FloorAt(shown, Like == Roc || kind == Wyrm || kind == Kraken ? home.y : shown.y); }
             if (kind == Wyrm && (trail.Count == 0 || Vector3.Distance(trail[0], shown) > 0.6f)) { trail.Insert(0, shown); if (trail.Count > 200) trail.RemoveAt(trail.Count - 1); }
             if (Own) OwnTick();

@@ -673,12 +673,24 @@ namespace DoggoLeveling
                     {
                         to = aim - (far > 0.1f ? way / far : Vector3.zero) * 3f;
                         to.y = Ground(to, pos.y);
+                        to = Forest.Free(to, 8f);
                     }
                     Link.SendOwn("frostatk", next, to, target);
                     Begin(next, to, target);
                     if (next == Leap) pos = to;
                     nextAttack = Time.time + Length[next] / rate + (Rage ? 0.25f : 0.8f);
                 }
+            }
+            if (Forest.Whole)                                  // around trees and houses
+            {
+                var free = Forest.Around(pos, aim, 8f, 14f * dt);
+                if (walking && Time.time > nextBump && Vector3.Distance(free, pos) > 0.05f)
+                {
+                    nextBump = Time.time + 1.6f;
+                    Air.Dust(free + (aim - free).normalized * 8f, 11f);
+                    Sfx.Play("thud", pos, 0.9f, 50f, 0.8f);
+                }
+                pos = free;
             }
             if (Time.time > nextFloor) { nextFloor = Time.time + 0.2f; floor = Ground(pos, pos.y); }
             pos.y = Mathf.Lerp(pos.y, floor, 1f - Mathf.Exp(-4f * dt));
@@ -1015,7 +1027,7 @@ namespace DoggoLeveling
         private static readonly List<Drop> drops = new List<Drop>();
         private static readonly List<Wave> waves = new List<Wave>();
         private const float WaveSpeed = 27f, WaveTime = 1.15f;
-        private static float nextFog, nextDrop;
+        private static float nextFog, nextDrop, nextBump;
 
         private static void Begin(int what, Vector3 to, int who)
         {
@@ -1179,6 +1191,7 @@ namespace DoggoLeveling
         internal static void Ring(Vector3 where)
         {
             waves.Add(new Wave { At = where, From = Time.time });
+            Air.Dust(where, 15f);
             for (int i = 0; i < 26; i++) Cloud(where + Vector3.up, Quaternion.Euler(0f, i * 13.8f, 0f) * Vector3.forward * WaveSpeed, WaveTime, 2f, 5f);
         }
 
@@ -1214,7 +1227,7 @@ namespace DoggoLeveling
         }
 
         private static GameObject beam;
-        private static readonly Material[] glows = new Material[2], fogs = new Material[2];
+        private static readonly Material[] glows = new Material[2];
         private static Material Glow() => Plain(glows, S.Glow);
 
         /// <summary>One see-through material for each boss.</summary>
@@ -1259,13 +1272,9 @@ namespace DoggoLeveling
 
         internal static void Cloud(Vector3 where, Vector3 way, float time, float size, float grow)
         {
-            if (puffs.Count > 230) return;
-            var g = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            Object.DestroyImmediate(g.GetComponent<Collider>());
-            g.GetComponent<Renderer>().sharedMaterial = Plain(fogs, S.Fog);
-            g.transform.position = where;
-            g.transform.localScale = Vector3.one * size;
-            puffs.Add(new Bit { Go = g, Way = way, Born = Time.time, Ends = Time.time + time, Size = size, Grow = grow });
+            float big = Mathf.Max(size, grow);
+            if (kind == 1) Air.Wave(where, way, time, big * 0.8f);      // the Mountain Titan: earth and stones
+            else Air.Smoke(where, way, big * 1.2f, time * 1.4f, new Color32(0xD2, 0xE6, 0xF3, 0x98));      // cold white mist
         }
 
         internal static void Shards(Vector3 where, int count)

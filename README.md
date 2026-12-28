@@ -13,6 +13,30 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Games, Bosses, Shop, Pets, Awards and Settings.
 3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. Delete any older DoggoLeveling folder there, so there is only one copy.
 
+## New in 1.42
+**Titan Forest has its own page** in *Better levels*, with everything about that map on it.
+- **Only the host** of a server can switch the Better Titan Forest, how many titans there are, and day and night. Everyone with the mod sees it.
+- **Only the better look:** a second switch, for you alone. Better bark, leaves and floor on the old map, without the new places. It works on every server, also when the host does not have the mod.
+
+**The forest**
+- **Light.** This map has nearly no light for new things, so the houses and trees of 1.39 to 1.41 were almost black in the game. Now they are lit, darker inside and in corners, and warm near lamps.
+- **A new floor:** earth, roots, moss and fallen leaves, for the whole map.
+- **Day and night.** A day takes 14 minutes and is the same for everyone. At night lamps and windows shine. The host can also choose always day or always night.
+- **Birds** fly in flocks between the trunks and sing by day. **Crickets** sing, more of them at night, and a few hop around your feet. At night there are fireflies and an owl.
+- **The lodge is repaired:** the porch, the stairs, the roof at the back, the balcony door and the banners.
+- **You can enter everything** that has a door, a floor or a nest. All 197 rooms and platforms were checked with a body of your size, and 14 of them were blocked before.
+
+**Bosses and titans**
+- **All bosses go around trees and houses** of the Better Titan Forest. When one runs into something fast, bark, stones and dust fly. Before, they walked through the new things. (The Wall Ripper is only on Shiganshina.)
+- **Titans don't stay stuck:** one that has not moved for a few seconds is led to the side, and if that does not help it begins again somewhere else.
+- **Better dust** on every map: soft clouds that roll over the ground, with earth, stones and leaves in them.
+
+**Looks**
+- **All seven trails are new:** sparks, leaves, clouds, slime, fire with smoke, ice and jewels. They follow your whole way now, without gaps.
+- **Hats sit further back** on the head.
+
+Everyone in a server needs 1.42 to see the same forest and the same time of day.
+
 ## New in 1.41
 **No two buildings in the Better Titan Forest are the same now.** Before, every windmill was the same windmill. All 100 of them have their own plan:
 - **Towers:** a house on legs, two with a bridge between them, a mast with three nests, one with a big bow, one with a lamp of glass..

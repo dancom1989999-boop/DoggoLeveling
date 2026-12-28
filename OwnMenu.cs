@@ -38,6 +38,7 @@ namespace DoggoLeveling
             GamesPage(menu.Page("games", "Games"));
             BossesPage(menu.Page("bosses", "Bosses"));
             LevelsPage(menu.Page("levels", "Better levels"));
+            ForestPage(menu.Page("forest", "Titan Forest"));
             Shop(menu, menu.Page("shop", "Shop"));
             PetsPage(menu.Page("pets", "Pets"));
             Awards(menu, menu.Page("awards", "Awards"));
@@ -385,12 +386,23 @@ namespace DoggoLeveling
 
         private static void LevelsPage(PageBuilder p)
         {
-            p.Text("Maps of the game, made bigger and better. In a server the " + Paint("host", Gold) + " switches them, and everyone with the mod sees them.")
-                .Header("Titan Forest")
+            p.Text("Maps of the game, made better. Each one has its own page.")
+                .SubPage("Titan Forest", "forest").Id("ToForest")
+                .Text(Forest.Status).Id("LevelsForestText")
+                .Text(Small("More maps can come later. Only the host of a server can switch a whole map, and everyone with the mod sees it. The better look you can always use for yourself.")).Id("LevelsInfo");
+        }
+
+        private static void ForestPage(PageBuilder p)
+        {
+            p.Text("Only the " + Paint("host of the server", Gold) + " can switch these. Everyone with the mod sees them.").Id("ForestHost")
                 .Toggle("Better Titan Forest", Forest.Wanted, Forest.Set).Flags(EntryFlags.MasterOnly).Id("BetterForest").Tip("Off = the map as it always was.")
                 .Text(Forest.Status).Id("BetterForestText");
             if (Forest.Limit != null) p.Int("Titans at once", Forest.Limit, 12, 40).Flags(EntryFlags.MasterOnly).Id("ForestTitans").Tip("The game's own limit is 12. If the game gets slow, choose fewer.");
-            p.Text(Small("The forest goes on far behind its old edge: new trees, a big lodge instead of the cabin, villages, mills, towers, ruins, refill stations, and one giant house of a lumberjack. Titans begin out there too, near the players.")).Id("ForestInfo");
+            if (Sky.Mode != null) p.Choice("Day and night", Sky.Modes, () => Sky.Mine, Sky.Choose).Flags(EntryFlags.MasterOnly).Id("ForestDay").Tip("A whole day takes 14 minutes.").Text(Sky.Status).Id("ForestDayText");
+            p.Header("Only for you")
+                .Toggle("Only the better look", Forest.LookOnly, Forest.SetLook).Id("ForestLook").Tip("Better trees, leaves and floor, without the new places. Only you see it, and it works on every server.")
+                .Text(Forest.LookStatus).Id("ForestLookText")
+                .Text(Small("The forest goes on far behind its old edge: a big lodge instead of the cabin, villages, mills, towers, ruins, refill stations, one giant house of a lumberjack, birds, crickets, and nights with lamps and fireflies. Titans begin out there too, near the players.")).Id("ForestInfo");
         }
 
         private static void GamesPage(PageBuilder p)
