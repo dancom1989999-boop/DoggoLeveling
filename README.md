@@ -16,6 +16,7 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 ## New in 1.56
 
 * **Training grounds, the edge of the map:** the mountains have pointed tops and no more upright stripes, and the hills stand in the same mist as the trees of the camp, so trees far away no longer stand pale in front of bright green.
+* **The mountains stand still:** they belong to the map now and no longer move along with you.
 * **Darker leaves** on the trees and bushes, without the light streaks.
 * **The dummy range** has a wall of pointed trunks behind it instead of the grey slab, with round boards to aim at, straw bales, a lane for each dummy, lanterns and the flag of the camp.
 

@@ -232,7 +232,8 @@ namespace DoggoLeveling
                 if (refill == null) refill = GameObject.Find("Box-Refill");
                 foreach (var w in ways) { Lay(w, ground, 0.05f); w.Go.SetActive(false); }      // they come with Dim
                 Lay(hills, far, 0f);
-                hills.Go.transform.localScale = Vector3.one * 0.93f;      // the highest tops would be behind the end of what can be seen
+                hills.Go.transform.localScale = Vector3.one * 0.66f;      // they stand around the middle of the map and stay there. So small that the highest top is not behind the end of what can be seen, from any corner
+                hills.Go.transform.position = new Vector3(-10f, 0f, 65f);
                 Sky.Far(hills.Go, far);
                 foreach (var s in own) { s.Stand = 0; s.Leaves = s.Name.StartsWith("leaves"); }
                 foreach (var t in stands)
@@ -319,7 +320,6 @@ namespace DoggoLeveling
                     if (best.State == 2) left--;
                 }
                 for (int i = 0; i < 4 && i < ways.Count; i++) Dim(ways[turn++ % ways.Count], me);
-                if (hills.Go != null) hills.Go.transform.position = new Vector3(me.x, 0f, me.z);      // always equally far away
                 if (lampMat != null) lampMat.color = Color.Lerp(LampDay, LampNight, Sky.Dark);
             }
 
