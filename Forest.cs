@@ -15,7 +15,7 @@ using Object = UnityEngine.Object;
 
 namespace DoggoLeveling
 {
-    internal static class Forest
+    internal static partial class Forest
     {
         private const string Key = "dgForest";
         private const float CellSize = 160f;
@@ -74,6 +74,7 @@ namespace DoggoLeveling
 
         internal static void Init()
         {
+            Camp.Init();
             wantIt = Plugin.Cfg.Bind("Maps", "BetterTitanForest", false, "Better Titan Forest: the map goes on behind its old edge. In a server the host decides.");
             wantLook = Plugin.Cfg.Bind("Maps", "BetterTitanForestLook", false, "Titan Forest: only the better trees, leaves and floor, for you alone, while the Better Titan Forest itself is off. Works on every server.");
             Limit = Plugin.Cfg.Bind("Maps", "BetterTitanForestTitans", 24, new ConfigDescription("Better Titan Forest: how many titans there are at once. The game's own limit is 12.", new AcceptableValueRange<int>(12, 40)));
@@ -88,7 +89,8 @@ namespace DoggoLeveling
         internal static bool Wanted() => PhotonNetwork.InRoom ? roomSays == 1 : wantIt != null && wantIt.Value;
         /// <summary>May I switch it: the host, or alone.</summary>
         internal static bool Mine => !PhotonNetwork.InRoom || PhotonNetwork.IsMasterClient;
-        internal static bool Whole => up == 2;
+        internal static bool Whole => up == 2 || Camp.Up;      // the camp has the same rules for bosses: around its houses
+        internal static bool Here => up == 2;                  // only the forest
         internal static bool LookOnly() => wantLook != null && wantLook.Value;
         internal static void SetLook(bool on) { wantLook.Value = on; nextTry = 0f; tried = 0; Plugin.Say(on ? "Titan Forest: only the better look, for you alone" : "The better look on its own: off"); }
         internal static string LookStatus() => up == 1 ? "You see the better look now." : up == 2 ? "The whole forest is on, so this is not needed now." : LookOnly() ? "You see it on the Titan Forest map." : "";
@@ -618,9 +620,14 @@ namespace DoggoLeveling
                 t.Go.transform.rotation = turn;
                 return;
             }
-            var s = shapes[t.What];
+            MakeHouse(t, shapes[t.What]);
+        }
+
+        private static void MakeHouse(Thing t, Shape s)
+        {
             if (t.State == 0)
             {
+                var turn = Quaternion.Euler(0f, t.Yaw, 0f);
                 t.Go = Look("DoggoLeveling_House", null, MeshOf(s), houseMat);
                 if (s.Lamps != null) Look("lamps", t.Go.transform, s.Lamps, lampMat);
                 t.Go.transform.SetPositionAndRotation(t.At, turn);
@@ -831,17 +838,18 @@ namespace DoggoLeveling
 
         private static Vector3 AroundNew(Vector3 p, Vector3 goal, float wide, float step)
         {
-            for (int k = 0; k < 3 && Past(circles, ref p, goal, wide, k > 0 ? 0f : step); k++) { }      // again: out of one it may be in the next
+            for (int k = 0; k < 3 && Past(Camp.Up ? Camp.Circles : circles, ref p, goal, wide, k > 0 ? 0f : step); k++) { }      // again: out of one it may be in the next
             return p;
         }
 
         /// <summary>Out of trunks and houses, around them towards the goal: for bosses and birds, with the trees of the map itself. The same place if nothing is there.</summary>
         internal static Vector3 Around(Vector3 p, Vector3 goal, float wide, float step)
         {
-            if (up != 2 || p.y < -5f) return p;
+            if (!Whole || p.y < -5f) return p;
+            float[] a = Camp.Up ? Camp.Circles : circles, b = Camp.Up ? Camp.Trees : solid;
             for (int k = 0; k < 4; k++)
             {
-                bool one = Past(circles, ref p, goal, wide, k > 0 ? 0f : step), two = Past(solid, ref p, goal, wide, k > 0 ? 0f : step);
+                bool one = Past(a, ref p, goal, wide, k > 0 ? 0f : step), two = Past(b, ref p, goal, wide, k > 0 ? 0f : step);
                 if (!one && !two) break;
             }
             return p;
@@ -918,6 +926,7 @@ namespace DoggoLeveling
         internal static void Tick()
         {
             if (wantIt == null) return;
+            Camp.Tick();
             AskRoom();
             string map = Plugin.Map;
             if (map != where) { where = map; Clear(); }

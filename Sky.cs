@@ -40,7 +40,7 @@ namespace DoggoLeveling
 
         internal static string Status()
         {
-            if (!Forest.Whole) return "";
+            if (!Forest.Here) return "";
             return mode != 0 ? Modes[mode] + "." : "Now it is " + (when < 0.48f ? "day" : when < 0.62f ? "evening" : when < 0.88f ? "night" : "morning") + ".";
         }
 

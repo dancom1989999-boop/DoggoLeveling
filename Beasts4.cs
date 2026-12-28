@@ -84,7 +84,7 @@ namespace DoggoLeveling
             Away(jkProp); Away(jkAxe);
             jkProp = jkAxe = null;
             jkPulling = -1; jkHeld = 0f;
-            if (!Forest.Whole) return;
+            if (!Forest.Here) return;
             Forest.TreesBack();
             Forest.ShakeTrees(shown, 0f);
             Sky.Burn(0f);

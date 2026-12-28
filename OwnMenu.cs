@@ -390,6 +390,9 @@ namespace DoggoLeveling
             p.Text("Maps of the game, made better. Each one has its own page.")
                 .SubPage("Titan Forest", "forest").Id("ToForest")
                 .Text(Forest.Status).Id("LevelsForestText")
+                .Header("Training")
+                .Toggle("Foxwood Camp", Forest.Camp.Wanted, Forest.Camp.Set).Flags(EntryFlags.MasterOnly).Id("FoxwoodCamp").Tip("A whole camp around the Training field: barracks, a mess hall, stables, a smithy, tall frames to swing through and a training course.")
+                .Text(Forest.Camp.Status).Id("FoxwoodCampText")
                 .Text(Small("More maps can come later. Only the host of a server can switch a whole map, and everyone with the mod sees it. The better look you can always use for yourself.")).Id("LevelsInfo");
         }
 
