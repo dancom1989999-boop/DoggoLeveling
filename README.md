@@ -13,6 +13,13 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Games, Bosses, Shop, Pets, Awards and Settings.
 3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. Delete any older DoggoLeveling folder there, so there is only one copy.
 
+## New in 1.54
+
+* **Bushes are round and green from every side.** They were flat pictures stuck through each other, which showed as dark slits. Camp and Utgard.
+* **The three bridge towers of the camp stand in a corner now**, so each hanging bridge leaves through the middle of a side instead of through a corner post. The rails are open where a bridge or the ladder comes in, posts hold the bridge ropes, and the block they cut hangs in a frame instead of lying on the beams.
+
+Everyone in a server needs 1.54.
+
 ## New in 1.53
 
 **Everything was modelled again in Blender**, and all three maps were checked piece by piece.
