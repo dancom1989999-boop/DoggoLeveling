@@ -15,12 +15,12 @@ namespace DoggoLeveling
         internal static readonly string[] Names = { "Worse", "Bad", "Fair", "Good", "Very good", "The best" };
         internal static readonly string[] About =
         {
-            "For a slow PC: rough shapes, no small parts, almost no dust, no shadows.",
-            "Rough shapes, few small parts and little dust.",
+            "For a slow PC: rough shapes, blurry pictures, a plain floor, near trees only, almost no dust or birds, no shadows.",
+            "Rough shapes, softer pictures, a plain floor, few small parts and little dust.",
             "A bit simpler than normal.",
-            "How it always looked.",
-            "Rounder shapes with soft edges, fur, leaves and spikes, stone and wood on the walls.",
-            "As much as there can be: thick fur and scales, moss and cracks in the walls, banners, candles and torches that light up the room. For a fast PC."
+            "The normal look.",
+            "Rounder shapes with soft edges, fur, leaves and spikes, stone and wood on the walls, sharper pictures, more birds and dust, and you see further.",
+            "As much as there can be: thick fur and scales, moss and cracks in the walls, banners, candles and torches that light up the room, the sharpest pictures and the furthest view. For a fast PC."
         };
         internal const int Good = 3;
 
@@ -50,6 +50,8 @@ namespace DoggoLeveling
             Dungeon.Rebuild();
             Arms.Rebuild();
             Gym.Redo();
+            Forest.Again();
+            Pictures();
             Game();
             Plugin.Say("Graphics: " + Names[i]);
         }
@@ -62,6 +64,20 @@ namespace DoggoLeveling
         private static ShadowQuality shadows;
         private static ShadowResolution sharp;
         private static AnisotropicFiltering slanted;
+
+        private static float nextPictures;
+        /// <summary>How fine all pictures of this mod are: capes, blades, handles, pets, bosses, the forest.</summary>
+        internal static void Pictures()
+        {
+            float bias = new[] { 2.2f, 1.2f, 0.5f, 0f, -0.3f, -0.6f }[Level];
+            int slant = new[] { 1, 1, 2, 4, 9, 16 }[Level];
+            foreach (var t in Resources.FindObjectsOfTypeAll<Texture2D>())
+            {
+                if (t == null || t.name == null || !t.name.StartsWith("DoggoLeveling", StringComparison.Ordinal) || t.mipmapCount < 2) continue;
+                t.anisoLevel = slant;
+                t.mipMapBias = bias - (t.name.EndsWith("leaves.png", StringComparison.Ordinal) ? 0.7f : 0f);
+            }
+        }
 
         /// <summary>Also after each new level.</summary>
         internal static void Game()
@@ -511,6 +527,7 @@ namespace DoggoLeveling
 
         internal static void Tick()
         {
+            if (Level != Good && Time.unscaledTime > nextPictures) { nextPictures = Time.unscaledTime + 20f; Pictures(); }      // also those that were made since
             for (int i = 0; i < torches.Count; i++)
                 if (torches[i] != null) torches[i].intensity = 1.3f + 0.45f * Mathf.PerlinNoise(Time.time * 5f, i * 9.7f);
             if (Level != 5 || Time.time < nextMote || !Gym.Inside) return;

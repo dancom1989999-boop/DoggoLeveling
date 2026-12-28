@@ -35,6 +35,7 @@ namespace DoggoLeveling
         {
             int k = bright ? 1 : 0, i = 0;
             var all = bits[k];
+            if (pic < Glow && Detail.Level < 3 && UnityEngine.Random.value < 0.55f - 0.2f * Detail.Level) return;
             if (life <= 0f || float.IsNaN(at.x + at.y + at.z)) return;
             if (many[k] < Room) i = many[k]++;
             else for (int j = 1; j < many[k]; j++) if (all[j].Life - all[j].Age < all[i].Life - all[i].Age) i = j;      // full: the one that was nearly gone
@@ -93,6 +94,7 @@ namespace DoggoLeveling
                     Wave(at, way, life, big);
                     return true;
                 case "burst": Fire(at, way, Mathf.Max(big, 0.5f) * 1.15f, life); return true;
+                case "bfluff" when big < 0.05f: Add(Glow, false, at, way, life, 0.02f, 0.02f, 0f, 0f, 0f, Col(0xFFF4DC90)); return true;      // a speck in the light
                 case "bfluff": Smoke(at, way, Mathf.Max(big, 0.6f) * 1.5f, life * 1.2f, Col(InForest ? 0x6C727896u : 0xE4EAF096u)); return true;
                 case "bspark":
                     Add(Star, true, at, way, life, Mathf.Max(from, 0.25f) * 1.7f, 0.04f, 5f, 0.6f, 9f, Col(0xFFD070FF));
@@ -116,7 +118,7 @@ namespace DoggoLeveling
             var d = b - a;
             float l = d.magnitude;
             if (l < 0.05f || l > 30f) return;
-            int n = Mathf.Min((int)(l / 0.3f) + 1, Detail.Level < 2 ? 7 : 20);
+            int n = Mathf.Min((int)(l / new[] { 0.8f, 0.6f, 0.42f, 0.3f, 0.24f, 0.18f }[Detail.Level]) + 1, new[] { 6, 9, 14, 20, 26, 36 }[Detail.Level]);
             var drag = d.normalized * 1.2f;
             for (int i = 0; i < n; i++)
             {

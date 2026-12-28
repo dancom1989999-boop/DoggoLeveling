@@ -13,6 +13,22 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Games, Bosses, Shop, Pets, Awards and Settings.
 3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. Delete any older DoggoLeveling folder there, so there is only one copy.
 
+## New in 1.43
+**The floor of the Titan Forest**
+- **It does not repeat any more.** Before, the same six metres lay next to each other everywhere. Now the picture is larger, and it lies over itself again, turned, in another size and in changing colours, with darker, greener and browner places.
+- **The round path is back.** It runs where it always did on this map, about 600 metres across, with ruts, small stones and leaves on it. Eight buildings that stood on it or too close to it were moved next to it.
+
+**The graphics level works on everything new now**
+- **Titan Forest:** how sharp bark, leaves, houses and floor are, how rich the floor is, how far you see trees, houses and far trunks, and how round far trunks are
+- **Life:** how many birds, crickets and fireflies there are
+- **Dust and trails:** how thick they are
+- **All pictures of the mod:** capes, blades, handles, pets and bosses are softer on low levels and sharper on high ones
+- **Paint** in paintball: how many splashes stay
+
+It changes at once, also while you stand in the forest. *Worse* and *Bad* have the plain floor, where you can still see it repeat.
+
+Everyone in a server needs 1.43: some houses stand in other places.
+
 ## New in 1.42.1
 The Better Titan Forest was burned white in 1.42.0: the floor, the houses and the new trees were about twelve times too bright. They fit the dark forest now, and the birds, the dust and the night were set again to match. Players with 1.42.0 and 1.42.1 can play together.
 

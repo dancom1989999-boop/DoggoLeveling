@@ -17,7 +17,7 @@ namespace DoggoLeveling
     internal static class Paintball
     {
         private const float Lasts = 2.5f, Protected = 2f, OutTime = 3f;
-        private const int MostSplats = 160;
+        private static int MostSplats => new[] { 40, 70, 110, 160, 240, 400 }[Detail.Level];
 
         /// <summary>One kind of paint gun. Box: x y z, half sizes, colour (null = the colour of your team).</summary>
         internal sealed class Weapon

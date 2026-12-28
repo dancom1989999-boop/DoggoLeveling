@@ -33,6 +33,7 @@ namespace DoggoLeveling
         private static Shape refillShape, giantShape;
         private static readonly List<Thing> things = new List<Thing>();
         private static readonly List<Cell> cells = new List<Cell>();
+        private static float[] road;                            // 96 points around the path of the map: x, z
         private static float[] circles, solid, walk, trunk;    // x, z, how wide, how high: the new things, and the trees of the map itself; x, z; for 8 kinds at 6 heights: height, x, z, how thick
 
         private static ConfigEntry<bool> wantIt;
@@ -44,10 +45,10 @@ namespace DoggoLeveling
         private sealed class Tint { internal Material Mat; internal Color Was; }
         private static readonly List<Tint> tints = new List<Tint>();
         private static readonly List<Terrain> floors = new List<Terrain>();
-        private static GameObject floorGo;
-        private static Mesh floorMesh;
-        private static Material floorMat, lampMat;
-        private static Texture2D floorTex;
+        private static readonly List<GameObject> floorGo = new List<GameObject>();
+        private static readonly List<Mesh> floorMesh = new List<Mesh>();
+        private static Material floorMat, lampMat, layerMat, roadMat;
+        private static Texture2D floorTex, roadTex;
         private static int tried;
         private static float nextTry, busyUntil, nextPush, nextAsk;
         private static int roomSays = -1;                      // 1 on, 0 off, -1 nothing yet
@@ -166,6 +167,7 @@ namespace DoggoLeveling
                 circles = Floats(r, r.ReadInt32() * 4);
                 solid = Floats(r, r.ReadInt32() * 4);
                 walk = Floats(r, r.ReadInt32() * 2);
+                road = Floats(r, r.ReadInt32() * 2);
                 trunk = Floats(r, 8 * Highs * 4);
             }
         }
@@ -194,7 +196,7 @@ namespace DoggoLeveling
         {
             const int side = 60;
             const float big = 48f;
-            floorMat = new Material(barkMat) { name = "DoggoLeveling_Floor", mainTexture = floorTex, color = new Color(1.15f, 1.15f, 1.15f) };
+            if (floorMat == null) floorMat = new Material(barkMat) { name = "DoggoLeveling_Floor", mainTexture = floorTex, color = new Color(1.15f, 1.15f, 1.15f) };
             var v = new Vector3[side * side * 4];
             var n = new Vector3[v.Length];
             var uv = new Vector2[v.Length];
@@ -209,14 +211,105 @@ namespace DoggoLeveling
                     float ny = 0.52f + 0.48f * Mathf.Clamp01(0.6f * Mathf.PerlinNoise(x * 0.43f, z * 0.43f) + 0.4f * Mathf.PerlinNoise(x * 1.1f + 9f, z * 1.1f + 4f));      // soft light and dark places
                     v[a] = new Vector3((x - side / 2) * big, 0f, (z - side / 2) * big);
                     n[a] = new Vector3(Mathf.Sqrt(1f - ny * ny), ny, 0f);
-                    uv[a] = new Vector2(k > 1 ? 8f : 0f, k == 1 || k == 2 ? 8f : 0f);
+                    uv[a] = new Vector2(k > 1 ? 5f : 0f, k == 1 || k == 2 ? 5f : 0f);
                 }
             }
-            floorMesh = new Mesh { name = "DoggoLeveling_Floor", vertices = v, normals = n, uv = uv, triangles = t };
-            floorMesh.RecalculateBounds();
-            floorGo = Look("DoggoLeveling_Floor", null, floorMesh, floorMat);
-            floorGo.transform.position = new Vector3(0f, 0.04f, 0f);
+            FloorPart(new Mesh { name = "DoggoLeveling_Floor", vertices = v, normals = n, uv = uv, triangles = t }, floorMat, 0.04f);
+            if (Detail.Level > 1) FloorLayer(0.65f, 13.3f, 3f, 0.35f, 0.95f, 0.055f);
+            if (Detail.Level >= Detail.Good) FloorLayer(-1.24f, 7.3f, 11f, 0f, 0.7f, 0.065f);
+            FloorRoad();
+            if (floors.Count > 0) return;                      // only made again
             foreach (var old in Terrain.activeTerrains) if (old != null && old.enabled) { floors.Add(old); old.enabled = false; }      // what you stand on stays, only its look goes
+        }
+
+        private static void FloorPart(Mesh m, Material mat, float y)
+        {
+            m.RecalculateBounds();
+            floorMesh.Add(m);
+            if (mat == null) return;
+            var g = Look("DoggoLeveling_Floor", null, m, mat);
+            g.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            g.transform.position = new Vector3(0f, y, 0f);
+            floorGo.Add(g);
+        }
+
+        private static float Bumps(float x, float z) => Mathf.Clamp01(Mathf.PerlinNoise(x + 200.3f, z + 200.7f) * 1.3f - 0.15f);
+
+        /// <summary>The same picture once more over the floor: turned, in another size, here more and there less, in changing colours. So nothing repeats that you could see.</summary>
+        private static void FloorLayer(float turn, float size, float seed, float least, float most, float y)
+        {
+            const int side = 240;
+            const float cell = 8.2f;
+            int row = side + 1;
+            var v = new Vector3[row * row];
+            var uv = new Vector2[v.Length];
+            var c = new Color[v.Length];
+            var t = new int[side * side * 6];
+            float co = Mathf.Cos(turn), si = Mathf.Sin(turn);
+            for (int i = 0; i < v.Length; i++)
+            {
+                float x = (i % row - side / 2) * cell, z = (i / row - side / 2) * cell;
+                float a = Mathf.Clamp01((0.6f * Bumps(x / 19f + seed, z / 19f) + 0.4f * Bumps(x / 11f, z / 11f + seed) - 0.5f) * 3f + 0.5f);
+                float light = 0.575f * (0.68f + 0.6f * Bumps(x / 47f, z / 47f + seed)), warm = Mathf.Clamp01((Bumps(x / 31f + seed, z / 31f + 7f) - 0.5f) * 2f + 0.5f);
+                v[i] = new Vector3(x, 0f, z);
+                uv[i] = new Vector2((x * co - z * si) / size, (x * si + z * co) / size);
+                c[i] = new Color(light * (0.82f + 0.28f * warm), light * (1.06f - 0.1f * warm), light * (0.8f + 0.02f * warm), Mathf.Lerp(least, most, a));
+            }
+            for (int i = 0, b = 0; i < side * side; i++, b += 6) { int o = i / side * row + i % side, u = o + row; t[b] = o; t[b + 1] = u; t[b + 2] = u + 1; t[b + 3] = o; t[b + 4] = u + 1; t[b + 5] = o + 1; }
+            if (layerMat == null) layerMat = Air.Plain("Sprites/Default", floorTex, 2604);      // right after everything solid, before smoke and glass
+            FloorPart(new Mesh { name = "DoggoLeveling_Floor", vertices = v, uv = uv, colors = c, triangles = t }, layerMat, y);
+        }
+
+        /// <summary>The round path of the map, where it always was.</summary>
+        private static void FloorRoad()
+        {
+            const float half = 7.5f, tile = 15f;
+            int points = road.Length / 2, fine = Detail.Level < 2 ? 2 : Detail.Level > 3 ? 8 : 4, rows = points * fine;
+            if (points < 4) return;
+            var mid = new Vector3[rows + 1];
+            float far = 0f, at = 0f;
+            for (int i = 0; i <= rows; i++)                    // a smooth line through the points
+            {
+                Vector3 P(int k) { int q = (i / fine + k + points) % points * 2; return new Vector3(road[q], 0f, road[q + 1]); }
+                Vector3 a = P(-1), b = P(0), c = P(1), d = P(2);
+                float w = i % fine / (float)fine;
+                mid[i] = (b * 2f + (c - a) * w + (a * 2f - b * 5f + c * 4f - d) * (w * w) + (b * 3f - a - c * 3f + d) * (w * w * w)) * 0.5f;
+                if (i > 0) far += Vector3.Distance(mid[i], mid[i - 1]);
+            }
+            float fit = Mathf.Round(far / tile) / far;
+            var v = new Vector3[(rows + 1) * 2];
+            var uv = new Vector2[v.Length];
+            var col = new Color[v.Length];
+            var t = new int[rows * 6];
+            for (int i = 0; i <= rows; i++)
+            {
+                var way = (mid[i < rows ? i + 1 : 1] - mid[i > 0 ? i - 1 : rows - 1]).normalized;
+                var side = new Vector3(way.z, 0f, -way.x) * half;
+                if (i > 0) at += Vector3.Distance(mid[i], mid[i - 1]);
+                int o = i * 2;
+                v[o] = mid[i] - side; v[o + 1] = mid[i] + side;
+                uv[o] = new Vector2(0f, at * fit); uv[o + 1] = new Vector2(1f, at * fit);
+                col[o] = col[o + 1] = new Color(0.5f, 0.5f, 0.5f, 1f);
+                if (i < rows) { int b = i * 6; t[b] = o; t[b + 1] = o + 2; t[b + 2] = o + 3; t[b + 3] = o; t[b + 4] = o + 3; t[b + 5] = o + 1; }
+            }
+            if (roadMat == null) roadMat = Air.Plain("Sprites/Default", roadTex, 2605);
+            FloorPart(new Mesh { name = "DoggoLeveling_Path", vertices = v, uv = uv, colors = col, triangles = t }, roadMat, 0.08f);
+        }
+
+        private static void NoFloor()
+        {
+            foreach (var g in floorGo) if (g != null) Object.Destroy(g);
+            foreach (var m in floorMesh) if (m != null) Object.Destroy(m);
+            floorGo.Clear(); floorMesh.Clear();
+        }
+
+        /// <summary>Other graphics: the floor and the far trees are made again.</summary>
+        internal static void Again()
+        {
+            if (up == 0 || barkMat == null) return;
+            NoFloor();
+            NewFloor();
+            foreach (var c in cells) { if (c.Go != null) Object.Destroy(c.Go); if (c.Mesh != null) Object.Destroy(c.Mesh); c.Go = null; c.Mesh = null; c.Shown = false; }      // they come back one square after the other
         }
 
         // ---- up and down ----
@@ -315,7 +408,8 @@ namespace DoggoLeveling
             if (leafTex == null) { leafTex = Picture("forest_leaves.png"); if (leafTex != null) leafTex.mipMapBias = -0.7f; }
             if (houseTex == null) houseTex = Picture("forest_atlas.jpg");
             if (floorTex == null) { floorTex = Picture("forest_ground.jpg"); if (floorTex != null) floorTex.anisoLevel = 9; }
-            if (barkTex == null || leafTex == null || houseTex == null || floorTex == null) { why = "The pictures of the forest are missing from the mod"; return -1; }
+            if (roadTex == null) roadTex = Picture("forest_path.png");
+            if (barkTex == null || leafTex == null || houseTex == null || floorTex == null || roadTex == null) { why = "The pictures of the forest are missing from the mod"; return -1; }
             int trees = 0;
             for (int i = 0; i < Types.Length; i++)
             {
@@ -340,6 +434,7 @@ namespace DoggoLeveling
             houseMat = new Material(barkMat) { name = "DoggoLeveling_House", mainTexture = houseTex, color = new Color(1.6f, 1.53f, 1.4f) };
             lampMat = new Material(barkMat) { name = "DoggoLeveling_Lamps", mainTexture = houseTex, color = new Color(2.6f, 2.5f, 2.3f), renderQueue = 3700 };      // after the dark of the night: lamps and windows shine
             NewFloor();
+            Detail.Pictures();
             Stronger(barkMat, new Color(0.9f, 0.83f, 0.74f));
             Air.InForest = true;
             up = 1;
@@ -388,11 +483,12 @@ namespace DoggoLeveling
             tints.Clear();
             foreach (var f in floors) if (f != null) f.enabled = true;
             floors.Clear();
-            if (floorGo != null) Object.Destroy(floorGo);
-            if (floorMesh != null) Object.Destroy(floorMesh);
+            NoFloor();
+            if (layerMat != null) Object.Destroy(layerMat);
+            if (roadMat != null) Object.Destroy(roadMat);
             if (floorMat != null) Object.Destroy(floorMat);
             if (lampMat != null) Object.Destroy(lampMat);
-            floorGo = null; floorMesh = null; floorMat = lampMat = null;
+            floorMat = lampMat = layerMat = roadMat = null;
             if (sameLevel) Sky.Down(); else Sky.Forget();
             Air.InForest = false;
             if (sameLevel && up == 2)
@@ -549,7 +645,7 @@ namespace DoggoLeveling
         /// <summary>The trunks of one square of the forest, as plain as from far away, in one shape.</summary>
         private static void FarTrunks(Cell c)
         {
-            const int sides = 8;
+            int sides = new[] { 5, 6, 8, 8, 12, 18 }[Detail.Level];
             var v = new List<Vector3>();
             var n = new List<Vector3>();
             var uv = new List<Vector2>();
@@ -594,6 +690,7 @@ namespace DoggoLeveling
                 for (int i = 0; i < things.Count; i++)
                 {
                     var t = things[i];
+                    if (t.Kind == Kind.Grove && Detail.Level == 0) { if (t.State == 2) Lose(t); continue; }
                     float dx = t.At.x - me.x, dz = t.At.z - me.z, r = Reaches[(int)t.Kind] * f * (t.Kind == Kind.House && shapes[t.What] == giantShape ? 1.6f : 1f), d = Mathf.Sqrt(dx * dx + dz * dz) / r;
                     if (t.State == 2) { if (round == 0 && i > 0 && d > 1f + 60f / r && lost < 3) { Lose(t); lost++; } else if (round == 0 && t.Cell != null && t.Go != null) t.Cell.Here++; }
                     else if (d < near) { near = d; best = t; }
@@ -605,7 +702,8 @@ namespace DoggoLeveling
             foreach (var c in cells)
             {
                 float dx = (c.X + 0.5f) * CellSize - me.x, dz = (c.Z + 0.5f) * CellSize - me.z;
-                bool want = dx * dx + dz * dz < 900f * 900f && c.Here < c.Trees;
+                float see = new[] { 450f, 600f, 750f, 900f, 1100f, 1400f }[Detail.Level];
+                bool want = dx * dx + dz * dz < see * see && c.Here < c.Trees;
                 if (want && c.Go == null && !made) { FarTrunks(c); made = true; }
                 if (c.Go != null && want != c.Shown) { c.Shown = want; c.Go.SetActive(want); }
             }
