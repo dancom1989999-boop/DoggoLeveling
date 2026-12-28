@@ -13,6 +13,12 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Games, Bosses, Shop, Pets, Awards and Settings.
 3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. Delete any older DoggoLeveling folder there, so there is only one copy.
 
+## New in 1.56
+
+* **Training grounds, the edge of the map:** the mountains have pointed tops and no more upright stripes, and the hills stand in the same mist as the trees of the camp, so trees far away no longer stand pale in front of bright green.
+* **Darker leaves** on the trees and bushes, without the light streaks.
+* **The dummy range** has a wall of pointed trunks behind it instead of the grey slab, with round boards to aim at, straw bales, a lane for each dummy, lanterns and the flag of the camp.
+
 ## New in 1.55
 
 * **Trees and bushes of Foxwood Camp and Utgard are real shapes now**, not flat pictures of leaves stuck through each other: round clumps on the leaf trees, pointed rings on the firs, round bushes. They are lit like the houses and look the same from every side, also from below.
@@ -23,7 +29,7 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 * **Faster on PC:** the side branches of the trees and the blankets have fewer faces.
 * A sheet of paper is drawn with cloth now: its place in the picture is needed for the leaves.
 
-Everyone in a server needs 1.55.
+Everyone in a server needs 1.56.
 
 ## New in 1.54
 
