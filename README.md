@@ -13,6 +13,16 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Games, Bosses, Shop, Pets, Awards and Settings.
 3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. Delete any older DoggoLeveling folder there, so there is only one copy.
 
+## New in 1.50
+
+**The Training map: a small camp too, and only the better look** (menu, Better levels):
+
+* **Foxwood Camp comes in two sizes.** The host chooses Off, Small or Whole. The small one has the parade ground, the office, two barracks, the mess hall, the smithy, a store shed, the sparring ring, the shooting range, two tall frames, the beams, the walls, the ropes and the net, all close together. It is about half as many things, so it is easier for a slower PC. The middle stays free for the bosses, and nothing stands on the path of the female titan.
+* **Only the better look, just for you.** Better trees, better leaves and a new meadow with clover and small flowers, without the camp. It works on every server, also when the host does not have the mod.
+* Both sizes of the camp stand on the new meadow, too.
+
+Everyone in a server needs 1.50 to see the small camp.
+
 ## New in 1.49
 
 **Foxwood Camp: the better Training map** (menu, Better levels). A camp of its own design around the game's field:

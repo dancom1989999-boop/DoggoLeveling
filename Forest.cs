@@ -474,7 +474,8 @@ namespace DoggoLeveling
             tried = 0; nextTry = Time.unscaledTime + 1f; why = "";
         }
 
-        private static void Down(bool sameLevel)
+        /// <summary>The game's own pictures, colours and ground again.</summary>
+        private static void UndoLook()
         {
             foreach (var s in swaps) if (s.Mat != null && s.Old != null) s.Mat.mainTexture = s.Old;
             swaps.Clear();
@@ -483,6 +484,11 @@ namespace DoggoLeveling
             foreach (var f in floors) if (f != null) f.enabled = true;
             floors.Clear();
             NoFloor();
+        }
+
+        private static void Down(bool sameLevel)
+        {
+            UndoLook();
             if (layerMat != null) Object.Destroy(layerMat);
             if (roadMat != null) Object.Destroy(roadMat);
             if (floorMat != null) Object.Destroy(floorMat);

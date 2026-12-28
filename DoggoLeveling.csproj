@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <AssemblyName>DoggoLeveling</AssemblyName>
-    <Version>1.49.0</Version>
+    <Version>1.50.0</Version>
     <ModGuid>doggo.aoq.leveling</ModGuid>
     <ModName>DoggoLeveling</ModName>
   </PropertyGroup>
@@ -16,6 +16,6 @@
   </ItemGroup>
   <!-- The picture handle, the menu pictures and the pets, inside the DLL -->
   <ItemGroup>
-    <EmbeddedResource Include="art\fox_both*.jpg;art\menu.pak;art\pets.txt;art\gym.txt;art\paint.txt;art\frost.txt;art\frost.mesh;art\mountain.txt;art\flags.txt;art\beasts.txt;art\beasthits.txt;art\colosseum.txt;art\fort.txt;art\dungeon.txt;art\zombies.txt;art\castle.txt;art\hall.txt;art\parkour.txt;art\lobby.txt;art\moves.txt;art\sounds.pak;art\wear.txt;art\wear.pak;art\forest.pak;art\camp.pak;art\forest_bark.jpg;art\forest_leaves.png;art\forest_atlas.jpg;art\forest_ground.jpg;art\forest_sheet.png;art\forest_path.png" LogicalName="%(Filename)%(Extension)" />
+    <EmbeddedResource Include="art\fox_both*.jpg;art\menu.pak;art\pets.txt;art\gym.txt;art\paint.txt;art\frost.txt;art\frost.mesh;art\mountain.txt;art\flags.txt;art\beasts.txt;art\beasthits.txt;art\colosseum.txt;art\fort.txt;art\dungeon.txt;art\zombies.txt;art\castle.txt;art\hall.txt;art\parkour.txt;art\lobby.txt;art\moves.txt;art\sounds.pak;art\wear.txt;art\wear.pak;art\forest.pak;art\camp.pak;art\camp_grass.jpg;art\forest_bark.jpg;art\forest_leaves.png;art\forest_atlas.jpg;art\forest_ground.jpg;art\forest_sheet.png;art\forest_path.png" LogicalName="%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>
