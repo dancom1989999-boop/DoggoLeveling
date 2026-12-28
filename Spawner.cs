@@ -88,7 +88,7 @@ namespace DoggoLeveling
         }
 
         public static bool Abnormal(bool rolled, TitanAI_Multi self) =>
-            self != null && forced.TryGetValue(self.transform.root.gameObject.GetInstanceID(), out bool a) ? a : rolled;
+            self != null && forced.TryGetValue(self.transform.root.gameObject.GetInstanceID(), out bool a) ? a : rolled || Titans.IsSuper(self);
 
         /// <summary>False = it drops from the sky.</summary>
         public static bool Ground(bool rolled, TitanAI_Multi self) => Mountain.Is(self) || rolled && !(Games.FromSky && Plugin.Map != "Multi_CrystalCaves");
@@ -167,6 +167,9 @@ namespace DoggoLeveling
                 return bosses.Count;
             }
         }
+
+        /// <summary>One of ours that has not been sent away. What is left of it after that must not count for ever.</summary>
+        internal static bool BossUp { get { foreach (var kv in bosses) if (kv.Key != null && kv.Value < float.MaxValue) return true; return false; } }
 
         private static string beast;
         private static bool looked;

@@ -134,7 +134,7 @@ namespace DoggoLeveling
                 if (Is(See) && d.Length > 2 && d[1] is Vector3 at && d[2] is float size && booms.Count < 30 && Ready(from, "spearhit", 0.5f)) Boom(at, Mathf.Clamp(size, 1f, 30f));
             }
             else if (Admin.Message(from, what, d) || Gym.Message(from, what, d)) return;
-            else if (Dodge.Message(from, what, d) || Ctf.Message(from, what, d) || Paintball.Message(from, what, d) || Frost.Message(from, what, d) || Mountain.Message(from, what, d)) return;
+            else if (Dodge.Message(from, what, d) || Ctf.Message(from, what, d) || Paintball.Message(from, what, d) || Frost.Message(from, what, d) || Mountain.Message(from, what, d) || Titans.Message(from, what, d)) return;
             else if (Beasts.Message(from, what, d) || Dungeon.Message(from, what, d) || Games.Message(from, what) || Extra.Message(from, what, d) || NewGames.Message(from, what, d)) return;
             else if (what == "gamewon") { if (from.IsMasterClient && Ready(from, "gamewon", 30f)) Progress.WonGame(); }
             else if (Is(Race)) Races.Message(from, what, d);

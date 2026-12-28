@@ -355,7 +355,7 @@ namespace DoggoLeveling
             jkTree = Forest.TreeNear(pos, 0f, 170f);
             if (jkTree < 0) return false;
             jkGoal = what;
-            jkGoalUntil = Time.time + 11f;
+            jkGoalUntil = Time.time + 15f;
             return true;
         }
 

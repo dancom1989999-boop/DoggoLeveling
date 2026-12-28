@@ -56,13 +56,14 @@ namespace DoggoLeveling
             Try("blades and capes", Wear.Init);
             Try("graphics", Detail.Init);
             Try("pets", Pets.Init);
+            Try("what titans see", () => Titans.Init(h));
             Try("titans for games", () => Spawner.Init(h));
             Try("playing with others", () => { Link.Init(h); linked = true; });
             Try("menu", OwnMenu.Build);
             UnityEngine.SceneManagement.SceneManager.sceneLoaded += (s, m) => 
             {
                 if (m == UnityEngine.SceneManagement.LoadSceneMode.Additive) return;
-                Arms.Forget(); Ruins.Clear(); Rip.Clear(); Forest.Clear(); Night.Clear(); Rooms.Clear(); Boomerang.Clear(); Link.Clear(); Spears.Clear(); Skins.Clear(); Wear.Clear(); Pets.Clear(); Extra.Clear(); AwardPopup.Clear(); Gym.Clear(); Dungeon.Clear(); Frost.Clear(); Spawner.Clear(); Games.Clear();
+                Arms.Forget(); Ruins.Clear(); Rip.Clear(); Forest.Clear(); Titans.Clear(); Night.Clear(); Rooms.Clear(); Boomerang.Clear(); Link.Clear(); Spears.Clear(); Skins.Clear(); Wear.Clear(); Pets.Clear(); Extra.Clear(); AwardPopup.Clear(); Gym.Clear(); Dungeon.Clear(); Frost.Clear(); Spawner.Clear(); Games.Clear();
                 Try("race course", Races.OnScene);
                 Try("graphics", Detail.Game);
             };
@@ -170,6 +171,7 @@ namespace DoggoLeveling
             try { Detail.Tick(); } catch (Exception e) { Safe.WarnOnce("detail", "graphics: " + e); }
             try { Ruins.Tick(); } catch (Exception e) { Safe.WarnOnce("ruins", "houses: " + e); }
             try { Spawner.PlaceTick(); } catch (Exception e) { Safe.WarnOnce("place", "titans through the wall: " + e); }
+            try { Titans.Tick(); } catch (Exception e) { Safe.WarnOnce("titans", "titans: " + e); }
             try { Night.Tick(); } catch (Exception e) { Safe.WarnOnce("nighttick", "night over Shiganshina: " + e); }
             try { Forest.Tick(); } catch (Exception e) { Safe.WarnOnce("forest", "better Titan Forest: " + e); }
             try { Air.Tick(); } catch (Exception e) { Safe.WarnOnce("airtick", "dust and trails: " + e); }

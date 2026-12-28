@@ -25,10 +25,10 @@ namespace DoggoLeveling
         private sealed class Cell { internal int X, Z, Trees, Here; internal GameObject Go; internal Mesh Mesh; internal bool Shown; }
         private struct Swap { internal Material Mat; internal Texture Old; }
         private struct Stretch { internal Transform T; internal Vector3 Was; }
-        private sealed class Guide { internal Transform T; internal Vector3 At; internal int Goal; }
+        private sealed class Guide { internal Transform T; internal Vector3 At, Home; internal int Goal; }
 
         private static readonly string[] Types = { "ThickTree1", "ThickTree2", "ThickTree3", "ThickTree4", "SkinnyTree1", "SkinnyTree2", "SkinnyTree3", "SkinnyTree4" };
-        private const int Highs = 6, Guides = 16;
+        private const int Highs = 6, Guides = 30;
         private static Shape[] shapes;
         private static Shape refillShape, giantShape;
         private static readonly List<Thing> things = new List<Thing>();
@@ -65,13 +65,12 @@ namespace DoggoLeveling
         private static Transform[] oldFollow;
         private static LoadCurrentScene held;
         internal static ConfigEntry<int> Limit;                // titans at once
-        private static FieldInfo fMax, fDelay, fSeconds, fMax1, fNow1;
+        private static FieldInfo fMax, fMax1, fNow1;
         private static MethodInfo mMore1;
         private static NetworkSceneController counter;         // what makes the titans in a server
         private static Scoring counter1;                       // and alone
-        private static int maxWas, maxWas1, outsideShare;
-        private static float delayWas, nextCount, nextBring, nextLook;
-        private static readonly List<Vector3> heads = new List<Vector3>();
+        private static int maxWas, maxWas1;
+        private static float nextCount;
 
         internal static void Init()
         {
@@ -80,8 +79,6 @@ namespace DoggoLeveling
             Limit = Plugin.Cfg.Bind("Maps", "BetterTitanForestTitans", 24, new ConfigDescription("Better Titan Forest: how many titans there are at once. The game's own limit is 12.", new AcceptableValueRange<int>(12, 40)));
             fRespawning = Safe.Field(typeof(LoadCurrentScene), "respawning");
             fMax = Safe.Field(typeof(NetworkSceneController), "maxTitans");
-            fDelay = Safe.Field(typeof(NetworkSceneController), "spawnDelay");
-            fSeconds = Safe.Field(typeof(WaitForSeconds), "m_Seconds");
             fMax1 = Safe.Field(typeof(Scoring), "maxTitans");
             fNow1 = Safe.Field(typeof(Scoring), "currentTitans");
             mMore1 = Safe.Method(typeof(Scoring), "SpawnNewTitan");
@@ -344,38 +341,39 @@ namespace DoggoLeveling
 
         private static void FreeEdge() { if (held != null) Safe.Set(held, fRespawning, false); held = null; busyUntil = 0f; }
 
-        private static void LookHeads()
-        {
-            heads.Clear();
-            var pm = PlayerManager.instance;
-            if (pm != null && pm.player != null) heads.Add(pm.player.transform.position);
-            if (!PhotonNetwork.InRoom) return;
-            foreach (var na in Object.FindObjectsOfType<NetworkAssign>())
-                if (na.photonView != null && !na.photonView.IsMine && Link.Head(na, out var p) && Mathf.Abs(p.y) < 350f) heads.Add(p);
-        }
-
         private static float Flat(Vector3 a, float x, float z) => new Vector2(a.x - x, a.z - z).magnitude;
-        private static float Nearest(float x, float z) { float best = 1e9f; foreach (var h in heads) best = Mathf.Min(best, Flat(h, x, z)); return best; }
         private static bool Outside(Vector3 p) => new Vector2(p.x, p.z).magnitude > 430f;
 
-        /// <summary>One of the places outside the old part.</summary>
-        private static int OuterPlace()
+        /// <summary>One of the places at most so far from here.</summary>
+        private static int PlaceAround(Vector3 p, float most)
         {
-            int w = 0;
-            for (int k = 0; k < 160; k++) { w = UnityEngine.Random.Range(0, walk.Length / 2); if (new Vector2(walk[w * 2], walk[w * 2 + 1]).magnitude > 430f) break; }
-            return w;
-        }
-
-        /// <summary>One of the places between these distances of somebody, and not next to anybody. -1 = there is none.</summary>
-        private static int PlaceNear(Vector3 who, float from, float to)
-        {
+            int best = 0;
+            float near = 1e9f;
             for (int k = 0; k < 160; k++)
             {
                 int w = UnityEngine.Random.Range(0, walk.Length / 2);
-                float x = walk[w * 2], z = walk[w * 2 + 1], d = Flat(who, x, z);
-                if (d >= from && d <= to && Nearest(x, z) > 90f) return w;
+                float d = Flat(p, walk[w * 2], walk[w * 2 + 1]);
+                if (d > 40f && d < most) return w;
+                if (d < near) { near = d; best = w; }
             }
-            return -1;
+            return best;
+        }
+
+        /// <summary>The place outside the old part that is furthest from all the guides so far: so they cover the whole map.</summary>
+        private static int FarPlace(int have)
+        {
+            int best = 0;
+            float most = -1f;
+            for (int w = 0; w < walk.Length / 2; w++)
+            {
+                var p = Walk(w);
+                if (!Outside(p)) continue;
+                float near = 1e9f;
+                for (int i = 0; i < have; i++) near = Mathf.Min(near, Flat(guides[i].Home, p.x, p.z));
+                if (have == 0) near = UnityEngine.Random.value;
+                if (near > most) { most = near; best = w; }
+            }
+            return best;
         }
 
         private static Vector3 Walk(int w) => new Vector3(walk[w * 2], 0f, walk[w * 2 + 1]);
@@ -385,15 +383,14 @@ namespace DoggoLeveling
             var now = oldFollow ?? pm.pathFollower;
             if (now == null || now.Length == 0 || now.Length > 40) return;
             oldFollow = now;
-            int twice = outsideShare == 2 ? 1 : outsideShare == 1 ? 2 : 3;      // the more players are outside, the more begin there
-            var all = new Transform[now.Length * twice + Guides];
-            for (int i = 0; i < now.Length * twice; i++) all[i] = now[i % now.Length];
+            var all = new Transform[now.Length + Guides];
+            Array.Copy(now, all, now.Length);
             for (int i = 0; i < Guides; i++)
             {
-                if (guides.Count <= i) guides.Add(new Guide());
+                if (guides.Count <= i) { var home = Walk(FarPlace(i)); guides.Add(new Guide { Home = home, At = home, Goal = PlaceAround(home, 190f) }); }
                 var g = guides[i];
-                if (g.T == null) { g.At = Walk(OuterPlace()); g.Goal = OuterPlace(); g.T = new GameObject("DoggoLeveling_Path").transform; g.T.position = g.At; }
-                all[now.Length * twice + i] = g.T;
+                if (g.T == null) { g.T = new GameObject("DoggoLeveling_Path").transform; g.T.position = g.At; }
+                all[now.Length + i] = g.T;
             }
             pm.pathFollower = all;
         }
@@ -462,7 +459,7 @@ namespace DoggoLeveling
                 if (r != null) r.enabled = false;
                 foreach (Transform k in refill.transform) if (k.gameObject.activeSelf) { refillLooks.Add(k.gameObject); k.gameObject.SetActive(false); }
             }
-            if (!PhotonNetwork.InRoom || PhotonNetwork.IsMasterClient) { LookHeads(); TitansFar(pm); }
+            if (!PhotonNetwork.InRoom || PhotonNetwork.IsMasterClient) TitansFar(pm);
             why = "";
             Plugin.Show("Better Titan Forest: the forest goes on behind the old edge");
             return 1;
@@ -513,8 +510,7 @@ namespace DoggoLeveling
             houseMat = barkMat = leafMat = null;
             grove = refill = cabin = null;
             oldFollow = null;
-            counter = null; counter1 = null; delayWas = 0f; outsideShare = 0; nextCount = 0f;
-            stuck.Clear();
+            counter = null; counter1 = null; nextCount = 0f;
             up = 0;
         }
 
@@ -676,6 +672,7 @@ namespace DoggoLeveling
             c.Shown = true;
         }
 
+        private const float Everything = 5000f;                 // the whole map is there: all houses and refills, and from "good" on every tree. Below that the far trees are plainer
         private static readonly float[] Reaches = { 640f, 300f, 400f, 340f };
         private static readonly float[] ByLevel = { 0.55f, 0.7f, 0.85f, 1f, 1.25f, 1.6f };
 
@@ -692,7 +689,7 @@ namespace DoggoLeveling
                 {
                     var t = things[i];
                     if (t.Kind == Kind.Grove && Detail.Level == 0) { if (t.State == 2) Lose(t); continue; }
-                    float dx = t.At.x - me.x, dz = t.At.z - me.z, r = Reaches[(int)t.Kind] * f * (t.Kind == Kind.House && shapes[t.What] == giantShape ? 1.6f : 1f), d = Mathf.Sqrt(dx * dx + dz * dz) / r;
+                    float dx = t.At.x - me.x, dz = t.At.z - me.z, r = t.Kind == Kind.House || t.Kind == Kind.Refill || Detail.Level >= Detail.Good ? Everything : Reaches[(int)t.Kind] * f, d = Mathf.Sqrt(dx * dx + dz * dz) / r;
                     if (t.State == 2) { if (round == 0 && i > 0 && d > 1f + 60f / r && lost < 3) { Lose(t); lost++; } else if (round == 0 && t.Cell != null && (t.Go != null || t.Felled)) t.Cell.Here++; }
                     else if (d < near) { near = d; best = t; }
                 }
@@ -702,9 +699,7 @@ namespace DoggoLeveling
             bool made = false;
             foreach (var c in cells)
             {
-                float dx = (c.X + 0.5f) * CellSize - me.x, dz = (c.Z + 0.5f) * CellSize - me.z;
-                float see = new[] { 450f, 600f, 750f, 900f, 1100f, 1400f }[Detail.Level];
-                bool want = dx * dx + dz * dz < see * see && c.Here < c.Trees;
+                bool want = c.Here < c.Trees;
                 if (want && c.Go == null && !made) { FarTrunks(c); made = true; }
                 if (c.Go != null && want != c.Shown) { c.Shown = want; c.Go.SetActive(want); }
             }
@@ -855,57 +850,15 @@ namespace DoggoLeveling
         internal static Vector3 Free(Vector3 p, float wide) => Around(p, p, wide, 0f);
         internal static bool Touches(Vector3 p, float wide) => Free(p, wide) != p;
 
-        /// <summary>A titan that wants to go on but has not moved for a while is led to the side. If that does not help it begins again somewhere else.</summary>
-        private sealed class Still { internal Vector3 At; internal float Since; internal int Tries; }
-        private static readonly Dictionary<int, Still> stuck = new Dictionary<int, Still>();
-
-        private static Vector3 Unstick(Component t, NavMeshAgent agent, Vector3 at, Vector3 goal)
-        {
-            float now = Time.time;
-            int id = t.GetInstanceID();
-            if (!stuck.TryGetValue(id, out var s)) { if (stuck.Count > 200) stuck.Clear(); stuck[id] = s = new Still { At = at, Since = now }; }
-            var d = new Vector3(goal.x - at.x, 0f, goal.z - at.z);
-            if (Flat(at, s.At.x, s.At.z) > 2f) { if (now - s.Since < 3f) s.Tries = 0; s.At = at; s.Since = now; return at; }
-            if (now - s.Since < 4.5f || d.magnitude < 9f || Nearest(at.x, at.z) < 22f) return at;      // arrived, or it has found somebody
-            if (!Outside(at) && !Touches(at, 5f)) return at;   // not because of us
-            s.Since = now;
-            s.At = at;
-            d.Normalize();
-            if (s.Tries++ < 2) return Free(at + new Vector3(-d.z, 0f, d.x) * ((s.Tries % 2 == 1 ? 6f : -6f) * s.Tries) + d * 2f, 2.5f);      // to the side, a bit further each time
-            s.Tries = 0;
-            if (!Outside(at) || Nearest(at.x, at.z) < 90f) return at;      // never in front of somebody's eyes
-            for (int k = 0; k < 12; k++)
-            {
-                var w = Walk(OuterPlace());
-                if (Nearest(w.x, w.z) < 90f || Flat(at, w.x, w.z) > 320f) continue;
-                agent.enabled = false;
-                t.transform.position = w;
-                agent.enabled = true;
-                return w;
-            }
-            return at;
-        }
-
+        /// <summary>They walk around in their own part of the forest, all the time, wherever the players are.</summary>
         private static void GuideTick(float dt)
         {
-            var outs = heads.FindAll(Outside);
-            for (int i = 0; i < guides.Count; i++)
+            foreach (var g in guides)
             {
-                var g = guides[i];
                 if (g.T == null) continue;
-                if (outs.Count > 0 && Flat(outs[i % outs.Count], g.At.x, g.At.z) > 380f)      // stay near those who are out here
-                {
-                    int w = PlaceNear(outs[i % outs.Count], 110f, 300f), next = PlaceNear(outs[i % outs.Count], 60f, 320f);
-                    if (w >= 0) { g.At = Walk(w); g.Goal = next >= 0 ? next : w; }
-                }
                 var to = Walk(g.Goal);
                 var d = to - g.At;
-                if (d.magnitude < 8f)
-                {
-                    int w = outs.Count > 0 ? PlaceNear(outs[i % outs.Count], 30f, 300f) : OuterPlace();
-                    if (w >= 0) g.Goal = w;
-                    continue;
-                }
+                if (d.magnitude < 8f) { g.Goal = PlaceAround(g.Home, 190f); continue; }
                 g.At = AroundNew(g.At + d.normalized * (2.6f * dt), to, 4f, 2.6f * dt);
                 g.T.position = g.At;
             }
@@ -915,29 +868,20 @@ namespace DoggoLeveling
 
         private static void CountBack()
         {
-            if (counter != null)
-            {
-                Safe.Set(counter, fMax, maxWas);
-                var w = Safe.Get<WaitForSeconds>(counter, fDelay);
-                if (w != null && delayWas > 0f) Safe.Set(w, fSeconds, delayWas);
-            }
+            if (counter != null) Safe.Set(counter, fMax, maxWas);
             if (counter1 != null) Safe.Set(counter1, fMax1, maxWas1);
-            counter = null; counter1 = null; delayWas = 0f;
+            counter = null; counter1 = null;
         }
 
         private static void CountTick()
         {
+            if (Titans.Held) return;                           // a boss: no new titans
             if (counter == null && fMax != null)
             {
                 counter = Object.FindObjectOfType<NetworkSceneController>();
-                if (counter != null) { maxWas = Safe.Get(counter, fMax, 12); delayWas = 0f; }
+                if (counter != null) { maxWas = Safe.Get(counter, fMax, 12); }
             }
-            if (counter != null)
-            {
-                Safe.Set(counter, fMax, Mathf.Max(maxWas, Limit.Value));
-                var w = fDelay != null && fSeconds != null ? Safe.Get<WaitForSeconds>(counter, fDelay) : null;
-                if (w != null && delayWas <= 0f) { delayWas = Safe.Get(w, fSeconds, 5f); if (delayWas > 2f) Safe.Set(w, fSeconds, 2f); }
-            }
+            if (counter != null) Safe.Set(counter, fMax, Mathf.Max(maxWas, Limit.Value));
             if (counter1 == null && fMax1 != null)
             {
                 counter1 = Object.FindObjectOfType<Scoring>();
@@ -950,38 +894,6 @@ namespace DoggoLeveling
             if (!PhotonNetwork.InRoom && mMore1 != null && fNow1 != null && Safe.Get(counter1, fNow1, max) < max && Plugin.Alive().Count > 0) mMore1.Invoke(counter1, null);
         }
 
-        /// <summary>The limit is full of titans that are nowhere near anybody. Those are brought to whoever has the fewest around them, out of sight.</summary>
-        private static void BringTitans()
-        {
-            if (Games.Running || heads.Count == 0) return;
-            var all = Plugin.Alive();
-            all.RemoveAll(t => t is TitanAI_Multi m && Mountain.Is(m));
-            var count = new int[heads.Count];
-            foreach (var t in all) for (int k = 0; k < count.Length; k++) if (Flat(heads[k], t.transform.position.x, t.transform.position.z) < 320f) count[k]++;
-            int who = 0;
-            for (int k = 1; k < count.Length; k++) if (count[k] < count[who]) who = k;
-            var far = Farthest(all, 400f);
-            if (far == null && count[who] < 2) far = Farthest(all, 230f);      // somebody has none, and all of them are around the others: one from the edge of those
-            if (far == null || count[who] >= Mathf.Clamp(Limit.Value * 7 / 10 / heads.Count, 3, 12)) return;
-            var agent = AgentOf(far);
-            int w = PlaceNear(heads[who], 110f, 280f);
-            if (w < 0 || agent == null || !agent.enabled) return;
-            agent.enabled = false;                             // the way the game itself puts a new one in its place
-            far.transform.position = Walk(w);
-            agent.enabled = true;
-            Guide near = null;                                 // and it walks on to something near there
-            foreach (var g in guides) if (g.T != null && Flat(heads[who], g.At.x, g.At.z) < 380f && (near == null || UnityEngine.Random.Range(0, 3) == 0)) near = g;
-            if (near == null) return;
-            foreach (var name in new[] { "path", "target" }) { var f = Safe.Field(far.GetType(), name); if (f != null) Safe.Set(far, f, near.T); }
-        }
-
-        private static Component Farthest(List<Component> all, float most)
-        {
-            Component far = null;
-            foreach (var t in all) { float d = Nearest(t.transform.position.x, t.transform.position.z); if (d > most) { most = d; far = t; } }
-            return far;
-        }
-
         private static NavMeshAgent AgentOf(Component t)
         {
             var type = t.GetType();
@@ -989,6 +901,7 @@ namespace DoggoLeveling
             return f != null ? Safe.Get<NavMeshAgent>(t, f) : null;
         }
 
+        /// <summary>They walk the way the game made them. Only the new trunks and houses are solid for them.</summary>
         private static void LeadTitans()
         {
             foreach (var t in Plugin.Alive())
@@ -997,8 +910,7 @@ namespace DoggoLeveling
                 if (agent == null || !agent.enabled || !agent.isOnNavMesh) continue;
                 var at = agent.nextPosition;
                 var goal = agent.destination;
-                var to = AroundNew(Unstick(t, agent, at, goal), goal, t is TitanAI_Multi m && Mountain.Is(m) ? 7f : 1.6f, 0.3f);
-                if (!agent.enabled || !agent.isOnNavMesh) continue;
+                var to = AroundNew(at, goal, t is TitanAI_Multi m && Mountain.Is(m) ? 7f : 1.6f, 0.3f);
                 if (to != at) agent.nextPosition = to;
             }
         }
@@ -1029,13 +941,8 @@ namespace DoggoLeveling
             Stream(pm.player.transform.position);
             try { Sky.Tick(); } catch (Exception e) { Safe.WarnOnce("sky", "day, night and birds: " + e); }
             if (PhotonNetwork.InRoom && !PhotonNetwork.IsMasterClient) return;
-            if (Time.time >= nextLook) { nextLook = Time.time + 0.4f; LookHeads(); }
-            int outs = 0;
-            foreach (var h in heads) if (Outside(h)) outs++;
-            int share = outs == 0 ? 0 : outs == heads.Count ? 2 : 1;
-            if (oldFollow == null || share != outsideShare) { outsideShare = share; TitansFar(pm); }      // also when the host has left and now it is me
+            if (oldFollow == null) TitansFar(pm);              // also when the host has left and now it is me
             if (Time.time >= nextCount) { nextCount = Time.time + 4f; CountTick(); }
-            if (Time.time >= nextBring) { nextBring = Time.time + 1.2f; BringTitans(); }
             GuideTick(Time.deltaTime);
             if (Time.time >= nextPush) { nextPush = Time.time + 0.08f; LeadTitans(); }
         }

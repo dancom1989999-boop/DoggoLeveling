@@ -130,7 +130,7 @@ namespace DoggoLeveling
             new[]
             {
                 I("", "No trail", 0, null), I("spark", "Sparks", 1500, "bspark"), I("leaf", "Leaves", 1500, "bleaf"), I("fluff", "Clouds", 2000, "bfluff"), I("goo", "Slime", 2000, "bgoo"), I("fire", "Fire", 5000, "burst"),
-                I("ice", "Ice", 4000, "iceshard"), I("gem", "Jewels", 7000, "gembit")
+                I("ice", "Ice", 4000, "iceshard"), I("gem", "Jewels", 7000, "gembit"), I("volt", "Lightning", 8000, "bspark")
             },
             new[]
             {
@@ -209,7 +209,7 @@ namespace DoggoLeveling
                     var pv = na != null ? na.photonView : null;
                     if (pv == null || pv.IsMine || pv.Owner == null || pv.Owner.CustomProperties == null || here.Contains(pv.OwnerActorNr)) continue;
                     var props = pv.Owner.CustomProperties;
-                    int look = props.TryGetValue("dgLook", out object a) && a is int n ? n & 0xfffff : 0;
+                    int look = props.TryGetValue("dgLook", out object a) && a is int n ? n & 0x1fffff : 0;
                     string clan = props.TryGetValue("dgClan", out object b) && b is string c && Read(c, out string tag, out int week, out int kills) ? tag : null;
                     if (clan != null && clan == Clan && Read((string)b, out _, out week, out kills) && week == Week) Meet(Plugin.Clean(pv.Owner.NickName), kills);
                     if (look == 0 && clan == null) continue;
@@ -241,7 +241,7 @@ namespace DoggoLeveling
         private static void Follow(Seen s, Vector3 me)
         {
             if (s.Who == null || !Link.Head(s.Who, out var head) || Paintball.Hunt) { if (s.Go != null) s.Go.SetActive(false); if (s.Sign != null) s.Sign.gameObject.SetActive(false); return; }
-            int hat = s.Look & 15, trail = s.Look >> 4 & 7, title = s.Look >> 10 & 31, stars = s.Look >> 15 & 31;
+            int hat = s.Look & 15, trail = s.Look >> 4 & 7 | (s.Look >> 20 & 1) << 3, title = s.Look >> 10 & 31, stars = s.Look >> 15 & 31;
             if (hat >= Looks[Hat].Length) hat = 0;
             if (title >= Looks[Title].Length) title = 0;
             if (hat != s.Hat) { if (s.Go != null) Object.Destroy(s.Go); s.Go = null; s.Hat = hat; }
@@ -397,7 +397,7 @@ namespace DoggoLeveling
                 if (PhotonNetwork.InRoom)
                 {
                     Link.Publish("dgClan", clan.Length > 0 ? $"{clan}:{Week}:{Progress.Get("clan_mine")}" : "");
-                    Link.Publish("dgLook", Worn(Hat) | Worn(Trail) << 4 | Worn(Effect) << 7 | Worn(Title) << 10 | Prestige << 15);
+                    Link.Publish("dgLook", Worn(Hat) | (Worn(Trail) & 7) << 4 | Worn(Trail) >> 3 << 20 | Worn(Effect) << 7 | Worn(Title) << 10 | Prestige << 15);
                 }
                 WhoIsHere();
             }

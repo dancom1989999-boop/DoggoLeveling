@@ -120,6 +120,7 @@ namespace DoggoLeveling
             if (l < 0.05f || l > 30f) return;
             int n = Mathf.Min((int)(l / new[] { 0.8f, 0.6f, 0.42f, 0.3f, 0.24f, 0.18f }[Detail.Level]) + 1, new[] { 6, 9, 14, 20, 26, 36 }[Detail.Level]);
             var drag = d.normalized * 1.2f;
+            var bolt = a;
             for (int i = 0; i < n; i++)
             {
                 var p = Vector3.Lerp(a, b, (i + 0.5f) / n) + Ball * 0.07f;
@@ -145,6 +146,26 @@ namespace DoggoLeveling
                         if (k % 2 == 0) Add(Flake, false, p, drag + Ball * 0.9f, Rnd(1.1f, 1.9f), Rnd(0.14f, 0.3f), 0.08f, Rnd(-2f, 2f), 1.2f, 0.9f, Col(0xFFFFFFFF));
                         if (k % 5 == 0) Add(Star, true, p, drag, 0.6f, 0.6f, 0.04f, 2f, 1f, 0f, Col(0x9ADCFFFF));
                         break;
+                    case 8:                                    // lightning: a bolt that jumps from side to side, with branches and flashes
+                    {
+                        Vector3 bend = Ball * 0.42f, next = Vector3.Lerp(a, b, (i + 1.5f) / n) + bend;
+                        if (i == 0) bolt = p;
+                        for (int q = 0; q < 4; q++)
+                        {
+                            var at = Vector3.Lerp(bolt, next, q / 4f) + Ball * 0.03f;
+                            Add(Glow, true, at, Vector3.zero, Rnd(0.22f, 0.4f), 0.42f, 0.2f, 0f, 0f, 0f, Col(0x5C9CFFC0));
+                            Add(Glow, true, at, Vector3.zero, Rnd(0.16f, 0.3f), 0.15f, 0.06f, 0f, 0f, 0f, Col(0xF4FAFFFF));
+                        }
+                        bolt = next;
+                        if (k % 6 == 0)                        // a branch
+                        {
+                            Vector3 w = next, go = Ball * 0.34f + Vector3.down * 0.12f;
+                            for (int q = 0; q < 6; q++) { w += go + Ball * 0.13f; Add(Glow, true, w, Vector3.zero, Rnd(0.12f, 0.26f), 0.24f - q * 0.025f, 0.05f, 0f, 0f, 0f, Col(0x9CC8FFE0)); }
+                        }
+                        if (k % 9 == 0) Add(Glow, true, next, Vector3.zero, 0.14f, 3.4f, 2.2f, 0f, 0f, 0f, Col(0x4C86FF48));
+                        if (k % 4 == 0) Add(Star, true, next, Ball * 3.5f, Rnd(0.3f, 0.7f), 0.4f, 0.05f, Rnd(-9f, 9f), 0.5f, 5f, Col(0xC8E2FFFF));
+                        break;
+                    }
                     case 7:                                    // jewels in every colour
                         if (k % 3 == 0)
                         {

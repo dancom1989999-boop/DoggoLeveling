@@ -17,7 +17,7 @@ namespace DoggoLeveling
         private static Dictionary<string, byte[]> packed;
         private static readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
         private static readonly AudioSource[] voices = new AudioSource[26];
-        private static readonly float[] started = new float[18];
+        private static readonly float[] started = new float[26];
         private static GameObject root;
 
         internal static void Init() => Volume = Plugin.Cfg.Bind("Sounds", "Volume", 0.8f, new ConfigDescription("How loud the sounds of this mod are.", new AcceptableValueRange<float>(0f, 1f)));

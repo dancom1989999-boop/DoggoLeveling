@@ -403,7 +403,7 @@ namespace DoggoLeveling
             p.Header("Only for you")
                 .Toggle("Only the better look", Forest.LookOnly, Forest.SetLook).Id("ForestLook").Tip("Better trees, leaves and floor, without the new places. Only you see it, and it works on every server.")
                 .Text(Forest.LookStatus).Id("ForestLookText")
-                .Text(Small("The forest goes on far behind its old edge: a big lodge instead of the cabin, villages, mills, towers, ruins, refill stations, one giant house of a lumberjack, birds, crickets, and nights with lamps and fireflies. Titans begin out there too, near the players.")).Id("ForestInfo");
+                .Text(Small("The forest goes on far behind its old edge: a big lodge instead of the cabin, villages, mills, towers, ruins, refill stations, one giant house of a lumberjack, birds, crickets, and nights with lamps and fireflies. Titans walk around in all of it.")).Id("ForestInfo");
         }
 
         private static void GamesPage(PageBuilder p)
