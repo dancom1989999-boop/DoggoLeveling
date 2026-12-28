@@ -13,6 +13,16 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Games, Bosses, Shop, Pets, Awards and Settings.
 3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. Delete any older DoggoLeveling folder there, so there is only one copy.
 
+## New in 1.57
+
+* **Utgard is no valley any more:** the ring of mountains is gone. The land is open on all sides: rolling country with long round hills, grey stones on some of them and dark strips of wood far away, running out into the mist. What stands far away stands still and no longer moves along with you, and you see 1800 m far there.
+* **Greywatch, the floors:** the paving of the yard is laid in slabs of different sizes, no two alike, and where it ends, trodden earth runs out into the grass. The moor has patches of heather and its picture is pushed further apart.
+* **Greywatch, titans:** they walk around every solid part that is as high as their knees. 87 places had no circle yet: around the hall, the houses, the stairs, the well and the things in the yard. The gateway stays open.
+* **Greywatch, things in the air:** chandeliers and their chains reach the ceilings, the roof of the wick tower stands on its posts, the roof of the cistern rests on the tank and its pipe reaches the ground, the troughs have feet, washing lines have posts, curtains and drapes are at the wall, kegs lie on each other, the bell has its clapper inside.
+* **Greywatch has 11 refilling stations instead of 3:** five more out on the moor beside the ways, three in the yard.
+* **Greywatch, small things:** every tower has its teeth all the way round (three had a side without), and the wooden floors of the towers have boards in their corners too, not stone.
+* **A little faster everywhere:** ropes, chains and thin bars have three or four sides instead of up to seven (about 2.5 % fewer corners in the camp and in Greywatch).
+
 ## New in 1.56
 
 * **Training grounds, the edge of the map:** the mountains have pointed tops and no more upright stripes, and the hills stand in the same mist as the trees of the camp, so trees far away no longer stand pale in front of bright green.
@@ -31,7 +41,7 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 * **Faster on PC:** the side branches of the trees and the blankets have fewer faces.
 * A sheet of paper is drawn with cloth now: its place in the picture is needed for the leaves.
 
-Everyone in a server needs 1.56.
+Everyone in a server needs 1.57.
 
 ## New in 1.54
 

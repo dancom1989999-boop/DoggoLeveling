@@ -355,10 +355,10 @@ namespace DoggoLeveling
                         Vector3 p = new Vector3(x + mx, 0f, z + mz), q = p - o.transform.position, s = o.terrainData.size;
                         if (q.x >= 0f && q.z >= 0f && q.x <= s.x && q.z <= s.z) y = o.SampleHeight(p) + o.transform.position.y;
                     }
-                    float light = 0.76f + 0.24f * (0.6f * N(x / 67f, z / 67f) + 0.4f * N(x / 21f, z / 21f)), warm = N(x / 41f + 7f, z / 41f);
+                    float light = 0.76f + 0.24f * (0.6f * N(x / 67f, z / 67f) + 0.4f * N(x / 21f, z / 21f)), warm = N(x / 41f + 7f, z / 41f), heath = Mathf.Clamp01(N(x / 95f + 3f, z / 95f + 50f) * 2.4f - 1.1f);      // heath: long patches of heather, a little more red and less green
                     v[i] = new Vector3(x, y, z);
-                    uv[i] = new Vector2(x / 24f + 0.6f * N(x / 53f, z / 53f + 9f), z / 24f + 0.6f * N(x / 53f + 21f, z / 53f));
-                    c[i] = new Color(light * (0.94f + 0.08f * warm), light, light * (1f - 0.07f * warm));
+                    uv[i] = new Vector2(x / 24f + 0.6f * N(x / 53f, z / 53f + 9f) + 0.5f * N(x / 131f + 5f, z / 131f + 77f), z / 24f + 0.6f * N(x / 53f + 21f, z / 53f) + 0.5f * N(x / 131f + 40f, z / 131f + 12f));
+                    c[i] = new Color(light * (0.90f + 0.16f * warm) * (1f + 0.10f * heath), light * (1f - 0.09f * heath), light * (1f - 0.14f * warm) * (1f + 0.05f * heath));
                 }
                 for (int i = 0, b = 0; i < side * side; i++, b += 6) { int o = i / side * row + i % side, u = o + row; t[b] = o; t[b + 1] = u; t[b + 2] = u + 1; t[b + 3] = o; t[b + 4] = u + 1; t[b + 5] = o + 1; }
                 var mat = Solid("Moor", PicOf("utgard_ground.jpg"), new Color(0.56f, 0.64f, 0.50f), false, 2000, MatAt("TallTreeTrunk"));
@@ -515,7 +515,7 @@ namespace DoggoLeveling
                     w.Go.SetActive(false);
                 }
                 farGo = Flat("DoggoLeveling_Mountains", new Mesh { name = "DoggoLeveling_Mountains", vertices = hills.V, colors = hills.C, triangles = hills.T }, far, root.transform, Vector3.zero, trash);
-                farGo.transform.localScale = Vector3.one * 0.93f;      // the highest tops would be behind the end of what can be seen
+                farGo.transform.position = new Vector3(68f, 0f, 124f);      // around the middle of the map, and there they stay: Camp.SeeFar lets the eyes reach them from every corner
                 Sky.Place = 3;
                 Sky.Far(farGo, far);
                 // the nearest first. For Greywatch that is what stands under the place where everyone begins, wherever I am now
@@ -782,6 +782,7 @@ namespace DoggoLeveling
                 bool mine = here && (changed && AtCastle(me) || Below(me) < was - 1f);      // the old walls come back around me, or I stood on a roof of ours
                 if (here && !mine) LetGo(me);
                 root = farGo = null;
+                Camp.NearAgain();
                 Trash(trash);
                 if (models != null) foreach (var m in models) Lose(m);
                 if (station != null) Lose(station);
@@ -856,7 +857,7 @@ namespace DoggoLeveling
                 if (!Up || pm == null || pm.player == null) return;
                 var me = pm.player.transform.position;
                 if (all) me = Tour.From(me);
-                if (farGo != null) farGo.transform.position = new Vector3(me.x, 0f, me.z);      // always equally far away
+                Camp.SeeFar();
                 if (leaves != null && leaves.mainTexture == null) leaves.mainTexture = leafTex;
                 if (!all) { Building(me); if (!Up) return; }
                 if (shine != null) shine.color = Color.Lerp(LampDay, LampNight, Sky.Dark);

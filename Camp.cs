@@ -326,10 +326,10 @@ namespace DoggoLeveling
 
             private static Camera farCam;
             private static float farWas, farNext;
-            private const float FarSee = 1500f;
+            private const float FarSee = 1800f;
 
-            /// <summary>The game's eyes end at about 1000 m. The mountains stand up to 1300 m from the far corner of the map, so here the eyes see further. Put back when the map goes.</summary>
-            private static void SeeFar()
+            /// <summary>The game's eyes end at about 1000 m. The mountains of the camp and of Utgard stand up to 1600 m from the far corner of their map, so there the eyes see further. Put back when the map goes.</summary>
+            internal static void SeeFar()
             {
                 if (Time.unscaledTime < farNext) return;
                 farNext = Time.unscaledTime + 0.25f;
@@ -339,7 +339,7 @@ namespace DoggoLeveling
                 c.farClipPlane = FarSee;
             }
 
-            private static void NearAgain()
+            internal static void NearAgain()
             {
                 if (farCam != null && farCam.farClipPlane == FarSee) farCam.farClipPlane = farWas;
                 farCam = null;
