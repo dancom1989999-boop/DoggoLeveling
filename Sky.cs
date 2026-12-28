@@ -101,9 +101,9 @@ namespace DoggoLeveling
             }
             veil.SetActive(true);
             float red = when > 0.48f && when < 0.62f || when > 0.88f ? Mathf.Sin(dark * Mathf.PI) : 0f;      // the light of a low sun
-            veilMat.color = new Color(0.02f + 0.16f * red, 0.035f + 0.045f * red, 0.10f - 0.06f * red, (AoQMM.ModMenu.IsOpen ? 0.4f : 0.70f) * dark);      // less while you read the menu
+            veilMat.color = new Color(0.02f + 0.16f * red, 0.035f + 0.045f * red, 0.10f - 0.06f * red, (AoQMM.ModMenu.IsOpen ? 0.35f : 0.58f) * dark);      // less while you read the menu
             if (!fogOurs) { fogOurs = true; fogWas = RenderSettings.fogColor; }
-            RenderSettings.fogColor = Color.Lerp(fogWas, new Color(0.10f, 0.13f, 0.20f), dark * 0.6f);
+            RenderSettings.fogColor = Color.Lerp(fogWas, new Color(0.05f, 0.07f, 0.13f), dark * 0.6f);
         }
 
         private static void FogBack() { if (fogOurs) RenderSettings.fogColor = fogWas; fogOurs = false; }
@@ -151,7 +151,7 @@ namespace DoggoLeveling
                 if (b.Go == null)
                 {
                     int c = i % 5 == 4 ? 2 : i % 2;
-                    if (birdMat[c] == null) birdMat[c] = Forest.Tinted(c == 0 ? new Color(3f, 4f, 5.5f) : c == 1 ? new Color(9f, 10f, 9f) : new Color(22f, 28f, 32f));
+                    if (birdMat[c] == null) birdMat[c] = Forest.Tinted(c == 0 ? new Color(0.35f, 0.42f, 0.6f) : c == 1 ? new Color(0.8f, 0.8f, 0.85f) : new Color(2.1f, 2.3f, 3f));
                     if (birdMat[c] == null) return;
                     b.Go = Forest.Look("DoggoLeveling_Bird", null, BirdShape(), birdMat[c]);
                     b.At = NearMe(me, 60f, 140f, 20f, 60f);
@@ -229,7 +229,7 @@ namespace DoggoLeveling
                 var c = crickets[i];
                 if (c.Go == null)
                 {
-                    if (cricketMat == null) cricketMat = Forest.Tinted(new Color(9f, 17f, 6f));
+                    if (cricketMat == null) cricketMat = Forest.Tinted(new Color(0.9f, 1.5f, 0.6f));
                     if (cricketMat == null) return;
                     c.Go = Forest.Look("DoggoLeveling_Cricket", null, CricketShape(), cricketMat);
                     c.Go.transform.localScale = Vector3.one * Rnd(1.1f, 1.7f);

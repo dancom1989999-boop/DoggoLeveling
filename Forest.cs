@@ -178,7 +178,7 @@ namespace DoggoLeveling
             return t.LoadImage(b, true) ? t : null;
         }
 
-        /// <summary>This map has almost no light for new things: all of it was painted on before. So their colours are made much stronger instead.</summary>
+        /// <summary>The light on new things in this map is flat, about half, from every side. The numbers here are what is left to set.</summary>
         private static void Stronger(Material m, Color by)
         {
             if (m == null || tints.Exists(t => t.Mat == m)) return;
@@ -194,7 +194,7 @@ namespace DoggoLeveling
         {
             const int side = 60;
             const float big = 48f;
-            floorMat = new Material(barkMat) { name = "DoggoLeveling_Floor", mainTexture = floorTex, color = new Color(10.5f, 13.6f, 15.6f) };
+            floorMat = new Material(barkMat) { name = "DoggoLeveling_Floor", mainTexture = floorTex, color = new Color(1.15f, 1.15f, 1.15f) };
             var v = new Vector3[side * side * 4];
             var n = new Vector3[v.Length];
             var uv = new Vector2[v.Length];
@@ -337,10 +337,10 @@ namespace DoggoLeveling
             Better("CentreGround/SmallTrees/SmallTrees/SmallTreesLeaves", oldLeaf, leafTex);
             Better("OuterGround/OuterGroundTrees/OuterGroundLeaves", oldLeaf, leafTex);
             Better("MiddleGround/MiddleGroundTrees/MiddleGroundLeaves", oldLeaf, leafTex);
-            houseMat = new Material(barkMat) { name = "DoggoLeveling_House", mainTexture = houseTex, color = new Color(11.5f, 15.3f, 17.8f) };
-            lampMat = new Material(barkMat) { name = "DoggoLeveling_Lamps", mainTexture = houseTex, color = new Color(24f, 29f, 30f), renderQueue = 3700 };      // after the dark of the night: lamps and windows shine
+            houseMat = new Material(barkMat) { name = "DoggoLeveling_House", mainTexture = houseTex, color = new Color(1.6f, 1.53f, 1.4f) };
+            lampMat = new Material(barkMat) { name = "DoggoLeveling_Lamps", mainTexture = houseTex, color = new Color(2.6f, 2.5f, 2.3f), renderQueue = 3700 };      // after the dark of the night: lamps and windows shine
             NewFloor();
-            Stronger(barkMat, new Color(10f, 13f, 14.5f));
+            Stronger(barkMat, new Color(0.9f, 0.83f, 0.74f));
             Air.InForest = true;
             up = 1;
             why = "";

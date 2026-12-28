@@ -44,7 +44,7 @@ namespace DoggoLeveling
 
         private static Color32 Earth(float light, byte alpha)  // the colour of the ground here
         {
-            float f = (InForest ? 0.72f : 0.85f) * light;
+            float f = (InForest ? 0.5f : 0.85f) * light;
             return new Color32((byte)(168f * f), (byte)(146f * f), (byte)(118f * f), alpha);
         }
 
@@ -78,7 +78,7 @@ namespace DoggoLeveling
                 if (i % 4 == 0 && size > 7f) Beasts.AddBit(UnityEngine.Random.Range(0, 3) > 0 ? "brock" : "lump", p + Vector3.up * 0.6f, way, Rnd(1.4f, 2.2f), Rnd(0.12f, 0.3f) * Mathf.Min(2.6f, size * 0.13f), 0.04f, true);
                 else Add(AnyCloud, false, p + Vector3.up * 0.4f, way, Rnd(0.7f, 1.3f), Rnd(0.4f, 1.1f) + size * 0.025f, 0.5f, 3f, 0.5f, 15f, Earth(0.32f, 250));
             }
-            if (InForest) for (int i = 0; i < pieces / 2; i++) Add(UnityEngine.Random.Range(0, 3) > 0 ? BrownLeaf : Leaf, false, p + Vector3.up + Ball * (size * 0.3f), Ball * (3f + size * 0.3f) + Vector3.up * (3f + size * 0.2f), Rnd(2.2f, 4f), Rnd(0.35f, 0.65f), 0.3f, Rnd(-5f, 5f), 1.6f, 3.2f, Col(0xB4AA96FF));
+            if (InForest) for (int i = 0; i < pieces / 2; i++) Add(UnityEngine.Random.Range(0, 3) > 0 ? BrownLeaf : Leaf, false, p + Vector3.up + Ball * (size * 0.3f), Ball * (3f + size * 0.3f) + Vector3.up * (3f + size * 0.2f), Rnd(2.2f, 4f), Rnd(0.35f, 0.65f), 0.3f, Rnd(-5f, 5f), 1.6f, 3.2f, Col(0x80786AFF));
         }
 
         /// <summary>Instead of the old simple shapes. False = this one stays a shape.</summary>
@@ -93,12 +93,12 @@ namespace DoggoLeveling
                     Wave(at, way, life, big);
                     return true;
                 case "burst": Fire(at, way, Mathf.Max(big, 0.5f) * 1.15f, life); return true;
-                case "bfluff": Smoke(at, way, Mathf.Max(big, 0.6f) * 1.5f, life * 1.2f, Col(InForest ? 0x9098A096u : 0xE4EAF096u)); return true;
+                case "bfluff": Smoke(at, way, Mathf.Max(big, 0.6f) * 1.5f, life * 1.2f, Col(InForest ? 0x6C727896u : 0xE4EAF096u)); return true;
                 case "bspark":
                     Add(Star, true, at, way, life, Mathf.Max(from, 0.25f) * 1.7f, 0.04f, 5f, 0.6f, 9f, Col(0xFFD070FF));
                     Add(Glow, true, at, way, life * 0.6f, Mathf.Max(from, 0.25f) * 1.6f, 0.05f, 0f, 0.6f, 9f, Col(0xFF9A3070));
                     return true;
-                case "bleaf": Add(UnityEngine.Random.Range(0, 2) == 0 ? Leaf : BrownLeaf, false, at, way, life * 1.8f, Mathf.Max(big, 0.3f) * 1.3f, Mathf.Max(big, 0.3f), Rnd(-5f, 5f), 1.5f, 3.4f, Col(InForest ? 0x9A9A8CFFu : 0xFFFFFFFFu)); return true;
+                case "bleaf": Add(UnityEngine.Random.Range(0, 2) == 0 ? Leaf : BrownLeaf, false, at, way, life * 1.8f, Mathf.Max(big, 0.3f) * 1.3f, Mathf.Max(big, 0.3f), Rnd(-5f, 5f), 1.5f, 3.4f, Col(InForest ? 0x7A7A6EFFu : 0xFFFFFFFFu)); return true;
             }
             return false;
         }
@@ -129,7 +129,7 @@ namespace DoggoLeveling
                         if (k % 2 == 0) Add(Star, true, p, drag + Ball * 2.4f + Vector3.up * 0.8f, Rnd(0.7f, 1.3f), Rnd(0.5f, 1f), 0.3f, Rnd(-6f, 6f), 0.8f, 4f, Col(0xFFE9A8FF));
                         break;
                     case 2:                                    // leaves that tumble in the wind
-                        if (k % 2 == 0) Add(k % 4 != 0 ? Leaf : BrownLeaf, false, p, drag + Ball * 1.3f, Rnd(1.4f, 2.4f), Rnd(0.16f, 0.3f), 0.14f, Rnd(-6f, 6f), 1.5f, 1.6f, Col(InForest ? 0xB4B4A6FFu : 0xFFFFFFFFu));
+                        if (k % 2 == 0) Add(k % 4 != 0 ? Leaf : BrownLeaf, false, p, drag + Ball * 1.3f, Rnd(1.4f, 2.4f), Rnd(0.16f, 0.3f), 0.14f, Rnd(-6f, 6f), 1.5f, 1.6f, Col(InForest ? 0x8A8A7EFFu : 0xFFFFFFFFu));
                         if (k % 3 == 0) Add(Glow, false, p, drag, 0.6f, 0.4f, 0.8f, 0f, 1.5f, 0f, Col(0x7FB04A30));
                         break;
                     case 3: Add(k % 6, false, p, drag + Ball * 0.3f, Rnd(1f, 1.6f), 0.35f, Rnd(0.9f, 1.3f), Rnd(-0.7f, 0.7f), 1.5f, -0.25f, Col(0xF2F6FF78)); break;      // clouds
