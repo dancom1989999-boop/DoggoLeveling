@@ -1395,10 +1395,10 @@ namespace DoggoLeveling
             shown = Vector3.Distance(shown, pos) > (kind == Kraken ? 8f : kind == Samurai && (act == A3 || act == A5) ? 5f : 60f) ? pos : Vector3.Lerp(shown, pos, 1f - Mathf.Exp(-10f * dt));
             float since = act >= 0 ? Time.time - actAt : 0f;         // while it whirls around, nothing turns it back
             bool whirls = kind == Monkey ? act == A4 && since > 0.4f && since < 1.4f : kind == Kraken ? act == A4 && since > 0.9f && since < 1.8f : kind == Jack && act == JSpin && since > 0.8f && since < 3.7f;
-            if (!whirls)                                         // slowly, so you can get to its side and its back. When it begins an attack it turns a bit faster
+            if (!whirls)                                         // like a normal titan, so you can get to its side and its back
             {
-                bool flies = Like == Roc, free = act == Arrive || kind == Wyrm || kind == Jack && (act == JFelled || act == JBurn), runs = moved > 14f, begins = act >= 0 && since < (kind == Jack ? 2.6f : 0.8f);
-                float most = (free ? 400f : flies ? 170f : kind == Ripper ? (runs && act >= 0 ? 80f : begins ? 45f : 20f) : runs ? 105f : begins ? 90f : 38f) * (Frost.Hard ? 1.25f : 1f);
+                bool free = act == Arrive || kind == Wyrm || kind == Jack && (act == JFelled || act == JBurn) || Like == Roc && act >= 0;      // these don't turn after you
+                float most = free ? 400f : Titans.BossTurn;
                 facing += Mathf.Clamp(Mathf.DeltaAngle(facing, yaw) * (1f - Mathf.Exp(-8f * dt)), -most * dt, most * dt);
             }
             moved = Mathf.Lerp(moved, Vector3.Distance(shown, before) / Mathf.Max(dt, 0.001f), 6f * dt);

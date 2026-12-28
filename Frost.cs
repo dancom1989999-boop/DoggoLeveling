@@ -664,7 +664,7 @@ namespace DoggoLeveling
                 way.y = 0f;
                 float far = way.magnitude;
                 bool busy = attack >= 0, slowly = attack == Snowball || attack == Rain || attack == Beam;
-                if (far > 1f && attack != Leap) yaw = Mathf.MoveTowardsAngle(yaw, Quaternion.LookRotation(way).eulerAngles.y, (busy ? 34f : Rage ? 80f : 55f) * dt);
+                if (far > 1f && attack != Leap) yaw = Mathf.MoveTowardsAngle(yaw, Quaternion.LookRotation(way).eulerAngles.y, Titans.BossTurn * dt);
                 if ((!busy || slowly) && far > 9f)
                 {
                     walking = true;

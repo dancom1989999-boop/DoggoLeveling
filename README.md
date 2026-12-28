@@ -13,6 +13,16 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Games, Bosses, Shop, Pets, Awards and Settings.
 3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. Delete any older DoggoLeveling folder there, so there is only one copy.
 
+## New in 1.46
+
+- **The Super Abnormal, made again.** It has ten moves of its own now, and none of the game's: it flails, sprints with its arms behind it, stops dead and shivers, spins, runs backwards or sideways, holds its head, staggers, gallops on all fours, and hangs like a puppet. Every few seconds it changes its mind.
+- **It isn't red any more**, and its eyes don't glow. It looks like any other titan until it moves.
+- **No more song** when it dances. The dance is new too.
+- Close to you, it uses its arms like other titans, so it can still grab you.
+- **Bosses turn as fast as a normal titan.** Only on hard they are faster (a bit more than double).
+
+Everyone in a server needs 1.46, or you don't see the same moves.
+
 ## New in 1.45
 **The game's own titans**
 - **They work the way the game made them again.** They are not moved to players any more. Only the new trunks and houses of the Better Titan Forest stay solid for them.

@@ -216,9 +216,9 @@ namespace DoggoLeveling
                 {
                     // Long legs, slow steps: the speed that belongs to its size and to how fast it moves its legs.
                     float speed = 5.5f * Pace * size / 2.25f;
-                    Safe.Set(titan, fWalk, speed); Safe.Set(titan, fRun, speed); Safe.Set(titan, fTurn, 26f);
+                    Safe.Set(titan, fWalk, speed); Safe.Set(titan, fRun, speed); Safe.Set(titan, fTurn, Titans.BossTurn);
                     if (agent.speed > 1.5f) agent.speed = speed; // 0 or 1 = it kneels, eats, or can't see
-                    if (agent.angularSpeed > 0f) agent.angularSpeed = 26f;
+                    if (agent.angularSpeed > 0f) agent.angularSpeed = Titans.BossTurn;
                     agent.acceleration = 12f;
                 }
                 crowded = false;

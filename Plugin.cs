@@ -149,6 +149,9 @@ namespace DoggoLeveling
             return __exception;
         }
 
+        /// <summary>After the game has moved its titans.</summary>
+        private void LateUpdate() { try { Titans.Late(); } catch (Exception e) { Safe.WarnOnce("crazy", "Super Abnormals: " + e); } }
+
         private void Update()
         {
             try
