@@ -1,5 +1,5 @@
 // The game's own titans. They have to see you before they come after you, and they lose you when they have not seen you for a while.
-// While there is a boss the game makes no new ones. And one of nine is a Super Abnormal: an abnormal that has gone mad (how it moves: Crazy.cs).
+// While there is a boss the game makes no new ones. And one of twenty is a Super Abnormal: an abnormal that has gone mad (how it moves: Crazy.cs).
 // The same as titans.c of the Quest version.
 using System;
 using System.Collections.Generic;
@@ -309,20 +309,27 @@ namespace DoggoLeveling
         private sealed class Super
         {
             internal Component T; internal NavMeshAgent Agent; internal PhotonView View;
-            internal float Born, Run, NextLaugh, Dance, Danced, Side, Walk, Mad, Arms;
+            internal float Born, Run, NextLaugh, Dance, Danced, Side, Walk, Stride, Mad, Arms, Pace, SetTo, Turning, Eats, Ate = -99f;      // since when it holds somebody, and since when it chews
+            internal bool Scary, Then, Holds, Paced; internal int Hand, Sang = -1; internal readonly Crazy Now = new Crazy(), Speed = new Crazy();      // Then: it dances afterwards. Holds: it is me
             internal int Id, Mode = -1; internal CrazyBody Body; internal Behaviour[] Looks; internal bool NoLooks; internal Vector3 Last; internal bool Fast, Told, Turns = true, Stopped, Off; internal Vector3 At; internal Quaternion Turn;
         }
         private static readonly Dictionary<int, Super> supers = new Dictionary<int, Super>();
         private static readonly HashSet<int> looked = new HashSet<int>();
 
-        /// <summary>One of nine, by its number in the room: so everybody has the same ones.</summary>
-        internal static bool IsSuper(Component t)
+        /// <summary>One of twenty, by its number in the room: so everybody has the same ones.</summary>
+        internal static bool IsSuper(Component t) => IsSuper(t, out _);
+
+        /// <summary>scary: only every fifth of them has the face.</summary>
+        private static bool IsSuper(Component t, out bool scary)
         {
+            scary = false;
             if (t == null || !(t is TitanAI_Multi) && !(t is TitanAI) || t is TitanAI_Multi m && Mountain.Is(m)) return false;
             int id = NumberOf(t);
             uint n = unchecked((uint)id);
             for (int i = 0; i < 2; i++) { n ^= n >> 16; n = unchecked(n * 0x45D9F3Bu); }      // well mixed: the numbers of one host are close together
-            return id != 0 && (n ^ n >> 16) % 9 == 4;
+            n ^= n >> 16;
+            scary = id != 0 && n % 20 == 4 && n / 20 % 5 == 2;
+            return id != 0 && n % 20 == 4;
         }
 
         private static int NumberOf(Component t)
@@ -339,8 +346,8 @@ namespace DoggoLeveling
             foreach (var t in all)
             {
                 int id = t.GetInstanceID();
-                if (!looked.Add(id) || supers.ContainsKey(id) || !IsSuper(t)) continue;
-                supers[id] = new Super { T = t, Agent = Safe.Get<NavMeshAgent>(t, Of(t)[0]), View = t.GetComponentInParent<PhotonView>(), Born = Time.time, NextLaugh = Time.time + 3f, Last = t.transform.position, Id = NumberOf(t) };
+                if (!looked.Add(id) || supers.ContainsKey(id) || !IsSuper(t, out bool scary)) continue;
+                supers[id] = new Super { T = t, Agent = Safe.Get<NavMeshAgent>(t, Of(t)[0]), View = t.GetComponentInParent<PhotonView>(), Born = Time.time, NextLaugh = Time.time + Random.Range(8f, 40f), Scary = scary, Last = t.transform.position, Id = NumberOf(t) };
             }
             if (looked.Count > 600) looked.Clear();
         }
@@ -363,12 +370,24 @@ namespace DoggoLeveling
                     continue;
                 }
                 float far = have ? Vector3.Distance(head, s.T.transform.position) : 1e9f;
-                if (far < 130f && now > s.NextLaugh) { s.NextLaugh = now + Random.Range(5f, 11f); Sfx.Play("giggle", Eyes(s.T), 1f, 16f, Random.Range(0.75f, 1.25f)); }
-                if (!s.Told && far < 95f && Sees(s.T, head)) { s.Told = true; Plugin.Show("SUPER ABNORMAL! It is completely mad"); }
+                if (far < 90f && now > s.NextLaugh) { s.NextLaugh = now + Random.Range(35f, 80f); Sfx.Play("giggle", Eyes(s.T), 0.9f, 14f, Random.Range(0.7f, 1f)); }
+                if (s.Body == null && now - s.Born > 0.8f && far < 260f && (!s.Scary || FaceReady(s, now))) s.Body = new CrazyBody(s.T, Body(s.T), s.Scary);
+                if (s.Then && now > s.Ate + Chews) { s.Then = false; Dance(s); }
+                if (!s.Told && far < 95f && Sees(s.T, head)) { s.Told = true; Plugin.Show(s.Scary ? "SUPER ABNORMAL! Don't let it see you" : "SUPER ABNORMAL! It is completely mad"); }
                 if (!PhotonNetwork.InRoom || PhotonNetwork.IsMasterClient) Act(s, now, dt);      // the host moves them
-                else if (s.Stopped || !s.Turns || s.Dance > 0f) { Free(s); s.Dance = 0f; }      // I am not the host any more
+                else if (s.Stopped || !s.Turns || s.Paced || s.Dance > 0f) { Free(s); s.Dance = 0f; }      // I am not the host any more
             }
             if (gone != null) foreach (int k in gone) supers.Remove(k);
+        }
+
+        private static float nextFace;
+        /// <summary>Its face needs colours that may not be there yet. If they don't come, it goes without.</summary>
+        private static bool FaceReady(Super s, float now)
+        {
+            if (now > s.Born + 15f) { s.Scary = false; return true; }
+            if (now < nextFace) return false;
+            nextFace = now + 0.5f;
+            return CrazyBody.FaceReady;
         }
 
         private static void Free(Super s)
@@ -377,6 +396,12 @@ namespace DoggoLeveling
             if (!s.Turns) s.Agent.updateRotation = true;
             s.Turns = true;
             if (s.Stopped && s.Agent.isActiveAndEnabled && s.Agent.isOnNavMesh) { s.Agent.isStopped = false; s.Stopped = false; }      // else as soon as that can be
+            if (s.Paced && s.T != null)                        // it runs when it is after somebody, else it walks. If the game has changed its speed already, that stays
+            {
+                var f = Of(s.T);
+                if (Mathf.Abs(s.Agent.speed - s.SetTo) < 0.001f) s.Agent.speed = f[4] == null || Safe.Get(s.T, Fields(attack, s.T, "attacking")[0], true) ? Mathf.Max(s.Run, 2f) : Safe.Get(s.T, f[4], 2f);
+            }
+            s.Paced = false;
         }
 
         private static void Act(Super s, float now, float dt)
@@ -385,47 +410,68 @@ namespace DoggoLeveling
             if (a == null) { s.Agent = Safe.Get<NavMeshAgent>(s.T, Of(s.T)[0]); return; }
             if (now - s.Born < 6f || !a.isActiveAndEnabled || !a.isOnNavMesh) { Free(s); s.Off = true; return; }      // the game sets it up first; and while it jumps or eats it is left alone
             var tr = s.T.transform;
+            if (now < s.Ate + Chews || s.Eats > 0f && now < s.Eats + 8f)      // it stands still for that
+            {
+                Hands(s);
+                if (a.speed > 1.5f) { a.isStopped = true; s.Stopped = true; }
+                s.Mode = -1;
+                return;
+            }
             if (s.Dance > 0f)
             {
                 if (s.Off) { s.At = tr.position; s.Turn = Quaternion.Euler(0f, tr.eulerAngles.y, 0f); }      // it goes on where it is now
                 s.Off = false;
                 if (now > s.Dance) { s.Dance = 0f; tr.SetPositionAndRotation(s.At, s.Turn); Free(s); return; }
-                float left = s.Dance - now, beat = (now - (s.Dance - DanceFor)) * Mathf.PI / 0.44f, size = tr.lossyScale.y, soft = Mathf.Clamp01(left / 0.4f);
+                float left = s.Dance - now, beat = (now - (s.Dance - DanceFor)) * Mathf.PI / Crazy.Beat, size = tr.lossyScale.y, soft = Mathf.Clamp01(left / 0.4f);
                 a.isStopped = true; a.velocity = Vector3.zero; s.Stopped = true;
-                tr.SetPositionAndRotation(s.At + s.Turn * Vector3.right * (Mathf.Sin(beat * 0.25f) * 0.5f * size * soft), s.Turn * Quaternion.Euler(0f, (Mathf.Sin(beat * 0.25f) * 50f + (left < 1.8f && left > 0.6f ? (1.8f - left) / 1.2f * 720f : 0f)) * soft, 0f));
+                tr.SetPositionAndRotation(s.At + s.Turn * Vector3.right * (Mathf.Sin(beat * 0.25f) * 0.5f * size * soft), s.Turn * Quaternion.Euler(0f, (Mathf.Sin(beat * 0.25f) * 50f + (left < 2.2f ? Mathf.SmoothStep(0f, 360f, (2.2f - left) / 1.7f) : 0f)) * soft, 0f));
                 return;
             }
             s.Off = false;
             var f = Of(s.T);
-            if (!s.Fast && f[4] != null && f[5] != null)       // much faster than the others
+            if (!s.Fast && f[4] != null && f[5] != null)       // a bit faster than the others
             {
                 s.Fast = true;
-                s.Run = Mathf.Max(Safe.Get(s.T, f[5], 5f), 3f) * 1.6f;
+                s.Run = Mathf.Max(Safe.Get(s.T, f[5], 5f), 3f) * 1.25f;
                 Safe.Set(s.T, f[5], s.Run);
-                Safe.Set(s.T, f[4], Safe.Get(s.T, f[4], 2f) * 1.8f);
+                Safe.Set(s.T, f[4], Safe.Get(s.T, f[4], 2f) * 1.3f);
                 a.acceleration = Mathf.Max(a.acceleration, 24f);
                 a.angularSpeed = Mathf.Max(a.angularSpeed, 160f);
             }
-            if (a.speed <= 1.5f) { Free(s); s.Mode = -1; return; }      // it kneels, eats or can't see
-            int mode = Crazy.Mode(s.Id, Clock, out _);
-            if (mode != s.Mode)                                // something else, just like that
+            if (a.speed <= 1.5f && !(s.Paced && Mathf.Abs(a.speed - s.SetTo) < 0.001f)) { s.Paced = false; Free(s); s.Mode = -1; return; }      // it kneels, eats or can't see
+            int mode = Crazy.Mode(s.Id, Clock, out float since);
+            if (mode != s.Mode)                                // something else
             {
-                Free(s);
-                s.Mode = mode;
+                if (s.Mode < 0) s.Pace = a.speed;
+                if (mode == Crazy.Plain) Free(s);
+                else if (!s.Turns && (mode == Crazy.Sprint || mode == Crazy.Gallop || mode == Crazy.Stalk || mode == Crazy.Flail || mode == Crazy.Clutch || mode == Crazy.Drunk || mode == Crazy.Puppet)) { a.updateRotation = true; s.Turns = true; }
+                s.Mode = mode; s.Turning = 0f;
                 s.Side = Random.value < 0.5f ? -1f : 1f;
-                if (mode == Crazy.Sprint || mode == Crazy.Spin || mode == Crazy.Gallop) Sfx.Play("giggle", Eyes(s.T), 1f, 20f, 1.35f);
             }
+            if (mode == Crazy.Plain) return;                   // a titan like the others: the game's own way
             var way = a.velocity;
             way.y = 0f;
-            var ahead = way.sqrMagnitude > 0.5f ? Quaternion.LookRotation(way) : tr.rotation;
-            a.speed = s.Run * (mode == Crazy.Sprint ? 2f : mode == Crazy.Gallop ? 1.6f : mode == Crazy.Puppet || mode == Crazy.Clutch ? 0.75f : 1f);
+            float mine = tr.eulerAngles.y, ahead = way.sqrMagnitude > 0.5f ? Quaternion.LookRotation(way).eulerAngles.y : mine, to = mine, most = 0f;
+            bool still = mode == Crazy.Freeze || mode == Crazy.Stare || mode == Crazy.Loom;
+            float fast = still ? 0f : s.Run * (mode == Crazy.Sprint ? 1.4f : mode == Crazy.Gallop ? 1.25f : mode == Crazy.Stalk ? 0.4f : mode == Crazy.Puppet || mode == Crazy.Clutch || mode == Crazy.Drunk ? 0.7f : 0.85f);
+            s.Pace += (fast - s.Pace) * (1f - Mathf.Exp(-3f * dt));      // it speeds up and slows down, it never jumps from one to the other
+            bool halt = still && s.Pace < 0.8f;
+            if (halt != s.Stopped) { a.isStopped = halt; s.Stopped = halt; }
+            a.speed = s.SetTo = Mathf.Max(s.Pace, 0.5f); s.Paced = true;
             switch (mode)
             {
-                case Crazy.Freeze: a.isStopped = true; s.Stopped = true; break;      // stops dead and shivers
-                case Crazy.Spin: Hands(s); tr.rotation *= Quaternion.Euler(0f, s.Side * 640f * dt, 0f); break;      // spins on while it runs
-                case Crazy.Back: Hands(s); tr.rotation = Quaternion.RotateTowards(tr.rotation, ahead * Quaternion.Euler(0f, 180f, 0f), 520f * dt); break;      // backwards
-                case Crazy.Crab: Hands(s); tr.rotation = Quaternion.RotateTowards(tr.rotation, ahead * Quaternion.Euler(0f, 90f * s.Side, 0f), 520f * dt); break;      // sideways
-                case Crazy.Drunk: a.Move(ahead * Vector3.right * (Mathf.Sin(now * 2.3f) * s.Run * 0.8f * dt)); break;      // from side to side
+                case Crazy.Spin: Hands(s); tr.rotation *= Quaternion.Euler(0f, s.Side * 300f * Mathf.SmoothStep(0f, 1f, since / 1.2f) * Mathf.SmoothStep(0f, 1f, (Crazy.Slot - since) / 1.2f) * dt, 0f); break;      // spins on while it runs
+                case Crazy.Back: Hands(s); to = ahead + 180f; most = 240f; break;            // backwards
+                case Crazy.Crab: Hands(s); to = ahead + 90f * s.Side; most = 240f; break;    // sideways
+                case Crazy.Stare: case Crazy.Loom:                                           // it turns slowly with you
+                    var q = Quarry(s.T);
+                    if (q != null) { Hands(s); var d = q.position - tr.position; to = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg; most = 90f; }
+                    break;
+            }
+            if (most > 0f)
+            {
+                s.Turning += (Mathf.Clamp(Mathf.DeltaAngle(mine, to) * 4f, -most, most) - s.Turning) * (1f - Mathf.Exp(-6f * dt));
+                tr.rotation = Quaternion.Euler(0f, mine + s.Turning * dt, 0f);
             }
         }
 
@@ -445,34 +491,64 @@ namespace DoggoLeveling
             foreach (var kv in supers)
             {
                 var s = kv.Value;
-                if (s.T == null || Plugin.Dead(s.T) || s.T is TitanAI_Multi m && Mountain.Is(m)) { if (s.T != null) Looks(s, false); continue; }
+                if (s.T == null) continue;
+                if (Plugin.Dead(s.T)) { s.NoLooks = false; s.Looks = null; continue; }      // the game has switched them off itself
+                if (s.T is TitanAI_Multi m && Mountain.Is(m)) { Looks(s, false); continue; }
                 var at = s.T.transform.position;
                 float moved = Flat(at, s.Last), far = Vector3.Distance(at, head);
                 s.Last = at;
-                if (now - s.Born < 5f || far > 260f) continue;
-                if (s.Body == null) s.Body = new CrazyBody(s.T);
-                bool busy = false;                             // it eats, holds somebody, kneels or can't see: that is the game's
-                foreach (var f in Fields(calm, s.T, "pickingUp", "kneeling", "eyesHit", "leftGrab", "rightGrab")) busy |= Safe.Get(s.T, f, false);
-                bool grabs = Safe.Get(s.T, Fields(attack, s.T, "attacking")[0], false) || far < s.Body.Tall * 2.3f;      // so its hands still find you
-                bool dances = now < s.Danced;
-                s.Mad = Mathf.MoveTowards(s.Mad, busy && !dances ? 0f : 1f, dt * 4f);
-                s.Arms = Mathf.MoveTowards(s.Arms, grabs && !dances ? 0.25f : 1f, dt * 4f);
+                if (s.Body == null || !s.Body.Ready || far > 260f) continue;
+                s.Body.Stretch();
+                var hold = Fields(grab, s.T, "leftGrab", "rightGrab");
+                bool left = Safe.Get(s.T, hold[0], false), right = Safe.Get(s.T, hold[1], false);
+                if ((left || right) && s.Eats <= 0f && now > s.Ate + 2f) { s.Holds = true; Meal(s, left ? 0 : 1); }      // it has got me
+                if (s.Holds && s.Eats > 0f && !left && !right) Meal(s, 4);
+                if (s.Holds && s.Eats > 0f && now > s.Eats + 7f)      // its hand never got to its mouth: then it is over like this
+                {
+                    s.Holds = false;
+                    if (s.T is TitanAI_Multi x) x.TriggerDetected(Killed); else if (s.T is TitanAI y) y.TriggerDetected(Killed);
+                }
+                if (s.Eats > 0f && now > s.Eats + 9f) { s.Eats = 0f; s.Holds = false; }
+                if (now - s.Born < 5f) continue;
+                double clock = Clock;
+                int mode = Crazy.Mode(s.Id, clock, out float since);
+                bool busy = false, dances = now < s.Danced, holds = s.Eats > 0f, chews = now < s.Ate + Chews, own = dances || holds || chews, quiet = mode == Crazy.Stare || mode == Crazy.Stalk || mode == Crazy.Loom;
+                foreach (var f in Fields(calm, s.T, "pickingUp", "kneeling", "eyesHit")) busy |= Safe.Get(s.T, f, false);      // it reaches down, kneels or can't see: that is the game's
+                bool grabs = Safe.Get(s.T, Fields(attack, s.T, "attacking")[0], false) || far < s.Body.Tall * 2.3f;      // so its hands still find you, and you its nape
+                float want = holds ? now < s.Eats + Eating ? 1f : 0f : own ? 1f : busy || mode == Crazy.Plain ? 0f : grabs && !quiet ? 0.4f : 1f;
+                s.Mad = Mathf.MoveTowards(s.Mad, want, dt);
+                s.Arms = Mathf.MoveTowards(s.Arms, grabs && !own ? 0.25f : 1f, dt * 2.5f);
                 Looks(s, s.Mad > 0.5f && s.Arms > 0.5f);
-                if (s.Mad <= 0f) continue;
-                s.Walk += moved < s.Body.Tall * 2f ? Mathf.Max(moved * 2f * Mathf.PI / (2.6f * s.Body.Tall), dt * 2f) : 0f;
+                if (dt <= 0f) continue;
+                if (moved < s.Body.Tall * 2f) s.Stride += (moved / dt - s.Stride) * (1f - Mathf.Exp(-8f * dt));      // others see it move in small jerks: its legs don't
+                if (s.Mad <= 0f) { s.Body.Jaw(0.1f); s.Body.Began = false; continue; }
+                s.Walk = (s.Walk + Mathf.Max(s.Stride * 2f * Mathf.PI / (2.6f * s.Body.Tall), 1.2f) * dt) % (200f * Mathf.PI);
                 Crazy c;
-                if (dances) { float t = DanceFor - (s.Danced - now); c = Crazy.Pose(Crazy.Dance, t, s.Walk); }
+                if (chews) c = Crazy.Pose(Crazy.Chew, now - s.Ate, s.Walk, s.Hand);
+                else if (holds) c = Crazy.Pose(Crazy.Eat, now - s.Eats, s.Walk, s.Hand);
+                else if (dances) c = Crazy.Pose(Crazy.Dance, DanceFor - (s.Danced - now), s.Walk, 0);
                 else
                 {
-                    double clock = Clock;
-                    int mode = Crazy.Mode(s.Id, clock, out float since);
-                    c = Crazy.Pose(mode, since, s.Walk);
-                    if (since < 0.3f) { int before = Crazy.Mode(s.Id, clock - since - 0.01, out _); c = Crazy.Mix(Crazy.Pose(before, since + (float)Crazy.Slot, s.Walk), c, Mathf.SmoothStep(0f, 1f, since / 0.3f)); }
+                    c = Crazy.Pose(mode, since, s.Walk, 0);
+                    if (since < 1.1f) { int before = Crazy.Mode(s.Id, clock - since - 0.01, out _); if (before != Crazy.Plain) c = Crazy.Mix(Crazy.Pose(before, since + Crazy.Slot, s.Walk, 0), c, Mathf.SmoothStep(0f, 1f, since / 1.1f)); }
+                    if (quiet && s.Sang != mode && far < 70f) { s.Sang = mode; if (since < 1.5f && Random.value < 0.67f) Sfx.Play("rattle", Eyes(s.T), 1f, 14f, mode == Crazy.Loom ? 0.75f : Random.Range(0.9f, 1.1f)); }
+                    else if (!quiet) s.Sang = -1;
                 }
-                s.Body.Put(c, s.Mad, s.Mad * s.Arms);
+                if (c.Look > 0f)                               // everybody sees it look at him
+                {
+                    var d = (head - s.Body.HeadAt).normalized;
+                    float side = Mathf.Clamp(Mathf.DeltaAngle(s.T.transform.eulerAngles.y, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg), -85f, 85f), down = Mathf.Clamp(-Mathf.Asin(Mathf.Clamp(d.y, -1f, 1f)) * Mathf.Rad2Deg, -50f, 65f);
+                    c.Head.x = Mathf.Lerp(c.Head.x, c.Head.x * 0.2f + down, c.Look); c.Head.y = Mathf.Lerp(c.Head.y, side, c.Look); c.Chest.y += side * 0.25f * c.Look;
+                }
+                if (!s.Body.Began) { s.Now.Set(c); s.Speed.Set(new Crazy()); }
+                s.Now.Follow(s.Speed, c, dt);
+                float soft = Mathf.SmoothStep(0f, 1f, s.Mad);
+                s.Body.Put(s.Now, soft, soft * Mathf.SmoothStep(0f, 1f, s.Arms), s.Hand, dt);
+                s.Body.Jaw(s.Now.Jaw * soft);
             }
         }
 
+        private static readonly Dictionary<Type, FieldInfo[]> grab = new Dictionary<Type, FieldInfo[]>();
         private static readonly Dictionary<Type, FieldInfo[]> attack = new Dictionary<Type, FieldInfo[]>();
 
         /// <summary>The game turns its head and its arms towards you after everything else. Not while it is mad.</summary>
@@ -497,7 +573,7 @@ namespace DoggoLeveling
 
         // ---- it has killed somebody ----
 
-        private const float DanceFor = 7.04f;                  // sixteen beats
+        private const float DanceFor = 12f * Crazy.Beat, Eating = 4.6f, Chews = 4.2f;      // Eating: so long it may take until somebody is in its mouth
 
         private static float nextAte;
 
@@ -506,30 +582,41 @@ namespace DoggoLeveling
         {
             if (!IsSuper(t) || Time.time < nextAte) return;
             nextAte = Time.time + 3f;                          // I only die once
-            if (Random.value > 0.6f) return;
-            var pv = t.GetComponentInParent<PhotonView>();
-            if (PhotonNetwork.InRoom && pv != null) Link.SendOwn("superdance", pv.ViewID);
-            Dance(t);
+            if (supers.TryGetValue(t.GetInstanceID(), out var s) && s.Eats > 0f) Meal(s, Random.value < 0.75f ? 2 : 3);
         }
 
-        private static void Dance(Component t)
+        /// <summary>It has got me (0 in its left hand, 1 in the right one), it has eaten me (2, 3 and then it dances), or it let me go (4).</summary>
+        private static void Meal(Super s, int what)
         {
-            if (!supers.TryGetValue(t.GetInstanceID(), out var s) || s.Dance > 0f || Time.time < s.Danced) return;
+            if (PhotonNetwork.InRoom && s.View != null) Link.SendOwn("supereat", s.View.ViewID, what);
+            Seen(s, what);
+        }
+
+        private static void Seen(Super s, int what)
+        {
+            if (what < 2) { s.Eats = Time.time; s.Hand = what; s.Danced = 0f; s.Ate = -99f; s.Then = false; if (s.Dance > 0f) { s.Dance = 0f; Free(s); } return; }
+            if (what < 4 && s.Eats > 0f) { s.Ate = Time.time; s.Then = what == 3; Sfx.Play("bite", Eyes(s.T), 1f, 22f, 0.85f); }
+            s.Eats = 0f; s.Holds = false;
+        }
+
+        private static void Dance(Super s)
+        {
+            var t = s.T;
+            if (s.Dance > 0f || Time.time < s.Danced) return;
             Free(s);
             s.Danced = Time.time + DanceFor;
             s.At = t.transform.position; s.Turn = Quaternion.Euler(0f, t.transform.eulerAngles.y, 0f);
-            s.NextLaugh = Time.time + 1.5f;
             Plugin.Show("The Super Abnormal dances!");
             if (!PhotonNetwork.InRoom || PhotonNetwork.IsMasterClient) s.Dance = Time.time + DanceFor;
         }
 
         internal static bool Message(PunPlayer from, string what, object[] d)
         {
-            if (what != "superdance") return false;
-            if (d.Length < 2 || !(d[1] is int id) || !Link.Ready(from, "superdance", 5f)) return true;
+            if (what != "supereat") return false;
+            if (d.Length < 3 || !(d[1] is int id) || !(d[2] is int how) || how < 0 || how > 4 || !Link.Ready(from, "supereat" + how, 1f)) return true;
             var pv = PhotonView.Find(id);
             var t = pv != null ? pv.GetComponentInChildren<TitanAI_Multi>() : null;
-            if (t != null && IsSuper(t)) Dance(t);
+            if (t != null && supers.TryGetValue(t.GetInstanceID(), out var s)) Seen(s, how);
             return true;
         }
 

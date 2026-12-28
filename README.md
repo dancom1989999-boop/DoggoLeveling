@@ -13,6 +13,20 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Games, Bosses, Shop, Pets, Awards and Settings.
 3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. Delete any older DoggoLeveling folder there, so there is only one copy.
 
+## New in 1.47
+
+**The Super Abnormal**
+
+- **Rarer:** about one titan in twenty, not one in nine.
+- **Mostly normal:** more than half of the time it walks and fights like any other titan, so you can get a hit in. When it goes mad it is slower than before, and it calms down when you are close.
+- **Smooth:** no part of its body jumps any more. It speeds up, slows down and goes over from one move into the next.
+- **It threatens you:** it stands still and stares while its head slowly sinks to one side, it creeps after you bent low, or it opens its arms and leans over you. In these moves its face follows you, wherever you go.
+- **It eats in its own way:** it lifts you up, looks at you, opens its mouth, and stuffs you in. Then it chews and swallows, and everybody sees it.
+- **It laughs far less.** Before it threatens you, it sometimes rattles deep in its throat.
+- **Its look:** pale, with black hair and arms that are too long. **One in five of them (about one titan in a hundred) is much worse.**
+
+Everyone in a server needs 1.47, or you don't see the same titans.
+
 ## New in 1.46
 
 - **The Super Abnormal, made again.** It has ten moves of its own now, and none of the game's: it flails, sprints with its arms behind it, stops dead and shivers, spins, runs backwards or sideways, holds its head, staggers, gallops on all fours, and hangs like a puppet. Every few seconds it changes its mind.
