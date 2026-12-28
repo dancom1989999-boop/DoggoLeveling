@@ -1114,14 +1114,40 @@ namespace DoggoLeveling
         // ---- titans ----
 
         /// <summary>The new trunks and houses are not on the map that titans find their way with: they are led around them here. A list: x, z, how wide, how high.</summary>
+        private static float[] midOf, mid;
+        private static int Root(int[] up, int i) { while (up[i] != i) i = up[i] = up[up[i]]; return i; }
+
+        /// <summary>In the camp many circles stand so close that nobody passes between them: a house with its porch and corner posts. Each alone would send
+        /// a walker its own way around, and between two he would go back and forth for ever. All that hang together have one middle: x, z for each circle.</summary>
+        private static float[] Middles(float[] c)
+        {
+            if (c == midOf) return mid;
+            int n = c.Length / 4;
+            int[] up = new int[n];
+            float[] sum = new float[n * 3], m = new float[n * 2];
+            for (int i = 0; i < n; i++) up[i] = i;
+            for (int i = 0; i < n; i++)
+                for (int k = 0; k < i; k++)
+                {
+                    float dx = c[i * 4] - c[k * 4], dz = c[i * 4 + 1] - c[k * 4 + 1], r = c[i * 4 + 2] + c[k * 4 + 2] + 6.6f;
+                    if (dx * dx + dz * dz < r * r) up[Root(up, i)] = Root(up, k);
+                }
+            for (int i = 0; i < n; i++) { int s = Root(up, i) * 3; float w = c[i * 4 + 2] * c[i * 4 + 2]; sum[s] += c[i * 4] * w; sum[s + 1] += c[i * 4 + 1] * w; sum[s + 2] += w; }
+            for (int i = 0; i < n; i++) { int s = Root(up, i) * 3; m[i * 2] = sum[s] / sum[s + 2]; m[i * 2 + 1] = sum[s + 1] / sum[s + 2]; }
+            midOf = c; mid = m;
+            return m;
+        }
+
         private static bool Past(float[] list, ref Vector3 p, Vector3 goal, float wide, float step)
         {
             bool hit = false;
+            float[] m = Camp.Up && step > 0f && list == Camp.Circles ? Middles(list) : null;
             for (int i = 0; i < list.Length; i += 4)
             {
                 float dx = p.x - list[i], dz = p.z - list[i + 1], r = list[i + 2] + wide, d2 = dx * dx + dz * dz;
                 if (d2 >= r * r || p.y > list[i + 3]) continue;
                 float a = d2 > 0.0001f ? Mathf.Atan2(dz, dx) : 0f, side = (goal.x - list[i]) * dz - (goal.z - list[i + 1]) * dx;      // on which side the way is shorter
+                if (m != null) side = (goal.x - m[i / 2]) * (p.z - m[i / 2 + 1]) - (goal.z - m[i / 2 + 1]) * (p.x - m[i / 2]);
                 a += (side > 0f ? -1f : 1f) * step / r;
                 p.x = list[i] + Mathf.Cos(a) * r;
                 p.z = list[i + 1] + Mathf.Sin(a) * r;

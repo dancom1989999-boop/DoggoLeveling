@@ -13,6 +13,18 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Games, Bosses, Shop, Pets, Awards and Settings.
 3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. Delete any older DoggoLeveling folder there, so there is only one copy.
 
+## New in 1.55
+
+* **Trees and bushes of Foxwood Camp and Utgard are real shapes now**, not flat pictures of leaves stuck through each other: round clumps on the leaf trees, pointed rings on the firs, round bushes. They are lit like the houses and look the same from every side, also from below.
+* **The four swing frames of the camp are finished properly:** a brace under every beam, joists under the deck, rails all round, a roof and rails on the high deck, a rope net from the ground to the deck and ropes with knots to climb.
+* **The meadow no longer shows where its picture repeats:** the bare patch and the blotches are gone from the picture, and the ground is a little more yellow here and more blue there.
+* **The mountains belong to the place now:** flat faces lit from one side like everything else, wooded hills with firs on their crests close by, bare rock and snow far away.
+* **Titans walk around everything that is as high as their knees:** the swing frames, the bars, the gate, the shooting range and the rest were only fenced off at their corner posts. Open doors are solid.
+* **Faster on PC:** the side branches of the trees and the blankets have fewer faces.
+* A sheet of paper is drawn with cloth now: its place in the picture is needed for the leaves.
+
+Everyone in a server needs 1.55.
+
 ## New in 1.54
 
 * **Bushes are round and green from every side.** They were flat pictures stuck through each other, which showed as dark slits. Camp and Utgard.

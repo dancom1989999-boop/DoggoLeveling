@@ -191,8 +191,9 @@ namespace DoggoLeveling
                         float ny = 0.80f + 0.20f * (0.6f * N(x * 0.33f, z * 0.33f) + 0.4f * N(x * 0.9f + 9f, z * 0.9f + 4f));
                         v[a] = new Vector3((x - side / 2) * big, 0f, (z - side / 2) * big);
                         n[a] = Vector3.up;
-                        c[a] = new Color(ny * 0.5f, ny * 0.5f, ny * 0.5f);
-                        uv[a] = new Vector2(right + 0.42f * N(x * 0.47f + 3f, z * 0.47f), up + 0.42f * N(x * 0.47f, z * 0.47f + 21f));
+                        float hue = 0.6f * N(x * 0.21f + 40f, z * 0.21f + 7f) + 0.4f * N(x * 0.57f + 2f, z * 0.57f + 60f) - 0.5f;      // here a little more yellow, there more blue: no two places alike
+                        c[a] = new Color(ny * 0.5f * (1f + 0.22f * hue), ny * 0.5f * (1f + 0.05f * hue), ny * 0.5f * (1f - 0.28f * hue));
+                        uv[a] = new Vector2(right + 0.42f * N(x * 0.47f + 3f, z * 0.47f) + 0.8f * N(x * 0.19f + 70f, z * 0.19f + 5f), up + 0.42f * N(x * 0.47f, z * 0.47f + 21f) + 0.8f * N(x * 0.19f + 11f, z * 0.19f + 90f));
                     }
                 }
                 FloorPart(new Mesh { name = "DoggoLeveling_Floor", vertices = v, normals = n, uv = uv, colors = c, triangles = t }, grass, 0f);
