@@ -13,6 +13,18 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Games, Bosses, Shop, Pets, Awards and Settings.
 3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. Delete any older DoggoLeveling folder there, so there is only one copy.
 
+## New in 1.53
+
+**Everything was modelled again in Blender**, and all three maps were checked piece by piece.
+
+* **New models for the things in every map:** lanterns with a roof and a glass, torches and campfires with real flames, barrels with hoops, crates, tables, benches, chairs, beds with blankets that really fell into their folds, bookshelves where every book is its own, flags that hang in folds, bells, pots, round logs with bark, saws and axes.
+* **Foxwood Camp:** a real gate (two stone towers, a walk across, big doors, a shield with blades) with a proper guard house; windows have bars and shutters, doors have leaves; roofs have beams under the eaves. The mess hall is laid for a meal: plates, mugs, bread, candles, two wheels of candles under the roof, a kitchen with a cauldron over the fire and pots on a rail.
+* **Found by a new check that looks for anything hanging in the air:** ropes that ended beside a beam, roofs that did not rest on their posts (the well, the bell on the office, the gate), a lantern over a table.
+* **Still fast:** furniture, plates, books and the like are only drawn when you are near them, in the Titan Forest and the camp as well now. The headset gets lighter copies of the new models.
+* The drill yard and the tracks no longer show a pattern.
+
+Everyone in a server needs 1.53.
+
 ## New in 1.52
 
 **Utgard, made better after a look at it in the real game**

@@ -20,8 +20,8 @@ namespace DoggoLeveling
         private const string Key = "dgForest";
         private const float CellSize = 160f;
         private enum Kind { House, Refill, Tree, Grove }
-        private sealed class Shape { internal string Name; internal int Vn, Tn, Bn, Glow, Raw; internal float Step; internal byte[] Packed; internal float[] Box; internal Mesh Mesh, Lamps; internal bool Known, Leaves; internal int Stand; internal float Yaw; }      // each building is packed on its own, and there is only one of each
-        private sealed class Thing { internal bool One; internal Kind Kind; internal int What, State, Boxes; internal bool Felled; internal Cell Cell; internal Vector3 At; internal float Yaw; internal GameObject Go; internal Renderer[] Skins; internal bool Hid; }      // State: 0 not there, 1 being built, 2 there
+        private sealed class Shape { internal string Name; internal int Vn, Tn, Bn, Glow, Raw, Tiny; internal Mesh Small; internal int[] From; internal float Wide, Low, High; internal float Step; internal byte[] Packed; internal float[] Box; internal Mesh Mesh, Lamps; internal bool Known, Leaves; internal int Stand; internal float Yaw; }      // each building is packed on its own, and there is only one of each
+        private sealed class Thing { internal bool One; internal Kind Kind; internal int What, State, Boxes; internal bool Felled; internal Cell Cell; internal Vector3 At; internal float Yaw; internal GameObject Go; internal Renderer[] Skins; internal GameObject Few; internal bool Bare; internal bool Hid; }      // State: 0 not there, 1 being built, 2 there
         private sealed class Cell { internal int X, Z, Trees, Here; internal GameObject Go; internal Mesh Mesh; internal bool Shown, Far; }
         private struct Swap { internal Material Mat; internal Texture Old; }
         private struct Stretch { internal Transform T; internal Vector3 Was; }
@@ -144,7 +144,7 @@ namespace DoggoLeveling
                 for (int i = 0; i < shapes.Length; i++)
                 {
                     var s = shapes[i] = new Shape { Name = Encoding.ASCII.GetString(r.ReadBytes(12)).TrimEnd('\0') };
-                    s.Vn = r.ReadInt32(); s.Tn = r.ReadInt32(); s.Bn = r.ReadInt32(); s.Glow = r.ReadInt32(); s.Step = r.ReadSingle(); s.Raw = r.ReadInt32();
+                    s.Vn = r.ReadInt32(); s.Tn = r.ReadInt32(); s.Bn = r.ReadInt32(); s.Glow = r.ReadInt32(); s.Tiny = (s.Glow >> 16) * 3; s.Glow &= 0xFFFF; s.Step = r.ReadSingle(); s.Raw = r.ReadInt32();
                     int size = r.ReadInt32();
                     s.Packed = r.ReadBytes(size);
                     r.ReadBytes((4 - size % 4) % 4);
@@ -315,15 +315,15 @@ namespace DoggoLeveling
         }
 
         // The rays take a while, so they run beside the game: a house stands at once with simple light, and gets the better one as soon as it is there.
-        private sealed class Job { internal Mesh Mesh; internal Func<Color[]> Work; internal Color[] Done; }
+        private sealed class Job { internal Shape Shape; internal Mesh Mesh; internal Func<Color[]> Work; internal Color[] Done; }
         private static readonly Queue<Job> jobs = new Queue<Job>(), done = new Queue<Job>();
         private static bool working;
 
-        private static void Later(Mesh mesh, Func<Color[]> work)
+        private static void Later(Mesh mesh, Shape shape, Func<Color[]> work)
         {
             lock (jobs)
             {
-                jobs.Enqueue(new Job { Mesh = mesh, Work = work });
+                jobs.Enqueue(new Job { Mesh = mesh, Shape = shape, Work = work });
                 if (working) return;
                 working = true;
             }
@@ -346,7 +346,7 @@ namespace DoggoLeveling
         {
             Job j = null;
             lock (jobs) if (done.Count > 0) j = done.Dequeue();
-            if (j != null && j.Mesh != null && j.Mesh.vertexCount == j.Done.Length) j.Mesh.colors = j.Done;
+            if (j != null && j.Mesh != null && j.Mesh.vertexCount == j.Done.Length) { j.Mesh.colors = j.Done; Tint(j.Shape, j.Done); }
         }
 
         private static readonly byte[] line = new byte[256];
@@ -695,7 +695,7 @@ namespace DoggoLeveling
             TreesBack();
             foreach (var t in things) Lose(t);
             foreach (var c in cells) { if (c.Go != null) Object.Destroy(c.Go); if (c.Mesh != null) Object.Destroy(c.Mesh); c.Go = null; c.Mesh = null; c.Shown = false; }
-            if (shapes != null) foreach (var s in shapes) { if (s != null && s.Mesh != null) Object.Destroy(s.Mesh); if (s != null && s.Lamps != null) Object.Destroy(s.Lamps); if (s != null) s.Mesh = s.Lamps = null; }
+            if (shapes != null) foreach (var s in shapes) { if (s != null && s.Mesh != null) Object.Destroy(s.Mesh); if (s != null && s.Lamps != null) Object.Destroy(s.Lamps); if (s != null && s.Small != null) Object.Destroy(s.Small); if (s != null) { s.Mesh = s.Lamps = s.Small = null; s.From = null; } }
             guides.Clear();                                    // titans that still walk towards them keep them: they stay where they are until the level ends
             for (int i = 0; i < 8; i++) { bark[i] = null; barkMesh[i] = leafMesh[i] = null; }
             Drop(houseMat);
@@ -711,11 +711,13 @@ namespace DoggoLeveling
         private static void Lose(Thing t)
         {
             if (t.Go != null) Object.Destroy(t.Go);
-            t.Go = null; t.State = t.Boxes = 0; t.Skins = null; t.Hid = t.One = false;
+            t.Go = null; t.State = t.Boxes = 0; t.Skins = null; t.Few = null; t.Hid = t.One = t.Bare = false;
             if (t.Kind != Kind.House || shapes == null) return;
             var s = shapes[t.What];                            // nobody else uses it
             if (s.Mesh != null) Object.Destroy(s.Mesh);
             if (s.Lamps != null) Object.Destroy(s.Lamps);
+            if (s.Small != null) Object.Destroy(s.Small);
+            s.Small = null; s.From = null; t.Few = null;
             s.Mesh = s.Lamps = null; s.Box = null;
         }
 
@@ -770,8 +772,8 @@ namespace DoggoLeveling
             Buffer.BlockCopy(raw, p, s.Box, 0, s.Bn * 40);
             var m = new Mesh { name = "DoggoLeveling_" + s.Name, vertices = v, normals = normals, uv = uv };
             int body = s.Tn - s.Glow;
-            var solidPart = new int[body];
-            Array.Copy(t, solidPart, body);
+            var solidPart = new int[body - s.Tiny];
+            Array.Copy(t, solidPart, body - s.Tiny);
             m.triangles = solidPart;
             m.RecalculateBounds();
             if (s.Known)                                       // how bright a corner is was put into its normal: from 0.04 to 0.92
@@ -788,8 +790,9 @@ namespace DoggoLeveling
                 bool spun = s.Stand > 1;
                 int rays = new[] { 8, 10, 14, 20, 28, 40 }[Mathf.Clamp(Detail.Level, 0, 5)];
                 m.colors = Shade(v, normals, uv, t, body, box, Camp.Light, sun, spun, 0);
-                Later(m, () => Shade(v, normals, uv, t, body, box, Camp.Light, sun, spun, rays));
+                Later(m, s, () => Shade(v, normals, uv, t, body, box, Camp.Light, sun, spun, rays));
             }
+            Few(s, v, normals, uv, t, body, m);
             if (s.Glow > 0)                                    // its lamps and windows are a shape of their own
             {
                 var lv = new Vector3[s.Glow]; var ln = new Vector3[s.Glow]; var lu = new Vector2[s.Glow]; var lt = new int[s.Glow];
@@ -798,6 +801,40 @@ namespace DoggoLeveling
                 s.Lamps.RecalculateBounds();
             }
             return s.Mesh = m;
+        }
+
+        /// <summary>Beds, books and mugs are a shape of their own: they are only drawn when you are near.</summary>
+        private static void Few(Shape s, Vector3[] v, Vector3[] n, Vector2[] uv, int[] t, int body, Mesh whole)
+        {
+            if (s.Tiny <= 0) return;
+            var at = new int[s.Vn]; var from = new List<int>(); var q = new int[s.Tiny];
+            for (int i = 0; i < s.Tiny; i++) { int o = t[body - s.Tiny + i]; if (at[o] == 0) { from.Add(o); at[o] = from.Count; } q[i] = at[o] - 1; }
+            var sv = new Vector3[from.Count]; var sn = new Vector3[from.Count]; var su = new Vector2[from.Count];
+            for (int i = 0; i < sv.Length; i++) { sv[i] = v[from[i]]; sn[i] = n[from[i]]; su[i] = uv[from[i]]; }
+            s.From = from.ToArray();
+            s.Small = new Mesh { name = "DoggoLeveling_Small", vertices = sv, normals = sn, uv = su, triangles = q };
+            s.Small.RecalculateBounds();
+            Tint(s, whole.colors);
+            s.Low = 1e9f; s.High = -1e9f; s.Wide = 0f;
+            foreach (var p in sv) { s.Low = Mathf.Min(s.Low, p.y); s.High = Mathf.Max(s.High, p.y); s.Wide = Mathf.Max(s.Wide, p.x * p.x + p.z * p.z); }
+            s.Wide = Mathf.Sqrt(s.Wide);
+        }
+        private static void Tint(Shape s, Color[] all)
+        {
+            if (s == null || s.Small == null || s.From == null || all == null || all.Length < s.Vn) return;
+            var c = new Color[s.From.Length];
+            for (int i = 0; i < c.Length; i++) c[i] = all[s.From[i]];
+            s.Small.colors = c;
+        }
+        private static readonly float[] FewFar = { 10f, 16f, 24f, 34f, 45f, 60f };
+        private static void FewSee(Thing t, float d, Vector3 me, Shape s)
+        {
+            if (t.Few == null || s == null) return;
+            float by = Mathf.Max(0f, d - s.Wide), up = me.y - t.At.y, dy = up > s.High ? up - s.High : up < s.Low ? s.Low - up : 0f, most = FewFar[Mathf.Clamp(Detail.Level, 0, 5)] + (t.Bare ? 0f : 4f);
+            bool bare = by * by + dy * dy > most * most;
+            if (bare == t.Bare) return;
+            t.Bare = bare;
+            t.Few.SetActive(!bare);
         }
 
         private static void Make(Thing t)
@@ -851,6 +888,8 @@ namespace DoggoLeveling
                 t.Go = Look("DoggoLeveling_House", null, MeshOf(s), houseMat);
                 if (up > 0) Layers(t.Go.GetComponent<Renderer>(), houseMat, true);      // the mist of the forest is nearly black: one layer is enough
                 if (s.Lamps != null) Look("lamps", t.Go.transform, s.Lamps, lampMat);
+                t.Few = s.Small != null ? Look("small", t.Go.transform, s.Small, houseMat) : null; t.Bare = false;
+                if (t.Few != null) Layers(t.Few.GetComponent<Renderer>(), houseMat, true);
                 t.Go.transform.SetPositionAndRotation(t.At, turn);
                 Sky.Lamps(t.Go.transform, s.Lamps);
                 t.State = 1;
@@ -942,6 +981,7 @@ namespace DoggoLeveling
                 if (t.State != 2) { left++; continue; }
                 if (t.Cell != null && (t.Go != null || t.Felled)) t.Cell.Here++;
                 Hide(t, t.Cell != null && t.Cell.Far && t.Cell.Shown || Flat(me, t.At.x, t.At.z) > mist);
+                if (t.Few != null) FewSee(t, Flat(me, t.At.x, t.At.z), me, shapes[t.What]);
             }
             while (left > 0 && watch.Elapsed.TotalMilliseconds < Budget)
             {

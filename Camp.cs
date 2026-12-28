@@ -114,7 +114,7 @@ namespace DoggoLeveling
                     for (int i = 0; i < list.Length; i++)
                     {
                         var s = list[i] = new Shape { Name = Encoding.ASCII.GetString(r.ReadBytes(12)).TrimEnd('\0') };
-                        s.Vn = r.ReadInt32(); s.Tn = r.ReadInt32(); s.Bn = r.ReadInt32(); s.Glow = r.ReadInt32(); s.Step = r.ReadSingle(); s.Raw = r.ReadInt32();
+                        s.Vn = r.ReadInt32(); s.Tn = r.ReadInt32(); s.Bn = r.ReadInt32(); s.Glow = r.ReadInt32(); s.Tiny = (s.Glow >> 16) * 3; s.Glow &= 0xFFFF; s.Step = r.ReadSingle(); s.Raw = r.ReadInt32();
                         int size = r.ReadInt32();
                         s.Packed = r.ReadBytes(size);
                         r.ReadBytes((4 - size % 4) % 4);
@@ -251,7 +251,7 @@ namespace DoggoLeveling
                 Sky.Place = 0;
                 NoJobs();
                 foreach (var t in stands) Away(t);
-                if (own != null) foreach (var s in own) { if (s.Mesh != null) Object.Destroy(s.Mesh); if (s.Lamps != null) Object.Destroy(s.Lamps); s.Mesh = s.Lamps = null; s.Box = null; }
+                if (own != null) foreach (var s in own) { if (s.Mesh != null) Object.Destroy(s.Mesh); if (s.Lamps != null) Object.Destroy(s.Lamps); if (s.Small != null) Object.Destroy(s.Small); s.Small = null; s.From = null; s.Mesh = s.Lamps = null; s.Box = null; }
                 foreach (var w in ways) Lift(w);
                 if (hills != null) Lift(hills);
                 foreach (var m in new[] { leaves, ground, far, houseMat, lampMat }) Drop(m);
@@ -261,7 +261,7 @@ namespace DoggoLeveling
             }
 
             private static void Lift(Way w) { if (w.Go != null) Object.Destroy(w.Go); if (w.Mesh != null) Object.Destroy(w.Mesh); w.Go = null; w.Mesh = null; }
-            private static void Away(Thing t) { if (t.Go != null) Object.Destroy(t.Go); t.Go = null; t.State = t.Boxes = 0; t.Skins = null; t.Hid = t.One = false; }
+            private static void Away(Thing t) { if (t.Go != null) Object.Destroy(t.Go); t.Go = null; t.State = t.Boxes = 0; t.Skins = null; t.Few = null; t.Hid = t.One = t.Bare = false; }
 
             private static void Put(Thing t)
             {
@@ -302,7 +302,7 @@ namespace DoggoLeveling
                 float mist = MistEnd;
                 watch.Restart();
                 LightTick();
-                foreach (var t in stands) if (t.State != 2) left++; else { float d = Forest.Flat(me, t.At.x, t.At.z); Hide(t, d > mist); Near(t, d); }
+                foreach (var t in stands) if (t.State != 2) left++; else { float d = Forest.Flat(me, t.At.x, t.At.z); Hide(t, d > mist); Near(t, d); if (t.Few != null) FewSee(t, d, me, t.Kind == Kind.House ? own[t.What] : null); }
                 while (left > 0 && watch.Elapsed.TotalMilliseconds < Budget)
                 {
                     Thing best = null;
