@@ -52,6 +52,7 @@ namespace DoggoLeveling
             Try("bosses", () => { Frost.Init(); Mountain.Init(h); Beasts.Init(); Rebels.Init(h); Ape.Init(h); });
             Try("better Titan Forest", Forest.Init);
             Try("the new look of the maps", Town.Init);
+            Try("the new Shiganshina", TownMap.Init);
             Try("boss records", Records.Init);
             Try("day and night", Sky.Init);
             Try("handles", Skins.Init);
@@ -184,6 +185,7 @@ namespace DoggoLeveling
             try { Night.Tick(); } catch (Exception e) { Safe.WarnOnce("nighttick", "night over Shiganshina: " + e); }
             try { Forest.Tick(); } catch (Exception e) { Safe.WarnOnce("forest", "better Titan Forest: " + e); }
             try { Records.Tick(); } catch (Exception e) { Safe.WarnOnce("records", "boss records: " + e); }
+            try { TownMap.Tick(); } catch (Exception e) { Safe.WarnOnce("townmaptick", "the new Shiganshina: " + e); }
             try { Town.Tick(); } catch (Exception e) { Safe.WarnOnce("towntick", "the new look of the maps: " + e); }
             try { Tour.Tick(); } catch (Exception e) { Safe.WarnOnce("tourtick", "pictures of the map: " + e); }
             try { Sky.Tick(); } catch (Exception e) { Safe.WarnOnce("sky", "day, night and birds: " + e); }

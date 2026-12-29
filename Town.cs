@@ -420,7 +420,7 @@ namespace DoggoLeveling
         {
             if (level != Plugin.Map) { level = Plugin.Map; Down(); tries = 0; problem = ""; next = Time.unscaledTime + 1.5f; }
             if (Time.unscaledTime < next) return;
-            var want = Look() ? Here() : null;
+            var want = Look() || TownMap.Here ? Here() : null;
             if (on != null && want != on) { if (Rip.Open) return; Down(); }          // not while the wall is in pieces
             if (want == null) { next = Time.unscaledTime + 0.5f; return; }
             if (done) { next = Time.unscaledTime + 0.3f; Watch(); return; }

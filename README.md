@@ -13,6 +13,11 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Games, Bosses, Shop, Pets, Awards and Settings.
 3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. Delete any older DoggoLeveling folder there, so there is only one copy.
 
+## New in 1.72.0
+* **The new Shiganshina.** Not only new pictures: new buildings. Tall gates with a crowned sun in the wall, the headquarters of the Garrison with a clock tower in place of the old castle, six churches, six watch towers, water gates, stone bridges, a pier with boats, a home with a garden near the inner gate, and 14 houses along the main street that you can walk into. Stalls, carts, barrels, crates, wells, fences, lamps, bushes and trees stand between the houses, and there are woods on the hills outside. You can hook, climb and stand on the buildings.
+* The host of a server switches it under Better levels > Shiganshina and Crystal Caverns, and everyone with this version sees it. The streets stay free, so titans walk as before.
+* **The Wall Ripper works in it.** While he is here the new buildings sink into the ground and the game's own houses come back, so he tears the wall and throws all of them as always. When he is gone, the new map rises again.
+
 ## New in 1.71.0
 * **Crystal Caverns looks new.** All 236 pillars are crystals now, each one grown differently round the same trunk, with small crystals at their feet, on the walls and under the ceiling, and a branching crown where the old pillars widen. The walls are dark rock with fine blue veins. Only you see it, on every server. You hook and hit the same pillars as always; the small crystals are only there to look at. It has the same switch as Shiganshina, under Better levels.
 * On the PC the cavern is darker too, so the crystals glow. The Quest version of the game does not let a mod change the light, so there it stays as bright as it was.

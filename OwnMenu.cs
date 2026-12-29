@@ -465,7 +465,11 @@ namespace DoggoLeveling
 
         private static void TownPage(PageBuilder p)
         {
-            p.Header("Only for you")
+            p.Header("The new Shiganshina")
+                .Toggle("The new map", () => TownMap.Wanted, TownMap.Set).Flags(EntryFlags.MasterOnly).Id("TownMap").Tip("The host switches it for everyone with the mod. It brings the new look with it.")
+                .Text(TownMap.Status).Id("TownMapText")
+                .Text(Small("Tall gates with a crowned sun, the headquarters of the Garrison with a clock tower, six churches, six watch towers, stone bridges, boats, a home with a garden near the inner gate, 14 houses along the main street to walk into, stalls, carts, lamps and trees, and woods on the hills outside. While the Wall Ripper is here it sinks into the ground and he gets the old houses.")).Id("TownMapInfo")
+                .Header("Only for you")
                 .Toggle("The new look", Town.Look, Town.SetLook).Id("TownLook").Tip("Shiganshina gets new house fronts, roofs, stone and streets, and in Crystal Caverns every pillar is a crystal of its own. Every shape stays the game's own, so nothing plays differently. It works on every server.")
                 .Text(Town.Status).Id("TownLookText")
                 .Text(Small("Beams, windows, doors, tiles and stone for all 1,277 houses, the wall, the gates, the headquarters and the bridges. The Wall Ripper throws them just the same.")).Id("TownInfo")
