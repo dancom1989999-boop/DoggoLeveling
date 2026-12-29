@@ -13,6 +13,17 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Games, Bosses, Shop, Pets, Awards and Settings.
 3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. Delete any older DoggoLeveling folder there, so there is only one copy.
 
+## New in 1.66
+* **The Beast Titan, checked against the original and put right:**
+  * He is lit like the other titans now, with the bumps of his skin and fur. Before, he glowed.
+  * His moves carry him along the way they do in the original, and his feet stay on the ground. No more sliding, snapping back or facing the wrong way.
+  * He changes from one move to the next at the original speed. Without an arm or a leg he never stands still.
+  * The rock has its real size, speed and place in his hand.
+  * Lightning around him when he comes, and the original thunder, blood, dust, steps and fall.
+* **His health grows with the server**, like the other bosses: 7,000, and 75% more for every other player with the mod. It changes during the fight too when somebody joins or leaves.
+* **The brown flare works** also with mods that reload the flare gun at once. The shot was never noticed there.
+* **Lifetime kills count again when a cheat mod is loaded.** With perks, the boomerang and thunder spears off, your kills go into the game's lifetime total. Since 1.63 a cheat mod in the plugins folder kept all of them out. The leaderboard still never gets a kill made with a cheat mod loaded.
+
 ## New in 1.65
 * **The real Beast Titan** of Attack on Quest, with its own model, textures, animations and voice. It is inside the mod, so there is nothing extra to install and every version of the game has it. PC and Quest players see the same fight.
   * **Call him** with a **brown flare**: take out the flare gun, press **B** until its ring is brown, and shoot. He comes 3 seconds later. A **green flare** sends him away. Only the host's flares do this. You can also use the menu: *Bosses*, *Beast Titan*. While he is there, the host can tell him what to do: come here, slam, swing his arms, throw rocks.
@@ -114,7 +125,7 @@ Greywatch, looked at piece by piece:
 * **Faster on PC:** the side branches of the trees and the blankets have fewer faces.
 * A sheet of paper is drawn with cloth now: its place in the picture is needed for the leaves.
 
-Everyone in a server needs 1.65.
+Everyone in a server needs 1.66.
 
 ## New in 1.54
 

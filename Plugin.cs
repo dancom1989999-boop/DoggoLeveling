@@ -49,7 +49,7 @@ namespace DoggoLeveling
             Try("gym", Gym.Init);
             Try("paintball", Paintball.Init);
             Try("capture the flag", Ctf.Init);
-            Try("bosses", () => { Frost.Init(); Mountain.Init(h); Beasts.Init(); Rebels.Init(h); });
+            Try("bosses", () => { Frost.Init(); Mountain.Init(h); Beasts.Init(); Rebels.Init(h); Ape.Init(h); });
             Try("better Titan Forest", Forest.Init);
             Try("day and night", Sky.Init);
             Try("handles", Skins.Init);

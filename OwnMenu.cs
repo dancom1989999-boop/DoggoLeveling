@@ -815,7 +815,7 @@ namespace DoggoLeveling
                 .Trigger("Swing his arms", () => Ape.Order(Ape.Grab), "Swing").Flags(host).When(() => Ape.Here)
                 .Trigger("Throw rocks", () => Ape.Order(Ape.Pick), "Throw").Flags(host).When(() => Ape.Here)
                 .Header("How to beat him")
-                .Text("He is 22 metres tall. Every cut hurts him, wherever it lands, and harder cuts do more damage, with no limit.")
+                .Text("He is 22 metres tall and has 7,000 health, and " + Paint("75% more for every other player", Gold) + " who has DoggoLeveling. Every cut hurts him, wherever it lands, and harder cuts do more damage, with no limit.")
                 .Text("<b>Arms and legs:</b> a " + Paint("cut of 1,000 or more", Gold) + " takes off an arm or a leg, and so do a few weaker ones on the same spot. Without his right arm he throws with his left. Without both legs he can't get up.")
                 .Text("<b>His eyes:</b> a cut like that across his eyes stops him for a while.")
                 .Text("<b>Round two:</b> the first time his health is gone he falls down and calls " + Paint("four titans", Orange) + ". When they are dead, he gets up with all of his health and limbs. Now beat him for good.")
@@ -828,7 +828,7 @@ namespace DoggoLeveling
                 .Text($"Every player in the server who has DoggoLeveling gets {Paint(Frost.WinCoins.ToString("N0") + " coins", Gold)} and {Paint(Frost.WinXp.ToString("N0") + " XP", Green)}.")
                 .Header("Credit")
                 .Text(Ape.Credit)
-                .Text(Small("Everyone in the fight needs 1.65 or newer, others can't see him."));
+                .Text(Small("Everyone in the fight needs 1.66 or newer, others can't see him."));
         }
 
         // ---- hard bosses, two at once, the boss rush, trophies ----

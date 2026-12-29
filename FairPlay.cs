@@ -5,7 +5,8 @@
 // The leaderboard gets kills in two ways: the number of kills this session (LeaderboardRedirector), and your lifetime total
 // (the game). A kill that doesn't count never gets into the game's own numbers: not into the saved lifetime total, the rank,
 // the streaks or the achievements. Up to 1.61 they were in the saved total and only taken off before it was sent: those are
-// still remembered (HeldKey) and still taken off.
+// still remembered (HeldKey) and still taken off. With a cheat mod loaded, kills without any of the above do go into the saved
+// total, but are remembered the same way.
 // Clear times and kill streaks are never sent: they can't be split into fair and unfair.
 //
 // If something here can't do its work, all score uploads are blocked instead (ScoreGuard). Doggo mods that are cheats do
@@ -125,13 +126,15 @@ namespace DoggoLeveling
         /// <summary>Another player filled my gas or blades.</summary>
         internal static void Helped() => Mark("you got a refill from a player", After);
 
-        private static bool Fair => looked && Now() == null && Time.unscaledTime >= until && !Plugin.Throwing && !ScoreGuard.Engaged;
+        /// <summary>No perks, no boomerang, no spear, no game. A cheat mod may still be loaded.</summary>
+        private static bool Clean => looked && Now() == null && Time.unscaledTime >= until && !Plugin.Throwing;
+        private static bool Fair => Clean && !ScoreGuard.Engaged;
 
         internal static bool Counts => Fair;
 
         internal static string Status()
         {
-            if (ScoreGuard.Engaged) return "off, blocked by a cheat mod";
+            if (ScoreGuard.Engaged) return Clean ? "off (cheat mod). Lifetime kills count" : "off, blocked by a cheat mod";
             string now = Now();
             if (now != null) return "off, " + now;
             float left = until - Time.unscaledTime;
@@ -149,7 +152,9 @@ namespace DoggoLeveling
             __state = -1;
             if (Fair) return true;
             if (session != null) __state = (int)session.GetValue(null);
-            if (fKills == null || fCurrent == null || mMore == null)      // another version of the game: the old way
+            // Only a cheat mod is in the way: the kill goes into your own lifetime total as always, but it is remembered as one
+            // the leaderboard must never get. The same in another version of the game, where the rest below can't be done.
+            if (Clean || fKills == null || fCurrent == null || mMore == null)
             {
                 skipping = true;
                 Progress.Put(HeldKey, Progress.Get(HeldKey) + 1);
