@@ -43,7 +43,8 @@ namespace DoggoLeveling
             ForestPage(menu.Page("forest", "Titan Forest"));
             TrainingPage(menu.Page("training", "Training"));
             UtgardPage(menu.Page("utgard", "Utgard"));
-            TownPage(menu.Page("town", "Shiganshina and Crystal Caverns"));
+            TownPage(menu.Page("town", "Shiganshina"));
+            CavernPage(menu.Page("cavern", "Crystal Caverns"));
             Shop(menu, menu.Page("shop", "Shop"));
             PetsPage(menu.Page("pets", "Pets"));
             Awards(menu, menu.Page("awards", "Awards"));
@@ -407,7 +408,8 @@ namespace DoggoLeveling
                 .SubPage("Training", "training").Id("ToTraining")
                 .Text(Forest.Camp.Status).Id("LevelsTrainingText")
                 .SubPage("Utgard", "utgard").Id("ToUtgard")
-                .SubPage("Shiganshina and Crystal Caverns", "town").Id("ToTown")
+                .SubPage("Shiganshina", "town").Id("ToTown")
+                .SubPage("Crystal Caverns", "cavern").Id("ToCavern")
                 .Text(Forest.Utgard.Status).Id("LevelsUtgardText")
                 .Header("Is something wrong on a map?")
                 .Trigger("Take pictures of this map", () => Tour.Start(), "Start").Id("MapTour").Tip("Stand still for about 25 seconds. The mod looks at the map from many places and measures how fast it runs. The pictures are saved on this PC only, in BepInEx, folder DoggoPictures.")
@@ -463,6 +465,14 @@ namespace DoggoLeveling
                 .Text(Small("The old keep: new stone and wood, rooms with furniture and fires, and wild hills around it. Greywatch: high walls, towers to climb, halls, stairs and warm lamps. When you switch, whoever is at the castle stands at the start again.")).Id("UtgardInfo");
         }
 
+        private static void CavernPage(PageBuilder p)
+        {
+            p.Header("Only for you")
+                .Toggle("The new crystals", Town.CaveLook, Town.SetCaveLook).Id("CavernLook").Tip("Every pillar becomes a crystal of its own. It works on every server.")
+                .Text(Town.CaveStatus).Id("CavernLookText")
+                .Text(Small("236 crystals with smaller ones growing around them, dark rock with fine blue veins, and less light. You hook and hit the same pillars as always; the small crystals are only there to look at.")).Id("CavernInfo");
+        }
+
         private static void TownPage(PageBuilder p)
         {
             p.Header("The new Shiganshina")
@@ -470,10 +480,9 @@ namespace DoggoLeveling
                 .Text(TownMap.Status).Id("TownMapText")
                 .Text(Small("Tall gates with a crowned sun, the headquarters of the Garrison with a clock tower, six churches, six watch towers, stone bridges, boats, a home with a garden near the inner gate, 14 houses along the main street to walk into, stalls, carts, lamps and trees, and woods on the hills outside. While the Wall Ripper is here it sinks into the ground and he gets the old houses.")).Id("TownMapInfo")
                 .Header("Only for you")
-                .Toggle("The new look", Town.Look, Town.SetLook).Id("TownLook").Tip("Shiganshina gets new house fronts, roofs, stone and streets, and in Crystal Caverns every pillar is a crystal of its own. Every shape stays the game's own, so nothing plays differently. It works on every server.")
+                .Toggle("The new look", Town.Look, Town.SetLook).Id("TownLook").Tip("New house fronts, roofs, stone and streets. Every shape stays the game's own, so nothing plays differently. It works on every server.")
                 .Text(Town.Status).Id("TownLookText")
-                .Text(Small("Beams, windows, doors, tiles and stone for all 1,277 houses, the wall, the gates, the headquarters and the bridges. The Wall Ripper throws them just the same.")).Id("TownInfo")
-                .Text(Small("Crystal Caverns: 236 crystals with smaller ones growing around them, dark rock with fine blue veins, and less light. You hook and hit the same pillars as always; the small crystals are only there to look at.")).Id("CavernInfo");
+                .Text(Small("Beams, windows, doors, tiles and stone for all 1,277 houses, the wall, the gates, the headquarters and the bridges. The Wall Ripper throws them just the same.")).Id("TownInfo");
         }
 
         /// <summary>One clock for all better maps.</summary>
@@ -1312,6 +1321,9 @@ namespace DoggoLeveling
             Banner(p, "settings");
             p.Toggle("Pop-up messages", Progress.Messages).Tip("Level-ups, challenges and awards on your screen while you play.")
                 .Float("Loudness of this mod's sounds", Sfx.Volume, 0f, 1f, 0.1f, "0.0").Tip("Bosses, paintball, flags and the shop. 0 = silent.");
+            p.Header("Updates")
+                .Toggle("Get new versions by itself", Updater.Wanted, Updater.Set).Id("AutoUpdate").Tip("When the game starts it looks on the GitHub page of this mod. A newer version is loaded in the background and used the next time you start the game. Nothing about you is sent.")
+                .Text(Updater.Status).Id("UpdateText");
             p.Header("Graphics")
                 .Choice("Graphics level", Detail.Names, () => Detail.Level, Detail.Set).Inputs(ChoiceInput.Cycle | ChoiceInput.Dropdown).Id("Graphics").Tip("For the bosses, monsters, pets and arenas of this mod.")
                 .Text(() => Small(Detail.About[Detail.Level])).Id("GraphicsAbout")

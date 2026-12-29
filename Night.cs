@@ -28,6 +28,7 @@ namespace DoggoLeveling
 
         /// <summary>The boss is still here.</summary>
         internal static void Keep() { kept = Time.time; }
+        internal static bool Up => on;
 
         internal static void Begin()
         {

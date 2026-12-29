@@ -348,7 +348,7 @@ namespace DoggoLeveling
             mesh.SetVertices(v);
             mesh.SetNormals(new List<Vector3>(n));
             mesh.SetUVs(0, uv);
-            if (town) mesh.SetTangents(along);
+            if (town) { var c = new List<Color>(n.Length); for (int i = 0; i < n.Length; i++) c.Add(Town.Tint(v[i] + origin, n[i])); mesh.SetColors(c); mesh.SetTangents(along); }
             mesh.SetTriangles(t, 0);
             mesh.RecalculateBounds();
             return mesh;

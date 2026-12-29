@@ -17,9 +17,10 @@ namespace DoggoLeveling
     internal static class TownMap
     {
         private const string RoomKey = "dgTown";
-        private sealed class Form { internal Vector3[] V, Solid; internal Vector2[] Uv; internal float Size; }
+        private sealed class Form { internal Vector3[] V, Solid; internal Vector2[] Uv; internal byte[] Light; internal float Size; }
         private struct Put { internal int Form; internal Vector3 At; internal float Turn, Size; }
-        private sealed class Piece { internal Vector3 At; internal float Far, Wide; internal int First, Count; internal GameObject Go; internal Mesh Mesh, Solid; }
+        private sealed class Piece { internal Vector3 At; internal float Far, Wide; internal int First, Count; internal GameObject Go; internal Mesh Mesh, Solid; internal Task<Made> Making; internal Task Baking; }
+        private sealed class Made { internal Vector3[] V, N, Solid; internal Vector2[] Uv; internal Color32[] C; internal int[] T, St; }
         private sealed class Plan { internal Vector2[] Gone; internal Form[] Forms; internal Piece[] Pieces; internal Put[] Puts; }
         private sealed class Old { internal Renderer R; internal Collider C; }
 
@@ -27,11 +28,11 @@ namespace DoggoLeveling
         private static Plan plan;                            // read once, kept for the next time
         private static Task<Plan> reading;
         private static readonly List<Old> olds = new List<Old>();
-        private static Material skin;
+        private static Material sum, near;                   // the light on the corners (Forest.Solid), and the one that is drawn
         private static Texture2D sheet;
         private static bool up, hid;
-        private static int says = -1, turn;
-        private static float next, nextRoom, low;
+        private static int says = -1;
+        private static float next, nextRoom, low, began;
         private static string level = "", problem = "";
 
         internal static void Init() => wanted = Plugin.Cfg.Bind("Maps", "NewShiganshina", false, "The new Shiganshina: gates, headquarters, churches, towers, houses to walk into, stalls and trees. In a server the host decides.");
@@ -87,6 +88,7 @@ namespace DoggoLeveling
                         for (int i = 0; i < n; i++) { o.Uv[i] = new Vector2(Get(3, i), Get(4, i)) / 32767f; o.Size = Mathf.Max(o.Size, (v[i] - c).magnitude); }
                     }
                     at += half * 2;
+                    if (part == 0) { o.Light = new byte[n]; Buffer.BlockCopy(raw, at, o.Light, 0, n); at += n; }
                 }
             }
             foreach (var q in p.Pieces)
@@ -94,12 +96,12 @@ namespace DoggoLeveling
             return p;
         }
 
-        private static void Build(Piece q)
+        /// <summary>All the numbers of a piece. Runs beside the game.</summary>
+        private static Made Make(Plan plan, Piece q)
         {
             int n = 0, sn = 0;
             for (int i = q.First; i < q.First + q.Count; i++) { n += plan.Forms[plan.Puts[i].Form].V.Length; sn += plan.Forms[plan.Puts[i].Form].Solid.Length; }
-            Vector3[] v = new Vector3[n], nn = new Vector3[n], s = new Vector3[sn];
-            var uv = new Vector2[n];
+            var o = new Made { V = new Vector3[n], N = new Vector3[n], Solid = new Vector3[sn], Uv = new Vector2[n], C = new Color32[n], T = Count(n), St = Count(sn) };
             int a = 0, b = 0;
             for (int i = q.First; i < q.First + q.Count; i++)
             {
@@ -107,21 +109,43 @@ namespace DoggoLeveling
                 var f = plan.Forms[u.Form];
                 float c = Mathf.Cos(u.Turn) * u.Size, d = Mathf.Sin(u.Turn) * u.Size;
                 Vector3 off = u.At - q.At;
-                foreach (var w in f.V) v[a++] = new Vector3(w.x * c - w.z * d, w.y * u.Size, w.x * d + w.z * c) + off;
-                f.Uv.CopyTo(uv, a - f.V.Length);
-                foreach (var w in f.Solid) s[b++] = new Vector3(w.x * c - w.z * d, w.y * u.Size, w.x * d + w.z * c) + off;
+                for (int k = 0; k < f.V.Length; k++)
+                {
+                    var w = f.V[k];
+                    float l = f.Light[k] * 0.6f;             // up to 1.2 times the picture, and half as bright as meant (Forest.Solid)
+                    o.C[a] = new Color32((byte)l, (byte)(l * 0.98f), (byte)(l * 0.95f), 255);
+                    o.Uv[a] = f.Uv[k];
+                    o.V[a++] = new Vector3(w.x * c - w.z * d, w.y * u.Size, w.x * d + w.z * c) + off;
+                }
+                foreach (var w in f.Solid) o.Solid[b++] = new Vector3(w.x * c - w.z * d, w.y * u.Size, w.x * d + w.z * c) + off;
             }
-            for (int i = 0; i + 2 < n; i += 3) nn[i] = nn[i + 1] = nn[i + 2] = Vector3.Cross(v[i + 1] - v[i], v[i + 2] - v[i]).normalized;
+            for (int i = 0; i + 2 < n; i += 3) o.N[i] = o.N[i + 1] = o.N[i + 2] = Vector3.Cross(o.V[i + 1] - o.V[i], o.V[i + 2] - o.V[i]).normalized;
+            return o;
+        }
+
+        private static void Build(Piece q, Made o)
+        {
             q.Go = new GameObject("DoggoLeveling_Town") { hideFlags = HideFlags.DontSave };
             q.Go.transform.position = q.At + Vector3.down * low;
-            q.Mesh = new Mesh { name = "DoggoLeveling_Town", vertices = v, normals = nn, uv = uv, triangles = Count(n) };
+            q.Mesh = new Mesh { name = "DoggoLeveling_Town", vertices = o.V, normals = o.N, uv = o.Uv, colors32 = o.C, triangles = o.T };
             q.Mesh.RecalculateBounds();
             q.Mesh.UploadMeshData(true);
             q.Go.AddComponent<MeshFilter>().sharedMesh = q.Mesh;
-            q.Go.AddComponent<MeshRenderer>().sharedMaterial = skin;
-            if (sn == 0) return;
-            q.Solid = new Mesh { name = "DoggoLeveling_TownSolid", vertices = s, triangles = Count(sn) };
-            q.Go.AddComponent<MeshCollider>().sharedMesh = q.Solid;
+            var draw = q.Go.AddComponent<MeshRenderer>();
+            if (near == null && sum != null) { Forest.Layers(draw, sum, true); near = draw.sharedMaterial; }
+            draw.sharedMaterial = near;
+            if (o.Solid.Length < 3) return;
+            q.Solid = new Mesh { name = "DoggoLeveling_TownSolid", vertices = o.Solid, triangles = o.St };
+            int id = q.Solid.GetInstanceID();
+            q.Baking = Task.Run(() => Physics.BakeMesh(id, false));       // the slow part of something to stand on, also beside the game
+        }
+        /// <summary>What you bump into sits on a thing of its own: on the same one, the engine first tries the shape that is drawn, and complains.</summary>
+        private static void Harden(Piece q)
+        {
+            q.Baking = null;
+            var go = new GameObject("DoggoLeveling_TownSolid") { hideFlags = HideFlags.DontSave };
+            go.transform.SetParent(q.Go.transform, false);
+            go.AddComponent<MeshCollider>().sharedMesh = q.Solid;
         }
         private static int[] Count(int n) { var t = new int[n]; for (int i = 0; i < n; i++) t[i] = i; return t; }
         private static void Drop(Piece q)
@@ -129,8 +153,11 @@ namespace DoggoLeveling
             if (q.Go != null) Object.Destroy(q.Go);
             if (q.Mesh != null) Object.Destroy(q.Mesh);
             if (q.Solid != null) Object.Destroy(q.Solid);
-            q.Go = null; q.Mesh = q.Solid = null;
+            q.Go = null; q.Mesh = q.Solid = null; q.Making = null; q.Baking = null;
         }
+
+        /// <summary>Reads the file beside the game: already in the menu, when the new map is wanted, so it is there when the level opens.</summary>
+        private static void Get() => reading = Task.Run(() => { var b = Forest.Bytes("shig_map.pak"); if (b == null) throw new Exception("shig_map.pak is missing"); return Read(b); });
 
         private static void Hide(bool yes)
         {
@@ -150,12 +177,6 @@ namespace DoggoLeveling
                 foreach (var g in plan.Gone) gone |= Mathf.Abs(g.x - t.position.x) < 0.4f && Mathf.Abs(g.y - t.position.z) < 0.4f;
                 if (!gone) continue;
                 olds.Add(new Old { C = c, R = c.GetComponent<Renderer>() });
-                if (castle && skin == null && c.GetComponent<Renderer>() is Renderer r && r.sharedMaterial != null)
-                {
-                    skin = new Material(r.sharedMaterial) { name = "DoggoLeveling_Town", mainTexture = sheet, mainTextureScale = Vector2.one, color = Color.white };
-                    if (skin.HasProperty("_BumpMap")) { skin.SetTexture("_BumpMap", null); skin.DisableKeyword("_NORMALMAP"); }
-                    if (skin.HasProperty("_Glossiness")) skin.SetFloat("_Glossiness", 0.05f);
-                }
             }
         }
 
@@ -164,15 +185,15 @@ namespace DoggoLeveling
             if (plan != null) foreach (var q in plan.Pieces) Drop(q);
             if (hid) Hide(false);
             olds.Clear();
-            if (skin != null) Object.Destroy(skin);
+            if (sum != null) Forest.Drop(sum); else if (near != null) Object.Destroy(near);
             if (sheet != null) Object.Destroy(sheet);
-            skin = null; sheet = null; up = hid = false; low = 0f;
+            sum = near = null; sheet = null; up = hid = false; low = 0f;
         }
 
         internal static void Tick()
         {
             Ask();
-            if (level != Plugin.Map) { level = Plugin.Map; Down(); problem = ""; next = Time.unscaledTime + 1.5f; }
+            if (level != Plugin.Map) { level = Plugin.Map; Down(); problem = ""; next = Time.unscaledTime + 0.2f; began = Time.unscaledTime; }
             if (up)                                          // the Wall Ripper: everything of ours goes into the ground, and the game's own houses are his
             {
                 bool open = Rip.Open;
@@ -189,11 +210,11 @@ namespace DoggoLeveling
             if (Time.unscaledTime < next) return;
             next = Time.unscaledTime + 0.05f;
             var pm = PlayerManager.instance;
-            if (!Here) { if (up) Down(); next = Time.unscaledTime + 0.5f; return; }
+            if (!Here) { if (Wanted && plan == null && reading == null) Get(); if (up) Down(); next = Time.unscaledTime + 0.5f; return; }
             if (problem != "" || pm == null || pm.player == null) return;
             if (plan == null)
             {
-                if (reading == null) { var b = Forest.Bytes("shig_map.pak"); if (b == null) { problem = "The file of the new map is missing."; return; } reading = Task.Run(() => Read(b)); }
+                if (reading == null) Get();
                 if (!reading.IsCompleted) return;
                 if (reading.IsFaulted) { problem = "The new map could not be read."; Safe.WarnOnce("townmap", "the new Shiganshina: " + reading.Exception.InnerException); return; }
                 plan = reading.Result;
@@ -201,30 +222,63 @@ namespace DoggoLeveling
             if (!up)
             {
                 if (Rip.Open) return;
-                var b = Forest.Bytes("shig_sheet.jpg");
-                sheet = new Texture2D(2, 2, TextureFormat.RGB24, true) { name = "DoggoLeveling_TownSheet", wrapMode = TextureWrapMode.Clamp, anisoLevel = 4 };
-                if (b == null || !sheet.LoadImage(b, false)) { problem = "The picture of the new map is missing."; return; }
-                sheet.Compress(true);
-                sheet.Apply(true, true);
+                if (sheet == null) Preload.Ask(new[] { "shig_sheet" });
+                if (Preload.Busy("shig_sheet")) { next = 0f; return; }
+                sheet = Preload.Take("shig_sheet", false);
+                if (sheet == null)
+                {
+                    var b = Forest.Bytes("shig_sheet.jpg");
+                    sheet = new Texture2D(2, 2, TextureFormat.RGB24, true);
+                    if (b == null || !sheet.LoadImage(b, false)) { problem = "The picture of the new map is missing."; return; }
+                    sheet.Compress(true);
+                    Preload.Keep("shig_sheet", sheet, false);
+                    sheet.Apply(false, true);
+                }
+                sheet.name = "DoggoLeveling_TownSheet"; sheet.wrapMode = TextureWrapMode.Clamp; sheet.anisoLevel = 4;
                 Find();
-                if (skin == null) { Down(); problem = "This version of the map has no castle, so the new map cannot be built."; return; }
+                var plain = Shader.Find("Unlit/Texture");
+                sum = Forest.Solid("Town", sheet, Color.white, true, 2000, null);
+                if (sum == null && plain != null) near = new Material(plain) { name = "DoggoLeveling_Town", mainTexture = sheet };
+                if (sum == null && near == null) { Down(); problem = "This version of the game has no material for the new map."; return; }
                 up = true;
                 Hide(true);
                 return;
             }
+            if (sum != null && near != null) { var c = Town.Dim; if (near.color != c) near.color = c; }
             Vector3 me = pm.player.transform.position;
-            Piece best = null;
-            float least = 1e9f;
-            for (int i = 0; i < plan.Pieces.Length; i++)
+            bool early = Time.unscaledTime - began < 12f;
+            next = early ? 0f : Time.unscaledTime + 0.05f;
+            // first what is ready: a little each time, more while the map is just opening
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            int busy = 0;
+            foreach (var q in plan.Pieces)
             {
-                var q = plan.Pieces[i];
-                float d = Mathf.Max(0f, new Vector2(q.At.x - me.x, q.At.z - me.z).magnitude - q.Wide);
-                if (q.Go != null) { if (d > q.Far + 40f) Drop(q); continue; }
-                if (d < q.Far && d < least) { least = d; best = q; }
+                if (q.Baking != null && q.Baking.IsCompleted && q.Go != null && clock.ElapsedMilliseconds < (early ? 12 : 4)) Harden(q);
+                if (q.Making == null) continue;
+                if (!q.Making.IsCompleted) { busy++; continue; }
+                if (clock.ElapsedMilliseconds >= (early ? 12 : 4)) { busy++; continue; }
+                var made = q.Making;
+                q.Making = null;
+                if (made.IsFaulted) { Safe.WarnOnce("townpiece", "a piece of the new Shiganshina: " + made.Exception.InnerException.Message); continue; }
+                Build(q, made.Result);
             }
-            if (best != null) Build(best);                   // the closest first, one at a time
-            else next = Time.unscaledTime + 0.3f;
-            turn++;
+            // then the closest ones that are missing, some at the same time
+            for (int left = (early ? 10 : 3) - busy; left > 0; left--)
+            {
+                Piece best = null;
+                float least = 1e9f;
+                foreach (var q in plan.Pieces)
+                {
+                    if (q.Making != null) continue;
+                    float d = Mathf.Max(0f, new Vector2(q.At.x - me.x, q.At.z - me.z).magnitude - q.Wide);
+                    if (q.Go != null) { if (d > q.Far + 40f && q.Baking == null) Drop(q); continue; }
+                    if (d < q.Far && d < least) { least = d; best = q; }
+                }
+                if (best == null) { if (busy == 0) { began = Mathf.Min(began, Time.unscaledTime - 12f); next = Time.unscaledTime + 0.3f; } break; }
+                Plan p = plan;
+                Piece b = best;
+                best.Making = Task.Run(() => Make(p, b));
+            }
         }
     }
 }

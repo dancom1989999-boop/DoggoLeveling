@@ -31,7 +31,7 @@ namespace DoggoLeveling
                 },
                 Ground = new[] { "Floor", "cave_floor", "ColumnFloor001", "cave_floor" }, Tile = new[] { 15f, 15f } },
         };
-        private static ConfigEntry<bool> look;
+        private static ConfigEntry<bool> look, caveLook;
         private static readonly List<Was> was = new List<Was>();
         private static readonly List<Floor> floors = new List<Floor>();
         private static readonly List<Object> mine = new List<Object>();      // pictures, materials and shapes to throw away again
@@ -40,9 +40,10 @@ namespace DoggoLeveling
         private static Map on;
         private static int step, tries;
         private static bool done;
-        private static float next;
+        private static float next, began;
+        private static string wait;
         private static string level = "", problem = "";
-        private static Material wallMat;
+        private static Material wallMat, wallSum;
         private static GameObject wallGo;
         private static readonly List<GameObject> crystals = new List<GameObject>();
         private static readonly List<Renderer> hidden = new List<Renderer>();
@@ -53,7 +54,7 @@ namespace DoggoLeveling
         private static Color oldFog, oldLight;
         private static Renderer oldWall, oldGate;
         private static Task<Mesh4> wallTask;
-        private sealed class Mesh4 { internal Vector3 At; internal Vector3[] V, N; internal Vector2[] Uv; internal Vector4[] T; internal int[] I; }
+        private sealed class Mesh4 { internal Vector3 At; internal Vector3[] V, N; internal Vector2[] Uv; internal Vector4[] T; internal Color[] C; internal int[] I; }
 
         private static Swap[] Houses()
         {
@@ -66,11 +67,33 @@ namespace DoggoLeveling
             return l.ToArray();
         }
 
-        internal static void Init() => look = Plugin.Cfg.Bind("Maps", "NewLook", true, "Shiganshina and Crystal Caverns: our own look for everything that stands there, for you alone. Works on every server.");
+        internal static void Init()
+        {
+            look = Plugin.Cfg.Bind("Maps", "NewLook", true, "Shiganshina: our own look for everything that stands there, for you alone. Works on every server.");
+            caveLook = Plugin.Cfg.Bind("Maps", "NewCavern", true, "Crystal Caverns: every pillar is a crystal of its own, for you alone. Works on every server.");
+        }
         internal static bool Look() => look != null && look.Value;
-        internal static void SetLook(bool yes) { look.Value = yes; next = 0f; tries = 0; problem = ""; Plugin.Say(yes ? "The new look of Shiganshina and Crystal Caverns: on, for you alone" : "The new look of Shiganshina and Crystal Caverns: off"); }
-        internal static string Status() => on != null ? done ? "You see it now." : "Being painted.." : problem != "" ? problem : Look() ? "You see it in Shiganshina and Crystal Caverns." : "The map is as it always was.";
+        internal static bool CaveLook() => caveLook != null && caveLook.Value;
+        internal static void SetLook(bool yes) { look.Value = yes; Changed("Shiganshina", yes); }
+        internal static void SetCaveLook(bool yes) { caveLook.Value = yes; Changed("Crystal Caverns", yes); }
+        private static void Changed(string name, bool yes) { next = 0f; tries = 0; problem = ""; Plugin.Say("The new look of " + name + (yes ? ": on, for you alone" : ": off")); }
+        private static string Say(Map m, bool wanted) => on == m ? done ? "You see it now." : "Being painted.." : wanted && problem != "" && Here() == m ? problem : wanted ? "You see it on that map." : "The map is as it always was.";
+        internal static string Status() => Say(maps[0], Look());
+        internal static string CaveStatus() => Say(maps[1], CaveLook());
+        private static bool Wanted(Map m) => m == maps[1] ? CaveLook() : Look() || TownMap.Here;
         internal static bool Up => on != null;
+
+        /// <summary>Asks for all pictures of this map at once.</summary>
+        private static void Ready(Map m)
+        {
+            if (m == null) return;
+            var l = new List<string>();
+            foreach (var s in m.Swaps) if (s.Repeat > 0f) { l.Add(s.Pic); if (s.Bumps) l.Add(s.Pic + "_n"); } else for (int k = 0; k < s.Kinds; k++) l.Add(s.Pic + k);
+            for (int i = 1; i < m.Ground.Length; i += 2) l.Add(m.Ground[i]);
+            if (m.Shape != null) { l.Add("shig_wall"); if (TownMap.Here) l.Add("shig_sheet"); }
+            if (m.Crystals != null) { l.Add("cave_crystal"); l.Add("cave_glow"); }
+            Preload.Ask(l);
+        }
 
         private static Map Here()
         {
@@ -82,6 +105,13 @@ namespace DoggoLeveling
         private static Texture2D Pic(string name, bool bumps)
         {
             if (pics.TryGetValue(name, out var t)) return t;
+            t = Preload.Take(name, bumps);
+            if (t != null)
+            {
+                t.name = "DoggoLeveling_" + name; t.wrapMode = TextureWrapMode.Repeat; t.anisoLevel = 4;
+                mine.Add(t);
+                return pics[name] = t;
+            }
             var b = Forest.Bytes(name + ".jpg");
             if (b == null) { pics[name] = null; return null; }
             t = new Texture2D(2, 2, bumps ? TextureFormat.RGBA32 : TextureFormat.RGB24, true, bumps) { name = "DoggoLeveling_" + name, wrapMode = TextureWrapMode.Repeat, anisoLevel = 4 };
@@ -96,7 +126,8 @@ namespace DoggoLeveling
                 t = u;
             }
             t.Compress(false);
-            t.Apply(true, true);
+            Preload.Keep(name, t, bumps);
+            t.Apply(false, true);
             mine.Add(t);
             return pics[name] = t;
         }
@@ -129,6 +160,7 @@ namespace DoggoLeveling
                 for (int k = 0; k < s.Kinds; k++)
                 {
                     if (all++ != step) continue;
+                    if (Preload.Busy(s.Pic + k)) { wait = s.Pic + k; return false; }
                     step++;
                     if (!found.TryGetValue(s.Mat, out var l) || l.Count == 0) return false;
                     var t = Pic(s.Pic + k, false);
@@ -327,13 +359,20 @@ namespace DoggoLeveling
             along = new Vector4(way.x, 0f, way.z, Vector3.Dot(Vector3.Cross(n, way), Vector3.up) >= 0f ? 1f : -1f);
         }
 
+        /// <summary>The game paints its light on its own things only. So ours have it on their corners: the sun stands nearly above, and what looks to the side gets less. Half as bright as meant (Forest.Solid).</summary>
+        internal static Color Tint(Vector3 p, Vector3 n)
+        {
+            float v = 0.68f + 0.10f * n.y + 0.07f * n.x + 0.05f * n.z + 0.27f * Mathf.Max(0f, n.y * 0.985f - n.x * 0.11f - n.z * 0.13f) - 0.16f * Mathf.Clamp01(1f - p.y / 26f);
+            return new Color(v * 0.5f, v * 0.49f, v * 0.475f, 1f);
+        }
+
         private static Mesh4 ReadWall(byte[] pak)
         {
             var packed = new byte[pak.Length - 4];
             Buffer.BlockCopy(pak, 4, packed, 0, packed.Length);
             var raw = Inflater.All(packed, BitConverter.ToInt32(pak, 0));
             int n = raw.Length / 6;
-            var m = new Mesh4 { V = new Vector3[n], N = new Vector3[n], Uv = new Vector2[n], T = new Vector4[n], I = new int[n] };
+            var m = new Mesh4 { V = new Vector3[n], N = new Vector3[n], Uv = new Vector2[n], T = new Vector4[n], C = new Color[n], I = new int[n] };
             for (int i = 0; i < n; i++)
             {
                 m.V[i] = new Vector3(BitConverter.ToInt16(raw, i * 6), BitConverter.ToInt16(raw, i * 6 + 2), BitConverter.ToInt16(raw, i * 6 + 4)) / 64f;
@@ -342,7 +381,7 @@ namespace DoggoLeveling
             for (int i = 0; i + 2 < n; i += 3)
             {
                 var f = Vector3.Cross(m.V[i + 1] - m.V[i], m.V[i + 2] - m.V[i]).normalized;
-                for (int k = i; k < i + 3; k++) { m.N[k] = f; Lay(m.V[k], f, out m.Uv[k], out m.T[k]); }
+                for (int k = i; k < i + 3; k++) { m.N[k] = f; Lay(m.V[k], f, out m.Uv[k], out m.T[k]); m.C[k] = Tint(m.V[k], f); }
             }
             return m;
         }
@@ -365,15 +404,16 @@ namespace DoggoLeveling
             var m = wallTask.Result;
             var mesh = new Mesh { name = "DoggoLeveling_TownWall", vertices = m.V, normals = m.N, uv = m.Uv, tangents = m.T, triangles = m.I };
             mesh.RecalculateBounds();
+            wallSum = Forest.Solid("TownWall", Pic("shig_wall", false), Color.white, true, 2000, null);
+            if (wallSum != null) mesh.colors = m.C;
+            else wallMat = new Material(oldGate.sharedMaterial) { name = "DoggoLeveling_TownWall", mainTexture = Pic("shig_wall", false), mainTextureScale = Vector2.one, color = new Color(0.66f, 0.65f, 0.62f) };
             mesh.UploadMeshData(true);
-            wallMat = new Material(oldGate.sharedMaterial) { name = "DoggoLeveling_TownWall", mainTexture = Pic("shig_wall", false), mainTextureScale = Vector2.one, color = new Color(0.86f, 0.85f, 0.83f) };      // the gate's material is the one that knows bumps
-            var bumps = Pic("shig_wall_n", true);
-            if (bumps != null && wallMat.HasProperty("_BumpMap")) { wallMat.SetTexture("_BumpMap", bumps); wallMat.SetTextureScale("_BumpMap", Vector2.one); wallMat.SetFloat("_BumpScale", 1f); wallMat.EnableKeyword("_NORMALMAP"); }
-            if (wallMat.HasProperty("_Glossiness")) wallMat.SetFloat("_Glossiness", 0.05f);
-            mine.Add(mesh); mine.Add(wallMat);
+            mine.Add(mesh);
+            if (wallMat != null) mine.Add(wallMat);
             wallGo = new GameObject("DoggoLeveling_TownWall") { hideFlags = HideFlags.DontSave };
             wallGo.AddComponent<MeshFilter>().sharedMesh = mesh;
-            wallGo.AddComponent<MeshRenderer>().sharedMaterial = wallMat;
+            var draw = wallGo.AddComponent<MeshRenderer>();
+            if (wallSum != null) { Forest.Layers(draw, wallSum, true); wallMat = draw.sharedMaterial; } else draw.sharedMaterial = wallMat;
             Watch();
             return true;
         }
@@ -382,6 +422,7 @@ namespace DoggoLeveling
         internal static void Watch()
         {
             if (wallGo == null) return;
+            if (wallSum != null && wallMat != null) { var c = Dim; if (wallMat.color != c) wallMat.color = c; }
             bool torn = Rip.Open;
             if (wallGo.activeSelf == torn) wallGo.SetActive(!torn);
             if (oldWall != null && oldWall.enabled) oldWall.enabled = false;
@@ -398,6 +439,8 @@ namespace DoggoLeveling
             return true;
         }
         internal static bool HasWall => wallGo != null;
+        /// <summary>The light of the day, or of the night of the Wall Ripper, for what has its light on its corners.</summary>
+        internal static Color Dim => Night.Up ? new Color(0.62f, 0.68f, 0.92f, 1f) : new Color(2f, 2f, 2f, 1f);
 
         private static void Down()
         {
@@ -409,6 +452,8 @@ namespace DoggoLeveling
             if (lit && hidden.Count > 0 && hidden[0] != null) { if (RenderSettings.fogColor == on.Fog) RenderSettings.fogColor = oldFog; if (RenderSettings.ambientLight == on.Light) RenderSettings.ambientLight = oldLight; }      // a new map has its own light already
             sets.Clear(); crystals.Clear(); hidden.Clear(); crystalTask = null; lit = false;
             if (wallGo != null) Object.Destroy(wallGo);
+            if (wallSum != null) Forest.Drop(wallSum);
+            wallSum = null;
             if (oldWall != null) oldWall.enabled = true;
             if (oldGate != null) oldGate.enabled = true;
             foreach (var o in mine) if (o != null) Object.Destroy(o);
@@ -418,16 +463,29 @@ namespace DoggoLeveling
 
         internal static void Tick()
         {
-            if (level != Plugin.Map) { level = Plugin.Map; Down(); tries = 0; problem = ""; next = Time.unscaledTime + 1.5f; }
+            if (level != Plugin.Map) { level = Plugin.Map; Down(); tries = 0; problem = ""; next = Time.unscaledTime + 0.2f; began = Time.unscaledTime; var m = Here(); if (m != null && Wanted(m)) Ready(m); }
             if (Time.unscaledTime < next) return;
-            var want = Look() || TownMap.Here ? Here() : null;
+            var want = Here();
+            if (want != null && !Wanted(want)) want = null;
+            if (want != null && on == null && tries == 0) Ready(want);
             if (on != null && want != on) { if (Rip.Open) return; Down(); }          // not while the wall is in pieces
             if (want == null) { next = Time.unscaledTime + 0.5f; return; }
             if (done) { next = Time.unscaledTime + 0.3f; Watch(); return; }
             var pm = PlayerManager.instance;
             if (tries > 2 || Rip.Open || pm == null || pm.player == null) { next = Time.unscaledTime + 1f; return; }
-            next = Time.unscaledTime + 0.06f;
-            try { on = want; if (Paint()) { done = true; found = null; pics.Clear(); } }
+            next = 0f;
+            try
+            {
+                on = want;
+                var clock = System.Diagnostics.Stopwatch.StartNew();
+                float most = Time.unscaledTime - began < 6f ? 14f : 5f;      // while the map is just there nobody minds, later nothing may stutter
+                do
+                {
+                    if (wait != null && Preload.Busy(wait)) return;
+                    if (Paint()) { done = true; found = null; pics.Clear(); Preload.Forget(); break; }
+                }
+                while (clock.ElapsedMilliseconds < most);
+            }
             catch (Exception e) { Safe.WarnOnce("town", "the new look of the map: " + e); Down(); tries++; problem = "It could not be painted here: " + e.Message; next = Time.unscaledTime + 3f; }
         }
     }

@@ -53,6 +53,7 @@ namespace DoggoLeveling
             Try("better Titan Forest", Forest.Init);
             Try("the new look of the maps", Town.Init);
             Try("the new Shiganshina", TownMap.Init);
+            Try("updates", () => Updater.Init(this));
             Try("boss records", Records.Init);
             Try("day and night", Sky.Init);
             Try("handles", Skins.Init);
