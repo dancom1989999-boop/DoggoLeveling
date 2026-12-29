@@ -363,7 +363,11 @@ namespace DoggoLeveling
         internal static Color Tint(Vector3 p, Vector3 n)
         {
             float v = 0.68f + 0.10f * n.y + 0.07f * n.x + 0.05f * n.z + 0.27f * Mathf.Max(0f, n.y * 0.985f - n.x * 0.11f - n.z * 0.13f) - 0.16f * Mathf.Clamp01(1f - p.y / 26f);
-            return new Color(v * 0.5f, v * 0.49f, v * 0.475f, 1f);
+            // stains of rain and moss, never twice the same
+            float w = Mathf.Sin(p.x * 0.071f + p.z * 0.043f + 1.3f * Mathf.Sin(p.z * 0.031f)) + Mathf.Sin(p.z * 0.089f - p.x * 0.037f + 1.7f * Mathf.Sin(p.x * 0.023f)), q = Mathf.Sin(p.x * 0.19f + p.z * 0.23f + p.y * 0.11f);
+            v *= 1f + 0.055f * w + 0.045f * q;
+            float g = Mathf.Clamp01(0.35f * Mathf.Sin(p.x * 0.047f - p.z * 0.059f + 2f) + 0.25f * q + 0.35f - p.y / 60f) * 0.30f;
+            return new Color(v * 0.5f * (1f - 0.24f * g), v * 0.495f, v * 0.485f * (1f - 0.30f * g), 1f);
         }
 
         private static Mesh4 ReadWall(byte[] pak)
