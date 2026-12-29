@@ -118,7 +118,7 @@ namespace DoggoLeveling
 
         // ---- the file ----
 
-        private static byte[] Bytes(string name)
+        internal static byte[] Bytes(string name)
         {
             using (var s = typeof(Forest).Assembly.GetManifestResourceStream(name))
             {
@@ -1138,10 +1138,108 @@ namespace DoggoLeveling
             return m;
         }
 
-        private static bool Past(float[] list, ref Vector3 p, Vector3 goal, float wide, float step)
+        // The way around all of it, for titans that stand against something: a map of 40 by 40 squares of 4 metres around that one, made from the same list of what is solid,
+        // and the cheapest way over it. Out of a corner between two houses it leads back first, which turning to the shorter side never does. The same as route of the Quest version.
+        private const int RouteN = 40;
+        private static readonly byte[] routeCost = new byte[RouteN * RouteN];
+        private static readonly ushort[] routeFar = new ushort[RouteN * RouteN];
+        private static readonly short[] routeFrom = new short[RouteN * RouteN];
+        private static readonly bool[] routeWaits = new bool[RouteN * RouteN];
+        private static readonly Queue<int> routeNext = new Queue<int>();
+        private sealed class Lane { internal Vector3 To; internal float Until; }
+        private static readonly Dictionary<int, Lane> lanes = new Dictionary<int, Lane>();
+        private static int routesNow, routesAt;
+
+        internal static Vector3 Route(float[] c, Vector3 p, Vector3 goal, float wide)
+        {
+            const int n = RouteN;
+            float x0 = Mathf.Floor(p.x / 4f) * 4f - n * 2f, z0 = Mathf.Floor(p.z / 4f) * 4f - n * 2f;
+            for (int i = 0; i < n * n; i++) { routeCost[i] = 1; routeFar[i] = 65535; routeFrom[i] = -1; routeWaits[i] = false; }
+            for (int i = 0; i + 3 < c.Length; i += 4)
+            {
+                float r = c[i + 2] + wide;
+                if (p.y > c[i + 3] || c[i] + r < x0 || c[i + 1] + r < z0 || c[i] - r > x0 + n * 4 || c[i + 1] - r > z0 + n * 4) continue;
+                for (int zz = Mathf.Max(0, (int)((c[i + 1] - r - z0) / 4f) - 1); zz < n && z0 + zz * 4 < c[i + 1] + r + 2f; zz++)
+                    for (int xx = Mathf.Max(0, (int)((c[i] - r - x0) / 4f) - 1); xx < n && x0 + xx * 4 < c[i] + r + 2f; xx++)
+                    {
+                        float d = new Vector2(x0 + xx * 4 + 2 - c[i], z0 + zz * 4 + 2 - c[i + 1]).magnitude - r;
+                        byte v = (byte)(d < -0.5f ? 40 : d < 1.5f ? 4 : 1);
+                        if (v > routeCost[zz * n + xx]) routeCost[zz * n + xx] = v;
+                    }
+            }
+            int start = n / 2 * n + n / 2, best = start;
+            float least = 1e9f;
+            routeFar[start] = 0;
+            routeNext.Clear();
+            routeNext.Enqueue(start);
+            while (routeNext.Count > 0)
+            {
+                int o = routeNext.Dequeue(), cx = o % n, cz = o / n;
+                routeWaits[o] = false;
+                for (int dz = -1; dz < 2; dz++)
+                    for (int dx = -1; dx < 2; dx++)
+                    {
+                        if (dx == 0 && dz == 0 || cx + dx < 0 || cz + dz < 0 || cx + dx >= n || cz + dz >= n) continue;
+                        int q = o + dz * n + dx, v = routeFar[o] + routeCost[q] * (dx != 0 && dz != 0 ? 7 : 5);
+                        if (v >= routeFar[q] || v > 65000) continue;
+                        routeFar[q] = (ushort)v; routeFrom[q] = (short)o;
+                        if (!routeWaits[q]) { routeWaits[q] = true; routeNext.Enqueue(q); }
+                    }
+            }
+            for (int i = 0; i < n * n; i++)              // the goal, or what is closest to it on this map
+            {
+                if (routeCost[i] >= 40 && i != start) continue;
+                float d = routeFar[i] * 0.8f + new Vector2(x0 + i % n * 4 + 2 - goal.x, z0 + i / n * 4 + 2 - goal.z).magnitude * 6f;
+                if (d < least) { least = d; best = i; }
+            }
+            if (best == start) return goal;
+            int steps = 0;                               // three squares from here on that way
+            for (int k = best; k != start && k >= 0; k = routeFrom[k]) steps++;
+            int at = best;
+            for (int k = steps; k > 3; k--) at = routeFrom[at];
+            return new Vector3(x0 + at % n * 4 + 2f, goal.y, z0 + at / n * 4 + 2f);
+        }
+
+        /// <summary>It has just gone a step towards its goal: it goes that step on the way instead.</summary>
+        private static Vector3 Instead(Vector3 p, Vector3 goal, Vector3 way, float step)
+        {
+            Vector3 a = new Vector3(goal.x - p.x, 0f, goal.z - p.z), b = new Vector3(way.x - p.x, 0f, way.z - p.z);
+            return a.magnitude < 0.01f || b.magnitude < 0.01f ? p : p + (b.normalized - a.normalized) * step;
+        }
+
+        /// <summary>Something solid is where it stands, or on the first metres of the straight way to there.</summary>
+        private static bool Against(float[] c, Vector3 p, Vector3 to, float wide, float most)
+        {
+            float x = to.x - p.x, z = to.z - p.z, l = Mathf.Sqrt(x * x + z * z), far = Mathf.Min(l, most);
+            if (l > 0.01f) { x /= l; z /= l; }
+            for (int i = 0; i + 3 < c.Length; i += 4) { float k = Mathf.Clamp((c[i] - p.x) * x + (c[i + 1] - p.z) * z, 0f, far), dx = p.x + x * k - c[i], dz = p.z + z * k - c[i + 1], r = c[i + 2] + wide; if (dx * dx + dz * dz < r * r && p.y <= c[i + 3]) return true; }
+            return false;
+        }
+
+        /// <summary>Where this one should go next. It is asked for again every second, and never for more than two of them in one frame. false = straight on.</summary>
+        private static bool Lead(int id, Vector3 p, ref Vector3 goal, float wide, bool boss = false)
+        {
+            float t = Time.time;
+            lanes.TryGetValue(id, out var l);
+            if (l == null || t > l.Until || Flat(p, l.To.x, l.To.z) < 3f)
+            {
+                if (!Against(News, p, goal, wide + 0.3f, l != null && t < l.Until + 3f ? 40f : 0f)) { if (l != null) l.Until = t - 4f; return false; }      // whoever was led just now goes on like that until the way is free
+                if (routesAt != Time.frameCount) { routesAt = Time.frameCount; routesNow = 0; }
+                if (!boss && routesNow++ >= 2) { if (l == null) return false; }      // a boss never waits
+                else
+                {
+                    if (lanes.Count > 200) lanes.Clear();
+                    lanes[id] = l = new Lane { To = Route(News, p, goal, wide), Until = t + 1.2f };
+                }
+            }
+            goal = l.To;
+            return true;
+        }
+
+        private static bool Past(float[] list, ref Vector3 p, Vector3 goal, float wide, float step, bool led = false)
         {
             bool hit = false;
-            float[] m = Camp.Up && step > 0f && list == Camp.Circles ? Middles(list) : null;
+            float[] m = !led && Camp.Up && step > 0f && list == Camp.Circles ? Middles(list) : null;
             for (int i = 0; i < list.Length; i += 4)
             {
                 float dx = p.x - list[i], dz = p.z - list[i + 1], r = list[i + 2] + wide, d2 = dx * dx + dz * dz;
@@ -1156,11 +1254,14 @@ namespace DoggoLeveling
             return hit;
         }
 
-        private static Vector3 AroundNew(Vector3 p, Vector3 goal, float wide, float step)
+        private static Vector3 AroundNew(Vector3 p, Vector3 goal, float wide, float step, int id = 0)
         {
             if (Utgard.Grey) wide = Mathf.Min(wide, 5f);       // the gate is 15 metres wide
             if (Utgard.Grey) goal = Utgard.Through(ref p, goal, wide, step, true);
-            for (int k = 0; k < 3 && Past(News, ref p, goal, wide, k > 0 ? 0f : step); k++) { }      // again: out of one it may be in the next
+            var far = goal;
+            bool led = !Utgard.Grey && id != 0 && Lead(id, p, ref goal, wide);
+            if (led) p = Instead(p, far, goal, step);
+            for (int k = 0; k < 3 && Past(News, ref p, goal, wide, k > 0 ? 0f : step, led); k++) { }      // again: out of one it may be in the next
             return p;
         }
 
@@ -1171,9 +1272,12 @@ namespace DoggoLeveling
             if (Utgard.Grey) wide = Mathf.Min(wide, 5f);
             if (Utgard.Grey && step > 0f) goal = Utgard.Through(ref p, goal, wide, step, false);
             float[] a = News, b = Olds;
+            var far = goal;
+            bool led = !Utgard.Grey && step > 0f && wide >= 3f && Lead(-Mathf.RoundToInt(wide * 10f), p, ref goal, wide, true);
+            if (led) p = Instead(p, far, goal, step);
             for (int k = 0; k < 4; k++)
             {
-                bool one = Past(a, ref p, goal, wide, k > 0 ? 0f : step), two = Past(b, ref p, goal, wide, k > 0 ? 0f : step);
+                bool one = Past(a, ref p, goal, wide, k > 0 ? 0f : step, led), two = Past(b, ref p, goal, wide, k > 0 ? 0f : step);
                 if (!one && !two) break;
             }
             return p;
@@ -1242,7 +1346,7 @@ namespace DoggoLeveling
                 if (agent == null || !agent.enabled || !agent.isOnNavMesh) continue;
                 var at = agent.nextPosition;
                 var goal = agent.destination;
-                var to = AroundNew(at, goal, t is TitanAI_Multi m && Mountain.Is(m) ? 7f : 1.6f, 0.3f);
+                var to = AroundNew(at, goal, t is TitanAI_Multi m && Mountain.Is(m) ? 7f : 1.6f, 0.3f, t.GetInstanceID());
                 if (to != at) agent.nextPosition = to;
             }
         }

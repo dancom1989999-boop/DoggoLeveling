@@ -62,6 +62,7 @@ namespace DoggoLeveling
             BeastPage(menu.Page("ripper", "Wall Ripper"), Beasts.Ripper);
             BeastPage(menu.Page("jack", "Giant Lumberjack"), Beasts.Jack);
             RuskPage(menu.Page("rusk", "Captain Rusk"));
+            ApePage(menu.Page("ape", "Beast Titan"));
             QuestPage(menu.Page("quests", "Quests, skills, prestige"));
             StylePage(menu, menu.Page("style", "Hats, trails, titles"));
             ClanPage(menu.Page("clan", "Clan and gifts"));
@@ -799,11 +800,42 @@ namespace DoggoLeveling
                 .Text(Small("Everyone in the fight needs 1.51 or newer. Quest and PC players can fight together."));
         }
 
+        /// <summary>The real Beast Titan of the game: see BeastTitan.cs.</summary>
+        private static void ApePage(PageBuilder p)
+        {
+            const EntryFlags host = EntryFlags.MasterOnly | EntryFlags.InRoomOnly;
+            p.Text(Frost.Status).Id("BossStatus")
+                .Trigger("Summon the Beast Titan", () => Frost.Summon(Frost.BeastTitan), "Summon").Flags(host).When(() => !Frost.Here).Tip("On every normal map, in every version of the game. PC and Quest players see the same fight.")
+                .Trigger("Send him away", () => Frost.Dismiss(), "Send away").Flags(host).When(() => Frost.Here)
+                .Trigger("Take me there", () => Frost.GoThere(), "Go").When(() => Ape.Here)
+                .Text("Or with a flare: press B with the flare gun in your hand until its ring is " + Paint("brown", Orange) + ", and shoot. He comes 3 seconds later. A " + Paint("green", Green) + " flare sends him away. Only the host's flares do this.")
+                .Header("Tell him what to do").When(() => Ape.Here)
+                .Trigger("Come to me", () => Ape.Order(-1), "Come").Flags(host).When(() => Ape.Here)
+                .Trigger("Slam the ground", () => Ape.Order(Ape.Slam), "Slam").Flags(host).When(() => Ape.Here)
+                .Trigger("Swing his arms", () => Ape.Order(Ape.Grab), "Swing").Flags(host).When(() => Ape.Here)
+                .Trigger("Throw rocks", () => Ape.Order(Ape.Pick), "Throw").Flags(host).When(() => Ape.Here)
+                .Header("How to beat him")
+                .Text("He is 22 metres tall. Every cut hurts him, wherever it lands, and harder cuts do more damage, with no limit.")
+                .Text("<b>Arms and legs:</b> a " + Paint("cut of 1,000 or more", Gold) + " takes off an arm or a leg, and so do a few weaker ones on the same spot. Without his right arm he throws with his left. Without both legs he can't get up.")
+                .Text("<b>His eyes:</b> a cut like that across his eyes stops him for a while.")
+                .Text("<b>Round two:</b> the first time his health is gone he falls down and calls " + Paint("four titans", Orange) + ". When they are dead, he gets up with all of his health and limbs. Now beat him for good.")
+                .Header("His attacks")
+                .Text("<b>Slam:</b> when you are close to him on the ground. Stay away from his hands and feet.")
+                .Text("<b>Swing:</b> when you are close and high up. His hands also reach for you when you come too near.")
+                .Text("<b>Rocks:</b> when you are more than 50 metres away. He picks them up first. Move to the side when he throws.")
+                .Text("<b>One hit and you are dead.</b>")
+                .Header("Reward")
+                .Text($"Every player in the server who has DoggoLeveling gets {Paint(Frost.WinCoins.ToString("N0") + " coins", Gold)} and {Paint(Frost.WinXp.ToString("N0") + " XP", Green)}.")
+                .Header("Credit")
+                .Text(Ape.Credit)
+                .Text(Small("Everyone in the fight needs 1.65 or newer, others can't see him."));
+        }
+
         // ---- hard bosses, two at once, the boss rush, trophies ----
 
         private static int pairWith;
-        private static string BossName(int i) => i == Frost.Commander ? Rebels.Name : i < 2 ? Frost.Names[i] : Beasts.Name(i - 2);
-        private static string BossStat(int i) => i == Frost.Commander ? Rebels.Stat : i == 0 ? "frost" : i == 1 ? "mountain" : Beasts.Stat(i - 2);
+        private static string BossName(int i) => i == Frost.BeastTitan ? Ape.Name : i == Frost.Commander ? Rebels.Name : i < 2 ? Frost.Names[i] : Beasts.Name(i - 2);
+        private static string BossStat(int i) => i == Frost.BeastTitan ? Ape.Stat : i == Frost.Commander ? Rebels.Stat : i == 0 ? "frost" : i == 1 ? "mountain" : Beasts.Stat(i - 2);
 
         private static void BossesPage(PageBuilder p)
         {
@@ -826,6 +858,7 @@ namespace DoggoLeveling
                 .SubPage("Wall Ripper  " + Small("only in Shiganshina"), "ripper")
                 .SubPage("Giant Lumberjack  " + Small("only in the Better Titan Forest"), "jack")
                 .SubPage("Captain Rusk  " + Small("only in Training"), "rusk")
+                .SubPage("Beast Titan  " + Small("the real one of the game"), "ape")
                 .Header("Hard version")
                 .Text("Twice the health, faster, and less time between attacks. Every player gets " + Paint("5,000 coins", Gold) + " and " + Paint("7,000 XP", Green) + " instead of 2,000 and 3,000, and a golden trophy.")
                 .Trigger("Hard bosses: off", () => Frost.SetHard(true), "Switch on").Flags(host).Id("HardOff").When(() => !Frost.Hard)
@@ -841,7 +874,7 @@ namespace DoggoLeveling
                 .Trigger("Stop the boss rush", () => Frost.BossRush(), "Stop").Flags(host).Id("RushStop").When(() => Frost.Rushing)
                 .Trigger("Send it away", () => Frost.Dismiss(), "Send away").Flags(host).When(() => Frost.Here && !Frost.Rushing)
                 .Header("Trophies");
-            for (int i = 0; i <= Frost.Commander; i++)
+            for (int i = 0; i <= Frost.BeastTitan; i++)
             {
                 int k = i;
                 p.Status(BossName(k), () =>

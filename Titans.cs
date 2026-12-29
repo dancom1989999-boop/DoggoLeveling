@@ -282,7 +282,7 @@ namespace DoggoLeveling
 
         private static void GhostTick()
         {
-            bool want = Frost.Here && !Games.TitansWanted;
+            bool want = Frost.Here && !Ape.Here && !Games.TitansWanted;          // the Beast Titan is one of the game's own: he calls titans
             if (want && !Hidden && StaticVariables.grabbed) return;      // first it is over with the one that holds me
             if (!want)
             {

@@ -1,6 +1,6 @@
 # DoggoLeveling
 
-Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 12 hours (from 75), 198 awards that pay coins, 25 pets, a basketball gym, a boomerang and thunder spears you buy with coins, eleven bosses, a dungeon, paintball with guns to buy, games for the host, and races.
+Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 12 hours (from 75), 200 awards that pay coins, 25 pets, a basketball gym, a boomerang and thunder spears you buy with coins, eleven bosses, a dungeon, paintball with guns to buy, games for the host, and races.
 
 > **Careful: leaderboard.** While your perks are on, your kills do **not** count for the kill leaderboard. Kills with the boomerang or thunder
 > spears never count. Switch perks off in the Shop if you want your kills to count. See *Leaderboards* below.
@@ -12,6 +12,17 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 1. Install BepInEx 5 (x64) and start the game once.
 2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Games, Bosses, Shop, Pets, Awards and Settings.
 3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. Delete any older DoggoLeveling folder there, so there is only one copy.
+
+## New in 1.65
+* **The real Beast Titan** of Attack on Quest, with its own model, textures, animations and voice. It is inside the mod, so there is nothing extra to install and every version of the game has it. PC and Quest players see the same fight.
+  * **Call him** with a **brown flare**: take out the flare gun, press **B** until its ring is brown, and shoot. He comes 3 seconds later. A **green flare** sends him away. Only the host's flares do this. You can also use the menu: *Bosses*, *Beast Titan*. While he is there, the host can tell him what to do: come here, slam, swing his arms, throw rocks.
+  * Every cut hurts him. A cut of 1,000 or more takes off an arm or a leg, and across his eyes it stops him for a while.
+  * When his health is gone he falls down and calls four titans. When they are dead he gets up with all of his health. Now beat him for good.
+  * Close to him he slams the ground, high up he swings his arms, and from more than 50 metres away he throws rocks. One hit and you are dead.
+  * Players who do not have DoggoLeveling can't see him, and to them the brown flare is a white one.
+* **Titans find their way around the new buildings:** in Foxwood Camp and the Better Titan Forest they look for a real way around houses, walls and trees and do not get stuck in corners. Bosses do the same.
+
+**Credit:** the Beast Titan's model, textures, animations and voice were made by the makers of [Attack on Quest](https://aoq.itch.io/attack-on-quest) and are used here with their permission. They are not mine, and they are not a release of the game or its files.
 
 ## New in 1.64
 
@@ -103,7 +114,7 @@ Greywatch, looked at piece by piece:
 * **Faster on PC:** the side branches of the trees and the blankets have fewer faces.
 * A sheet of paper is drawn with cloth now: its place in the picture is needed for the leaves.
 
-Everyone in a server needs 1.64.
+Everyone in a server needs 1.65.
 
 ## New in 1.54
 
@@ -646,3 +657,6 @@ Works with LeaderboardRedirector 1.0.0. With a version it doesn't know, or with 
 Your progress is saved in `BepInEx/config/DoggoLeveling/progress.txt`.
 
 Menu icons: Font Awesome Free (fontawesome.com), CC BY 4.0, recoloured.
+
+## Credits
+The Beast Titan (model, textures, animations, voice) is by the makers of Attack on Quest and is used with their permission.
