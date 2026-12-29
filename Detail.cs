@@ -412,7 +412,7 @@ namespace DoggoLeveling
             var pet = new Pet { Id = "around_" + kind + room, Name = "", Moves = "walk" };
             void Add(char shape, Vector3 at, Vector3 size, Vector3 turn, int colour) => pet.Parts.Add(new Pet.Part { Shape = shape, Group = 'b', At = at, Size = size, Turn = turn, Colour = colour, Coarse = true });
             int n = Level == 5 ? 900 : 110;
-            bool grass = kind == "paint" || kind == "fort" || kind == "flags";
+            bool grass = kind == "paint" || kind == "fort" || kind == "village" || kind == "flags";
             if (kind == "gym") n = 0;
             for (int i = 0; i < n; i++)
             {

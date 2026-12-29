@@ -49,7 +49,7 @@ namespace DoggoLeveling
             "Together: protect the crystal of the castle for 12 waves. Alone works too.",
             "Blades, on the normal map. The circle gets smaller, and outside it you lose health. Who is down is out. The last one wins.",
             "On the paintball map, everyone for themselves. Every second hit gives you the next gun. The first with 10 hits wins.",
-            "On the paintball fort. Most of you look like crates, barrels, bushes and stones and hide. The others wait 25 seconds, and then they seek with paint guns. Who is found seeks too.",
+            "In a village of its own, with houses, a barn, a tower and a maze. Most of you look like crates, barrels, bushes and stones and hide. The others wait 40 seconds, and then they seek with paint guns. Who is found seeks too.",
             "In the sports hall, two teams. Run into the ball or hit it with your hands. 5 goals win.",
             "In the sports hall, two teams. Hit the ball over the net with your hands. 11 points win.",
             "In the sports hall. One after the other, five rounds with two balls each.",
@@ -92,7 +92,7 @@ namespace DoggoLeveling
         private static int SportOf(string game) => game == Football ? NewGames.Football : game == Volley ? NewGames.Volley : game == Bowl ? NewGames.Bowling : 0;
         private static bool AloneToo(string game) => Fights(game) || SportOf(game) > 0 || game == Park;
         private static bool Ready(string game) => Gym.Here && Gym.Kind == Map(game) && (SportOf(game) == 0 || Gym.BuiltRoom == SportOf(game));
-        private static string Map(string game) => game == Undead ? "zombies" : game == Castle ? "castle" : SportOf(game) > 0 ? "hall" : game == Park ? "parkour" : game == Props ? "fort" : game == Gunner ? "paint" : game == Guns ? PaintFort.Value ? "fort" : "paint" : game == Flags ? "flags" : game == Crawl ? "dungeon" : game == Hill ? "colosseum" : "gym";
+        private static string Map(string game) => game == Undead ? "zombies" : game == Castle ? "castle" : SportOf(game) > 0 ? "hall" : game == Park ? "parkour" : game == Props ? "village" : game == Gunner ? "paint" : game == Guns ? PaintFort.Value ? "fort" : "paint" : game == Flags ? "flags" : game == Crawl ? "dungeon" : game == Hill ? "colosseum" : "gym";
         /// <summary>Everyone for themselves.</summary>
         private static bool Solo(string game) => game == Royal || game == Gunner || game == Bowl || game == Park || game == Hill || game == Potato || game == Race || game == Lava || game == Tag || game == Fight;
         /// <summary>A game that uses the gym is on, so the hoops don't count.</summary>
@@ -176,7 +176,7 @@ namespace DoggoLeveling
                 }
                 if (GymGame(pick))
                 {
-                    int needs = Array.IndexOf(Names, pick) >= NewOnes ? 33 : pick == Crawl ? 31 : pick == Hill || pick == Guns && PaintFort.Value ? 27 : pick == Flags ? 26 : pick == Guns ? 21 : 19;
+                    int needs = pick == Props ? 64 : Array.IndexOf(Names, pick) >= NewOnes ? 33 : pick == Crawl ? 31 : pick == Hill || pick == Guns && PaintFort.Value ? 27 : pick == Flags ? 26 : pick == Guns ? 21 : 19;
                     l.RemoveAll(p => !HasGym(p, needs));
                     if (l.Count < (AloneToo(pick) ? 1 : 2)) { Plugin.Say($"Needs at least 2 players with DoggoLeveling 1.{needs}.0 or newer", true); return; }
                     if (!Ready(pick))
@@ -230,7 +230,7 @@ namespace DoggoLeveling
                 for (int i = 0; i < l.Count; i++) team[l[i].ActorNumber] = running == Props ? i >= seek ? 1 : 0 : i % 2;
                 if (running != Park) { Gym.Score(0, 0); Gym.Spots(team); }
                 if (running == Gunner) { Paintball.Begin(team, Paintball.GunStyle); Link.Announce("Gun game! Every second hit gives you the next gun. The first with 10 hits wins"); }
-                if (running == Props) { Paintball.Begin(team, Paintball.PropStyle, 25f); Link.Announce("Prop hunt! Hide in 25 seconds. Left trigger = look like something else"); }
+                if (running == Props) { Paintball.Begin(team, Paintball.PropStyle, 40f); Link.Announce("Prop hunt! Hide in 40 seconds. Left trigger = look like something else"); }
                 if (running == Bowl) { ends = Time.time + 3600f; NewGames.SportBegin(NewGames.Bowling, team); Link.Announce($"Bowling! Five rounds. {Name(l[0].ActorNumber)} starts"); }
                 if (running == Park) { lastCourse = lastCourse % 3 + 1; NewGames.ParkBegin(ParkCourse.Value > 0 ? ParkCourse.Value : lastCourse); Link.Announce("Parkour race! The first at the end wins"); }
             }
@@ -381,7 +381,7 @@ namespace DoggoLeveling
             }
             else if (running == Props)
             {
-                if (!Gym.Here || Gym.Kind != "fort") Stop("The paintball fort was closed");
+                if (!Gym.Here || Gym.Kind != "village") Stop("The village was closed");
                 else if (!Paintball.HostTick()) Stop(Paintball.Hiding > 0 ? "The seekers have left" : "Everyone who was hiding has left");
             }
             else if (SportOf(running) > 0)

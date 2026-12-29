@@ -13,6 +13,13 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Games, Bosses, Shop, Pets, Awards and Settings.
 3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. Delete any older DoggoLeveling folder there, so there is only one copy.
 
+## New in 1.64
+
+* **Prop hunt has its own village:** 150 x 110 m, almost four times the size of the fort. Ten houses you can go into, a barn with a hay floor, a tower, a hedge maze, a wood yard and a market. 74 crates, barrels, bushes and stones stand around that look just like a player who hides. You have 40 seconds to hide. Everybody needs 1.64 for it.
+* **No names over the heads while a game is on.** They come back when it is over. Also clans and titles.
+* **No swords where nobody needs them:** paintball, prop hunt, basketball, dodgeball, football, volleyball, bowling, parkour and the lobby. Only what you see: everybody else with 1.64 sees it the same way.
+* **Who joins with the mod:** everybody with DoggoLeveling is told when somebody with it comes in, with the version, and if it is PC or Quest. If it is not your version, it says so.
+
 ## New in 1.63
 
 * **Perks, the boomerang and thunder spears are locked unless everyone in the server has DoggoLeveling.** As soon as somebody without it joins they are off for you, and when he leaves they work again. The menu says who it is. Alone nothing is locked.
@@ -96,7 +103,7 @@ Greywatch, looked at piece by piece:
 * **Faster on PC:** the side branches of the trees and the blankets have fewer faces.
 * A sheet of paper is drawn with cloth now: its place in the picture is needed for the leaves.
 
-Everyone in a server needs 1.63.
+Everyone in a server needs 1.64.
 
 ## New in 1.54
 
@@ -405,7 +412,7 @@ The wall's shape is read from your own game files (version 0.5.0), so the mod do
 - **Protect the castle:** keep the crystal safe for 12 waves. Alone works too.
 - **Battle royale:** blades on the normal map, and a circle that gets smaller. The last one wins.
 - **Gun game:** paint guns, and every second hit gives you the next gun. The first with 10 hits wins.
-- **Prop hunt:** most players look like crates, barrels, bushes and stones and hide on the paintball fort. The others seek.
+- **Prop hunt:** most players look like crates, barrels, bushes and stones and hide. The others seek. (Until 1.63 on the paintball fort.)
 - **Football, volleyball and bowling** in a sports hall.
 - **Parkour:** three courses over slime with checkpoints. Your best times are kept, and you can race.
 - **14 rings over the map** to fly through with your hooks, a new course every time (on the Races page).

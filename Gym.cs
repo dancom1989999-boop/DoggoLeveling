@@ -43,11 +43,11 @@ namespace DoggoLeveling
 
         /// <summary>"gym", "paint", "flags", "colosseum", "fort" or "dungeon". The file with what it looks like has the same name.</summary>
         internal static string Kind { get; private set; } = "gym";
-        internal static readonly string[] Kinds = { "gym", "paint", "flags", "colosseum", "fort", "dungeon", "zombies", "castle", "hall", "parkour", "lobby" };
-        private static readonly string[] KindNames = { "gym", "paintball map", "flag arena", "colosseum", "paintball fort", "dungeon", "graveyard", "castle", "sports hall", "parkour", "lobby" };
+        internal static readonly string[] Kinds = { "gym", "paint", "flags", "colosseum", "fort", "dungeon", "zombies", "castle", "hall", "parkour", "lobby", "village" };
+        private static readonly string[] KindNames = { "gym", "paintball map", "flag arena", "colosseum", "paintball fort", "dungeon", "graveyard", "castle", "sports hall", "parkour", "lobby", "prop hunt village" };
         private static string offlineKind = "gym";
         /// <summary>One of the two paintball maps.</summary>
-        internal static bool Paints => Kind == "paint" || Kind == "fort";
+        internal static bool Paints => Kind == "paint" || Kind == "fort" || Kind == "village";
         private static bool Flagged => Kind == "flags";
         private static bool Round => Kind == "colosseum";
         private static bool Rooms => Kind == "dungeon";
@@ -64,9 +64,9 @@ namespace DoggoLeveling
         private static int offRoom = 1;
         /// <summary>Host: another version of it.</summary>
         internal static void PutRoom(int n) { offRoom = n; if (PhotonNetwork.InRoom) PhotonNetwork.CurrentRoom.SetCustomProperties(new Hashtable { { Dungeon.RoomKey, n } }); }
-        private static float HalfX => Fights ? 24f : Kind == "hall" ? 32f : Kind == "parkour" ? 44f : Kind == "lobby" ? 28f : Paints ? 40f : Flagged ? 38f : Round ? 30f : Rooms ? 24f : 32f;
-        private static float HalfZ => Fights ? 24f : Kind == "hall" ? 21f : Kind == "parkour" ? 26f : Kind == "lobby" ? 22f : Paints ? 26f : Flagged || Rooms ? 24f : Round ? 30f : 21f;
-        private static float Tall => Fights ? 11f : Kind == "hall" ? 12f : Kind == "parkour" ? 14f : Kind == "lobby" ? 9f : Rooms ? 11f : Paints || Flagged ? 14f : 16f;
+        private static float HalfX => Fights ? 24f : Kind == "hall" ? 32f : Kind == "parkour" ? 44f : Kind == "lobby" ? 28f : Kind == "village" ? 75f : Paints ? 40f : Flagged ? 38f : Round ? 30f : Rooms ? 24f : 32f;
+        private static float HalfZ => Fights ? 24f : Kind == "hall" ? 21f : Kind == "parkour" ? 26f : Kind == "lobby" ? 22f : Kind == "village" ? 55f : Paints ? 26f : Flagged || Rooms ? 24f : Round ? 30f : 21f;
+        private static float Tall => Fights ? 11f : Kind == "hall" ? 12f : Kind == "parkour" ? 14f : Kind == "lobby" ? 9f : Kind == "village" ? 18f : Rooms ? 11f : Paints || Flagged ? 14f : 16f;
         internal static string NameOf(string kind) { int i = Array.IndexOf(Kinds, kind); return KindNames[i < 0 ? 0 : i]; }
         /// <summary>The dungeon: the round things in this room that monsters walk around. x, y = where, z = how wide.</summary>
         internal static readonly List<Vector3> Obstacles = new List<Vector3>();
@@ -195,6 +195,7 @@ namespace DoggoLeveling
             if (Kind == "hall") return builtRoom == 3 ? new Vector3(-15f - back * 1.5f, 0f, z * 1.3f) : builtRoom == 2 ? new Vector3(s * (4f + back * 2.5f), 0f, z * 1.6f) : new Vector3(s * (10f + back * 4f), 0f, z * 3.4f);
             if (Kind == "parkour") return new Vector3(-41f + back * 1.6f, 1.25f, z * 1.1f + (side == 2 ? -16f : side == 0 ? 16f : 0f));
             if (Kind == "lobby") return new Vector3(14f + back * 2f, 0f, z * 1.8f - 6f);
+            if (Kind == "village") return new Vector3(s * (70f + back * 2.2f), 0f, z * 4.5f);
             return OldSpot(side, k);
         }
 
@@ -808,7 +809,7 @@ namespace DoggoLeveling
                     if (Inside && d[3] is string text && text.Length > 0) Plugin.Show(Plugin.Clean(text));
                     return true;
                 case "gymspot":
-                    if (from.IsMasterClient && Link.Is(Link.Bring) && d.Length > 1 && d[1] is Vector3 to && Fine(to, 60f)) { spot = to; goBy = Time.time + 8f; }
+                    if (from.IsMasterClient && Link.Is(Link.Bring) && d.Length > 1 && d[1] is Vector3 to && Fine(to, 100f)) { spot = to; goBy = Time.time + 8f; }
                     return true;
                 case "gymflags":
                     if (!from.IsMasterClient) return true;

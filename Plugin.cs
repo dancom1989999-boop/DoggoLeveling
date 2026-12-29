@@ -63,7 +63,7 @@ namespace DoggoLeveling
             UnityEngine.SceneManagement.SceneManager.sceneLoaded += (s, m) => 
             {
                 if (m == UnityEngine.SceneManagement.LoadSceneMode.Additive) return;
-                Arms.Forget(); Ruins.Clear(); Rip.Clear(); Forest.Clear(); Titans.Clear(); Night.Clear(); Rooms.Clear(); Boomerang.Clear(); Link.Clear(); Spears.Clear(); Skins.Clear(); Wear.Clear(); Pets.Clear(); Extra.Clear(); AwardPopup.Clear(); Gym.Clear(); Dungeon.Clear(); Frost.Clear(); Spawner.Clear(); Games.Clear();
+                Tidy.Clear(); Arms.Forget(); Ruins.Clear(); Rip.Clear(); Forest.Clear(); Titans.Clear(); Night.Clear(); Rooms.Clear(); Boomerang.Clear(); Link.Clear(); Spears.Clear(); Skins.Clear(); Wear.Clear(); Pets.Clear(); Extra.Clear(); AwardPopup.Clear(); Gym.Clear(); Dungeon.Clear(); Frost.Clear(); Spawner.Clear(); Games.Clear();
                 Try("race course", Races.OnScene);
                 Try("graphics", Detail.Game);
             };
@@ -139,7 +139,7 @@ namespace DoggoLeveling
         {
             if (walker == null || !walker.jumping || !Gym.Here || !Gym.Inside) return;
             string k = Gym.Kind;
-            if (k == "dungeon" || k == "zombies" || k == "castle" || k == "paint" || k == "fort" || k == "flags" || k == "colosseum") walker.jumping = false;
+            if (k == "dungeon" || k == "zombies" || k == "castle" || k == "paint" || k == "fort" || k == "village" || k == "flags" || k == "colosseum") walker.jumping = false;
         }
 
         private static Exception AfterMove(OVRPlayerController __instance, float __state, Exception __exception)
@@ -195,6 +195,7 @@ namespace DoggoLeveling
             try { Races.SlowTick(); } catch (Exception e) { Safe.WarnOnce("races-slow", "races: " + e); }
             try { Skins.Tick(); } catch (Exception e) { Safe.WarnOnce("skins", "grips and handles: " + e); }
             try { Wear.Tick(); } catch (Exception e) { Safe.WarnOnce("wear", "blades and capes: " + e); }
+            try { Tidy.SlowTick(); } catch (Exception e) { Safe.WarnOnce("tidy", "names and swords: " + e); }
             try { Admin.SlowTick(); } catch (Exception e) { Safe.WarnOnce("admin", "admin: " + e); }
             try { Spawner.SlowTick(); Games.SlowTick(); } catch (Exception e) { Safe.WarnOnce("games", "games: " + e); }
         }

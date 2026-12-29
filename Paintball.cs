@@ -621,7 +621,7 @@ namespace DoggoLeveling
             switch (what)
             {
                 case "shot":
-                    if (Here && d.Length > 2 && d[1] is Vector3 at && d[2] is Vector3 way && at.sqrMagnitude < 3600f && way.sqrMagnitude > 0.5f && Link.Ready(from, "shot", 0.07f))
+                    if (Here && d.Length > 2 && d[1] is Vector3 at && d[2] is Vector3 way && at.sqrMagnitude < 10000f && way.sqrMagnitude > 0.5f && Link.Ready(from, "shot", 0.07f))
                     {
                         shotAt[from.ActorNumber] = Time.time;
                         int kind = d.Length > 3 && d[3] is int k && k > 0 && k < Weapons.Length ? k : 0;
@@ -632,7 +632,7 @@ namespace DoggoLeveling
                     if (Here && Gym.Inside && Enemy(from.ActorNumber) && shotAt.TryGetValue(from.ActorNumber, out float shot) && Time.time - shot < Lasts + 1.5f) Painted(from.ActorNumber);
                     return true;
                 case "paintko":
-                    if (Gym.Here && d.Length > 2 && d[1] is int winner && d[2] is Vector3 where && where.sqrMagnitude < 3600f && Link.Ready(from, "paintko", 1f)) Knocked(from.ActorNumber, winner, where);
+                    if (Gym.Here && d.Length > 2 && d[1] is int winner && d[2] is Vector3 where && where.sqrMagnitude < 10000f && Link.Ready(from, "paintko", 1f)) Knocked(from.ActorNumber, winner, where);
                     return true;
                 case "painted":
                     if (Games.Host && d.Length > 1 && d[1] is int by) Point(from.ActorNumber, by);
@@ -642,7 +642,7 @@ namespace DoggoLeveling
                     bool fresh = !on && now;
                     on = now;
                     heard = Time.time;
-                    starts = Time.time + Mathf.Clamp(wait, 0f, 30f);
+                    starts = Time.time + Mathf.Clamp(wait, 0f, 60f);
                     team.Clear();
                     plainOnly = d.Length > 5 && d[5] is bool plain && plain;
                     for (int i = 0; i < who.Length; i++) team[who[i]] = teams[i] == 0 ? 0 : 1;

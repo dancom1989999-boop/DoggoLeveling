@@ -501,7 +501,7 @@ namespace DoggoLeveling
                 .Trigger("Go to the boss", () => { if (Gym.Inside) Gym.Leave(); Frost.GoThere(); }, "Go").Id("JoinBoss").When(() => Frost.Here)
                 .Trigger("Bring everyone in", () => Gym.BringAll(), "Bring all").Flags(host).Id("JoinBring").When(() => Gym.Here)
                 .Header("Open a place").When(() => !Photon.Pun.PhotonNetwork.InRoom || Photon.Pun.PhotonNetwork.IsMasterClient);
-            foreach (string k in new[] { "gym", "paint", "fort", "flags", "colosseum", "parkour", "lobby" })
+            foreach (string k in new[] { "gym", "paint", "fort", "village", "flags", "colosseum", "parkour", "lobby" })
             {
                 string kind = k;
                 p.Trigger("The " + Gym.NameOf(kind), () => Gym.Open(kind), "Open").Id("JoinOpen" + kind).Flags(EntryFlags.MasterOnly).When(() => !(Gym.Here && Gym.Kind == kind));
@@ -523,7 +523,7 @@ namespace DoggoLeveling
             foreach (string game in new[] { "Battle royale", "Gun game", "Prop hunt" }) GameRow(p, game, "Pvp");
             StopRow(p);
             p.SubPage("Game settings", "gameset").Id("PvpSet")
-                .Text(Small("Battle royale uses the health of blade fights. Gun game is on the paintball map, prop hunt on the paintball fort: they open by themselves."))
+                .Text(Small("Battle royale uses the health of blade fights. Gun game is on the paintball map, prop hunt in its own village: they open by themselves."))
                 .Text(Warning("Every player needs DoggoLeveling 1.33 or newer."));
         }
 
@@ -1120,9 +1120,6 @@ namespace DoggoLeveling
 
         private static void FortPage(PageBuilder p)
         {
-            StartRow(p, "Prop hunt", "FortProps");
-            StopRow(p);
-            p.Text(Small(Games.AboutOf(Array.IndexOf(Games.Names, "Prop hunt")))).Id("FortPropsAbout").Header("The fort");
             MapRows(p, "fort", "paintball fort");
             p.Text("A second paintball map: a tower in the middle, two yards with walls, stands to shoot from, and low walls to hide behind.")
                 .Toggle("Play paintball games on the fort", Games.PaintFort).Id("FortGames")

@@ -747,6 +747,13 @@ namespace DoggoLeveling
         {
             if (Gym.Kind == "castle") gem = Rooms.Put("heartstone", At(new Vector3(0f, 0.62f, -11f)), 0f, 1f);
             if (Gym.Kind == "lobby") BuildLobby();
+            if (Gym.Kind == "village")                    // things that look just like a player who hides
+                for (int i = 0; i < Gym.Marks.Count; i++)
+                {
+                    var m = Gym.Marks[i];
+                    var g = m.Kind == 9 && m.N > 0 && m.N < shapes.Length ? Rooms.Put(shapes[m.N], At(m.At), i * 47 % 90, 1f) : null;
+                    if (g != null) things.Add(g);
+                }
         }
 
         internal static void Tick()

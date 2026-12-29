@@ -259,7 +259,7 @@ namespace DoggoLeveling
             {
                 if (text != s.Text) { s.Text = text; s.Sign.text = text; }
                 float far = Vector3.Distance(me, head);
-                s.Sign.gameObject.SetActive(text.Length > 0 && far < 60f);
+                s.Sign.gameObject.SetActive(text.Length > 0 && far < 60f && !Tidy.NamesOff);
                 Vector3 way = head - me;
                 way.y = 0f;
                 s.Sign.transform.SetPositionAndRotation(head + Vector3.up * 0.78f, way.sqrMagnitude > 0.01f ? Quaternion.LookRotation(way) : Quaternion.identity);

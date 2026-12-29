@@ -271,6 +271,7 @@ namespace DoggoLeveling
             }
             if (Time.time > polesUntil) foreach (var p in poles) if (p != null) p.SetActive(false);
             if (!PhotonNetwork.InRoom) return;
+            Publish(Tidy.DeviceKey, "PC");
             Publish(Mine, ModInfo.Version);
             if (ExtrasHere) return;
             Publish(Presence, "leveling " + ModInfo.Version);       // so their refill buttons reach us
@@ -404,6 +405,9 @@ namespace DoggoLeveling
             turn = head.transform.rotation;
             return true;
         }
+
+        /// <summary>The name over somebody's head.</summary>
+        internal static GameObject NameTag(NetworkAssign na) => fTag != null ? Safe.Get<GameObject>(na, fTag) : null;
 
         internal static bool Head(NetworkAssign na, out Vector3 pos)
         {
