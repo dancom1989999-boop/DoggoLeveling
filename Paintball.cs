@@ -175,6 +175,9 @@ namespace DoggoLeveling
             Tell();
         }
 
+        /// <summary>Host: somebody comes into the game that is on.</summary>
+        internal static void Join(int actor, int side) { if (!on) return; team[actor] = side; Tell(); }
+
         internal static void End()
         {
             if (!on) return;

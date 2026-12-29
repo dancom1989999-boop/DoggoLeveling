@@ -90,6 +90,16 @@ namespace DoggoLeveling
             Tell(true);
         }
 
+        /// <summary>Host: somebody comes into the game that is on, or changes sides. Whoever does so drops nothing: the flag goes home.</summary>
+        internal static void Join(int actor, int side)
+        {
+            if (!on) return;
+            for (int f = 0; f < 2; f++) if (carrier[f] == actor) { carrier[f] = -1; home[f] = true; flag[f] = Stand(f); }
+            team[actor] = side;
+            if (actor == Me) mySide = side;
+            Tell(true);
+        }
+
         internal static void End()
         {
             if (!on) return;

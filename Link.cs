@@ -32,10 +32,10 @@ namespace DoggoLeveling
     {
         private const byte ExtrasEvent = 163, ThrowEvent = 164;
         // Names that Doggo Extras uses.
-        internal const string Presence = "dgExtras", Mine = "dgLeveling", PlayKey = "dgxPlay", ChaseKey = "dgxChase",
+        internal const string Presence = "dgExtras", Mine = "dgLeveling", PlayKey = "dgxPlay",
             RoomGas = "dgxGas", RoomHp = "dgxHp", FightKey = "dgxFight", TeamKey = "dgxTeams";
 
-        internal static ConfigEntry<bool> See, Help, Rules, Party, EmptyGas, Chase, Race, Bring;
+        internal static ConfigEntry<bool> See, Help, Rules, Party, Race, Bring;
 #pragma warning disable CS0649
         private static LoadBalancingClient hooked;
         private static float slow, nextStrike, nextHurt, polesUntil;
@@ -65,13 +65,11 @@ namespace DoggoLeveling
             Help = c.Bind("Playing with others", "AcceptHelp", true, "Players with Doggo Extras can refill your blades and gas, and the host can give you infinite gas.");
             Rules = c.Bind("Playing with others", "HostRules", true, "When the host gives titans health, it also counts for your cuts.");
             Party = c.Bind("Playing with others", "JoinPartyGames", true, "Take part in tag, hide and seek, capture the flag and blade fights. In blade fights other players can kill you.");
-            EmptyGas = c.Bind("Playing with others", "OthersCanEmptyMyGas", true, "Players with Doggo Extras can empty your gas.");
-            Chase = c.Bind("Playing with others", "TitansMayBeSentAfterMe", true, "A host with Doggo Extras can make all titans chase you.");
             Race = c.Bind("Playing with others", "JoinRaces", true, "See other players' checkpoints and join the races they start.");
             Bring = c.Bind("Playing with others", "HostCanBringMe", true, "The host can move you to where they are.");
             Race.SettingChanged += (_, __) => Races.Redraw();
             // They have their place in our own tab; the plain settings page would show them without the explanation.
-            foreach (var e in new[] { See, Help, Rules, Party, EmptyGas, Chase, Race, Bring }) AoQMM.ModMenu.HideInAutoConfig(e);
+            foreach (var e in new[] { See, Help, Rules, Party, Race, Bring }) AoQMM.ModMenu.HideInAutoConfig(e);
 #endif
             fTag = Safe.Field(typeof(NetworkAssign), "nameTag");
             fHeadShown = Safe.Field(typeof(NetworkAssign), "headPrefab");
@@ -136,7 +134,7 @@ namespace DoggoLeveling
             }
             else if (Admin.Message(from, what, d) || Gym.Message(from, what, d)) return;
             else if (Dodge.Message(from, what, d) || Ctf.Message(from, what, d) || Paintball.Message(from, what, d) || Frost.Message(from, what, d) || Mountain.Message(from, what, d) || Titans.Message(from, what, d)) return;
-            else if (Beasts.Message(from, what, d) || Rebels.Message(from, what, d) || Dungeon.Message(from, what, d) || Games.Message(from, what) || Extra.Message(from, what, d) || NewGames.Message(from, what, d)) return;
+            else if (Beasts.Message(from, what, d) || Rebels.Message(from, what, d) || Dungeon.Message(from, what, d) || Games.Message(from, what, d) || Extra.Message(from, what, d) || NewGames.Message(from, what, d)) return;
             else if (what == "gamewon") { if (from.IsMasterClient && Ready(from, "gamewon", 30f)) Progress.WonGame(); }
             else if (Is(Race)) Races.Message(from, what, d);
         }
@@ -157,11 +155,6 @@ namespace DoggoLeveling
                 {
                     case "blades": if (Is(Help) && Ready(from, "blades", 2f)) { RefillBlades(); FairPlay.Helped(); } break;
                     case "gas": if (Is(Help) && Ready(from, "gas", 2f)) { FillGas(); FairPlay.Helped(); } break;
-                    case "empty":
-                        if (!Is(EmptyGas) || !Ready(from, "empty", 2f)) break;
-                        StaticVariables.leftGas = 0f;
-                        StaticVariables.rightGas = 0f;
-                        break;
                     case "say":
                         if (Is(See) && host && d.Length > 1 && d[1] is string text)
                         {
@@ -211,10 +204,48 @@ namespace DoggoLeveling
         internal static void Send(ReceiverGroup to, params object[] data) =>
             PhotonNetwork.RaiseEvent(ExtrasEvent, data, new RaiseEventOptions { Receivers = to }, SendOptions.SendReliable);
 
+        // ---- perks, boomerang and thunder spears: only when everyone in the server has this mod ----
+
+        /// <summary>Somebody here has no DoggoLeveling. Then they are off, from the moment he joins until he leaves.</summary>
+        internal static bool Locked { get; private set; }
+        internal static string LockedBy { get; private set; } = "";
+        internal static string LockText => LockedBy + " doesn't have DoggoLeveling, so perks, boomerang and thunder spears are locked";
+        private static int lockCount = -1;
+        private static float nextLock, lockedSince, nextLockWord;
+        private static bool lockTold;
+
+        private static void LockTick()
+        {
+            int n = PhotonNetwork.InRoom ? PhotonNetwork.CurrentRoom.PlayerCount : 0;
+            if (n == lockCount && Time.unscaledTime < nextLock) return;      // at once when somebody comes or goes
+            lockCount = n;
+            nextLock = Time.unscaledTime + 0.25f;
+            PunPlayer without = null;
+            if (n > 0) foreach (var p in PhotonNetwork.PlayerList) if (!p.IsLocal && (p.CustomProperties == null || !p.CustomProperties.ContainsKey(Mine))) { without = p; break; }
+            if (without != null && !Locked) lockedSince = Time.unscaledTime;
+            Locked = without != null;
+            if (Locked) LockedBy = Plugin.Clean(without.NickName);
+            if (Locked && !lockTold && Time.unscaledTime > lockedSince + 8f)      // whoever has the mod needs a moment to say so
+            {
+                lockTold = true;
+                if (Boomerang.Owned || Spears.Owned || Progress.UsePerks.Value && Progress.PerkLevels > 0) Plugin.Show(LockText);
+            }
+            else if (!Locked && lockTold) { lockTold = false; if (n > 0) Plugin.Show("Everyone here has DoggoLeveling: perks, boomerang and thunder spears work again"); }
+        }
+
+        /// <summary>I pressed the button of something that is locked.</summary>
+        internal static void SayLocked()
+        {
+            if (Time.unscaledTime < nextLockWord) return;
+            nextLockWord = Time.unscaledTime + 3f;
+            Plugin.Show(LockText);
+        }
+
         // ---- every frame ----
 
         internal static void Tick()
         {
+            LockTick();
             for (int i = booms.Count - 1; i >= 0; i--)
             {
                 var g = booms[i].Key;
@@ -244,7 +275,6 @@ namespace DoggoLeveling
             if (ExtrasHere) return;
             Publish(Presence, "leveling " + ModInfo.Version);       // so their refill buttons reach us
             Publish(PlayKey, Is(Party));
-            Publish(ChaseKey, Is(Chase));
         }
 
         internal static void Publish(string key, object value)

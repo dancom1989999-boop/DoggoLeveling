@@ -70,6 +70,8 @@ namespace DoggoLeveling
         private static void Fire()
         {
             bool pressed = Use.Pressed() && Owned && On.Value;
+            if (pressed && Link.Locked) { Link.SayLocked(); pressed = false; }
+            if (Link.Locked && mine != null) { Object.Destroy(mine); mine = null; }
             var pm = PlayerManager.instance;
             var hand = pm != null ? pm.rightHandAnchor : null;
             if (!pressed || hand == null || Time.time < next || StaticVariables.grabbed || StaticVariables.killed) return;
@@ -133,7 +135,7 @@ namespace DoggoLeveling
             {
                 var c = h.collider;
                 bool isTitan = false;
-                if (h.distance >= first || (me != null && c.transform.IsChildOf(me))) continue;
+                if (h.distance >= first || Titans.Ghostly(c) || (me != null && c.transform.IsChildOf(me))) continue;
                 if (c.isTrigger)                         // a titan's hit zones are triggers
                 {
                     if (c is SphereCollider s && s.radius * c.transform.lossyScale.x > 6f) continue;

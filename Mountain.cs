@@ -268,6 +268,7 @@ namespace DoggoLeveling
 
         private static void Helpers(int count, string kind)
         {
+            if (Titans.Hidden) return;                       // nobody who fights it would see them
             for (int i = 0; i < count && Plugin.Alive().Count < 8; i++) Spawner.Make(kind);
         }
 
@@ -285,7 +286,7 @@ namespace DoggoLeveling
                 Order(Call);
                 nextAttack = Time.time + Length[Call] + 0.5f;
                 Helpers(3, "Abnormal");
-                Link.Announce("Now it is really awake! The roots on its arms grew back, and it calls for help");
+                Link.Announce("Now it is really awake! The roots on its arms grew back");
                 return;
             }
             Tell();

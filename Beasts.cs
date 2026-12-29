@@ -670,7 +670,7 @@ namespace DoggoLeveling
                 if (!Own) health[0] = health[1] = Most(0) * 3 / 5;
                 Begin(Roar, pos);
                 nextAttack = Time.time + Length[kind][Roar] + 0.5f;
-                if (kind == Widow) for (int i = 0; i < 3 && Plugin.Alive().Count < 10; i++) Spawner.Make("Crawler");
+                if (kind == Widow && !Titans.Hidden) for (int i = 0; i < 3 && Plugin.Alive().Count < 10; i++) Spawner.Make("Crawler");
                 Link.Announce(K.Furious);
                 return;
             }

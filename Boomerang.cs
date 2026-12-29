@@ -53,6 +53,7 @@ namespace DoggoLeveling
             var pm = PlayerManager.instance;
             Transform hand = pm != null ? pm.rightHandAnchor : null;
             bool pressed = Use.Pressed() && Owned && On.Value;
+            if (pressed && Link.Locked) { Link.SayLocked(); pressed = false; }
             if (pressed && hand != null && Time.time > next && !StaticVariables.grabbed && !StaticVariables.killed)
             {
                 next = Time.time + Wait - 0.3f * Progress.Perk("boomwait");
@@ -111,7 +112,7 @@ namespace DoggoLeveling
             }
             t.Age += Time.deltaTime;
             float f = t.Age / Flight;
-            if (f >= 1f || t.Go == null) return false;
+            if (f >= 1f || t.Go == null || t.Mine && Link.Locked) return false;
             Vector3 origin = t.Mine && hand != null ? Vector3.Lerp(t.From, hand.position, f) : !t.Mine && Games.HeadOf(t.By, out var home) && (home - t.From).sqrMagnitude < 3600f ? Vector3.Lerp(t.From, home - Vector3.up * 0.4f, f) : t.From;      // back to where they are now
             Vector3 at = origin + t.Dir * Mathf.Sin(f * Mathf.PI) * t.Far;
             t.Go.transform.SetPositionAndRotation(at, Quaternion.Euler(0f, t.Age * 1500f, 0f));

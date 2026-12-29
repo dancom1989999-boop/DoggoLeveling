@@ -36,6 +36,7 @@ namespace DoggoLeveling
                 .Status(() => $"Level {Progress.Level}   {Progress.Get("coins"):N0} coins");       // always in view at the top
             Home(menu, menu.Page("home", "Home"));
             GamesPage(menu.Page("games", "Games"));
+            JoinPage(menu.Page("join", "Join a game"));
             BossesPage(menu.Page("bosses", "Bosses"));
             LevelsPage(menu.Page("levels", "Better levels"));
             ForestPage(menu.Page("forest", "Titan Forest"));
@@ -107,7 +108,8 @@ namespace DoggoLeveling
             p.Text(() => $"<size=150%><b>{Paint("LEVEL " + Progress.Level, Gold)}</b></size>   {Title()}").Id("LevelText")
                 .Progress("Next level", XpPart, XpText)
                 .Status("Coins", Coins).Pic("i_coins")
-                .Status("Leaderboard", () => Paint(FairPlay.Status(), FairPlay.Counts ? Green : Grey)).Tip("Kills with perks, the boomerang or thunder spears never count there.")
+                .Status("Leaderboard", () => Paint(FairPlay.Status(), FairPlay.Counts ? Green : Grey)).Tip("Kills with perks, the boomerang or thunder spears never count there, and are not in the game's own total.")
+                .Status("Perks, boomerang, spears", () => Link.Locked ? Paint("Locked: " + Link.LockedBy + " has no mod", Orange) : Paint("Unlocked", Green)).Id("LockState").Tip("They only work when everyone in the server has DoggoLeveling.")
                 .Text(NextAward).Id("NextAward");
 
             p.Header("Challenges")
@@ -200,6 +202,7 @@ namespace DoggoLeveling
         private static void Shop(MenuBuilder menu, PageBuilder p)
         {
             Banner(p, "shop");
+            p.Text(() => Warning(Link.LockText + ".")).Id("LockedShop").When(() => Link.Locked);
             p.Header("Weapons");
             ForSale(p, "Boomerang", "i_boomerang", "Throw a blade that cuts napes on the way out and back.", Boomerang.Cost, Boomerang.Use, () => Boomerang.Owned, Boomerang.Buy);
             ForSale(p, "Thunder Spears", "i_spear", "Explodes when it hits a titan and kills every titan close by. Also hurts the Armored and the Warhammer Titan.",
@@ -453,6 +456,7 @@ namespace DoggoLeveling
             p.Text("Only the " + Paint("host of the server", Gold) + " can start a game. Open a game to start it and to read how it works.")
                 .Text(Games.Status).Id("GameStatus")
                 .Trigger("Stop the game", () => Games.Stop("Game stopped"), "Stop").Flags(host).Id("StopHub").When(() => Games.Running)
+                .SubPage("Join a game: teams and places", "join")
                 .Header("Together against monsters")
                 .SubPage("Dungeon", "dungeon")
                 .SubPage("Zombies", "zombies")
@@ -469,10 +473,36 @@ namespace DoggoLeveling
                 .SubPage("Parkour", "parkour")
                 .SubPage("Races and rings", "races").Pic("i_race")
                 .Header("Titan games")
-                .SubPage("Waves, boss rush, titan rain, horde and size rounds", "titans")
+                .SubPage("Titans on or off, waves, boss rush, titan rain, horde", "titans")
                 .Header("More")
                 .SubPage("Lobby: shooting range and trophies", "lobby")
                 .SubPage("Game settings: minutes, health, points to win", "gameset").Id("HubSet");
+        }
+
+        /// <summary>For everybody: what is on, my team, and the way to where it is.</summary>
+        private static void JoinPage(PageBuilder p)
+        {
+            const EntryFlags host = EntryFlags.MasterOnly | EntryFlags.InRoomOnly;
+            p.Text(Games.TeamsText).Id("JoinWhat")
+                .Header("My team")
+                .Text(() => "You play for: " + Paint(Games.PickText, Gold) + Small("  Counts now, and in every new game with teams.")).Id("JoinPick")
+                .Trigger("Join Red", () => Games.Choose(0), "Red")
+                .Trigger("Join Blue", () => Games.Choose(1), "Blue")
+                .Trigger("Join any team", () => Games.Choose(-1), "Any").Tip("The team with fewer players.")
+                .Text(Small("You are brought to your side. A team that has more players already is full.")).Id("JoinFull")
+                .Header("Places")
+                .Text(Gym.Status).Id("JoinPlace")
+                .Trigger("Go to the place that is open", () => Gym.Enter(), "Go in").Id("JoinGo").When(() => Gym.Here && !Gym.Inside)
+                .Trigger("Go back to the map", () => Gym.Leave(), "Go back").Id("JoinBack").When(() => Gym.Here && Gym.Inside)
+                .Trigger("Go to the boss", () => { if (Gym.Inside) Gym.Leave(); Frost.GoThere(); }, "Go").Id("JoinBoss").When(() => Frost.Here)
+                .Trigger("Bring everyone in", () => Gym.BringAll(), "Bring all").Flags(host).Id("JoinBring").When(() => Gym.Here)
+                .Header("Open a place").When(() => !Photon.Pun.PhotonNetwork.InRoom || Photon.Pun.PhotonNetwork.IsMasterClient);
+            foreach (string k in new[] { "gym", "paint", "fort", "flags", "colosseum", "parkour", "lobby" })
+            {
+                string kind = k;
+                p.Trigger("The " + Gym.NameOf(kind), () => Gym.Open(kind), "Open").Id("JoinOpen" + kind).Flags(EntryFlags.MasterOnly).When(() => !(Gym.Here && Gym.Kind == kind));
+            }
+            p.Text(Small("The dungeon, the graveyard, the castle and the sports hall open with their games."));
         }
 
         /// <summary>A row that starts this game, and what the game is under it.</summary>
@@ -514,6 +544,10 @@ namespace DoggoLeveling
                 .Header("Settings")
                 .Int("Titans at once in Horde and Rain", Games.HordeSize, 10, 80, 5)
                 .Int("Waves until a boss", Games.WaveBoss, 1, 20)
+                .Header("Titans on the map")
+                .Toggle("Titans come", Titans.Come).Tip("Off = the game makes no new ones. Those that are there stay until they are killed. The games above still make theirs.")
+                .Toggle("Super Abnormals", Titans.Mad).Tip("Off = new titans are never the mad ones.")
+                .Text(() => Photon.Pun.PhotonNetwork.InRoom && !Photon.Pun.PhotonNetwork.IsMasterClient ? $"The host decides here. Titans: {(Titans.ComeNow ? "on" : "off")}. Super Abnormals: {(Titans.MadNow ? "on" : "off")}." : "For the servers you host, and when you play alone.").Id("TitansWho")
                 .Header("Random events")
                 .Toggle("A random event every 4 minutes", Games.Events)
                 .Trigger("Random event now", () => Games.Event(), "Go").Flags(host);
@@ -582,7 +616,7 @@ namespace DoggoLeveling
                     .Text("<b>Roots:</b> they come out of the ground where you stand. Keep moving, or go up.")
                     .Text("<b>Thorns:</b> when the sap lights up, let go of it. You have a bit more than a second.")
                     .Text("<b>On its knees:</b> cut a knee and it goes down. Be off the ground when it lands.")
-                    .Text("<b>Help:</b> it calls other titans. And it can grab you, like every titan.");
+                    .Text("<b>Hands:</b> it can grab you, like every titan.");
             else
                 p.Text("<b>1.</b> Break its 7 ice plates: shoulders, arms, shins and chest. Cut them, or use the boomerang or thunder spears.")
                     .Text("<b>2.</b> Then the glowing core in its nape is open. At half health it gets furious: faster, and three plates grow back.")
@@ -728,7 +762,7 @@ namespace DoggoLeveling
             else
                 p.Text("A giant spider that comes down on a thread.")
                     .Text("<b>1.</b> Cut her 4 front legs, the ones with the red bands. A cut leg falls off.")
-                    .Text("<b>2.</b> Then cut the red mark on her back. At half health two legs grow back, and she calls crawlers.")
+                    .Text("<b>2.</b> Then cut the red mark on her back. At half health two legs grow back.")
                     .Header("Her attacks")
                     .Text("<b>Webs:</b> they do not kill, but you can hardly move for 6 seconds. Then she jumps on you.")
                     .Text("<b>Pounce:</b> she jumps to the big circle. Leave it.")
@@ -1220,14 +1254,14 @@ namespace DoggoLeveling
             Weapon(p, "Boomerang", Boomerang.On, Boomerang.Use);
             Weapon(p, "Thunder Spears", Spears.On, Spears.Use);
 #if !DOGGO_TEST
-            if (Link.Chase != null)
+            if (Link.Race != null)
                 p.Header("Playing with others").SubPage("What other players can do in your game", "others");
 #endif
             p.Header("Start over")
                 .Text("Sets your level, coins, stats, perks, weapons, handles, blades, capes, pets, challenges and awards back to zero.")
                 .Trigger("Reset everything", () => Progress.Reset(), "Reset").Confirm("Reset EVERYTHING? Your level, coins, perks, weapons, handles, pets and awards will be gone.");
 #if !DOGGO_TEST
-            if (Link.Chase == null) return;
+            if (Link.Race == null) return;
             ModMenu.Menu(ModInfo.Guid, ModInfo.Name).Page("others", "Playing with others")
                 .Text(() => Link.ExtrasHere ? "You have Doggo Extras, so its own switches count here. Only effects, races and being brought to the host still use these."
                     : "What players with Doggo mods can do in your game. Everything starts on: turn off what you don't want. Other players can see that you have this mod.")
@@ -1236,9 +1270,7 @@ namespace DoggoLeveling
                 .Toggle("Follow the host's titan health", Link.Rules)
                 .Toggle("Join party games", Link.Party).Tip("In blade fights other players can kill you.")
                 .Toggle("See checkpoints and join races", Link.Race)
-                .Toggle("The host can bring me to them", Link.Bring)
-                .Toggle("Others can empty my gas", Link.EmptyGas)
-                .Toggle("Titans may be sent after me", Link.Chase);
+                .Toggle("The host can bring me to them", Link.Bring);
 #endif
         }
     }

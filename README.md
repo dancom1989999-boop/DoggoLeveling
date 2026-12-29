@@ -13,6 +13,16 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Games, Bosses, Shop, Pets, Awards and Settings.
 3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. Delete any older DoggoLeveling folder there, so there is only one copy.
 
+## New in 1.63
+
+* **Perks, the boomerang and thunder spears are locked unless everyone in the server has DoggoLeveling.** As soon as somebody without it joins they are off for you, and when he leaves they work again. The menu says who it is. Alone nothing is locked.
+* **Kills that don't count never get into the game's own saved total.** With perks, the boomerang or thunder spears, the game's lifetime kills, rank, streaks and achievements stay as they are. Before, they were in the saved total and only taken off on the way to the leaderboard. Your XP, coins and stats of this mod count as always.
+* **Removed:** other players can no longer empty your gas or send titans after you.
+* **Join a game (menu, Games):** see what is on and who is in which team, join Red, Blue or any team, also in a game that has started, and go to the place that is open or to the boss. Your team also counts for the next games.
+* **Titans and Super Abnormals can be switched off** (menu, Games, Titan games). The host decides for the server.
+* **While there is a boss, titans no longer stop coming.** For players with this mod they are invisible and silent, and they can't see, catch or kill you. Players without it see them as always. In titan games like Horde and the kill race they stay visible. The Mountain Titan and the Widow Queen no longer call helpers, because you would not see them.
+* **Titans notice each player for himself:** in a server a titan now has to see the player who came near. Before, it was the host's view that counted.
+
 ## New in 1.62
 
 * **Titan Forest, the lodge is much bigger:** the cabin where you begin has two new wings, about 51 m from end to end (it was 30 m). On the left a dining hall with a sleeping loft over it, on the right a gear hall with a forge fire, an anvil, sword racks and one more refill station, with a library over it. Both have a front door, a fireplace with its own chimney and a balcony to jump off. The hall has a new stone fireplace whose chimney goes up through the ridge, the way in has a gable, and there are shutters, flower boxes, roof windows and a bell tower.
@@ -86,7 +96,7 @@ Greywatch, looked at piece by piece:
 * **Faster on PC:** the side branches of the trees and the blankets have fewer faces.
 * A sheet of paper is drawn with cloth now: its place in the picture is needed for the leaves.
 
-Everyone in a server needs 1.62.
+Everyone in a server needs 1.63.
 
 ## New in 1.54
 
@@ -211,7 +221,7 @@ Everyone in a server needs 1.46, or you don't see the same moves.
 **The game's own titans**
 - **They work the way the game made them again.** They are not moved to players any more. Only the new trunks and houses of the Better Titan Forest stay solid for them.
 - **They have to see you.** Behind a wall, in a house or behind a trunk they don't notice you. If one is already after you it does not stop straight away: it goes on for about 7 seconds without seeing you, and then it gives up. When it sees you again, it comes again.
-- **No new titans while there is a boss.** The ones that are there stay. When the boss is gone, new ones come again. Bosses that call helpers (Widow Queen, Mountain Titan, Wall Ripper) still do.
+- **No new titans while there is a boss** (until 1.62, see above). The ones that are there stay. When the boss is gone, new ones come again. Bosses that call helpers (Widow Queen, Mountain Titan, Wall Ripper) still do.
 - **The Super Abnormal:** about one titan in nine has gone mad. Red skin, glowing eyes, a giggle, much faster. It runs backwards or sideways, spins, stops dead and shivers, swerves and jumps for no reason. Sometimes it **dances** when it has killed a player.
 
 **Better Titan Forest**

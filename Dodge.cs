@@ -49,6 +49,9 @@ namespace DoggoLeveling
             Gym.ResetBalls();
         }
 
+        /// <summary>Host: in from the next round on.</summary>
+        internal static void Join(int actor, int side) { if (!on) return; team[actor] = side; lives[actor] = 0; Tell(); }
+
         internal static void End()
         {
             if (!on) return;

@@ -189,6 +189,8 @@ namespace DoggoLeveling
             TellBowl();
         }
 
+        internal static void SportJoin(int actor, int side) { if (sport != 0) team[actor] = side; }
+
         internal static void SportEnd()
         {
             if (sport == 0) return;

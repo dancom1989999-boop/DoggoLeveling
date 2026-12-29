@@ -2,8 +2,10 @@
 //
 // A kill does not count there while your perks are on, when the boomerang or the thunder spears made it (or were just
 // fired), while the host runs a game, or with infinite gas from the host. All other kills count as normal.
-// The leaderboard gets kills in two ways, and both are handled: the number of kills this session (LeaderboardRedirector),
-// and your lifetime total (the game). Kills that don't count are remembered and taken off that total before it is sent.
+// The leaderboard gets kills in two ways: the number of kills this session (LeaderboardRedirector), and your lifetime total
+// (the game). A kill that doesn't count never gets into the game's own numbers: not into the saved lifetime total, the rank,
+// the streaks or the achievements. Up to 1.61 they were in the saved total and only taken off before it was sent: those are
+// still remembered (HeldKey) and still taken off.
 // Clear times and kill streaks are never sent: they can't be split into fair and unfair.
 //
 // If something here can't do its work, all score uploads are blocked instead (ScoreGuard). Doggo mods that are cheats do
@@ -75,7 +77,7 @@ namespace DoggoLeveling
 
         private static string Now()
         {
-            if (Progress.UsePerks == null || (Progress.UsePerks.Value && Progress.PerkLevels > 0)) return "perks are on";
+            if (Progress.UsePerks == null || (Progress.UsePerks.Value && Progress.PerkLevels > 0 && !Link.Locked)) return "perks are on";
             if (Games.Running || (PhotonNetwork.InRoom && Link.Room(GameKey) is bool on && on)) return "a game is on";
             if (PhotonNetwork.InRoom && Link.Is(Link.Help) && Link.Room(Link.RoomGas) is bool gas && gas) return "the host gives infinite gas";
             return null;
@@ -87,7 +89,7 @@ namespace DoggoLeveling
             string now = Now();
             if (now != null) Mark(now, After);
             // Some seconds into the first level, after the game's own messages.
-            if (Progress.UsePerks.Value && Progress.PerkLevels > 0 && Time.timeSinceLevelLoad > 14f && PlayerManager.instance != null && PlayerManager.instance.scorePopup != null)
+            if (Progress.UsePerks.Value && Progress.PerkLevels > 0 && !Link.Locked && Time.timeSinceLevelLoad > 14f && PlayerManager.instance != null && PlayerManager.instance.scorePopup != null)
                 Warn("perks", PerkWarning);
         }
 
@@ -138,13 +140,32 @@ namespace DoggoLeveling
 
         // ---- the hooks ----
 
-        private static void BeforeKill(out int __state)
+        private static readonly FieldInfo fKills = Safe.Field(typeof(Scoring), "kills"), fKillsText = Safe.Field(typeof(Scoring), "killsText"), fCurrent = Safe.Field(typeof(Scoring), "currentTitans");
+        private static readonly MethodInfo mMore = Safe.Method(typeof(Scoring), "SpawnNewTitan", Type.EmptyTypes);
+
+        /// <summary>False = the game doesn't count this kill at all.</summary>
+        private static bool BeforeKill(Scoring __instance, out int __state)
         {
             __state = -1;
-            if (Fair) return;
-            skipping = true;
-            Progress.Put(HeldKey, Progress.Get(HeldKey) + 1);
+            if (Fair) return true;
             if (session != null) __state = (int)session.GetValue(null);
+            if (fKills == null || fCurrent == null || mMore == null)      // another version of the game: the old way
+            {
+                skipping = true;
+                Progress.Put(HeldKey, Progress.Get(HeldKey) + 1);
+                return true;
+            }
+            try                                              // what is left of it: the number on the screen of this level, and the next titan
+            {
+                float now = Safe.Get(__instance, fKills, 0f) + 1f;
+                Safe.Set(__instance, fKills, now);
+                var text = Safe.Get<TMPro.TextMeshProUGUI>(__instance, fKillsText);
+                if (text != null) text.text = "Kills: " + now;
+                Safe.Set(__instance, fCurrent, Safe.Get(__instance, fCurrent, 1) - 1);
+                mMore.Invoke(__instance, null);
+            }
+            catch (Exception e) { Safe.WarnOnce("uncounted", "a kill that doesn't count: " + e.Message); }
+            return false;
         }
 
         private static Exception AfterKill(int __state, Exception __exception)

@@ -182,6 +182,13 @@ namespace DoggoLeveling
             }
         }
 
+        /// <summary>Host: one player who comes later.</summary>
+        internal static void SpotFor(int actor, int side, int k)
+        {
+            var at = Spot(side == 0 ? 0 : 1, k);
+            if (actor == Me) { spot = at; goBy = Time.time + 8f; } else Link.SendOwnTo(actor, "gymspot", at);
+        }
+
         internal static Vector3 Spot(int side, int k)
         {
             float s = side == 0 ? 1f : -1f, z = k % 5 - 2, back = k / 5 % 2;

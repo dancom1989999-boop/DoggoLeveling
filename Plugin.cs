@@ -95,7 +95,7 @@ namespace DoggoLeveling
         /// <summary>A kill by something thrown ("boom" or "spear"), with the game's normal kill credit.</summary>
         internal static bool Cut(Component t, string by)
         {
-            if (t == null || Dead(t) || t is TitanAI_Multi boss && Mountain.Is(boss) || !Link.LastHit(t)) return false;
+            if (t == null || Link.Locked || Titans.Hidden || Dead(t) || t is TitanAI_Multi boss && Mountain.Is(boss) || !Link.LastHit(t)) return false;
             thrown = by;
             try
             {

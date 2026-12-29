@@ -1,10 +1,12 @@
 // The game's own titans. They have to see you before they come after you, and they lose you when they have not seen you for a while.
-// While there is a boss the game makes no new ones. And one of twenty is a Super Abnormal: an abnormal that has gone mad (how it moves: Crazy.cs).
+// While there is a boss, players with this mod don't see them, and can't be seen, caught or killed by them; for everybody else they
+// go on as always. The host can switch them off, all of them or only the mad ones. And one of twenty is a Super Abnormal: an abnormal that has gone mad (how it moves: Crazy.cs).
 // The same as titans.c of the Quest version.
 using System;
 using System.Collections.Generic;
 using System.Reflection;
 using AoQShared;
+using BepInEx.Configuration;
 using HarmonyLib;
 using Photon.Pun;
 using Prefabs.WarhammerTitan.Scripts;
@@ -26,6 +28,9 @@ namespace DoggoLeveling
             var me = typeof(Titans);
             foreach (var t in new[] { typeof(TitanAI_Multi), typeof(TitanAI), typeof(CrawlerAIMulti), typeof(CrawlerAI) })
                 Safe.Patch(h, Safe.Method(t, "TriggerDetected"), prefix: Safe.Hook(me, nameof(NoticePrefix)));
+            foreach (var t in new[] { typeof(TitanAI_Multi), typeof(CrawlerAIMulti) }) Safe.Patch(h, Safe.Method(t, "GainAggro"), prefix: Safe.Hook(me, nameof(GainPrefix)));
+            Come = Plugin.Cfg.Bind("Titans", "TitansCome", true, "The game makes new titans. Counts in the servers you host, and alone.");
+            Mad = Plugin.Cfg.Bind("Titans", "SuperAbnormals", true, "One of twenty titans is a Super Abnormal. Counts in the servers you host, and alone.");
             Safe.Patch(h, Safe.Method(typeof(TitanAI_Multi), "LoseAggro_RPC"), prefix: Safe.Hook(me, nameof(LostPrefix)));
             Safe.Patch(h, Safe.Method(typeof(CrawlerAIMulti), "CrawlLoseAggro_RPC"), prefix: Safe.Hook(me, nameof(LostPrefix)));
             fMax = Safe.Field(typeof(NetworkSceneController), "maxTitans");
@@ -45,6 +50,7 @@ namespace DoggoLeveling
         {
             if (held != null) Safe.Set(held, fMax, maxWas);    // if it lives on in the next level
             alone = false; missed = 0; theirsWas = 0;
+            ghosts.Clear(); Hidden = false;
             waits.Clear(); seen.Clear(); supers.Clear(); looked.Clear(); held = null; bossSince = 0f;
         }
 
@@ -129,8 +135,26 @@ namespace DoggoLeveling
         {
             try
             {
+                if (Hidden && (__0 == Killed || __0 == 7 || __0 == 8 || __0 == Noticed && !Many(__instance)) && !(__instance is TitanAI_Multi boss && Mountain.Is(boss))) return false;      // it is not there for me: 7 and 8 are its hands
                 if (__0 == Killed) Ate(__instance);
-                if (__0 != Noticed || telling || __instance == null || __instance is TitanAI_Multi m && Mountain.Is(m) || !MyHead(out var head) || Sees(__instance, head)) return true;
+                if (__0 != Noticed || Many(__instance)) return true;      // in a server this is the host being told about anybody: GainPrefix has looked already
+                if (telling || __instance == null || !MyHead(out var head) || Sees(__instance, head)) return true;
+                Watch(__instance, Vector3.Distance(__instance.transform.position, head));
+                return false;
+            }
+            catch (Exception e) { Safe.WarnOnce("sight", "what titans see: " + e.Message); return true; }
+        }
+
+        private static bool Many(Component t) => t is TitanAI_Multi || t is CrawlerAIMulti;
+
+        /// <summary>In a server: I came near one, and my game is about to tell the others that it is after me.</summary>
+        private static bool GainPrefix(Component __instance)
+        {
+            try
+            {
+                if (telling || __instance == null || __instance is TitanAI_Multi m && Mountain.Is(m)) return true;
+                if (Hidden) return false;
+                if (!MyHead(out var head) || Sees(__instance, head)) return true;
                 Watch(__instance, Vector3.Distance(__instance.transform.position, head));
                 return false;
             }
@@ -149,7 +173,7 @@ namespace DoggoLeveling
             try
             {
                 var q = Quarry(__instance);
-                if (q == null || !MyHead(out var head) || !Me(q, head) || Sees(__instance, head)) return;
+                if (Hidden || q == null || !MyHead(out var head) || !Me(q, head) || Sees(__instance, head)) return;
                 Watch(__instance, Mathf.Min(Vector3.Distance(__instance.transform.position, head), 70f));      // it lost me, but I am still near
             }
             catch (Exception e) { Safe.WarnOnce("sight", "what titans see: " + e.Message); }
@@ -157,6 +181,7 @@ namespace DoggoLeveling
 
         private static void WaitTick()
         {
+            if (Hidden) waits.Clear();
             if (waits.Count == 0 || !MyHead(out var head)) return;
             for (int i = waits.Count - 1; i >= 0; i--)
             {
@@ -168,8 +193,8 @@ namespace DoggoLeveling
                 telling = true;
                 try
                 {
-                    if (w.T is TitanAI_Multi a) a.TriggerDetected(Noticed);
-                    else if (w.T is CrawlerAIMulti b) b.TriggerDetected(Noticed);
+                    if (w.T is TitanAI_Multi a) a.GainAggro();
+                    else if (w.T is CrawlerAIMulti b) b.GainAggro();
                     else if (w.T is TitanAI c) c.TriggerDetected(Noticed);
                     else if (w.T is CrawlerAI d) d.TriggerDetected(Noticed);
                 }
@@ -242,11 +267,110 @@ namespace DoggoLeveling
             if (n > 0) turn = Mathf.Clamp(sum / n, 15f, 240f);
         }
 
-        // ---- no new titans while there is a boss ----
+        // ---- while there is a boss, titans are not there for me ----
+
+        /// <summary>One titan, and what of it I have switched off: only on my own machine, everybody else sees it as before.</summary>
+        private sealed class Ghost
+        {
+            internal Component T; internal float Next, NextLose;
+            internal readonly HashSet<Renderer> Skins = new HashSet<Renderer>(); internal readonly HashSet<Collider> Solid = new HashSet<Collider>(); internal readonly HashSet<AudioSource> Loud = new HashSet<AudioSource>();
+        }
+        private static readonly Dictionary<int, Ghost> ghosts = new Dictionary<int, Ghost>();
+        private static float nextGhost;
+        /// <summary>Titans can't see, catch or kill me now, and I can't see or cut them.</summary>
+        internal static bool Hidden { get; private set; }
+
+        private static void GhostTick()
+        {
+            bool want = BossHere() && !Games.TitansWanted;
+            if (want && !Hidden && StaticVariables.grabbed) return;      // first it is over with the one that holds me
+            if (!want)
+            {
+                if (!Hidden) return;
+                Hidden = false;
+                foreach (var g in ghosts.Values) Back(g);
+                ghosts.Clear();
+                return;
+            }
+            if (!Hidden) { Hidden = true; waits.Clear(); }
+            foreach (var t in Plugin.Alive())
+            {
+                int id = t.GetInstanceID();
+                bool have = ghosts.TryGetValue(id, out var g);
+                if (t is TitanAI_Multi m && Mountain.Is(m)) { if (have) { Back(g); ghosts.Remove(id); } continue; }      // that one is the boss
+                if (!have) ghosts[id] = g = new Ghost { T = t };
+                if (Time.time > g.Next) { g.Next = Time.time + (have ? 2.5f : 0.8f) + Random.value * 0.5f; Vanish(g); }
+                Forget(g);
+            }
+        }
+
+        private static void Vanish(Ghost g)
+        {
+            var pv = g.T.GetComponentInParent<PhotonView>();
+            var root = pv != null ? pv.gameObject : g.T.gameObject;
+            foreach (var r in root.GetComponentsInChildren<Renderer>(true)) if (!r.forceRenderingOff) { r.forceRenderingOff = true; g.Skins.Add(r); }
+            foreach (var a in root.GetComponentsInChildren<AudioSource>(true)) if (!a.mute) { a.mute = true; g.Loud.Add(a); }
+            foreach (var c in root.GetComponentsInChildren<Collider>(true))
+            {
+                if (!c.enabled || c.isTrigger && Zone(c)) continue;      // the host's zones also decide what it does to players without the mod
+                var body = c.attachedRigidbody;
+                if (body != null && !body.isKinematic && body.useGravity) continue;      // or it falls through the ground
+                c.enabled = false;
+                g.Solid.Add(c);
+            }
+        }
+
+        /// <summary>Part of a titan that is not there for me now.</summary>
+        internal static bool Ghostly(Collider c)
+        {
+            if (!Hidden || c == null) return false;
+            var t = c.GetComponentInParent<TitanAI_Multi>();
+            return t != null ? !Mountain.Is(t) : c.GetComponentInParent<CrawlerAIMulti>() != null || c.GetComponentInParent<TitanAI>() != null || c.GetComponentInParent<CrawlerAI>() != null;
+        }
+
+        private static bool Zone(Collider c) => c.GetComponent<TitanTrigger_Multi>() != null || c.GetComponent<CrawlerTriggersMulti>() != null || c.GetComponent<TitanTrigger>() != null || c.GetComponent<CrawlerTriggers>() != null;
+
+        private static void Back(Ghost g)
+        {
+            foreach (var r in g.Skins) if (r != null) r.forceRenderingOff = false;
+            foreach (var a in g.Loud) if (a != null) a.mute = false;
+            foreach (var c in g.Solid) if (c != null) c.enabled = true;
+        }
+
+        /// <summary>If it is after me, it loses me.</summary>
+        private static void Forget(Ghost g)
+        {
+            if (Time.time < g.NextLose || !MyHead(out var head)) return;
+            var t = g.T;
+            var f = Of(t);
+            if (f[3] != null)
+            {
+                var q = Quarry(t);
+                if (q == null || !Me(q, head)) return;
+                g.NextLose = Time.time + 3f;
+                var pv = t.GetComponentInParent<PhotonView>();
+                if (pv != null && (t is CrawlerAIMulti ? canLoseCrawl : canLose)) pv.RPC(t is CrawlerAIMulti ? "CrawlLoseAggro_RPC" : "LoseAggro_RPC", RpcTarget.All);
+                return;
+            }
+            var agent = Safe.Get<NavMeshAgent>(t, f[0]);
+            if (agent == null || !agent.isActiveAndEnabled || Flat(head, agent.destination) > 8f || f[1] == null || f[2] == null || !(f[2].GetValue(t) is Transform path) || path == null) return;
+            g.NextLose = Time.time + 1f;
+            Safe.Set(t, f[1], path);
+        }
+
+        // ---- the host can switch them off ----
+
+        internal static ConfigEntry<bool> Come, Mad;
+        private const string ComeKey = "dgNoTitans", MadKey = "dgNoSuper";
+        private static bool TheirRoom => PhotonNetwork.InRoom && !PhotonNetwork.IsMasterClient;
+        private static bool Off(string key) => Link.Room(key) is bool b && b;
+        internal static bool ComeNow => TheirRoom ? !Off(ComeKey) : Come == null || Come.Value;
+        internal static bool MadNow => TheirRoom ? !Off(MadKey) : Mad == null || Mad.Value;
+        private static void TellOff(string key, bool off) { if (Off(key) != off) PhotonNetwork.CurrentRoom.SetCustomProperties(new ExitGames.Client.Photon.Hashtable { { key, off } }); }
 
         private static FieldInfo fMax, fMax1, fNow1;
         private static MethodInfo mMore1;
-        private static bool alone;                             // alone with a boss
+        private static bool alone;                             // alone, and they are switched off
         private static int missed, theirsWas;                  // new ones that did not come because of it
         private static NetworkSceneController held;
         private static int maxWas;
@@ -267,7 +391,7 @@ namespace DoggoLeveling
 
         private static bool On(GameObject g) => g != null && g.activeInHierarchy;
 
-        /// <summary>Alone the game makes a new one after every kill. Those of a boss fight come afterwards.</summary>
+        /// <summary>Alone the game makes a new one after every kill. Those that did not come do so when titans are switched on again.</summary>
         private static bool MorePrefix()
         {
             if (!alone || PhotonNetwork.InRoom) return true;
@@ -277,7 +401,7 @@ namespace DoggoLeveling
 
         private static void AloneTick()
         {
-            alone = !PhotonNetwork.InRoom && BossHere();
+            alone = !PhotonNetwork.InRoom && !ComeNow;
             if (PhotonNetwork.InRoom) missed = 0;
             if (alone || missed <= 0 || mMore1 == null) return;
             missed--;
@@ -289,7 +413,8 @@ namespace DoggoLeveling
         {
             AloneTick();
             if (fMax == null) return;
-            bool want = Games.Host && BossHere();
+            bool want = Games.Host && !ComeNow;
+            if (Games.Host) { TellOff(ComeKey, !ComeNow); TellOff(MadKey, !MadNow); }
             if (!want)
             {
                 if (held != null) Safe.Set(held, fMax, maxWas);
@@ -324,6 +449,7 @@ namespace DoggoLeveling
         {
             scary = false;
             if (t == null || !(t is TitanAI_Multi) && !(t is TitanAI) || t is TitanAI_Multi m && Mountain.Is(m)) return false;
+            if (!MadNow && !supers.ContainsKey(t.GetInstanceID())) return false;
             int id = NumberOf(t);
             uint n = unchecked((uint)id);
             for (int i = 0; i < 2; i++) { n ^= n >> 16; n = unchecked(n * 0x45D9F3Bu); }      // well mixed: the numbers of one host are close together
@@ -370,7 +496,7 @@ namespace DoggoLeveling
                     continue;
                 }
                 float far = have ? Vector3.Distance(head, s.T.transform.position) : 1e9f;
-                if (far < 90f && now > s.NextLaugh) { s.NextLaugh = now + Random.Range(35f, 80f); Sfx.Play("giggle", Eyes(s.T), 0.9f, 14f, Random.Range(0.7f, 1f)); }
+                if (far < 90f && now > s.NextLaugh && !Hidden) { s.NextLaugh = now + Random.Range(35f, 80f); Sfx.Play("giggle", Eyes(s.T), 0.9f, 14f, Random.Range(0.7f, 1f)); }
                 if (s.Body == null && now - s.Born > 0.8f && far < 260f && (!s.Scary || FaceReady(s, now))) s.Body = new CrazyBody(s.T, Body(s.T), s.Scary);
                 if (s.Then && now > s.Ate + Chews) { s.Then = false; Dance(s); }
                 if (!PhotonNetwork.InRoom || PhotonNetwork.IsMasterClient) Act(s, now, dt);      // the host moves them
@@ -530,7 +656,7 @@ namespace DoggoLeveling
                 {
                     c = Crazy.Pose(mode, since, s.Walk, 0);
                     if (since < 1.1f) { int before = Crazy.Mode(s.Id, clock - since - 0.01, out _); if (before != Crazy.Plain) c = Crazy.Mix(Crazy.Pose(before, since + Crazy.Slot, s.Walk, 0), c, Mathf.SmoothStep(0f, 1f, since / 1.1f)); }
-                    if (quiet && s.Sang != mode && far < 70f) { s.Sang = mode; if (since < 1.5f && Random.value < 0.67f) Sfx.Play("rattle", Eyes(s.T), 1f, 14f, mode == Crazy.Loom ? 0.75f : Random.Range(0.9f, 1.1f)); }
+                    if (quiet && s.Sang != mode && far < 70f && !Hidden) { s.Sang = mode; if (since < 1.5f && Random.value < 0.67f) Sfx.Play("rattle", Eyes(s.T), 1f, 14f, mode == Crazy.Loom ? 0.75f : Random.Range(0.9f, 1.1f)); }
                     else if (!quiet) s.Sang = -1;
                 }
                 if (c.Look > 0f)                               // everybody sees it look at him
@@ -624,6 +750,7 @@ namespace DoggoLeveling
         {
             float now = Time.time;
             if (now > nextHold) { nextHold = now + 0.5f; HoldTick(); }      // first: if anything below goes wrong, new titans still come back
+            if (now > nextGhost) { nextGhost = now + 0.25f; GhostTick(); }
             SuperTick(Mathf.Min(Time.deltaTime, 0.1f));
             if (now > nextWait) { nextWait = now + 0.25f; WaitTick(); }
             if (now < nextLook) return;

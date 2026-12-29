@@ -258,7 +258,8 @@ namespace DoggoLeveling
             else
             {
                 var names = new[] { new List<string>(), new List<string>() };
-                for (int i = 0; i < l.Count; i++) { team[l[i].ActorNumber] = i % 2; names[i % 2].Add(Plugin.Clean(l[i].NickName)); }
+                var side = Sides(l);
+                for (int i = 0; i < l.Count; i++) { team[l[i].ActorNumber] = side[i]; names[side[i]].Add(Plugin.Clean(l[i].NickName)); }
                 if (UsesGym) { Gym.Score(0, 0); safeUntil = Time.time + 6f; }
                 if (running == Flags || running == Guns) Gym.Spots(team);
                 if (running == Guns || running == Flags && Ctf.Guns.Value) Paintball.Begin(team);
@@ -316,6 +317,8 @@ namespace DoggoLeveling
         internal static void SlowTick()
         {
             if (Host && guest) TakeOver();
+            if (PhotonNetwork.InRoom) Link.Publish(TeamPick, MyPick);
+            if (Host) TellOn(); else if (PhotonNetwork.InRoom) HearOn(); else toldNow = "";
             if (!Host)
             {
                 guest = PhotonNetwork.InRoom;
@@ -503,6 +506,123 @@ namespace DoggoLeveling
             var l = new List<PunPlayer>();
             foreach (var p in PhotonNetwork.PlayerList) if (all || Link.Playing(p)) l.Add(p);
             return l;
+        }
+
+        // ---- who is in which team, and joining a game that is on ----
+
+        internal const string NowKey = "dgNow", SidesKey = "dgSides", TeamPick = "dgTeam";
+        private static readonly string[] sided = { Teams, Flags, Ball, Guns, Football, Volley };
+        /// <summary>My team for the next game: 0 red, 1 blue, -1 = the host's choice.</summary>
+        internal static int MyPick { get; private set; } = -1;
+        private static string toldNow = "";
+        private static float tellNow;
+
+        /// <summary>The game that is on in this server, for everybody. Null = none.</summary>
+        internal static string On { get { string s = !PhotonNetwork.InRoom ? null : Host ? running ?? (eventName != null ? "Random event" : null) : Link.Room(NowKey) as string; return string.IsNullOrEmpty(s) ? null : s; } }
+        internal static bool Sided => On != null && Array.IndexOf(sided, On) >= 0;
+        /// <summary>A game with the game's own titans, so they stay to be seen, also next to a boss.</summary>
+        internal static bool TitansWanted { get { string s = On; return s == Waves || s == Rain || s == Horde || s == Sizes || s == Race || s == "Random event"; } }
+
+        private static Dictionary<int, int> SidesNow()
+        {
+            var d = new Dictionary<int, int>();
+            if (Host) { if (running != null) foreach (var kv in team) d[kv.Key] = kv.Value; return d; }
+            if (Link.Room(SidesKey) is string s)
+                foreach (var part in s.Split(',')) { int k = part.IndexOf(':'); if (k > 0 && int.TryParse(part.Substring(0, k), out int a) && int.TryParse(part.Substring(k + 1), out int t)) d[a] = t; }
+            return d;
+        }
+
+        private static void TellOn()                     // host, twice a second
+        {
+            string now = On ?? "";
+            var sb = new StringBuilder();
+            if (now.Length > 0) foreach (var kv in SidesNow()) if (sb.Length < 380) sb.Append(kv.Key).Append(':').Append(kv.Value).Append(',');
+            string sides = sb.ToString();
+            if (!Equals(Link.Room(NowKey) ?? "", now) || !Equals(Link.Room(SidesKey) ?? "", sides)) PhotonNetwork.CurrentRoom.SetCustomProperties(new Hashtable { { NowKey, now }, { SidesKey, sides } });
+        }
+
+        private static void HearOn()                     // everyone else: a game is on, and I am not in it
+        {
+            string now = On ?? "";
+            if (now != toldNow) { toldNow = now; tellNow = Time.time + 6f; return; }
+            if (tellNow <= 0f || Time.time < tellNow) return;
+            tellNow = 0f;
+            if (now.Length > 0 && (Sided || GymGame(now)) && !SidesNow().ContainsKey(PhotonNetwork.LocalPlayer.ActorNumber)) Plugin.Show($"{now} is on. To join it: menu, Games, Join a game");
+        }
+
+        internal static string TeamsText()
+        {
+            string now = On;
+            if (!PhotonNetwork.InRoom) return "You are not in a server. Games are played in one.";
+            if (now == null) return "No game is on right now. The host starts them.";
+            var d = SidesNow();
+            if (!Sided) return $"<b>{now}</b> is on." + (d.Count > 0 && GymGame(now) ? " In it: " + Names_(d, -1) : " Everyone with the mod is in it.");
+            return $"<b>{now}</b> is on.\n<color=#FF6B60>Red:</color> {Names_(d, 0)}\n<color=#6BA8FF>Blue:</color> {Names_(d, 1)}";
+        }
+
+        private static string Names_(Dictionary<int, int> d, int side)
+        {
+            var l = new List<string>();
+            foreach (var kv in d) if ((side < 0 || kv.Value == side) && PhotonNetwork.CurrentRoom.GetPlayer(kv.Key) != null) l.Add(kv.Key == PhotonNetwork.LocalPlayer.ActorNumber ? "<b>you</b>" : Name(kv.Key));
+            return l.Count > 0 ? string.Join(", ", l.ToArray()) : "nobody yet";
+        }
+
+        internal static string PickText => MyPick == 0 ? "Red" : MyPick == 1 ? "Blue" : "Any team";
+
+        /// <summary>From the menu: this is my team now, and in the game that is on.</summary>
+        internal static void Choose(int side)
+        {
+            MyPick = side;
+            if (!PhotonNetwork.InRoom) { Plugin.Say("You are in no server. " + PickText + " counts in the next game"); return; }
+            Link.Publish(TeamPick, side);
+            if (On == null) { Plugin.Say(side < 0 ? "The host puts you in a team" : $"You play for {PickText} in the next game with teams"); return; }
+            if (Host) Join(PhotonNetwork.LocalPlayer, side); else if (PhotonNetwork.MasterClient != null) Link.SendOwnTo(PhotonNetwork.MasterClient.ActorNumber, "jointeam", side);
+        }
+
+        private static void Answer(PunPlayer to, string text) { if (to.IsLocal) Plugin.Say(text); else Link.SendOwnTo(to.ActorNumber, "joined", text); }
+
+        /// <summary>Host: this player wants into the game that is on. Side -1 = the smaller team.</summary>
+        private static void Join(PunPlayer p, int side)
+        {
+            int a = p.ActorNumber;
+            if (running == null) { Answer(p, "No game is on. You are in when the next one starts"); return; }
+            if (!PlayerGame) { Answer(p, running + ": everyone in the server is in it"); return; }
+            if (running == Tag || running == Hide || running == Fight || running == Race) { Answer(p, running + ": you are in it already"); return; }
+            if (running == Potato || running == Lava || running == Royal || running == Bowl) { Answer(p, running + ": you are in when the next one starts"); return; }
+            var n = new int[2];
+            foreach (var kv in team) if (kv.Key != a && PhotonNetwork.CurrentRoom.GetPlayer(kv.Key) != null) n[kv.Value == 0 ? 0 : 1]++;
+            bool had = team.TryGetValue(a, out int old);
+            if (Array.IndexOf(sided, running) < 0) side = running == Gunner ? n[0] <= n[1] ? 0 : 1 : had ? old : 0;      // prop hunt: whoever comes later seeks
+            else if (side < 0) side = had ? old : n[0] <= n[1] ? 0 : 1;
+            else if ((!had || old != side) && n[side] > n[1 - side]) { Answer(p, side == 0 ? "Red has more players already. Blue needs you" : "Blue has more players already. Red needs you"); return; }
+            if (!had || old != side)
+            {
+                team[a] = side;
+                if (running == Guns || running == Gunner || running == Props || running == Flags && Ctf.Guns.Value) Paintball.Join(a, side);
+                if (running == Flags) Ctf.Join(a, side);
+                if (running == Ball) Dodge.Join(a, side);
+                if (SportOf(running) > 0) NewGames.SportJoin(a, side);
+                if (running == Teams) Publish();
+                Link.Announce(Array.IndexOf(sided, running) >= 0 ? $"{Name(a)} plays for {(side == 0 ? "Red" : "Blue")} now" : $"{Name(a)} joins the game");
+            }
+            if (UsesGym) Gym.SpotFor(a, side, n[side]);
+            else Answer(p, "You are in: " + running);
+        }
+
+        /// <summary>The teams for a new game: what everyone chose, and the others where somebody is missing. Never all in one team.</summary>
+        private static int[] Sides(List<PunPlayer> l)
+        {
+            var side = new int[l.Count];
+            var n = new int[2];
+            for (int i = 0; i < side.Length; i++) { side[i] = l[i].IsLocal ? MyPick : l[i].CustomProperties != null && l[i].CustomProperties.ContainsKey(TeamPick) && l[i].CustomProperties[TeamPick] is int t && (t == 0 || t == 1) ? t : -1; if (side[i] >= 0) n[side[i]]++; }
+            for (int i = 0; i < side.Length; i++) if (side[i] < 0) { side[i] = n[0] <= n[1] ? 0 : 1; n[side[i]]++; }
+            for (int i = side.Length - 1; i >= 0 && Mathf.Abs(n[0] - n[1]) > 2 || i >= 0 && side.Length > 1 && (n[0] == 0 || n[1] == 0); i--)
+            {
+                int big = n[0] > n[1] ? 0 : 1;
+                if (side[i] != big) continue;
+                side[i] = 1 - big; n[big]--; n[1 - big]++;
+            }
+            return side;
         }
 
         internal static string Ready()
@@ -755,8 +875,10 @@ namespace DoggoLeveling
         }
 
         /// <summary>True if the message was one of these.</summary>
-        internal static bool Message(PunPlayer from, string what)
+        internal static bool Message(PunPlayer from, string what, object[] d)
         {
+            if (what == "jointeam") { if (Host && d.Length > 1 && d[1] is int side && side >= -1 && side <= 1 && Link.Ready(from, "jointeam", 1f)) Join(from, side); return true; }
+            if (what == "joined") { if (from.IsMasterClient && d.Length > 1 && d[1] is string text && Link.Ready(from, "joined", 0.5f)) { text = Plugin.Clean(text); Plugin.Say(text.Length > 90 ? text.Substring(0, 90) : text); } return true; }
             if (what == "gamekill") { if (Host && Link.Few(from, "gamekill", 6, 1.8f)) RaceKill(from.ActorNumber); return true; }
             if (what == "lavaout") { if (Host && Link.Ready(from, "lavaout", 2f)) LavaGone(from.ActorNumber); return true; }
             return false;
