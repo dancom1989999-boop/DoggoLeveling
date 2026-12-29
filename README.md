@@ -13,6 +13,10 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Games, Bosses, Shop, Pets, Awards and Settings.
 3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. Delete any older DoggoLeveling folder there, so there is only one copy.
 
+## New in 1.78.1
+
+- **The Beast Titan has no health bar over his head anymore.** How much health he has left is still in the menu, under Bosses.
+
 ## New in 1.78.0
 
 **Capes are painted new.** The old ones did not fit the shape of the cape: stripes ended in the middle and the back looked like a patch. Now the cloth goes on over the hood, the shoulders and the back, with a border along the real hem and a sharp emblem on the back. You keep every cape you bought.

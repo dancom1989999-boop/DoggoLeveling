@@ -216,7 +216,7 @@ namespace DoggoLeveling
         private static readonly float[] worn = new float[5];     // what each limb took already, and his eyes
         private static readonly List<GameObject> called = new List<GameObject>();
         // what I see
-        private static GameObject root, bar, rock; private static Transform barFill;
+        private static GameObject root, rock;
         private static Transform[] bone; private static readonly SkinnedMeshRenderer[] skins = new SkinnedMeshRenderer[5];
         private static Vector3 shown, hipWas, hipNow; private static float syaw, moveTime, blendAt, blendFor, oldTime, headWeight, leftWeight, rightWeight, mouth;
         private static int playing = -1, before = -1, shownLimbs, stepped;
@@ -242,12 +242,12 @@ namespace DoggoLeveling
         internal static void Clear()                     // a new level: the objects are gone
         {
             phase = Off; act = playing = -1; limbs = shownLimbs = 0;
-            root = bar = rock = null; barFill = null; bone = null; flying.Clear(); called.Clear(); talkNow = -1; leads = false; comesAt = 0f;
+            root = rock = null; bone = null; flying.Clear(); called.Clear(); talkNow = -1; leads = false; comesAt = 0f;
         }
 
         private static void Remove()
         {
-            Away(root); Away(bar);
+            Away(root);
             foreach (var f in flying) Away(f.Go);
             if (talkNow >= 0) Sfx.Stop(voice, Voices[talkNow]);
             Clear();
@@ -571,7 +571,6 @@ namespace DoggoLeveling
         private static void Won()
         {
             phaseAt = Time.time;
-            Away(bar); bar = null; barFill = null;
             Sound(dead, "death", 1f, 0.8f);
             Progress.WonFrost(Stat, Name);
         }
@@ -1088,15 +1087,6 @@ namespace DoggoLeveling
             Fly(dt, have, me);
             if (!Here) return;
             if (have && !Gym.Inside) { Catches(me); if (root == null) return; Blades(pm); }
-            if (!Here || bone == null) return;
-            if (bar == null) bar = Frost.Bar("E5383B", out barFill);
-            if (bar != null && have)
-            {
-                bar.SetActive(phase != Coming);
-                var p = bone[key[Head]].position + Vector3.up * 5f;
-                bar.transform.SetPositionAndRotation(p, Quaternion.LookRotation(p - me));
-                if (barFill != null) barFill.localScale = new Vector3(Mathf.Max(0.001f, part01), 1f, 1f);
-            }
         }
     }
 }
