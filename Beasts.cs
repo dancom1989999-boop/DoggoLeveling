@@ -121,6 +121,7 @@ namespace DoggoLeveling
 
         private static Dictionary<string, Pet> models;
         private static int kind;
+        internal static int Now => kind;
         private static Kind K => kinds[kind];
         private static int Like => kinds[kind].Like >= 0 ? kinds[kind].Like : kind;
         private static bool Legs => kind == Widow;                           // its weak spots are whole legs

@@ -211,6 +211,7 @@ namespace DoggoLeveling
         private static void DeathPostfix()
         {
             combo = 0;
+            DoggoLeveling.Records.Died();
             foreach (var k in new[] { "life", "life_cr", "life_ab", "life_no" }) if (Get(k) != 0) Set(k, 0);
         }
 
@@ -285,6 +286,7 @@ namespace DoggoLeveling
             if (which == lastBoss && Time.unscaledTime < nextFrost) return;       // the same one twice: that is one win
             lastBoss = which;
             nextFrost = Time.unscaledTime + 60f;
+            DoggoLeveling.Records.Won(which);
             bool hard = Frost.Hard;
             Add(which, 1);
             Add("all_bosses", 1);

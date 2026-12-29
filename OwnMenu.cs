@@ -43,6 +43,7 @@ namespace DoggoLeveling
             ForestPage(menu.Page("forest", "Titan Forest"));
             TrainingPage(menu.Page("training", "Training"));
             UtgardPage(menu.Page("utgard", "Utgard"));
+            TownPage(menu.Page("town", "Shiganshina"));
             Shop(menu, menu.Page("shop", "Shop"));
             PetsPage(menu.Page("pets", "Pets"));
             Awards(menu, menu.Page("awards", "Awards"));
@@ -406,6 +407,7 @@ namespace DoggoLeveling
                 .SubPage("Training", "training").Id("ToTraining")
                 .Text(Forest.Camp.Status).Id("LevelsTrainingText")
                 .SubPage("Utgard", "utgard").Id("ToUtgard")
+                .SubPage("Shiganshina", "town").Id("ToTown")
                 .Text(Forest.Utgard.Status).Id("LevelsUtgardText")
                 .Header("Is something wrong on a map?")
                 .Trigger("Take pictures of this map", () => Tour.Start(), "Start").Id("MapTour").Tip("Stand still for about 25 seconds. The mod looks at the map from many places and measures how fast it runs. The pictures are saved on this PC only, in BepInEx, folder DoggoPictures.")
@@ -461,9 +463,18 @@ namespace DoggoLeveling
                 .Text(Small("The old keep: new stone and wood, rooms with furniture and fires, and wild hills around it. Greywatch: high walls, towers to climb, halls, stairs and warm lamps. When you switch, whoever is at the castle stands at the start again.")).Id("UtgardInfo");
         }
 
+        private static void TownPage(PageBuilder p)
+        {
+            p.Header("Only for you")
+                .Toggle("The new look", Town.Look, Town.SetLook).Id("TownLook").Tip("New house fronts, roofs, stone and streets. Every shape stays the game's own, so nothing plays differently. It works on every server.")
+                .Text(Town.Status).Id("TownLookText")
+                .Text(Small("Beams, windows, doors, tiles and stone for all 1,277 houses, the wall, the gates, the headquarters and the bridges. The Wall Ripper throws them just the same.")).Id("TownInfo");
+        }
+
         /// <summary>One clock for all better maps.</summary>
         private static void DayAndNight(PageBuilder p, string id)
         {
+            if (Sky.Birds != null) p.Toggle("Birds", Sky.Birds).Tip("Off = you see and hear none. Only for you.").Toggle("Grasshoppers", Sky.Hoppers).Tip("Off = you see and hear none, no crickets either. Only for you.");
             if (Sky.Mode != null) p.Choice("Day and night", Sky.Modes, () => Sky.Mine, Sky.Choose).Flags(EntryFlags.MasterOnly).Id(id + "Day").Tip("A whole day takes 14 minutes. It is the same time on all better maps.").Text(Sky.Status).Id(id + "DayText");
         }
 
@@ -886,7 +897,11 @@ namespace DoggoLeveling
                 .Trigger("Start the boss rush", () => Frost.BossRush(), "Start").Flags(host).Id("RushStart").When(() => !Frost.Rushing)
                 .Trigger("Stop the boss rush", () => Frost.BossRush(), "Stop").Flags(host).Id("RushStop").When(() => Frost.Rushing)
                 .Trigger("Send it away", () => Frost.Dismiss(), "Send away").Flags(host).When(() => Frost.Here && !Frost.Rushing)
-                .Header("Trophies");
+                .Header("Clock")
+                .Toggle("Show the clock", Records.Shown).Tip("A small clock while a boss is here, with your best time next to it.")
+                .Text(Small("Your best time for each boss is kept: alone, together, and on hard. A gold star = you did it without dying. It doesn't count in the boss rush, with two at once, or if you came later.")).Id("ClockInfo");
+            for (int i = 0; i < Records.Stats.Length; i++) { int k = i; p.Status(BossName(k), () => Records.Line(k)).Id("Best" + k).When(() => Records.Line(k).Length > 0); }
+            p.Header("Trophies");
             for (int i = 0; i <= Frost.BeastTitan; i++)
             {
                 int k = i;

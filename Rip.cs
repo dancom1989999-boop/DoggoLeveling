@@ -32,6 +32,7 @@ namespace DoggoLeveling
         private static string where = "";
         private static uint dice;
 
+        internal static bool Open => made;
         internal static bool Map => Plugin.Map.Contains("Shiganshina");
         internal static bool WallOpen => made;
 
@@ -311,6 +312,13 @@ namespace DoggoLeveling
 
         private static Mesh PartMesh(Shape m, int which, bool bricks, Vector3 origin)
         {
+            bool town = Town.HasWall;                       // the new look: every corner of a triangle has its own place in the picture
+            if (town)
+            {
+                var flat = new Shape { Pos = new Vector3[m.Tri.Length], Uv = new Vector2[m.Tri.Length], Tri = new int[m.Tri.Length] };
+                for (int i = 0; i < m.Tri.Length; i++) { flat.Tri[i] = i; flat.Pos[i] = m.Pos[m.Tri[i]]; }
+                m = flat;
+            }
             var map = new int[m.Pos.Length];
             for (int i = 0; i < map.Length; i++) map[i] = -1;
             var v = new List<Vector3>();
@@ -334,10 +342,13 @@ namespace DoggoLeveling
                 for (int k = 0; k < 3; k++) n[t[i + k]] += face;
             }
             for (int i = 0; i < n.Length; i++) n[i] = n[i].sqrMagnitude > 1e-12f ? n[i].normalized : Vector3.up;
+            var along = town ? new List<Vector4>(v.Count) : null;
+            if (town) for (int i = 0; i < n.Length; i++) { Town.Lay(v[i] + origin, n[i], out var on, out var way); uv[i] = on; along.Add(way); }
             var mesh = new Mesh { name = "DoggoLeveling_Wall" };
             mesh.SetVertices(v);
             mesh.SetNormals(new List<Vector3>(n));
             mesh.SetUVs(0, uv);
+            if (town) mesh.SetTangents(along);
             mesh.SetTriangles(t, 0);
             mesh.RecalculateBounds();
             return mesh;
@@ -355,6 +366,7 @@ namespace DoggoLeveling
             f.sharedMesh = mesh;
             c.sharedMesh = mesh;
             go.transform.SetPositionAndRotation(at, Quaternion.identity);
+            Town.Dress(go);
             return go;
         }
 
@@ -379,6 +391,7 @@ namespace DoggoLeveling
             Show(oldBrick, true);
             oldWalls = oldBrick = null;
             made = false;
+            Town.Watch();
         }
 
         private static void WallMake()

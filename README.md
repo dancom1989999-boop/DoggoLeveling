@@ -13,6 +13,11 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Games, Bosses, Shop, Pets, Awards and Settings.
 3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. Delete any older DoggoLeveling folder there, so there is only one copy.
 
+## New in 1.70.0
+* **Shiganshina looks new.** Every house has beams, windows, shutters, doors, flowers, tiles and broken plaster now, nine of the house shapes in two different looks. The wall is made of stone blocks, and the castle, the bridges, the towers, the streets and the grass are new too. Only you see it, it works on every server, and every shape is still the game's own, so nothing plays differently. The Wall Ripper tears the new wall and throws the new houses. Switch it off under Better levels > Shiganshina.
+* **A clock for bosses, and your best times.** The time runs in front of you while a boss is here. Your best time is kept for each boss: alone, together, normal and hard. The page Bosses shows them, and a gold star means without dying. A time does not count in the boss rush, with two bosses at once, when the host took health from the boss, or when you came later. You can switch the clock off there.
+* **Birds and grasshoppers have a switch each**, next to day and night.
+
 ## New in 1.69.0
 * **Our bosses now use the game's own damage.** A cut counts as much as it does on the game's titans: how fast the blade moves, with no lowest limit any more. The blade wears, the controller buzzes and the game's own number shows. Before, our bosses threw away every cut under 150, and that is most likely why Quest players did nothing to them.
 * **Our bosses now walk with the game's own movement.** They follow the way the game plans for its own titans, over the same ground. The Wall Ripper still goes through houses, and flying bosses still fly.

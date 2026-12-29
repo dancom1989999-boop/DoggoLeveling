@@ -94,6 +94,10 @@ namespace DoggoLeveling
 
         internal const int Commander = 12;               // Captain Rusk, after the two in here and the ten of Beasts.cs: see Rebels.cs
         internal const int BeastTitan = 13;              // the game's own, see BeastTitan.cs
+        /// <summary>The one that is here now, in the order of the menu. -1 none.</summary>
+        internal static int Which() => Ape.Here ? BeastTitan : Rebels.Here ? 12 : Beasts.Here ? 2 + Beasts.Now : Mountain.Here ? 1 : Ice ? 0 : -1;
+        /// <summary>For the host: one boss, on its own and with all of its health.</summary>
+        internal static bool Whole => rush < 0 && !pair;
         internal static bool Here => Ice || Mountain.Here || Beasts.Here || Rebels.Here || Ape.Here;
         private static bool Ice => on && root != null;
         /// <summary>Its cold breath makes you slow.</summary>
@@ -440,6 +444,7 @@ namespace DoggoLeveling
         /// <summary>For the host: takes this much of everything that is left of its health.</summary>
         internal static void Weaken(int percent)
         {
+            Records.Spoil();
             if (Rebels.Here) { Rebels.Weaken(percent); return; }
             if (Ape.Here) { Ape.Weaken(percent); return; }
             if (Beasts.Here) { Beasts.Weaken(percent); if (!on) return; }
@@ -1440,6 +1445,9 @@ namespace DoggoLeveling
                     return true;
                 case "frostgone":
                     if (from.IsMasterClient) Remove();
+                    return true;
+                case "bosstime":
+                    if (from.IsMasterClient && d.Length > 1 && d[1] is int yes) Records.Heard(yes);
                     return true;
                 case "rushwin":
                     if (from.IsMasterClient && d.Length > 1 && d[1] is int seconds && Link.Ready(from, "rushwin", 30f)) RushOver(seconds);

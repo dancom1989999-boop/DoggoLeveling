@@ -17,6 +17,7 @@ namespace DoggoLeveling
         private const float Day = 840f;
         private const string Key = "dgDay";
         internal static readonly string[] Modes = { "They go round", "Always day", "Always night" };
+        internal static ConfigEntry<bool> Birds, Hoppers;
         internal static ConfigEntry<string> Mode;
         private static float when = 0.1f, dark, nextWord, nextHear;      // 0 .5 day, .5 .6 evening, .6 .9 night, .9 1 morning
         private static int mode, heardWord = -1, people;
@@ -61,6 +62,8 @@ namespace DoggoLeveling
 
         internal static void Init()
         {
+            Birds = Plugin.Cfg.Bind("Maps", "Birds", true, "The better maps: birds, and their songs. Only for you.");
+            Hoppers = Plugin.Cfg.Bind("Maps", "Grasshoppers", true, "The better maps: grasshoppers and crickets, and their song. Only for you.");
             Mode = Plugin.Cfg.Bind("Maps", "BetterTitanForestDay", Modes[0], new ConfigDescription("The better maps: day and night. In a server the host decides.", new AcceptableValueList<string>(Modes)));
         }
 
@@ -524,7 +527,8 @@ namespace DoggoLeveling
 
         private static void BirdsTick(Vector3 me, float dt)
         {
-            int n = dark > 0.75f ? 0 : new[] { 8, 12, 18, 24, 32, 42 }[Detail.Level];      // at night they sleep
+            bool wanted = Birds == null || Birds.Value;
+            int n = !wanted || dark > 0.75f ? 0 : new[] { 8, 12, 18, 24, 32, 42 }[Detail.Level];      // at night they sleep
             float now = Time.time;
             for (int i = 0; i < flockTo.Length; i++) if (now > flockUntil[i] || (flockTo[i] - me).magnitude > 190f) { flockTo[i] = NearMe(me, 25f, 120f, 16f, 52f); flockUntil[i] = now + Rnd(7f, 16f); }
             for (int i = 0; i < Mathf.Max(n, birds.Count); i++)
@@ -555,7 +559,7 @@ namespace DoggoLeveling
                 b.Go.transform.SetPositionAndRotation(b.At, Quaternion.LookRotation(b.Way));
                 b.Go.transform.localScale = new Vector3(b.Size, b.Size * (Mathf.Abs(beat) < 0.06f ? 0.06f : beat), b.Size);
             }
-            if (now <= nextSong) return;
+            if (!wanted || now <= nextSong) return;
             nextSong = now + Rnd(3f, 9f) * (dark > 0.3f ? 2.2f : 1f);
             if (dark < 0.6f) Sfx.Play(new[] { "bird1", "bird2", "bird3", "bird1", "bird2", "crow" }[UnityEngine.Random.Range(0, 6)], NearMe(me, 12f, 45f, me.y + 6f, me.y + 26f), Rnd(0.35f, 0.8f), 7f, Rnd(0.88f, 1.16f));
             else if (UnityEngine.Random.Range(0, 3) == 0) Sfx.Play("owl", NearMe(me, 25f, 60f, me.y + 8f, me.y + 22f), 0.75f, 12f, Rnd(0.9f, 1.06f));
@@ -600,12 +604,13 @@ namespace DoggoLeveling
         private static void CricketsTick(Vector3 me, float dt)
         {
             float now = Time.time;
-            if (now > nextLoop)                                // one song after the other, from another side each time, a little over each other. A few by day, many at night
+            bool wanted = Hoppers == null || Hoppers.Value;
+            if (wanted && now > nextLoop)                                // one song after the other, from another side each time, a little over each other. A few by day, many at night
             {
                 nextLoop = now + 2.7f;
                 if (me.y < 60f) Sfx.Play("crickets", NearMe(me, 4f, 16f, 0f, 0.4f), (0.22f + 0.5f * dark) * (me.y < 12f ? 1f : 1f - (me.y - 12f) / 60f), 5f, Rnd(0.93f, 1.07f));
             }
-            int n = Detail.Level < 1 || me.y > 7f ? 0 : 6 + Detail.Level * 2;
+            int n = !wanted || Detail.Level < 1 || me.y > 7f ? 0 : 6 + Detail.Level * 2;
             for (int i = 0; i < Mathf.Max(n, crickets.Count); i++)
             {
                 if (i >= n) { if (crickets[i].Go != null) crickets[i].Go.SetActive(false); continue; }
