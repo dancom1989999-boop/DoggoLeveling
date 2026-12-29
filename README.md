@@ -13,6 +13,13 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Games, Bosses, Shop, Pets, Awards and Settings.
 3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. Delete any older DoggoLeveling folder there, so there is only one copy.
 
+## New in 1.67
+* **Better bosses:** the Armoured Titan, the Female Titan, the Warhammer Titan and the Beast Titan with rounder and richer bodies and new pictures: armour plates that really stand out with cracks in them, muscles with fibres, marble skin, thicker fur.
+  * **New weapons for the Warhammer Titan:** hammer, spear, sword, and a whip made of bones, all cut from blue crystal. They still change into each other.
+  * **Its own page in the menu, "Better bosses"**, with two switches. The host's one is for everyone with the mod. The other one is only for you, and works on every server.
+  * Only how they look changes. They are just as strong and as fast, and you hit them in the same places.
+  * They are light on the game: the pictures are packed for the graphics card and loaded one after the other, only when a boss is there.
+
 ## New in 1.66
 * **The brown flare leaves real smoke:** the same smoke as the game's other flares, only brown. Before, it was a row of balls.
 * **The Beast Titan, checked against the original and put right:**
@@ -126,7 +133,7 @@ Greywatch, looked at piece by piece:
 * **Faster on PC:** the side branches of the trees and the blankets have fewer faces.
 * A sheet of paper is drawn with cloth now: its place in the picture is needed for the leaves.
 
-Everyone in a server needs 1.66.
+Everyone in a server needs 1.67.
 
 ## New in 1.54
 
@@ -671,4 +678,4 @@ Your progress is saved in `BepInEx/config/DoggoLeveling/progress.txt`.
 Menu icons: Font Awesome Free (fontawesome.com), CC BY 4.0, recoloured.
 
 ## Credits
-The Beast Titan (model, textures, animations, voice) is by the makers of Attack on Quest and is used with their permission.
+The Beast Titan (model, textures, animations, voice) is by the makers of Attack on Quest and is used with their permission. The better bosses are made from the game's own models and textures, also with their permission.

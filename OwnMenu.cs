@@ -38,6 +38,7 @@ namespace DoggoLeveling
             GamesPage(menu.Page("games", "Games"));
             JoinPage(menu.Page("join", "Join a game"));
             BossesPage(menu.Page("bosses", "Bosses"));
+            BetterBossesPage(menu.Page("betterbosses", "Better bosses"));
             LevelsPage(menu.Page("levels", "Better levels"));
             ForestPage(menu.Page("forest", "Titan Forest"));
             TrainingPage(menu.Page("training", "Training"));
@@ -409,6 +410,18 @@ namespace DoggoLeveling
                 .Header("Is something wrong on a map?")
                 .Trigger("Take pictures of this map", () => Tour.Start(), "Start").Id("MapTour").Tip("Stand still for about 25 seconds. The mod looks at the map from many places and measures how fast it runs. The pictures are saved on this PC only, in BepInEx, folder DoggoPictures.")
                 .Text(Small("More maps can come later. Only the host of a server can switch a whole map, and everyone with the mod sees it. The better look you can always use for yourself.")).Id("LevelsInfo");
+        }
+
+        private static void BetterBossesPage(PageBuilder p)
+        {
+            p.Text("The bosses of the game with rounder and richer bodies, new pictures and, for the Warhammer Titan, new weapons.").Id("LooksAbout")
+                .Header("For everyone")
+                .Text("The " + Paint("host of the server", Gold) + " can switch this. Everyone with the mod sees it.").Id("LooksHost")
+                .Toggle("Better bosses", BossLooks.ForAll, BossLooks.SetAll).Flags(EntryFlags.MasterOnly).Id("BetterBosses").Tip("Off = the bosses as they always were.")
+                .Header("Only for you")
+                .Toggle("Better bosses, only for me", BossLooks.ForMe, BossLooks.SetMine).Id("BetterBossesMe").Tip("Only you see it, and it works on every server, also when the host has it off or does not have the mod.")
+                .Text(BossLooks.Status).Id("LooksText")
+                .Text(Small("Armoured Titan, Female Titan, Warhammer Titan with hammer, spear, sword and whip, and the Beast Titan. Only how they look changes: they are just as strong and as fast. Made from the models of Attack on Quest, with the permission of its makers.")).Id("LooksInfo");
         }
 
         private static void ForestPage(PageBuilder p)

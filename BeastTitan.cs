@@ -575,6 +575,22 @@ namespace DoggoLeveling
             Progress.WonFrost(Stat, Name);
         }
 
+        private static bool better;
+        /// <summary>His own look, or the better one.</summary>
+        private static void Dress(int k, bool wanted)
+        {
+            var r = skins[k];
+            if (r == null) return;
+            if (!wanted || !BossLooks.Beast(k, bind, out var mesh, out var l))
+            {
+                mesh = meshes[k];
+                l = new Material[uses[k].Length];
+                for (int i = 0; i < l.Length; i++) l[i] = looks[uses[k][i]];
+            }
+            r.sharedMesh = mesh; r.sharedMaterials = l;
+            r.localBounds = new Bounds(Vector3.zero, Vector3.one * 34f);
+        }
+
         private static bool Build()
         {
             if (root != null) return true;
@@ -597,13 +613,13 @@ namespace DoggoLeveling
                 var o = new GameObject("skin" + k);
                 o.transform.SetParent(root.transform, false);
                 var r = skins[k] = o.AddComponent<SkinnedMeshRenderer>();
-                var l = new Material[uses[k].Length];
-                for (int i = 0; i < l.Length; i++) l[i] = looks[uses[k][i]];
-                r.sharedMaterials = l; r.bones = bone; r.rootBone = bone[key[Hips]]; r.sharedMesh = meshes[k];
+                r.bones = bone; r.rootBone = bone[key[Hips]];
+                Dress(k, false);
                 r.localBounds = new Bounds(Vector3.zero, Vector3.one * 34f);
                 r.updateWhenOffscreen = false; r.quality = SkinQuality.Bone4;
                 r.enabled = k == 0 || (shownLimbs >> k - 1 & 1) == 0;
             }
+            better = false;
             touch = new GameObject[caps.Length];
             for (int i = 0; i < caps.Length; i++)
             {
@@ -1039,6 +1055,7 @@ namespace DoggoLeveling
             if (Games.Host && Here) Lead(dt); else if (Here && Time.time - heard > 12f) { Remove(); return; }
             if (phase == Over && Time.time - phaseAt > 10f) { Remove(); return; }
             if (!Build()) return;
+            if (better != BossLooks.On && (better || BossLooks.BeastReady())) { better = !better; for (int i = 0; i < 5; i++) Dress(i, better); }
             var pm = PlayerManager.instance;
             bool have = pm != null && pm.centerEyeAnchor != null;
             Vector3 me = have ? pm.centerEyeAnchor.transform.position : Vector3.zero;
