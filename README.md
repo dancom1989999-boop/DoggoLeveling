@@ -13,6 +13,10 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Games, Bosses, Shop, Pets, Awards and Settings.
 3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. Delete any older DoggoLeveling folder there, so there is only one copy.
 
+## New in 1.73.0
+* **Five minutes for each boss.** The time runs on the handle of your sword, in the place where the game shows the time for its own bosses. Every death of a player with this mod takes 30 seconds away, and with the Beast Titan a whole minute. When the time is over, the boss escapes. The host decides about the time, so everybody sees the same. The clock in front of your eyes from 1.70 is gone. Your best times are still kept and shown on the page Bosses.
+* **Colours for the handle.** Choose one of nine colours for the timer and one for the kills, or leave them as in the game. Both are on the page Bosses, and only you see them.
+
 ## New in 1.72.0
 * **The new Shiganshina.** Not only new pictures: new buildings. Tall gates with a crowned sun in the wall, the headquarters of the Garrison with a clock tower in place of the old castle, six churches, six watch towers, water gates, stone bridges, a pier with boats, a home with a garden near the inner gate, and 14 houses along the main street that you can walk into. Stalls, carts, barrels, crates, wells, fences, lamps, bushes and trees stand between the houses, and there are woods on the hills outside. You can hook, climb and stand on the buildings.
 * The host of a server switches it under Better levels > Shiganshina and Crystal Caverns, and everyone with this version sees it. The streets stay free, so titans walk as before.

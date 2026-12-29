@@ -1449,6 +1449,15 @@ namespace DoggoLeveling
                 case "bosstime":
                     if (from.IsMasterClient && d.Length > 1 && d[1] is int yes) Records.Heard(yes);
                     return true;
+                case "bossclock":
+                    if (from.IsMasterClient && d.Length > 2 && d[1] is int which && d[2] is int rest) Records.HeardTime(which, rest);
+                    return true;
+                case "bossover":
+                    if (from.IsMasterClient && d.Length > 1 && d[1] is int gone) Records.HeardOver(gone);
+                    return true;
+                case "bossdeath":
+                    if (Games.Host && Link.Ready(from, "bossdeath", 4f)) Records.HeardDeath(from.NickName);
+                    return true;
                 case "rushwin":
                     if (from.IsMasterClient && d.Length > 1 && d[1] is int seconds && Link.Ready(from, "rushwin", 30f)) RushOver(seconds);
                     return true;

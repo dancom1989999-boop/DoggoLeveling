@@ -902,8 +902,10 @@ namespace DoggoLeveling
                 .Trigger("Start the boss rush", () => Frost.BossRush(), "Start").Flags(host).Id("RushStart").When(() => !Frost.Rushing)
                 .Trigger("Stop the boss rush", () => Frost.BossRush(), "Stop").Flags(host).Id("RushStop").When(() => Frost.Rushing)
                 .Trigger("Send it away", () => Frost.Dismiss(), "Send away").Flags(host).When(() => Frost.Here && !Frost.Rushing)
-                .Header("Clock")
-                .Toggle("Show the clock", Records.Shown).Tip("A small clock while a boss is here, with your best time next to it.")
+                .Header("The clock")
+                .Text("You have " + Paint("5 minutes", Gold) + " for each boss. The time runs on the handle of your sword, where the game shows its own. " + Paint("Every death costs 30 seconds", Orange) + ", with the Beast Titan 1 minute. When it is over the boss goes away.").Id("ClockRule")
+                .Choice("Colour of the timer", Records.Colours, Records.TimerColour, Records.SetTimerColour).Id("TimerColour")
+                .Choice("Colour of the kills", Records.Colours, Records.KillsColour, Records.SetKillsColour).Id("KillsColour")
                 .Text(Small("Your best time for each boss is kept: alone, together, and on hard. A gold star = you did it without dying. It doesn't count in the boss rush, with two at once, or if you came later.")).Id("ClockInfo");
             for (int i = 0; i < Records.Stats.Length; i++) { int k = i; p.Status(BossName(k), () => Records.Line(k)).Id("Best" + k).When(() => Records.Line(k).Length > 0); }
             p.Header("Trophies");

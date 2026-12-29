@@ -90,6 +90,7 @@ namespace DoggoLeveling
             CheckAwards(false);                      // an old save can reach many new awards at once: no pop-up for each
             foreach (var m in new[] { "OnlineBossKill", "OfflineBossKill" })
                 Safe.Patch(h, Safe.Method(typeof(Timer), m), postfix: Safe.Hook(typeof(Progress), nameof(BossPostfix)));
+            DoggoLeveling.Records.Hook(h);
             foreach (var m in new[] { "ResetPlayer", "LoadCurrent" })
                 Safe.Patch(h, Safe.Method(typeof(LoadCurrentScene), m), postfix: Safe.Hook(typeof(Progress), nameof(DeathPostfix)));
         }
