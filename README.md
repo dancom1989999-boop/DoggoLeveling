@@ -13,6 +13,16 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Games, Bosses, Shop, Pets, Awards and Settings.
 3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. Delete any older DoggoLeveling folder there, so there is only one copy.
 
+## New in 1.76.0
+
+**The new Shiganshina, repaired:**
+
+- **Where you arrive:** a clear deck on top of the gate. Before, you came out inside a house that stood there.
+- **Refills at all churches:** a stand with gas and blades before every church and one inside, and also at the headquarters and where you arrive. The game's own six boxes were stuck in the church walls.
+- **Churches:** coloured windows, small roofs over the tower's gables, and a square with a well where a house blocked the door.
+- **Headquarters:** stairs you can walk, a floor with beds, a floor for the commander, windows, and the small roofs are the right way round.
+- **Roofs:** the edges of the new houses are closed, beams no longer stick through, and the dormers of the game's houses have wood and a window.
+
 ## New in 1.75.0
 
 **The new Shiganshina is rebuilt.** Every house you can walk into, all the furniture, the stalls, carts, barrels, boats and wells, and the inside of the headquarters and the churches are made new.

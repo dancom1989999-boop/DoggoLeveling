@@ -21,7 +21,7 @@ namespace DoggoLeveling
         private struct Put { internal int Form; internal Vector3 At; internal float Turn, Size; }
         private sealed class Piece { internal Vector3 At; internal float Far, Wide; internal int First, Count; internal GameObject Go; internal Mesh Mesh, Solid; internal Task<Made> Making; internal Task Baking; }
         private sealed class Made { internal Vector3[] V, N, Solid; internal Vector2[] Uv; internal Color32[] C; internal int[] T, St; }
-        private sealed class Plan { internal Vector2[] Gone; internal Form[] Forms; internal Piece[] Pieces; internal Put[] Puts; }
+        private sealed class Plan { internal Vector2[] Gone; internal Form[] Forms; internal Piece[] Pieces; internal Put[] Puts; internal Vector4[] Fills = new Vector4[0]; }
         private sealed class Old { internal Renderer R; internal Collider C; }
 
         private static ConfigEntry<bool> wanted;
@@ -90,6 +90,11 @@ namespace DoggoLeveling
                     at += half * 2;
                     if (part == 0) { o.Light = new byte[n]; Buffer.BlockCopy(raw, at, o.Light, 0, n); at += n; }
                 }
+            }
+            if (at + 4 <= raw.Length)                        // where gas and blades are
+            {
+                p.Fills = new Vector4[I()];
+                for (int i = 0; i < p.Fills.Length; i++) p.Fills[i] = new Vector4(F(), F(), F(), F());
             }
             foreach (var q in p.Pieces)
                 for (int i = q.First; i < q.First + q.Count; i++) { var u = p.Puts[i]; q.Wide = Mathf.Max(q.Wide, (q.Count == 1 ? 0f : (u.At - q.At).magnitude) + p.Forms[u.Form].Size * u.Size); }
@@ -163,6 +168,29 @@ namespace DoggoLeveling
         {
             hid = yes;
             foreach (var o in olds) { if (o.R != null) o.R.enabled = !yes; if (o.C != null) o.C.enabled = !yes; }
+            Refills(yes);
+        }
+
+        private static GameObject oldFills;                  // the game's own refill boxes: they would stand in the walls of our churches
+        private static readonly List<GameObject> fills = new List<GameObject>();
+        private static void Refills(bool ours)
+        {
+            if (oldFills == null) oldFills = GameObject.Find("Refills");
+            if (oldFills == null || plan == null || plan.Fills.Length == 0) return;
+            if (ours && fills.Count == 0 && oldFills.transform.childCount > 0)
+            {
+                var from = oldFills.transform.GetChild(0).gameObject;
+                foreach (var f in plan.Fills)                // the same box as the game's, unseen: what you see is a stand of ours
+                {
+                    var o = Object.Instantiate(from, new Vector3(f.x, f.y + 0.9f, f.z), from.transform.rotation);
+                    foreach (var r in o.GetComponentsInChildren<Renderer>(true)) r.enabled = false;
+                    foreach (Transform k in o.transform) k.gameObject.SetActive(false);
+                    o.transform.localScale = Vector3.one * 18f;
+                    fills.Add(o);
+                }
+            }
+            foreach (var o in fills) if (o != null) o.SetActive(ours);
+            oldFills.SetActive(!ours);
         }
 
         private static void Find()
@@ -184,6 +212,8 @@ namespace DoggoLeveling
         {
             if (plan != null) foreach (var q in plan.Pieces) Drop(q);
             if (hid) Hide(false);
+            foreach (var o in fills) if (o != null) Object.Destroy(o);
+            fills.Clear(); oldFills = null;
             olds.Clear();
             if (sum != null) Forest.Drop(sum); else if (near != null) Object.Destroy(near);
             if (sheet != null) Object.Destroy(sheet);
