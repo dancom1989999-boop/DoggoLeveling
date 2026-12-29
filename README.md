@@ -13,11 +13,16 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Games, Bosses, Shop, Pets, Awards and Settings.
 3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. Delete any older DoggoLeveling folder there, so there is only one copy.
 
+## New in 1.61
+
+* **New painted handle, The philosopher:** in the shop under Custom handles, next to the fox. Everyone with the mod sees it. From a picture posted on TikTok by @goku_d_meat.
+* **Greywatch, the great gate:** the arch has a frame of single cut stones with a keystone, the passage is a stone vault on three ribs, and the doors are upright boards in a frame that follows the arch, with iron straps, nails, hinges and a ring outside and braces inside. They were two plain slabs in a smooth white tunnel.
+* **Greywatch, the kitchen:** the plaster goes right into the corners at the hall (there was a slit you looked out through), and the flour sacks no longer stand in the doorway.
+
 ## New in 1.60
 
 * **Greywatch, every fire and lantern is a real one:** fireplaces have wood, embers and flames (they had a glowing slab with blocks), the beacon on the wick tower is a great fire in its iron bowl (it was a glowing cone), the forges have a bed of coal with small flames, the braziers burn, candles have flames, and the lanterns at the walls and on the pillars of the bridge are lanterns with glass, a roof and a ring (they were glowing blocks).
 * **Floors that do not repeat:** in the stone floors of Greywatch every course, and in wooden floors of all three maps every board, is pushed along by its own amount, so the same stones are not seen again and again. Walls and slate roofs are pushed row by row. The plaster lost its big dark patches: they came back every two metres.
-* **A handle with your own picture:** put `my_handle.jpg` (the small one for the shop), `my_handle_handle.jpg` and `my_handle_grip.jpg` into `BepInEx/config/DoggoLeveling-handle`, and "My own picture" is in the shop under Custom handles, for free. Only you see it; others see a plain handle.
 * **Greywatch: less is drawn for nothing, and all of the map is there:** rooms behind walls and glass are drawn when you are within 12 m of the building. On PC that is about 15 % less in the yard of the castle; elsewhere it is about as much as before. Nothing is left out any more for standing far away in the mist.
 * **Greywatch, colliders:** the slopes of the hills are solid as they are, so you walk up them.
 * **Greywatch, stairs:** in the four square towers nobody could walk up or down: a landing at every corner stood half a metre high over the last steps, and the way past the railing was too narrow. All 57 rooms and places of the castle can be reached on foot now.
@@ -67,7 +72,7 @@ Greywatch, looked at piece by piece:
 * **Faster on PC:** the side branches of the trees and the blankets have fewer faces.
 * A sheet of paper is drawn with cloth now: its place in the picture is needed for the leaves.
 
-Everyone in a server needs 1.60.
+Everyone in a server needs 1.61.
 
 ## New in 1.54
 

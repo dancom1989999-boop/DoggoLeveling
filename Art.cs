@@ -74,7 +74,8 @@ namespace DoggoLeveling
             G("grip_blossom", "Blossom grip", (x, y) => Over(Over(Mix(0x3B2A4A, 0x5A3A5E, Cloud(x, y, 3f)), 0xFFC0D8, Edge(Flower(x, y, 4f))), 0xFFE27A, Edge(0.07f - Middle(x, y, 4f)))),
             // Painted pictures, made to fit the shape of the handle and grip. They are in the art folder: only put art there that you
             // made or are allowed to give away.
-            Painted("fox_both", "Forest and beach fox", 0x8A8A90)
+            Painted("fox_both", "Forest and beach fox", 0x8A8A90),
+            Painted("philosopher", "The philosopher", 0x4A3D2C)          // from a picture posted on TikTok by @goku_d_meat
         };
 
         private static Skin H(string id, string name, int main, Func<float, float, Color> paint) => new Skin { Id = id, Name = name, Main = Rgb(main), Paint = paint };
