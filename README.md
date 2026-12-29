@@ -14,6 +14,7 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. Delete any older DoggoLeveling folder there, so there is only one copy.
 
 ## New in 1.66
+* **The brown flare leaves real smoke:** the same smoke as the game's other flares, only brown. Before, it was a row of balls.
 * **The Beast Titan, checked against the original and put right:**
   * He is lit like the other titans now, with the bumps of his skin and fur. Before, he glowed.
   * His moves carry him along the way they do in the original, and his feet stay on the ground. No more sliding, snapping back or facing the wrong way.

@@ -951,8 +951,6 @@ namespace DoggoLeveling
         private static NetworkFlareGun gun;
         private static float nextGun, comesAt, lookUntil;
         private static int colourWas;
-        private sealed class Trail { internal GameObject Go; internal float Ends, Next; }
-        private static readonly List<Trail> trails = new List<Trail>();
 
         private static void FlareTick()
         {
@@ -998,29 +996,36 @@ namespace DoggoLeveling
             }
             catch (Exception e) { Safe.WarnOnce("apeflare", "brown flare: " + e); }
         }
+        private static Texture2D puff;
+        /// <summary>The flare keeps the game's own smoke, only brown, like the brown flare of single player in 0.5.0h. Its shader takes no colour, so the soft puff itself is brown.</summary>
         private static void Trails(GameObject flare)
         {
-            foreach (var p in flare.GetComponentsInChildren<ParticleSystem>(true)) p.gameObject.SetActive(false);
-            trails.Add(new Trail { Go = flare, Ends = Time.time + 25f });
+            if (puff == null)
+            {
+                const int n = 64;
+                puff = new Texture2D(n, n, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontUnloadUnusedAsset };
+                var c = new Color[n * n];
+                for (int y = 0; y < n; y++) for (int x = 0; x < n; x++)
+                {
+                    float r = new Vector2(x - 31.5f, y - 31.5f).magnitude / 31f, a = r < 1f ? (1f - r) * (1f - r) : 0f;
+                    c[y * n + x] = new Color(0.5f * a, 0.25f * a, 0f, a);
+                }
+                puff.SetPixels(c);
+                puff.Apply(true, true);
+            }
+            foreach (var p in flare.GetComponentsInChildren<ParticleSystemRenderer>(true))
+            {
+                p.material.mainTexture = puff;
+                p.gameObject.name = "BrownFlareParticles";
+            }
         }
 
-        /// <summary>Brown smoke behind the flare, in place of the white.</summary>
+        /// <summary>A brown flare of somebody else: here it is a white one that has just come.</summary>
         private static void Smoke()
         {
-            float t = Time.time;
-            if (t < lookUntil)
-            {
-                var white = GameObject.Find("WhiteFlare-Network(Clone)/GreenFlareParticles");
-                if (white != null) { lookUntil = 0f; Trails(white.transform.parent.gameObject); }
-            }
-            for (int i = trails.Count - 1; i >= 0; i--)
-            {
-                var o = trails[i];
-                if (o.Go == null || t > o.Ends) { trails.RemoveAt(i); continue; }
-                if (t < o.Next) continue;
-                o.Next = t + 0.09f;
-                Beasts.AddBit("brownpuff", o.Go.transform.position, UnityEngine.Random.insideUnitSphere * 0.5f + Vector3.up * 0.6f, 4f, 0.5f, 2.2f, false);
-            }
+            if (Time.time > lookUntil) return;
+            var white = GameObject.Find("WhiteFlare-Network(Clone)/GreenFlareParticles");
+            if (white != null) { lookUntil = 0f; Trails(white.transform.parent.gameObject); }
         }
 
         // ---- every frame ----
