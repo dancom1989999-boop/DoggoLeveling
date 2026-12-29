@@ -13,6 +13,20 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Games, Bosses, Shop, Pets, Awards and Settings.
 3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. Delete any older DoggoLeveling folder there, so there is only one copy.
 
+## New in 1.62
+
+* **Titan Forest, the lodge is much bigger:** the cabin where you begin has two new wings, about 51 m from end to end (it was 30 m). On the left a dining hall with a sleeping loft over it, on the right a gear hall with a forge fire, an anvil, sword racks and one more refill station, with a library over it. Both have a front door, a fireplace with its own chimney and a balcony to jump off. The hall has a new stone fireplace whose chimney goes up through the ridge, the way in has a gable, and there are shutters, flower boxes, roof windows and a bell tower.
+* **Titan Forest, every other structure went over:**
+  * Hamlets: porches, shutters, fireplaces, woodpiles, garden beds, washing lines, dirt paths and fences with a gate. They were bare.
+  * Tree villages: the decks reach the trunk, and the huts face the deck and have doors. They looked out onto nothing.
+  * Windmills and sawmills: doors, windows, a real water wheel, sails that no longer cut through the gallery, a log ramp and a belt for the saw.
+  * Watch towers and refill posts: ladders reach from the ground to the deck, roofs have rafters, railings are open only where you climb up.
+  * Gates and aqueducts: arches of cut stones on piers with foot and head. They were stacked boxes.
+  * The giants' bones: real skulls with eye sockets and teeth, spines and curved ribs. They were boxes.
+  * Balloons, stone circles, ruins, hollow logs and camps: new shapes for all of them.
+* **Titan Forest, fires and lanterns:** the glowing blocks are gone. Beacons burn in iron baskets, stone circles have bowls with embers.
+* **Titan Forest, colliders:** the fallen balloon, hollow logs, washing, saws and many small things can no longer be walked through.
+
 ## New in 1.61
 
 * **New painted handle, The philosopher:** in the shop under Custom handles, next to the fox. Everyone with the mod sees it. From a picture posted on TikTok by @goku_d_meat.
@@ -72,7 +86,7 @@ Greywatch, looked at piece by piece:
 * **Faster on PC:** the side branches of the trees and the blankets have fewer faces.
 * A sheet of paper is drawn with cloth now: its place in the picture is needed for the leaves.
 
-Everyone in a server needs 1.61.
+Everyone in a server needs 1.62.
 
 ## New in 1.54
 
