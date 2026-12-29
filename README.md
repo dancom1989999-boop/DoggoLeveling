@@ -13,6 +13,10 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Games, Bosses, Shop, Pets, Awards and Settings.
 3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. Delete any older DoggoLeveling folder there, so there is only one copy.
 
+## New in 1.68.1
+* **Fixed: the Female Titan still stood still, mostly near where players start.** When she gave up on a player and somebody came near at that moment, the game made her wait for herself, for ever. Now she goes back to her way after a few seconds. She also gives up on a player she can't get to.
+* **Better bosses: cleaner hips.** The bulges, steps and gaps between the legs of the bosses are gone, their legs bend softer there, and there is no ring around the Beast Titan's thighs any more.
+
 ## New in 1.68.0
 * **The Female Titan no longer gets stuck on her way.** In Training and Utgard her line passes a place she can't get close to, and there she stood still for the rest of the time. Now she goes on after a moment. She also goes on when the player she was after leaves the server, or when the host leaves and the next host has this mod.
 * **The Warhammer Titan's fight looks better:** his cocoon is a mountain of real crystals now, his egg has plates over a glowing core with a twisted cord, and his spikes are clusters of crystal instead of smooth cones. Dust flies where they come out of the ground, and splinters when the cocoon breaks. You hit everything in the same places as before.
