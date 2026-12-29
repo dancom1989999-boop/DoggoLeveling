@@ -90,7 +90,6 @@ namespace DoggoLeveling
 
         // Me.
         private static float safeUntil, slowUntil;
-        private static readonly float[] nextCut = new float[2];
         private static float nextThrown;
 
         internal const int Commander = 12;               // Captain Rusk, after the two in here and the ten of Beasts.cs: see Rebels.cs
@@ -683,6 +682,7 @@ namespace DoggoLeveling
                 way.y = 0f;
                 float far = way.magnitude;
                 bool busy = attack >= 0, slowly = attack == Snowball || attack == Rain || attack == Beam;
+                if ((!busy || slowly) && far > 12f) { var next = Ways.Corner(2, pos, aim) - pos; next.y = 0f; if (next.sqrMagnitude > 1f) way = next; }      // the game's own way there
                 if (far > 1f && attack != Leap) yaw = Mathf.MoveTowardsAngle(yaw, Quaternion.LookRotation(way).eulerAngles.y, Titans.BossTurn * dt);
                 if ((!busy || slowly) && far > 9f)
                 {
@@ -696,7 +696,7 @@ namespace DoggoLeveling
                     Vector3 to = aim;
                     if (next == Leap)
                     {
-                        to = aim - (far > 0.1f ? way / far : Vector3.zero) * 3f;
+                        to = aim - (aim - pos).normalized * 3f;
                         to.y = Ground(to, pos.y);
                         to = Forest.Free(to, 8f);
                     }
@@ -982,10 +982,10 @@ namespace DoggoLeveling
             return best;
         }
 
-        private static void Hurt(int spot, int amount)
+        private static void Hurt(int spot, int amount, bool blade = false)
         {
             Puff(bone[spot == Nape ? 'K' : Plates[spot]].position, 1.6f, 0.35f);
-            Plugin.Show((spot == Nape ? "Core hit! " : S.Core) + amount);
+            if (!blade) Plugin.Show((spot == Nape ? "Core hit! " : S.Core) + amount);
             Sfx.Play("tink", bone[spot == Nape ? 'K' : Plates[spot]].position, 1f, 6f, S.Pitch * UnityEngine.Random.Range(0.9f, 1.15f));
             walk.ShakeSpeed += spot == Nape ? 130f : 70f;
             if (Games.Host) Damage(spot, amount, PhotonNetwork.LocalPlayer.ActorNumber); else Link.SendOwn("frosthit", spot, amount);
@@ -995,14 +995,13 @@ namespace DoggoLeveling
         {
             for (int h = 0; h < 2; h++)
             {
-                float force = h == 0 ? StaticVariables.leftForce : StaticVariables.rightForce;
-                var blade = h == 0 ? pm.leftBlade : pm.rightBlade;
-                if (force < 150f || Time.time < nextCut[h] || blade == null || !blade.activeInHierarchy || StaticVariables.killed) continue;
-                var r = blade.GetComponentInChildren<Renderer>();
-                int spot = Spot(r != null ? r.bounds.center : blade.transform.position, 0.7f);
-                if (spot < 0) continue;
-                nextCut[h] = Time.time + 0.5f;
-                Hurt(spot, Mathf.RoundToInt(Mathf.Min(force, 1000000f)));
+                if (!Cuts.Edge(pm, h, out var edge)) continue;
+                int spot = -1;
+                foreach (var p in edge) if (spot < 0) spot = Spot(p, 0.45f);
+                if (spot < 0 || !Cuts.In(Cuts.Who.Frost, h)) continue;
+                int force = Cuts.Force(h);
+                Cuts.Done(pm, h, force, spot == Nape ? Cuts.Weak : Cuts.Armour);
+                Hurt(spot, force, true);
             }
         }
 

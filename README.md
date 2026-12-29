@@ -13,6 +13,13 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Games, Bosses, Shop, Pets, Awards and Settings.
 3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. Delete any older DoggoLeveling folder there, so there is only one copy.
 
+## New in 1.69.0
+* **Our bosses now use the game's own damage.** A cut counts as much as it does on the game's titans: how fast the blade moves, with no lowest limit any more. The blade wears, the controller buzzes and the game's own number shows. Before, our bosses threw away every cut under 150, and that is most likely why Quest players did nothing to them.
+* **Our bosses now walk with the game's own movement.** They follow the way the game plans for its own titans, over the same ground. The Wall Ripper still goes through houses, and flying bosses still fly.
+* **The Beast Titan goes round walls** and big buildings instead of through them.
+* **The Beast Titan always arrives looking the same way**, the way the map's own boss does, not at the player who called him.
+* **The leaderboard protection is much harder to take out.** Perks, the boomerang and the spears each check for themselves that their kills don't count. If the protection is removed or changed, they stop working. The same happens if the game's own total goes up when it must not.
+
 ## New in 1.68.1
 * **Fixed: the Female Titan still stood still, mostly near where players start.** When she gave up on a player and somebody came near at that moment, the game made her wait for herself, for ever. Now she goes back to her way after a few seconds. She also gives up on a player she can't get to.
 * **Better bosses: cleaner hips.** The bulges, steps and gaps between the legs of the bosses are gone, their legs bend softer there, and there is no ring around the Beast Titan's thighs any more.

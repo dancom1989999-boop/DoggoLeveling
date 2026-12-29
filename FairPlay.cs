@@ -9,6 +9,10 @@
 // total, but are remembered the same way.
 // Clear times and kill streaks are never sent: they can't be split into fair and unfair.
 //
+// The perks, the boomerang and the spears only work while this works, and each of them asks for itself: take it out, switch it
+// off or change its answers, and they stop. It also watches the game's own total: if that goes up when it must not, somebody got
+// past it, and then all of them and every score upload are off until the game is started again (Whole, Watch).
+//
 // If something here can't do its work, all score uploads are blocked instead (ScoreGuard). Doggo mods that are cheats do
 // that too, whatever is set here.
 using System;
@@ -33,7 +37,10 @@ namespace DoggoLeveling
         private static FieldInfo session;                    // the leaderboard mod's count
         private static float until;
         private static string reason;
-        private static bool looked, skipping;
+        private static bool looked, skipping, broken;
+        private static float nextWhole;
+        private static Scoring board;
+        private static float total = -1f;
 
         internal static void Init(Harmony h, BaseUnityPlugin plugin)
         {
@@ -84,11 +91,52 @@ namespace DoggoLeveling
             return null;
         }
 
+        /// <summary>Is it all still in place, and does it still say no when it has to?</summary>
+        internal static bool Whole => !broken;
+
+        private static void Broken(string why)
+        {
+            if (broken) return;
+            broken = true;
+            BlockAll(why);
+            Plugin.Show("The leaderboard protection was changed. Perks, boomerang and spears are off until you start the game again");
+        }
+
+        private static bool Mine(MethodBase m, string name)
+        {
+            var info = m != null ? Harmony.GetPatchInfo(m) : null;
+            if (info != null) foreach (var p in info.Prefixes) if (p.PatchMethod != null && p.PatchMethod.DeclaringType == typeof(FairPlay) && p.PatchMethod.Name == name) return true;
+            return false;
+        }
+
+        private static readonly MethodInfo mKills = Safe.Method(typeof(Scoring), "UpdateKills"), mTotal = Safe.Method(typeof(LeaderboardMongoDB), "UpdatePlayer");
+        private static readonly FieldInfo fTotal = Safe.Field(typeof(Scoring), "totalKills");
+
+        private static void Watch(string now)
+        {
+            if (broken || !looked || mKills == null || mTotal == null) return;      // with those two gone, everything is blocked already
+            if (!Mine(mKills, nameof(BeforeKill)) || !Mine(mTotal, nameof(BeforeTotal))) { Broken("the hooks on the score were taken off"); return; }
+            if (now != null && Fair) { Broken("unfair kills would count"); return; }
+            if (fTotal == null || fKills == null || fCurrent == null || mMore == null) return;        // another version of the game: those kills are held back in another way
+            if (board == null) { board = UnityEngine.Object.FindObjectOfType<Scoring>(); total = -1f; }
+            if (board == null) return;
+            float t = Safe.Get(board, fTotal, 0f);
+            if (now != null && until > Time.unscaledTime + After - 1f && total > 0f && t > total && t < total + 50f && unfairFor > 3f)
+            {
+                Progress.Put(HeldKey, Progress.Get(HeldKey) + Mathf.RoundToInt(t - total));                 // those never get there either
+                Broken("the game counted kills that don't count");
+            }
+            total = t;
+        }
+        private static float unfairFor;                      // seconds in a row
+
         internal static void Tick()
         {
             if (!looked) Look();
             string now = Now();
             if (now != null) Mark(now, After);
+            unfairFor = now != null ? unfairFor + Time.unscaledDeltaTime : 0f;
+            if (Time.unscaledTime > nextWhole) { nextWhole = Time.unscaledTime + 1f; Watch(now); }
             // Some seconds into the first level, after the game's own messages.
             if (Progress.UsePerks.Value && Progress.PerkLevels > 0 && !Link.Locked && Time.timeSinceLevelLoad > 14f && PlayerManager.instance != null && PlayerManager.instance.scorePopup != null)
                 Warn("perks", PerkWarning);
@@ -134,6 +182,7 @@ namespace DoggoLeveling
 
         internal static string Status()
         {
+            if (broken) return "off, the protection was changed";
             if (ScoreGuard.Engaged) return Clean ? "off (cheat mod). Lifetime kills count" : "off, blocked by a cheat mod";
             string now = Now();
             if (now != null) return "off, " + now;

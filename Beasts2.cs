@@ -228,7 +228,7 @@ namespace DoggoLeveling
                 SayHit(best, amount);
                 return true;
             }
-            if (act == A1 && t > 0.95f && t < 1.75f && !parried && amount >= 250 && MyHead(out var me) && Flat(me, aim) < 9f)      // the duel: swing when he strikes
+            if (act == A1 && t > 0.95f && t < 1.75f && !parried && amount >= 120 && MyHead(out var me) && Flat(me, aim) < 9f)      // the duel: swing when he strikes
             {
                 parried = true;
                 Sfx.Play("tink", p, 1f, 30f, 0.6f);

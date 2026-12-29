@@ -695,6 +695,7 @@ namespace DoggoLeveling
 
         private static void WalkTo(Vector3 to, float speed, float dt)
         {
+            if (kind != Ripper && Flat(to, pos) > 12f) to = Ways.Corner(1, pos, to);          // the game's own way there. The Wall Ripper goes through houses
             var way = new Vector3(to.x - pos.x, 0f, to.z - pos.z);
             float d = way.magnitude;
             if (d < 0.5f) return;
@@ -1281,11 +1282,11 @@ namespace DoggoLeveling
 
         // ---- hurting it ----
 
-        private static void Hurt(int spot, int amount)
+        private static void Hurt(int spot, int amount, bool blade = false)
         {
             var p = SpotAt(spot);
             Burst("bspark", p, 4, 6f, 0.8f);
-            Plugin.Show((spot == Core ? "Weak spot hit! " : K.Hit + " ") + amount);
+            if (!blade) Plugin.Show((spot == Core ? "Weak spot hit! " : K.Hit + " ") + amount);
             Sfx.Play("tink", p, 1f, 6f, UnityEngine.Random.Range(0.9f, 1.15f));
             if (Games.Host) Damage(spot, amount, Me); else Link.SendOwn("beasthit", spot, amount);
         }
@@ -1348,15 +1349,19 @@ namespace DoggoLeveling
         {
             for (int h = 0; h < 2; h++)
             {
-                float force = h == 0 ? StaticVariables.leftForce : StaticVariables.rightForce;
-                var blade = h == 0 ? pm.leftBlade : pm.rightBlade;
-                if (force < 150f || Time.time < nextCut[h] || blade == null || !blade.activeInHierarchy || StaticVariables.killed) continue;
-                var r = blade.GetComponentInChildren<Renderer>();
-                if (Own) { if (OwnHit(r != null ? r.bounds.center : blade.transform.position, 0.7f, Mathf.RoundToInt(Mathf.Min(force, 1000000f)))) nextCut[h] = Time.time + 0.5f; continue; }
-                int spot = SpotNear(r != null ? r.bounds.center : blade.transform.position, 0.7f);
-                if (spot < 0) continue;
-                nextCut[h] = Time.time + 0.5f;
-                Hurt(spot, Mathf.RoundToInt(Mathf.Min(force, 1000000f)));
+                if (!Cuts.Edge(pm, h, out var edge)) continue;
+                int force = Cuts.Force(h);
+                if (Own)                                     // these have their own parts: what a blade does there, and how often
+                {
+                    if (force < 1 || Time.time < nextCut[h]) continue;
+                    foreach (var p in edge) if (OwnHit(p, 0.45f, force)) { nextCut[h] = Time.time + 0.5f; Cuts.Done(pm, h, force, Cuts.Armour); break; }
+                    continue;
+                }
+                int spot = -1;
+                foreach (var p in edge) if (spot < 0) spot = SpotNear(p, 0.45f);
+                if (spot < 0 || !Cuts.In(Cuts.Who.Beast, h)) continue;
+                Cuts.Done(pm, h, force, spot == Core ? Cuts.Weak : Cuts.Armour);
+                Hurt(spot, force, true);
             }
         }
 

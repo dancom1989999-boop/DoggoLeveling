@@ -223,7 +223,6 @@ namespace DoggoLeveling
         private static Quaternion[] was, now;
         private sealed class Flying { internal GameObject Go; internal Vector3 At, Way, Spin; internal float Born, Ends; internal bool Rock, Lies; }
         private static readonly List<Flying> flying = new List<Flying>();
-        private static readonly float[] nextCut = new float[2];
         private static float safeUntil, nextThrown, talkAt; private static int talkNow = -1; private static AudioSource voice;
 
         internal static bool Here => phase > Off && phase < Over;
@@ -276,7 +275,9 @@ namespace DoggoLeveling
             quiet = 0f;
             leads = true;
             home = pos = shown = where;
-            yaw = syaw = YawOf(pm.player.transform.position - where);
+            var stand = pm.bossSpawn != null ? pm.bossSpawn : pm.armouredSpawn;
+            yaw = syaw = stand != null ? stand.eulerAngles.y : 180f;                                       // the way the game's own bosses face here, whoever called him
+            Ways.Mine = Is; Ways.Clear();
             most = health = Health * Frost.Size();
             part01 = 1f; limbs = 0; left = Titans4; hunting = walking = false; target = -1; lastHurt = 0f;
             Array.Clear(worn, 0, 5);
@@ -358,7 +359,7 @@ namespace DoggoLeveling
         {
             float b = (Time.time - actAt) * Rate[act], a = Mathf.Max(0f, b - dt * Rate[act]);
             var d = Gone(act, b) - Gone(act, a);
-            pos += Quaternion.Euler(0f, yaw, 0f) * new Vector3(d.x, 0f, d.y);
+            pos = Ways.Step(pos, pos + Quaternion.Euler(0f, yaw, 0f) * new Vector3(d.x, 0f, d.y));
         }
         private static Vector2 Gone(int m, float time)
         {
@@ -390,11 +391,12 @@ namespace DoggoLeveling
             if (Lying) return;
             float turn = Titans.BossTurn;
             Vector3 to;
+            bool around = false;
             if (hunting && have)
             {
                 to = head;
                 bool aims = act < 0 || (act == Slam || act == Grab) && t - actAt < 0.9f || act == Pick || act == PickL;
-                if (aims && far > (Limps ? NearStop : 3f)) yaw = Mathf.MoveTowardsAngle(yaw, YawOf(head - pos), turn * dt);
+                if (aims && far > (Limps ? NearStop : 3f)) yaw = Mathf.MoveTowardsAngle(yaw, act < 0 && far > NearStop ? Ways.Steer(pos, Ways.Corner(0, pos, head), out around) : YawOf(head - pos), turn * dt);
                 if (act < 0 && t > nextAttack && !(Cut(2) && Cut(3)))
                 {
                     nextAttack = t + Cooldown / Quick;
@@ -407,14 +409,13 @@ namespace DoggoLeveling
             {
                 if (t > nextWay) { nextWay = t + 20f; way = home + new Vector3(UnityEngine.Random.Range(-100f, 100f), 0f, UnityEngine.Random.Range(-100f, 100f)); }
                 to = way; far = Flat(to, pos);
-                if (act < 0 && far > NearStop) yaw = Mathf.MoveTowardsAngle(yaw, YawOf(to - pos), turn * dt);
+                if (act < 0 && far > NearStop) yaw = Mathf.MoveTowardsAngle(yaw, Ways.Steer(pos, Ways.Corner(0, pos, to), out around), turn * dt);
             }
             if (act >= 0 || far < NearStop && !Limps) return;
-            var line = new Vector3(to.x - pos.x, 0f, to.z - pos.z);
-            if (!Limps && Vector3.Angle(Ahead(yaw), line) > 60f) return;      // first he turns around
+            if (!Limps && Mathf.Abs(Mathf.DeltaAngle(yaw, Ways.Steer(pos, Ways.Corner(0, pos, to), out around))) > (around ? 30f : 60f)) return;      // first he turns around
             walking = true;
             float step = (Limps ? Pace[Gait(true)] * Quick : Mathf.Min(Pace[Gait(true)] * Quick, far - NearStop + 2f)) * dt;
-            pos = Forest.Around(pos + Ahead(yaw) * step, to, 3.5f, step);          // around the new trees and houses
+            pos = Forest.Around(Ways.Step(pos, pos + Ahead(yaw) * step), to, 3.5f, step);          // not through walls, and around the new trees and houses
         }
 
         /// <summary>He lies there until the titans he called are dead.</summary>
@@ -907,10 +908,10 @@ namespace DoggoLeveling
             return found;
         }
 
-        private static void Hurt(int limb, float amount, Vector3 at)
+        private static void Hurt(int limb, float amount, Vector3 at, bool blade = false)
         {
             Blood(at, 5);
-            Plugin.Show($"{(limb == 4 ? "In his eyes! " : "")}{amount:0}");
+            if (!blade) Plugin.Show($"{(limb == 4 ? "In his eyes! " : "")}{amount:0}"); else if (limb == 4) Plugin.Show("In his eyes!");
             if (Games.Host) Damage(limb, amount, at); else Link.SendOwn("ape", 1, limb, amount, at);
         }
 
@@ -918,16 +919,12 @@ namespace DoggoLeveling
         {
             for (int h = 0; h < 2 && Fights; h++)
             {
-                float force = h == 0 ? StaticVariables.leftForce : StaticVariables.rightForce;
-                var blade = h == 0 ? pm.leftBlade : pm.rightBlade;
-                if (force < 150f || Time.time < nextCut[h] || blade == null || !blade.activeInHierarchy || StaticVariables.killed) continue;
-                var r = blade.GetComponentInChildren<Renderer>();
-                Vector3 c = r != null ? r.bounds.center : blade.transform.position, half = (c - blade.transform.position).normalized * 0.5f;
-                var hit = Closest(c - half, c + half, out float off, out var at);
-                if (hit == null || off > 0.6f) continue;
-                nextCut[h] = Time.time + 0.5f;
-                Arms.Buzz(h == 0, 0.8f, 0.08f);
-                Hurt(hit.Limb, force, at);
+                if (!Cuts.Edge(pm, h, out var edge)) continue;
+                var hit = Closest(edge[0], edge[4], out float off, out var at);
+                if (hit == null || off > 0.35f || !Cuts.In(Cuts.Who.Ape, h)) continue;
+                int force = Cuts.Force(h);
+                Cuts.Done(pm, h, force, hit.Limb == 4 ? Cuts.Weak : Cuts.Armour);
+                Hurt(hit.Limb, force, at, true);
             }
         }
 

@@ -58,6 +58,7 @@ namespace DoggoLeveling
             {
                 next = Time.time + Wait - 0.3f * Progress.Perk("boomwait");
                 FairPlay.Shot("the boomerang");
+                if (FairPlay.Counts || !FairPlay.Whole) return;          // it only flies when its kills don't count
                 Launch(hand.position, hand.forward, true);
                 if (PhotonNetwork.InRoom && flying.Count > 0)
                 {

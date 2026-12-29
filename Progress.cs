@@ -40,7 +40,16 @@ namespace DoggoLeveling
         internal static float RunMult => (1f + Perk("run") * 0.04f + (Time.time < rushEnds ? Perk("rush") * 0.05f : 0f)) * Frost.Slow * Ctf.Run;
         internal static float JumpMult => Perk("jump") * 0.15f + 1f;
         /// <summary>The perk's level right now: 0 while perks are switched off.</summary>
-        internal static int Perk(string id) => UsePerks != null && UsePerks.Value && !Link.Locked ? Get("perk_" + id) : 0;
+        internal static int Perk(string id) => UsePerks != null && UsePerks.Value && !Link.Locked && Held() ? Get("perk_" + id) : 0;
+        private static int heldAt = -1;
+        private static bool held;
+        /// <summary>A perk works only while the kills made with it don't count for the leaderboard.</summary>
+        private static bool Held()
+        {
+            if (heldAt == Time.frameCount) return held;
+            heldAt = Time.frameCount;
+            return held = PerkLevels == 0 || FairPlay.Whole && !FairPlay.Counts;
+        }
         internal static int Level => Mathf.FloorToInt(Mathf.Sqrt(Get("xp") / 50f)) + 1;
         private static string SaveFile => Path.Combine(Plugin.DataDir, "progress.txt");
 

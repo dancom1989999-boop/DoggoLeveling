@@ -59,7 +59,6 @@ namespace DoggoLeveling
         private static readonly List<Burst> bursts = new List<Burst>();
 
         // Me.
-        private static readonly float[] nextCut = new float[2];
         private static float nextThrown;
 
         internal static bool Here => id != 0 && titan != null && !over;
@@ -534,11 +533,11 @@ namespace DoggoLeveling
             return best;
         }
 
-        private static void Hurt(int spot, Vector3 p, int amount)
+        private static void Hurt(int spot, Vector3 p, int amount, bool blade = false)
         {
             Frost.Puff(p, 1.6f, 0.35f);
             Frost.Shards(p, 3);
-            Plugin.Show((spot == Nape ? "Nape hit! " : "Roots hit! ") + amount);
+            if (!blade) Plugin.Show((spot == Nape ? "Nape hit! " : "Roots hit! ") + amount);
             Sfx.Play("tink", p, 0.9f, 6f, 0.62f * Random.Range(0.9f, 1.15f));
             if (Games.Host) Damage(spot, amount, PhotonNetwork.LocalPlayer.ActorNumber); else Link.SendOwn("mounthit", spot, amount);
         }
@@ -547,15 +546,14 @@ namespace DoggoLeveling
         {
             for (int h = 0; h < 2; h++)
             {
-                float force = h == 0 ? StaticVariables.leftForce : StaticVariables.rightForce;
-                var blade = h == 0 ? pm.leftBlade : pm.rightBlade;
-                if (force < 150f || Time.time < nextCut[h] || blade == null || !blade.activeInHierarchy || StaticVariables.killed) continue;
-                var r = blade.GetComponentInChildren<Renderer>();
-                Vector3 p = r != null ? r.bounds.center : blade.transform.position;
-                int spot = Find(p, 0.9f);
-                if (spot < 0) continue;
-                nextCut[h] = Time.time + 0.5f;
-                Hurt(spot, p, Mathf.RoundToInt(Mathf.Min(force, 1000000f)));
+                if (!Cuts.Edge(pm, h, out var edge)) continue;
+                int spot = -1;
+                var p = edge[4];
+                foreach (var q in edge) if (spot < 0) { spot = Find(q, 0.6f); p = q; }
+                if (spot < 0 || !Cuts.In(Cuts.Who.Mountain, h)) continue;
+                int force = Cuts.Force(h);
+                Cuts.Done(pm, h, force, spot == Nape ? Cuts.Weak : Cuts.Armour);
+                Hurt(spot, p, force, true);
             }
         }
 

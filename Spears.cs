@@ -78,6 +78,7 @@ namespace DoggoLeveling
             next = Time.time + Wait;
             ends = Time.time + 4f;
             FairPlay.Shot("a thunder spear");
+            if (FairPlay.Counts || !FairPlay.Whole) return;              // it only flies when its kills don't count
             stuck = false;
             if (mine != null) Object.Destroy(mine);
             vel = hand.forward * Speed;

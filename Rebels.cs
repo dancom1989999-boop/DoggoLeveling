@@ -854,7 +854,7 @@ namespace DoggoLeveling
             Beasts.AddBit("bspark", at, UnityEngine.Random.insideUnitSphere + Vector3.up * 2f, 0.4f, 0.2f, 0.02f, true);
             if (o.Id > 0) { Tells(o.Id, 0, amount, way); if (!Games.Host) Falls(o, way); return; }
             if (part > 0) { Sfx.Play("tink", at, 1f, 8f, 1.3f); Plugin.Show("A buckle is off!"); Tells(0, part, amount, way); return; }
-            if (o.Act == Stagger) { Sfx.Play("soldhurt", at, 1f, 8f, 0.85f); Plugin.Show($"Captain Rusk hit! {amount:0}"); Tells(0, 0, amount, way); return; }
+            if (o.Act == Stagger) { Sfx.Play("soldhurt", at, 1f, 8f, 0.85f); Tells(0, 0, amount, way); return; }
             Sfx.Play("swordclang", at, 0.9f, 8f, UnityEngine.Random.Range(0.9f, 1.1f));
             if (Time.time > nextTip) { nextTip = Time.time + 6f; Plugin.Show("Dodge her lunge, or shoot the three buckles off her coat!"); }
         }
@@ -863,16 +863,14 @@ namespace DoggoLeveling
         {
             for (int h = 0; h < 2 && Fight; h++)
             {
-                float force = h == 0 ? StaticVariables.leftForce : StaticVariables.rightForce;
-                var blade = h == 0 ? pm.leftBlade : pm.rightBlade;
-                if (force < 150f || Time.time < nextCut[h] || blade == null || !blade.activeInHierarchy || StaticVariables.killed) continue;
-                var r = blade.GetComponentInChildren<Renderer>();
-                Vector3 c = r != null ? r.bounds.center : blade.transform.position, out1 = (c - blade.transform.position).normalized * 0.5f;
+                if (Time.time < nextCut[h] || Cuts.Force(h) < 40 || !Cuts.Edge(pm, h, out var edge)) continue;
+                int force = Cuts.Force(h);
+                Vector3 c = edge[2], out1 = edge[4] - c;
                 foreach (var o in all)
                 {
                     if (!Touch(o, c - out1, c + out1, 0.75f, out _)) continue;
                     nextCut[h] = Time.time + (o.Id == 0 ? 0.5f : 0.12f);
-                    Arms.Buzz(h == 0, 0.7f, 0.06f);
+                    if (o.Id > 0 || o.Act == Stagger) Cuts.Done(pm, h, force, o.Id == 0 ? Cuts.Weak : 1);
                     Hit(o, 0, force, new Vector3(o.Sx - pm.centerEyeAnchor.transform.position.x, 0f, o.Sz - pm.centerEyeAnchor.transform.position.z), c);
                 }
             }
