@@ -1,4 +1,4 @@
-# Blades and capes for the shop, made by tools/wear.py: kind|id|name|coins|main colour|glow|glows from this brightness|effect|its colours. Only add at the end.
+# Blades and capes for the shop, made by tools/wear.py: kind|id|name|coins|main colour|glow|glows from this brightness|effect|its colours. Only add at the end. 0 coins = a reward, not in the shop.
 blade|ice|Ice blades|1500|8FDCFF|0.45|0.35|mist|E8FAFF|7FD4FF
 blade|fire|Fire blades|1500|FF7A1A|0.95|0.2|flame|FFD24A|FF3A00
 blade|lava|Lava blades|1500|FF6A1A|1|0.45|ember|FFB03A|FF3A00
@@ -13,17 +13,19 @@ blade|ocean|Ocean blades|1500|2FB4E0|0.45|0.5|drip|C8F6FF|2FB4E0
 blade|light|Light blades|2500|FFF4CF|1|0.0|mist|FFFFFF|FFE9A8
 blade|rainbow|Rainbow blades|2500|FF6FD0|0.7|0.0|stars|FFFFFF|FF9FE0
 blade|candy|Candy blades|800|FF3F68|0.2|0.0|none|000000|000000
-cape|fire|Fire cape|1000|8A5223|0.9|0.45|none|000000|000000
-cape|ice|Ice cape|1000|6D8EA6|0.35|0.45|none|000000|000000
-cape|galaxy|Galaxy cape|1500|321650|0.7|0.45|none|000000|000000
-cape|royal|Royal cape|2000|774C8C|0.12|0.45|none|000000|000000
-cape|gold|Gold cape|2000|BE9740|0.25|0.45|none|000000|000000
-cape|lava|Lava cape|1200|3E2413|0.9|0.45|none|000000|000000
-cape|thunder|Thunder cape|1200|252F66|0.8|0.45|none|000000|000000
-cape|ocean|Ocean cape|800|2E7C96|0.35|0.45|none|000000|000000
-cape|sunset|Sunset cape|800|9B6157|0.45|0.45|none|000000|000000
-cape|blossom|Blossom cape|800|D9A6B8|0.15|0.45|none|000000|000000
-cape|dragon|Dragon scale cape|1500|206737|0.2|0.45|none|000000|000000
-cape|shadow|Shadow cape|1200|130920|0.5|0.45|none|000000|000000
-cape|candy|Candy cape|500|D99BAB|0.12|0.45|none|000000|000000
-cape|rainbow|Rainbow cape|800|A48888|0.35|0.45|none|000000|000000
+cape|fire|Fire cape|1000|4A1508|0.9|0.45|none|000000|000000
+cape|ice|Ice cape|1000|98C5E5|0.35|0.45|none|000000|000000
+cape|galaxy|Galaxy cape|1500|261752|0.7|0.45|none|000000|000000
+cape|royal|Royal cape|2000|6F3D84|0.12|0.45|none|000000|000000
+cape|gold|Gold cape|2000|B78422|0.25|0.45|none|000000|000000
+cape|lava|Lava cape|1200|2E170F|0.9|0.45|none|000000|000000
+cape|thunder|Thunder cape|1200|262E63|0.8|0.45|none|000000|000000
+cape|ocean|Ocean cape|800|2B89AD|0.35|0.45|none|000000|000000
+cape|sunset|Sunset cape|800|B85561|0.45|0.45|none|000000|000000
+cape|blossom|Blossom cape|800|F1B4C9|0.15|0.45|none|000000|000000
+cape|dragon|Dragon scale cape|1500|206537|0.2|0.45|none|000000|000000
+cape|shadow|Shadow cape|1200|1A102A|0.5|0.45|none|000000|000000
+cape|candy|Candy cape|500|FB97B2|0.12|0.45|none|000000|000000
+cape|rainbow|Rainbow cape|800|97BFE4|0.35|0.45|none|000000|000000
+cape|tm|TM cape|0|D9A83A|0.35|0.45|none|000000|000000
+cape|scout|SCOUT cape|0|00E02A|0.12|0.45|none|000000|000000

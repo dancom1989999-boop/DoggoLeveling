@@ -13,6 +13,13 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Games, Bosses, Shop, Pets, Awards and Settings.
 3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. Delete any older DoggoLeveling folder there, so there is only one copy.
 
+## New in 1.78.0
+
+**Capes are painted new.** The old ones did not fit the shape of the cape: stripes ended in the middle and the back looked like a patch. Now the cloth goes on over the hood, the shoulders and the back, with a border along the real hem and a sharp emblem on the back. You keep every cape you bought.
+
+- **Two reward capes: TM and SCOUT.** Nobody can buy them. The maker of the mod gives them to players.
+- **The maker of this mod is admin without asking.** When he is in the same server, he can see your level and coins, take away points that were made by cheating, and give rewards. You always get a message when he is there and for every change, and your save from before is kept as `progress-before-admin.txt`. He proves with a secret key that it is him, so nobody else can do this: every other player still has to ask you, and you have to press Allow.
+
 ## New in 1.77.0
 
 **The old Shiganshina is back.** The map as it was in Attack on Quest 0.3, with the game's own shapes and pictures of then: 190 houses, the castle with blue roofs, the river with its bridges, and a wall of 135 m. Switch it on under Maps, Shiganshina. The host switches it for everyone with the mod, and everybody is brought to where that map begins.

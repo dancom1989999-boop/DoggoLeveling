@@ -108,7 +108,7 @@ namespace DoggoLeveling
                 .Trigger("Let them be your admin", () => Admin.Allow(), "Allow").When(() => Admin.Asking)
                 .Trigger("Don't let them", () => Admin.Deny(), "No").When(() => Admin.Asking)
                 .Text(Admin.ActiveText).Id("AdminActive").When(() => Admin.Active)
-                .Trigger("Stop them", () => Admin.Stop(), "Stop").When(() => Admin.Active);
+                .Trigger("Stop them", () => Admin.Stop(), "Stop").When(() => Admin.CanStop);
             p.Text(() => $"<size=150%><b>{Paint("LEVEL " + Progress.Level, Gold)}</b></size>   {Title()}").Id("LevelText")
                 .Progress("Next level", XpPart, XpText)
                 .Status("Coins", Coins).Pic("i_coins")
@@ -249,7 +249,7 @@ namespace DoggoLeveling
             p.Header("Blades and capes")
                 .Text(Small("Wear one of each. Players with DoggoLeveling see them, others see your normal ones."))
                 .SubPage($"Custom blades  {Small(Wear.Blades.Length.ToString())}", "blades").Pic("b_ice").Id("To_blades")
-                .SubPage($"Custom capes  {Small(Wear.Capes.Length.ToString())}", "capes").Pic("c_fire").Id("To_capes");
+                .SubPage($"Custom capes  {Small(Array.FindAll(Wear.Capes, c => c.Price > 0 || Wear.Have(c)).Length.ToString())}", "capes").Pic("c_fire").Id("To_capes");
             WearPage(menu.Page("blades", "Custom blades"), Wear.Blades);
             WearPage(menu.Page("capes", "Custom capes"), Wear.Capes);
 
@@ -318,12 +318,12 @@ namespace DoggoLeveling
         private static void WearPage(PageBuilder p, Look[] list)
         {
             bool cape = list.Length > 0 && list[0].Cape;
-            p.Text(Small(cape ? "Your cape is on your back, so others see it, not you." : "Blades with flames, mist, sparks and more. They cut like your normal ones."));
+            p.Text(Small(cape ? "Your cape is on your back, so others see it, not you. Some capes can't be bought: they are a reward from the maker of the mod." : "Blades with flames, mist, sparks and more. They cut like your normal ones."));
             if (!cape && Wear.Effects != null) p.Toggle("Flames, mist and sparks", Wear.Effects).Tip("Switch it off if the game gets slow.");
             foreach (var look in list)
             {
                 var l = look;
-                p.Trigger(l.Name, () => Wear.Buy(l), $"{l.Price:N0} coins").Pic(l.Pic).Id("Buy_" + l.Pic).When(() => !Wear.Have(l)).EnabledWhen(() => Progress.Get("coins") >= l.Price, "Not enough coins yet")
+                p.Trigger(l.Name, () => Wear.Buy(l), $"{l.Price:N0} coins").Pic(l.Pic).Id("Buy_" + l.Pic).When(() => l.Price > 0 && !Wear.Have(l)).EnabledWhen(() => Progress.Get("coins") >= l.Price, "Not enough coins yet")
                     .Trigger(l.Name, () => Wear.Use(l), "Use").Pic(l.Pic).Id("Use_" + l.Pic).When(() => Wear.Have(l) && Wear.Worn(l.Cape) != l)
                     .Trigger(l.Name + "  " + Paint("on", Green), () => Wear.TakeOff(l), "Take off").Pic(l.Pic).Id("Off_" + l.Pic).When(() => Wear.Worn(l.Cape) == l);
             }

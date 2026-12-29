@@ -413,6 +413,13 @@ namespace DoggoLeveling
                     Set("xp", 50 * (level - 1) * (level - 1));
                     CheckAwards();
                     return "level is now " + level;
+                case "coinsto":                          // exactly this many
+                    Set("coins", Mathf.Max(0, amount));
+                    return $"coins are now {Get("coins"):N0}";
+                case "levelto":
+                    Set("xp", 50 * (Mathf.Clamp(amount, 1, 1000) - 1) * (Mathf.Clamp(amount, 1, 1000) - 1));
+                    CheckAwards();
+                    return "level is now " + Level;
                 case "stats":
                     Backup("progress-before-change.txt");
                     foreach (var k in new List<string>(n.Keys))
@@ -460,6 +467,7 @@ namespace DoggoLeveling
                     var item = Admin.Items.Find(i => i.Key == award);
                     if (item == null) return "that does not exist in this version";
                     Set(item.Key, amount > 0 ? 1 : 0);
+                    if (amount > 0 && Array.Exists(Wear.Capes, c => c.Key == award && c.Price == 0)) return item.Name + " given as a reward! Put it on in the Shop, Custom capes";
                     return item.Name + (amount > 0 ? " given" : " removed");
                 case "kind":                             // everything of one kind: pets, handles, blades, capes
                     int count = 0;

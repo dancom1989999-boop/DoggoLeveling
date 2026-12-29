@@ -62,7 +62,7 @@ namespace DoggoLeveling
 
         internal static void Buy(Look l)
         {
-            if (Have(l) || !Progress.Spend(l.Price)) return;
+            if (Have(l) || l.Price <= 0 || !Progress.Spend(l.Price)) return;
             Progress.Unlock(l.Key);
             Sfx.Me("buy");
             Use(l);

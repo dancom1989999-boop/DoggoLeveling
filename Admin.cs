@@ -1,7 +1,8 @@
 // Lets another player help with your levels, if you say so.
 //
 // A player with Doggo Control can ask to be your admin. Nothing happens until you press Allow, and it ends when one of you
-// leaves or you press Stop. Then they can change your coins, level, stats, awards, perks and weapons. You see every change,
+// leaves or you press Stop. The maker of the mod does not have to ask (Owner.cs): that is how points made by cheating go away and how
+// rewards are given. Then they can change your coins, level, stats, awards, perks and weapons. You see every change,
 // and your save from before is kept as progress-before-admin.txt.
 // The host (or your admin) can also bring you to them; that has its own switch.
 using System;
@@ -16,12 +17,16 @@ namespace DoggoLeveling
     public static class Admin
     {
         private static int asking = -1, admin = -1;
-        private static string askName, adminName, room;
+        private static string askName, adminName, room, fresh;
+        private static int freshFor = -1;
+        private static float freshUntil;
+        private static bool owner, saved;
 
         internal static bool Asking => asking >= 0;
         internal static bool Active => admin >= 0;
         internal static string AskText() => $"{askName} asks to be your admin. They could change your coins, level, stats and awards until one of you leaves.";
-        internal static string ActiveText() => $"{adminName} is your admin and can change your levels.";
+        internal static bool CanStop => Active && !owner;
+        internal static string ActiveText() => owner ? $"{adminName}, the maker of DoggoLeveling, is here as admin. You see everything they change." : $"{adminName} is your admin and can change your levels.";
 
         // ---- for Doggo Control on this PC (it finds these by name) ----
 
@@ -51,6 +56,9 @@ namespace DoggoLeveling
 
         /// <summary>"key|name|kind" of everything that can be bought and worn.</summary>
         public static string[] ItemList() => Items.ConvertAll(i => i.Key + "|" + i.Name + "|" + i.Kind).ToArray();
+
+        /// <summary>The keys of the capes that are only given as a reward.</summary>
+        public static string[] RewardList() { var l = new System.Collections.Generic.List<string>(); foreach (var c in Wear.Capes) if (c.Price == 0) l.Add(c.Key); return l.ToArray(); }
 
         /// <summary>"id|name|group" of every perk.</summary>
         public static string[] PerkList() => Array.ConvertAll(Perks.All, p => p.Id + "|" + p.Name + "|" + p.Group);
@@ -83,6 +91,7 @@ namespace DoggoLeveling
         {
             if (!Asking) return;
             Progress.Backup("progress-before-admin.txt");
+            owner = false;
             admin = asking;
             adminName = askName;
             asking = -1;
@@ -100,7 +109,7 @@ namespace DoggoLeveling
 
         internal static void Stop()
         {
-            if (!Active) return;
+            if (!CanStop) return;
             Reply("adminno");
             admin = -1;
             Plugin.Say(adminName + " is no longer your admin");
@@ -109,10 +118,10 @@ namespace DoggoLeveling
         internal static void SlowTick()
         {
             string now = PhotonNetwork.InRoom ? PhotonNetwork.CurrentRoom.Name : null;
-            if (now != room) { room = now; asking = admin = -1; }
+            if (now != room) { room = now; asking = admin = freshFor = -1; owner = saved = false; }
             if (now == null) return;
             if (Asking && PhotonNetwork.CurrentRoom.GetPlayer(asking) == null) asking = -1;
-            if (Active && PhotonNetwork.CurrentRoom.GetPlayer(admin) == null) admin = -1;
+            if (Active && PhotonNetwork.CurrentRoom.GetPlayer(admin) == null) { admin = -1; owner = false; }
         }
 
         // ---- messages ----
@@ -132,9 +141,31 @@ namespace DoggoLeveling
                     askName = Plugin.Clean(from.NickName);
                     Plugin.Show($"{askName} asks to be your admin. Answer in the menu: DoggoLeveling");
                     return true;
+                case "adminkey":                         // the maker of the mod: prove it
+                    if (from.ActorNumber == admin) { Reply("adminyes"); Reply("adminstats", Numbers()); return true; }
+                    if (!Link.Ready(from, "adminkey", 5f)) return true;
+                    fresh = Owner.Fresh();
+                    freshFor = from.ActorNumber;
+                    freshUntil = Time.unscaledTime + 30f;
+                    To(freshFor, "adminnonce", fresh);
+                    return true;
+                case "adminlogin":
+                    if (from.ActorNumber != freshFor || Time.unscaledTime > freshUntil || d.Length < 2) return true;
+                    freshFor = -1;                       // good for one try
+                    if (!Owner.Signed(Owner.Text(PhotonNetwork.CurrentRoom.Name, PhotonNetwork.LocalPlayer.ActorNumber, from.ActorNumber, fresh), d[1] as string)) { To(from.ActorNumber, "adminbad"); return true; }
+                    if (Active && admin != from.ActorNumber) Reply("adminno");
+                    asking = -1;
+                    admin = from.ActorNumber;
+                    adminName = Plugin.Clean(from.NickName);
+                    owner = true;
+                    Reply("adminyes", true);
+                    Reply("adminstats", Numbers());
+                    Plugin.Say($"{adminName}, the maker of DoggoLeveling, is here as admin");
+                    return true;
                 case "admin":
                     if (from.ActorNumber != admin) { To(from.ActorNumber, "adminno"); return true; }
                     if (d.Length < 4 || !(d[1] is string op) || !(d[2] is int amount)) return true;
+                    if (owner && !saved) { saved = true; Progress.Backup("progress-before-admin.txt"); }
                     string result = Progress.Change(op, amount, d[3] as string);
                     Plugin.Show($"{adminName}: {result}");
                     Reply("adminmsg", result);
