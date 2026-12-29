@@ -52,10 +52,16 @@ namespace DoggoLeveling
         private static void StepPrefix() => inSpawner = true;
         private static Exception StepFinalizer(Exception __exception) { inSpawner = false; return __exception; }
 
-        private static bool MakePrefix(ref string __0)
+        private static bool MakePrefix(ref string __0, ref Vector3 __1)
         {
             if (!inSpawner) return true;
             if (Games.OwnSpawns) return false;           // waves and boss rush make every titan themselves
+            if (TownMap.OldTitansNow && !Games.Running)       // the map of the old game: the big-mouth titans of then, for everyone in the server
+            {
+                if (!TownMap.OldTitan(out var at)) return false;
+                __0 = "NetworkTitan"; __1 = at;
+                return true;
+            }
             if (Only != null) __0 = Only == "Crawler" ? CrawlerPrefab : TitanPrefab;
             return true;
         }

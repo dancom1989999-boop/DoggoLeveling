@@ -13,6 +13,17 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Games, Bosses, Shop, Pets, Awards and Settings.
 3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. Delete any older DoggoLeveling folder there, so there is only one copy.
 
+## New in 1.77.0
+
+**The old Shiganshina is back.** The map as it was in Attack on Quest 0.3, with the game's own shapes and pictures of then: 190 houses, the castle with blue roofs, the river with its bridges, and a wall of 135 m. Switch it on under Maps, Shiganshina. The host switches it for everyone with the mod, and everybody is brought to where that map begins.
+
+- **Only old titans:** a switch right below it. The game then makes the old big-mouth titans instead of today's. It works only on the old map and only in a server, and the host decides.
+- **PC host:** titans get new paths through the old streets. **Quest host:** the game cannot work out new paths there, so titans walk today's streets and some go through houses.
+- The Wall Ripper does not come to the old map. Players without the mod still see today's Shiganshina.
+- **Fixed (Quest):** the new Shiganshina sometimes said "It could not be built".
+
+The map, the shapes and the pictures are from Attack on Quest and belong to its maker. They are used with permission in this free mod.
+
 ## New in 1.76.0
 
 **The new Shiganshina, repaired:**

@@ -80,7 +80,7 @@ namespace DoggoLeveling
         private static string Say(Map m, bool wanted) => on == m ? done ? "You see it now." : "Being painted.." : wanted && problem != "" && Here() == m ? problem : wanted ? "You see it on that map." : "The map is as it always was.";
         internal static string Status() => Say(maps[0], Look());
         internal static string CaveStatus() => Say(maps[1], CaveLook());
-        private static bool Wanted(Map m) => m == maps[1] ? CaveLook() : Look() || TownMap.Here;
+        private static bool Wanted(Map m) => m == maps[1] ? CaveLook() : !TownMap.OldHere && (Look() || TownMap.Here);
         internal static bool Up => on != null;
 
         /// <summary>Asks for all pictures of this map at once.</summary>

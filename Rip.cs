@@ -33,7 +33,7 @@ namespace DoggoLeveling
         private static uint dice;
 
         internal static bool Open => made;
-        internal static bool Map => Plugin.Map.Contains("Shiganshina");
+        internal static bool Map => Plugin.Map.Contains("Shiganshina") && !TownMap.OldHere;      // the old map has another wall
         internal static bool WallOpen => made;
 
         private static float Roll() { dice = unchecked(dice * 1103515245u + 12345u); return ((dice >> 16) & 0x7fff) / 32768f; }
