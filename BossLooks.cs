@@ -4,6 +4,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using AoQShared;
 using BepInEx.Configuration;
 using Photon.Pun;
 using UnityEngine;
@@ -14,15 +15,15 @@ namespace DoggoLeveling
     internal static class BossLooks
     {
         private const string Key = "dgLooks";
-        private const int BeastFirst = 6, Pictures = 11;     // the Beast Titan's five parts in the file; how many pictures there are
+        private const int BeastFirst = 6, Pictures = 12;     // the Beast Titan's five parts in the file; how many pictures there are
 
         private sealed class Part
         {
-            internal string Name; internal int Points, Bones; internal bool Beast; internal int[] Paint;
+            internal string Name; internal int Points, Bones, Kind; internal bool Beast; internal int[] Paint;
             internal Vector3[] V, N; internal Vector2[] U; internal Vector4[] T; internal BoneWeight[] W; internal int[][] Tris; internal Matrix4x4[] Bind;
             internal string[] ShapeNames; internal Vector3[][] Shapes; internal Mesh Mesh;
         }
-        private sealed class Was { internal SkinnedMeshRenderer R; internal Mesh Mesh; internal Material[] Mats; internal Bounds Box; }
+        private sealed class Was { internal SkinnedMeshRenderer R; internal MeshFilter F; internal Renderer Draw; internal Mesh Mesh; internal Material[] Mats; internal Bounds Box; }
 
         private static Part[] parts;
         private static bool broken;
@@ -68,7 +69,8 @@ namespace DoggoLeveling
                 var list = new Part[r.ReadInt32()];
                 for (int i = 0; i < list.Length; i++)
                 {
-                    var p = list[i] = new Part { Name = Text(24), Points = r.ReadInt32(), Bones = r.ReadInt32(), Beast = r.ReadInt32() != 0 };
+                    var p = list[i] = new Part { Name = Text(24), Points = r.ReadInt32(), Bones = r.ReadInt32(), Kind = r.ReadInt32() };
+                    p.Beast = p.Kind == 1;                   // 0 = a body or weapon, 1 = the Beast Titan, 2 = a thing without bones: his spikes, the egg and its cord
                     int subs = r.ReadInt32(), n = r.ReadInt32(), shapes = r.ReadInt32();
                     p.Paint = new int[subs];
                     for (int k = 0; k < 4; k++) { int m = r.ReadInt32(); if (k < subs) p.Paint[k] = m; }
@@ -105,7 +107,7 @@ namespace DoggoLeveling
             m.subMeshCount = p.Tris.Length;
             for (int k = 0; k < p.Tris.Length; k++) m.SetTriangles(p.Tris[k], k);
             for (int k = 0; k < p.Shapes.Length; k++) m.AddBlendShapeFrame(p.ShapeNames[k], 100f, p.Shapes[k], null, null);
-            m.UploadMeshData(!p.Beast);                      // only the graphics card needs it from here on. His arms and legs can come off, so his stay
+            m.UploadMeshData(false);                         // the processor needs it too: without its own copy the weapon can't change its shape
             p.V = p.N = null; p.U = null; p.T = null; p.W = null; p.Tris = null; p.Shapes = null;
             return p.Mesh = m;
         }
@@ -127,7 +129,7 @@ namespace DoggoLeveling
         }
         private static bool made;
 
-        private static float Shine(int i) => i == 5 ? 0.55f : i == 10 ? 0.7f : i == 3 || i == 4 ? 0.42f : i >= 6 ? 0.3f : 0.32f;
+        private static float Shine(int i) => i == 5 ? 0.55f : i == 10 ? 0.62f : i == 11 ? 0.75f : i == 3 || i == 4 ? 0.42f : i >= 6 ? 0.3f : 0.32f;
         private static Material Paint(int i, Material like)
         {
             string key = i + "/" + (like != null && like.shader != null ? like.shader.name : "");
@@ -152,23 +154,42 @@ namespace DoggoLeveling
             var old = r.sharedMesh;
             if (old == null) return true;
             Part p = null;
-            foreach (var q in parts) if (!q.Beast && q.Points == old.vertexCount && q.Name == old.name) p = q;
+            foreach (var q in parts) if (q.Kind == 0 && q.Points == old.vertexCount && q.Name == old.name) p = q;
             if (p == null || p.Bones > 0 && r.bones.Length != p.Bones) return true;
             var was = r.sharedMaterials;
             var l = new Material[p.Paint.Length];
             for (int i = 0; i < l.Length; i++) if ((l[i] = Paint(p.Paint[i], was.Length > 0 ? was[0] : null)) == null) return false;
             var weights = new float[old.blendShapeCount];
             for (int i = 0; i < weights.Length; i++) weights[i] = r.GetBlendShapeWeight(i);
-            changed.Add(new Was { R = r, Mesh = old, Mats = was, Box = r.localBounds });
+            changed.Add(new Was { R = r, Draw = r, Mesh = old, Mats = was, Box = r.localBounds });
             var box = r.localBounds;
             r.sharedMesh = Body(p, null); r.sharedMaterials = l; r.localBounds = box;
             for (int i = 0; i < weights.Length && i < r.sharedMesh.blendShapeCount; i++) r.SetBlendShapeWeight(i, weights[i]);
+            return true;
+        }
+        /// <summary>The Warhammer Titan's spikes, his egg and its cord. Also those that are not to be seen right now, so they are ready when he needs them.</summary>
+        private static bool Things(Transform root)
+        {
+            foreach (var f in root.GetComponentsInChildren<MeshFilter>(true))
+            {
+                var old = f.sharedMesh; var draw = f.GetComponent<MeshRenderer>();
+                if (old == null || draw == null) continue;
+                Part p = null;
+                foreach (var q in parts) if (q.Kind == 2 && q.Points == old.vertexCount && q.Name == old.name) p = q;
+                if (p == null) continue;
+                var was = draw.sharedMaterials;
+                var l = new Material[p.Paint.Length];
+                for (int i = 0; i < l.Length; i++) if ((l[i] = Paint(p.Paint[i], was.Length > 0 ? was[0] : null)) == null) return false;
+                changed.Add(new Was { F = f, Draw = draw, Mesh = old, Mats = was });
+                f.sharedMesh = Body(p, null); draw.sharedMaterials = l;
+            }
             return true;
         }
         private static void Back()
         {
             foreach (var w in changed)
             {
+                if (w.F != null) { w.F.sharedMesh = w.Mesh; if (w.Draw != null) w.Draw.sharedMaterials = w.Mats; continue; }
                 if (w.R == null) continue;
                 var weights = new float[w.R.sharedMesh != null ? w.R.sharedMesh.blendShapeCount : 0];
                 for (int i = 0; i < weights.Length; i++) weights[i] = w.R.GetBlendShapeWeight(i);
@@ -193,9 +214,41 @@ namespace DoggoLeveling
         }
         internal static bool BeastReady() { if (!On || !Read()) return false; for (int i = 6; i < 10; i++) if (Paint(i, null) == null) return false; return true; }
 
+        // ---- his spikes: dust where they come out of the ground, splinters when the cocoon breaks ----
+
+        private sealed class Spike { internal Transform T; internal float Size; }
+        private static readonly List<Spike> spikes = new List<Spike>();
+        private static void Spikes(Component w)
+        {
+            spikes.RemoveAll(s => s.T == null);
+            var f = Safe.Field(w.GetType(), "_damageSpikes");
+            var all = f != null ? f.GetValue(w) as Transform : null;
+            if (all == null) return;
+            foreach (Transform t in all)
+            {
+                if (!t.name.StartsWith("Spike", StringComparison.Ordinal)) continue;
+                bool had = false;
+                foreach (var s in spikes) if (s.T == t) had = true;
+                if (!had) spikes.Add(new Spike { T = t, Size = t.localScale.y });
+            }
+        }
+        private static void Burst()
+        {
+            foreach (var s in spikes)
+            {
+                if (s.T == null) continue;
+                float size = s.T.lossyScale.y, was = s.Size;
+                s.Size = size;
+                if (size > 1.2f && was <= 1.2f) { var p = s.T.position; p.y += 2.5f; Air.Dust(p, 5f); }
+                else if (size < was - 0.05f && was > 8f && size <= 8f)
+                    for (int i = 0; i < 3; i++) Beasts.AddBit("iceshard", s.T.position + s.T.up * UnityEngine.Random.Range(4f, 14f), UnityEngine.Random.insideUnitSphere * 9f + Vector3.up * 4f, UnityEngine.Random.Range(1f, 1.8f), UnityEngine.Random.Range(0.5f, 1.3f), 0.05f, true);
+            }
+        }
+
         internal static void Tick()
         {
             made = false;
+            if (spikes.Count > 0 && shownOn) Burst();
             if (Time.unscaledTime < next) return;
             next = Time.unscaledTime + 0.6f;
             if (PhotonNetwork.InRoom && PhotonNetwork.IsMasterClient)
@@ -207,7 +260,13 @@ namespace DoggoLeveling
             if (!on) { if (shownOn) { Back(); shownOn = false; } return; }
             if (!Read()) return;
             shownOn = true;
-            changed.RemoveAll(w => w.R == null);
+            changed.RemoveAll(w => w.Draw == null);
+            foreach (var w in Object.FindObjectsOfType<Prefabs.WarhammerTitan.Scripts.WarhammerController>())
+            {
+                if (w == null) continue;
+                Spikes(w);
+                if (!Things(w.transform.root)) { next = Time.unscaledTime + 0.05f; return; }
+            }
             foreach (var r in Object.FindObjectsOfType<SkinnedMeshRenderer>())
                 if (r != null && !Better(r)) { next = Time.unscaledTime + 0.05f; break; }          // the next picture in the next moment
         }

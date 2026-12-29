@@ -13,6 +13,12 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Games, Bosses, Shop, Pets, Awards and Settings.
 3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. Delete any older DoggoLeveling folder there, so there is only one copy.
 
+## New in 1.68.0
+* **The Female Titan no longer gets stuck on her way.** In Training and Utgard her line passes a place she can't get close to, and there she stood still for the rest of the time. Now she goes on after a moment. She also goes on when the player she was after leaves the server, or when the host leaves and the next host has this mod.
+* **The Warhammer Titan's fight looks better:** his cocoon is a mountain of real crystals now, his egg has plates over a glowing core with a twisted cord, and his spikes are clusters of crystal instead of smooth cones. Dust flies where they come out of the ground, and splinters when the cocoon breaks. You hit everything in the same places as before.
+* **Fixed: his weapon changes shape again** (hammer, sword, whip). With "Better bosses" on, 1.67.0 left it frozen as a hammer.
+* His weapons are calmer and whiter, and the end of the whip is the game's own again, so it swings like it should.
+
 ## New in 1.67
 * **Better bosses:** the Armoured Titan, the Female Titan, the Warhammer Titan and the Beast Titan with rounder and richer bodies and new pictures: armour plates that really stand out with cracks in them, muscles with fibres, marble skin, thicker fur.
   * **New weapons for the Warhammer Titan:** hammer, spear, sword, and a whip made of bones, all cut from blue crystal. They still change into each other.
