@@ -13,6 +13,10 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Games, Bosses, Shop, Pets, Awards and Settings.
 3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. Delete any older DoggoLeveling folder there, so there is only one copy.
 
+## New in 1.71.0
+* **Crystal Caverns looks new.** All 236 pillars are crystals now, each one grown differently round the same trunk, with small crystals at their feet, on the walls and under the ceiling, and a branching crown where the old pillars widen. The walls are dark rock with fine blue veins. Only you see it, on every server. You hook and hit the same pillars as always; the small crystals are only there to look at. It has the same switch as Shiganshina, under Better levels.
+* On the PC the cavern is darker too, so the crystals glow. The Quest version of the game does not let a mod change the light, so there it stays as bright as it was.
+
 ## New in 1.70.0
 * **Shiganshina looks new.** Every house has beams, windows, shutters, doors, flowers, tiles and broken plaster now, nine of the house shapes in two different looks. The wall is made of stone blocks, and the castle, the bridges, the towers, the streets and the grass are new too. Only you see it, it works on every server, and every shape is still the game's own, so nothing plays differently. The Wall Ripper tears the new wall and throws the new houses. Switch it off under Better levels > Shiganshina.
 * **A clock for bosses, and your best times.** The time runs in front of you while a boss is here. Your best time is kept for each boss: alone, together, normal and hard. The page Bosses shows them, and a gold star means without dying. A time does not count in the boss rush, with two bosses at once, when the host took health from the boss, or when you came later. You can switch the clock off there.

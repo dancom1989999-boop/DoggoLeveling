@@ -43,7 +43,7 @@ namespace DoggoLeveling
             ForestPage(menu.Page("forest", "Titan Forest"));
             TrainingPage(menu.Page("training", "Training"));
             UtgardPage(menu.Page("utgard", "Utgard"));
-            TownPage(menu.Page("town", "Shiganshina"));
+            TownPage(menu.Page("town", "Shiganshina and Crystal Caverns"));
             Shop(menu, menu.Page("shop", "Shop"));
             PetsPage(menu.Page("pets", "Pets"));
             Awards(menu, menu.Page("awards", "Awards"));
@@ -407,7 +407,7 @@ namespace DoggoLeveling
                 .SubPage("Training", "training").Id("ToTraining")
                 .Text(Forest.Camp.Status).Id("LevelsTrainingText")
                 .SubPage("Utgard", "utgard").Id("ToUtgard")
-                .SubPage("Shiganshina", "town").Id("ToTown")
+                .SubPage("Shiganshina and Crystal Caverns", "town").Id("ToTown")
                 .Text(Forest.Utgard.Status).Id("LevelsUtgardText")
                 .Header("Is something wrong on a map?")
                 .Trigger("Take pictures of this map", () => Tour.Start(), "Start").Id("MapTour").Tip("Stand still for about 25 seconds. The mod looks at the map from many places and measures how fast it runs. The pictures are saved on this PC only, in BepInEx, folder DoggoPictures.")
@@ -466,9 +466,10 @@ namespace DoggoLeveling
         private static void TownPage(PageBuilder p)
         {
             p.Header("Only for you")
-                .Toggle("The new look", Town.Look, Town.SetLook).Id("TownLook").Tip("New house fronts, roofs, stone and streets. Every shape stays the game's own, so nothing plays differently. It works on every server.")
+                .Toggle("The new look", Town.Look, Town.SetLook).Id("TownLook").Tip("Shiganshina gets new house fronts, roofs, stone and streets, and in Crystal Caverns every pillar is a crystal of its own. Every shape stays the game's own, so nothing plays differently. It works on every server.")
                 .Text(Town.Status).Id("TownLookText")
-                .Text(Small("Beams, windows, doors, tiles and stone for all 1,277 houses, the wall, the gates, the headquarters and the bridges. The Wall Ripper throws them just the same.")).Id("TownInfo");
+                .Text(Small("Beams, windows, doors, tiles and stone for all 1,277 houses, the wall, the gates, the headquarters and the bridges. The Wall Ripper throws them just the same.")).Id("TownInfo")
+                .Text(Small("Crystal Caverns: 236 crystals with smaller ones growing around them, dark rock with fine blue veins, and less light. You hook and hit the same pillars as always; the small crystals are only there to look at.")).Id("CavernInfo");
         }
 
         /// <summary>One clock for all better maps.</summary>
