@@ -19,8 +19,8 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 * **Kills that don't count never get into the game's own saved total.** With perks, the boomerang or thunder spears, the game's lifetime kills, rank, streaks and achievements stay as they are. Before, they were in the saved total and only taken off on the way to the leaderboard. Your XP, coins and stats of this mod count as always.
 * **Removed:** other players can no longer empty your gas or send titans after you.
 * **Join a game (menu, Games):** see what is on and who is in which team, join Red, Blue or any team, also in a game that has started, and go to the place that is open or to the boss. Your team also counts for the next games.
-* **Titans and Super Abnormals can be switched off** (menu, Games, Titan games). The host decides for the server.
-* **While there is a boss, titans no longer stop coming.** For players with this mod they are invisible and silent, and they can't see, catch or kill you. Players without it see them as always. In titan games like Horde and the kill race they stay visible. The Mountain Titan and the Widow Queen no longer call helpers, because you would not see them.
+* **Titans and Super Abnormals can be switched off** on the Home page of the menu. The host decides for the server.
+* **While one of this mod's bosses is there, titans no longer stop coming.** For players with this mod they are invisible and silent, and they can't see, catch or kill you. Players without it see them as always. In titan games like Horde and the kill race they stay visible. The Mountain Titan and the Widow Queen no longer call helpers, because you would not see them. With the game's own bosses (Armored, Female, Warhammer and Beast Titan) nothing changes: titans stay visible and keep coming.
 * **Titans notice each player for himself:** in a server a titan now has to see the player who came near. Before, it was the host's view that counted.
 
 ## New in 1.62

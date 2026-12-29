@@ -1,5 +1,5 @@
 // The game's own titans. They have to see you before they come after you, and they lose you when they have not seen you for a while.
-// While there is a boss, players with this mod don't see them, and can't be seen, caught or killed by them; for everybody else they
+// While one of this mod's bosses is here (not with the game's own), players with this mod don't see them, and can't be seen, caught or killed by them; for everybody else they
 // go on as always. The host can switch them off, all of them or only the mad ones. And one of twenty is a Super Abnormal: an abnormal that has gone mad (how it moves: Crazy.cs).
 // The same as titans.c of the Quest version.
 using System;
@@ -49,9 +49,9 @@ namespace DoggoLeveling
         internal static void Clear()
         {
             if (held != null) Safe.Set(held, fMax, maxWas);    // if it lives on in the next level
-            alone = false; missed = 0; theirsWas = 0;
+            alone = false; missed = 0;
             ghosts.Clear(); Hidden = false;
-            waits.Clear(); seen.Clear(); supers.Clear(); looked.Clear(); held = null; bossSince = 0f;
+            waits.Clear(); seen.Clear(); supers.Clear(); looked.Clear(); held = null;
         }
 
         // ---- what they can see ----
@@ -282,7 +282,7 @@ namespace DoggoLeveling
 
         private static void GhostTick()
         {
-            bool want = BossHere() && !Games.TitansWanted;
+            bool want = Frost.Here && !Games.TitansWanted;
             if (want && !Hidden && StaticVariables.grabbed) return;      // first it is over with the one that holds me
             if (!want)
             {
@@ -371,25 +371,10 @@ namespace DoggoLeveling
         private static FieldInfo fMax, fMax1, fNow1;
         private static MethodInfo mMore1;
         private static bool alone;                             // alone, and they are switched off
-        private static int missed, theirsWas;                  // new ones that did not come because of it
+        private static int missed;                             // new ones that did not come because of it
         private static NetworkSceneController held;
         private static int maxWas;
-        private static float bossSince;
         internal static bool Held => held != null || alone;
-
-        private static bool BossHere()
-        {
-            if (Frost.Here || Spawner.BossUp) return true;
-            var pm = PlayerManager.instance;                   // the game's own
-            int theirs = pm == null ? 0 : (On(pm.armouredTitan) ? 1 : 0) + (On(pm.femaleTitan) ? 1 : 0) + (On(pm.warhammerTitan) ? 1 : 0);
-            if (theirs == 0 && !PhotonNetwork.InRoom && (Object.FindObjectOfType<ArmouredTitanController>() != null || Object.FindObjectOfType<FemaleTitanController>() != null || Object.FindObjectOfType<WarhammerController>() != null)) theirs = 1;
-            if (theirs > theirsWas) bossSince = Time.time;     // one more: it has its own five minutes
-            theirsWas = theirs;
-            if (theirs == 0) return false;
-            return Time.time - bossSince < 330f;               // they leave after five minutes. One that is left over must not stop everything for good
-        }
-
-        private static bool On(GameObject g) => g != null && g.activeInHierarchy;
 
         /// <summary>Alone the game makes a new one after every kill. Those that did not come do so when titans are switched on again.</summary>
         private static bool MorePrefix()

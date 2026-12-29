@@ -110,7 +110,11 @@ namespace DoggoLeveling
                 .Status("Coins", Coins).Pic("i_coins")
                 .Status("Leaderboard", () => Paint(FairPlay.Status(), FairPlay.Counts ? Green : Grey)).Tip("Kills with perks, the boomerang or thunder spears never count there, and are not in the game's own total.")
                 .Status("Perks, boomerang, spears", () => Link.Locked ? Paint("Locked: " + Link.LockedBy + " has no mod", Orange) : Paint("Unlocked", Green)).Id("LockState").Tip("They only work when everyone in the server has DoggoLeveling.")
-                .Text(NextAward).Id("NextAward");
+                .Text(NextAward).Id("NextAward")
+                .Header("Titans")
+                .Toggle("Titans come", Titans.Come).Tip("Off = the game makes no new ones. Those that are there stay until they are killed. Titan games still make theirs.")
+                .Toggle("Super Abnormals", Titans.Mad).Tip("Off = new titans are never the mad ones.")
+                .Text(() => Photon.Pun.PhotonNetwork.InRoom && !Photon.Pun.PhotonNetwork.IsMasterClient ? $"The host decides here. Titans: {(Titans.ComeNow ? "on" : "off")}. Super Abnormals: {(Titans.MadNow ? "on" : "off")}." : "For the servers you host, and when you play alone.").Id("TitansWho");
 
             p.Header("Challenges")
                 .Text(() => Small($"Each one gives {Progress.TaskXp} XP and {Progress.TaskCoins} coins. New ones in {Progress.TimeLeft()}.")).Id("ChallengeInfo");
@@ -473,7 +477,7 @@ namespace DoggoLeveling
                 .SubPage("Parkour", "parkour")
                 .SubPage("Races and rings", "races").Pic("i_race")
                 .Header("Titan games")
-                .SubPage("Titans on or off, waves, boss rush, titan rain, horde", "titans")
+                .SubPage("Waves, boss rush, titan rain, horde and size rounds", "titans")
                 .Header("More")
                 .SubPage("Lobby: shooting range and trophies", "lobby")
                 .SubPage("Game settings: minutes, health, points to win", "gameset").Id("HubSet");
@@ -544,10 +548,6 @@ namespace DoggoLeveling
                 .Header("Settings")
                 .Int("Titans at once in Horde and Rain", Games.HordeSize, 10, 80, 5)
                 .Int("Waves until a boss", Games.WaveBoss, 1, 20)
-                .Header("Titans on the map")
-                .Toggle("Titans come", Titans.Come).Tip("Off = the game makes no new ones. Those that are there stay until they are killed. The games above still make theirs.")
-                .Toggle("Super Abnormals", Titans.Mad).Tip("Off = new titans are never the mad ones.")
-                .Text(() => Photon.Pun.PhotonNetwork.InRoom && !Photon.Pun.PhotonNetwork.IsMasterClient ? $"The host decides here. Titans: {(Titans.ComeNow ? "on" : "off")}. Super Abnormals: {(Titans.MadNow ? "on" : "off")}." : "For the servers you host, and when you play alone.").Id("TitansWho")
                 .Header("Random events")
                 .Toggle("A random event every 4 minutes", Games.Events)
                 .Trigger("Random event now", () => Games.Event(), "Go").Flags(host);
