@@ -5,6 +5,7 @@
 //   Named handles are the game's own too (FULCRUM and so on), here with permission. They cover the grip as well.
 // Your choice in the game's own customize menu is never changed. Take ours off and it is back.
 using System;
+using System.IO;
 using System.Collections.Generic;
 using System.Reflection;
 using AoQShared;
@@ -103,13 +104,26 @@ namespace DoggoLeveling
         /// <summary>How often a pattern repeats on the handle. More = smaller.</summary>
         internal static BepInEx.Configuration.ConfigEntry<int> Repeat;
 
+        /// <summary>
+        /// A handle with your own picture, for you alone: three pictures in the folder BepInEx/config/DoggoLeveling-handle. It is not part of the mod and is never sent
+        /// to anybody: others see a plain handle in its main colour. Null if the pictures are not there.
+        /// </summary>
+        internal static Skin My;
+        private const int MyPlace = 9000;                             // its place in "wear_handle": far behind the list, so the list can grow
+        private static string MyFile(string name) => Path.Combine(Path.Combine(BepInEx.Paths.ConfigPath, "DoggoLeveling-handle"), name + ".jpg");
+
         internal static void Init()
         {
             Repeat = Plugin.Cfg.Bind("Grips and handles", "PatternRepeat", 12, new BepInEx.Configuration.ConfigDescription(
                 "How often the custom patterns repeat. More = smaller patterns.", new BepInEx.Configuration.AcceptableValueRange<int>(1, 30)));
             Repeat.SettingChanged += (_, __) => { foreach (var s in All) if (s.Paint != null && made.TryGetValue(s.Id, out var mat) && mat != null) Resize(mat); };
             // The two single fox handles are gone. The one with both was last, two places further on.
-            if (Progress.Get("wear_handle") > All.Length) Progress.Put("wear_handle", All.Length);
+            if (Progress.Get("wear_handle") > All.Length && Progress.Get("wear_handle") != MyPlace) Progress.Put("wear_handle", All.Length);
+            if (File.Exists(MyFile("my_handle")) && File.Exists(MyFile("my_handle_handle")) && File.Exists(MyFile("my_handle_grip")))
+            {
+                My = new Skin { Id = "my_handle", Name = "My own picture", Main = Rgb(0x4A3D2C), Painted = true };
+                My.Picture = Load(My.Id);
+            }
             foreach (var s in All)
                 if (s.Painted) s.Picture = Load(s.Id);                 // the small one, for the shop
                 else if (s.Custom) s.Picture = new Texture2D(Pixels, Pixels, TextureFormat.RGBA32, true) { name = "DoggoLeveling_" + s.Id, wrapMode = TextureWrapMode.Repeat, anisoLevel = 4, hideFlags = HideFlags.HideAndDontSave };
@@ -130,7 +144,7 @@ namespace DoggoLeveling
         /// <summary>A picture from inside the mod, or null.</summary>
         private static Texture2D Load(string name)
         {
-            using (var stream = typeof(Skins).Assembly.GetManifestResourceStream(name + ".jpg"))
+            using (var stream = name.StartsWith("my_handle") ? File.OpenRead(MyFile(name)) : typeof(Skins).Assembly.GetManifestResourceStream(name + ".jpg"))
             {
                 if (stream == null) { Safe.Log?.LogWarning(name + ".jpg is missing from the mod"); return null; }
                 var bytes = new System.IO.MemoryStream();
@@ -152,7 +166,7 @@ namespace DoggoLeveling
 
         private static readonly HashSet<string> earned = new HashSet<string>();      // by the game's achievements
 
-        internal static bool Have(Skin s) => Progress.Get("own_" + s.Id) == 1 || earned.Contains(s.Id);
+        internal static bool Have(Skin s) => s == My || Progress.Get("own_" + s.Id) == 1 || earned.Contains(s.Id);
         internal static int Bought { get { int c = 0; foreach (var s in All) if (Progress.Get("own_" + s.Id) == 1) c++; return c; } }
 
         private static string Slot(Skin s) => s.Grip ? "wear_grip" : "wear_handle";
@@ -161,6 +175,7 @@ namespace DoggoLeveling
         private static Skin Worn(bool grip)
         {
             int i = Progress.Get(grip ? "wear_grip" : "wear_handle") - 1;
+            if (!grip && i == MyPlace - 1) return My;
             return i >= 0 && i < All.Length && All[i].Grip == grip && Have(All[i]) ? All[i] : null;
         }
 
@@ -174,7 +189,7 @@ namespace DoggoLeveling
         internal static void Wear(Skin s)
         {
             if (!Have(s)) return;
-            Progress.Put(Slot(s), Array.IndexOf(All, s) + 1);
+            Progress.Put(Slot(s), s == My ? MyPlace : Array.IndexOf(All, s) + 1);
             next = 0f;
             Plugin.Say("You now use: " + s.Name);
         }
@@ -276,7 +291,7 @@ namespace DoggoLeveling
             }
         }
 
-        private static int Number(Skin s) => s != null && s.Custom ? Array.IndexOf(All, s) + 1 : 0;
+        private static int Number(Skin s) => s != null && s != My && s.Custom ? Array.IndexOf(All, s) + 1 : 0;
 
         /// <summary>The custom handle or grip a player says they wear, or null.</summary>
         private static Skin Theirs(Photon.Realtime.Player p, string key, bool grip)

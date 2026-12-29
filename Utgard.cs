@@ -29,7 +29,7 @@ namespace DoggoLeveling
             {
                 internal Shape S; internal float Reach, Wide; internal bool Leaves, Redo;
                 internal volatile int State;                      // 0 nothing yet, 1 unpacked and ready, -1 broken
-                internal Vector3[] V; internal Vector2[] Uv; internal Color[] C; internal int[] T, Lit, Few; internal int Tiny; internal float Low, High; internal List<Turned> Boxes;
+                internal Vector3[] V; internal Vector2[] Uv; internal Color[] C; internal int[] T, Lit, Few; internal int Tiny; internal float Low, High, X0, X1, Z0, Z1; internal List<Turned> Boxes;
                 internal Mesh Mesh, Lamps, Small;                  // Small: mugs, books, legs of chairs. Only drawn when you are near
             }
             private struct Pic { internal Material Mat; internal Texture Old; }
@@ -205,7 +205,8 @@ namespace DoggoLeveling
                     g.At.Add(new Quaternion(-g.Q.x, -g.Q.y, -g.Q.z, g.Q.w) * new Vector3(b[i], b[i + 1], b[i + 2]));
                     g.Size.Add(new Vector3(b[i + 3], b[i + 4], b[i + 5]) * 2f);
                 }
-                m.Low = 1e9f; m.High = -1e9f;
+                m.Low = m.X0 = m.Z0 = 1e9f; m.High = m.X1 = m.Z1 = -1e9f;
+                foreach (var o in v) { if (o.x < m.X0) m.X0 = o.x; if (o.x > m.X1) m.X1 = o.x; if (o.z < m.Z0) m.Z0 = o.z; if (o.z > m.Z1) m.Z1 = o.z; }
                 foreach (var o in v) { m.Wide = Mathf.Max(m.Wide, new Vector2(o.x, o.z).magnitude); if (o.y < m.Low) m.Low = o.y; if (o.y > m.High) m.High = o.y; }
                 int body = s.Tn - s.Glow;
                 float co = Mathf.Cos(yaw * Mathf.Deg2Rad), si = Mathf.Sin(yaw * Mathf.Deg2Rad);      // the moon as this shape sees it
@@ -732,22 +733,18 @@ namespace DoggoLeveling
             private static void Empty(Model m) { if (m.Mesh == null) return; m.V = null; m.Uv = null; m.C = null; m.T = m.Lit = m.Few = null; m.State = 0; }      // the mesh has them; the boxes stay small
 
             private static readonly float[] Smalls = { 10f, 16f, 24f, 32f, 42f, 55f };      // from how far away small things are drawn
-            private static readonly float[] ByGraphics = { 1.3f, 1.8f };
-            /// <summary>Nothing is thrown away. Small things deep in the mist are only not drawn, and with low graphics a bit earlier.</summary>
+            /// <summary>The whole map is always there, also what stands deep in the mist. Only what you cannot see is not drawn: in Greywatch the rooms behind walls and glass until you are 12 m from the building (nobody sees them from more than 9 m outside), in the old keep the small things.</summary>
             private static void See(Vector3 me)
             {
                 if (Time.time < nextSee) return;
                 nextSee = Time.time + 0.25f;
-                float mist = RenderSettings.fog && RenderSettings.fogMode == FogMode.Linear ? RenderSettings.fogEndDistance * 1.15f : 1e9f;
-                float clear = RenderSettings.fog && RenderSettings.fogMode == FogMode.Linear ? RenderSettings.fogStartDistance + 5f : 1e9f, few = Smalls[Mathf.Clamp(Detail.Level, 0, 5)];
+                float clear = RenderSettings.fog && RenderSettings.fogMode == FogMode.Linear ? RenderSettings.fogStartDistance + 5f : 1e9f, few = Grey ? 12f : Smalls[Mathf.Clamp(Detail.Level, 0, 5)];
                 foreach (var i in now.Items)
                 {
                     if (i.Looks == null) continue;
                     var m = Of(i);
-                    float most = m.Wide < 14f ? mist + m.Wide : 1e9f;
-                    if (Detail.Level < ByGraphics.Length && m.Reach < 300f) most = Mathf.Min(most, m.Reach * ByGraphics[Detail.Level]);
                     float d = Forest.Flat(me, i.At.x, i.At.z);
-                    bool hide = i.Hidden ? d > most - 8f : d > most;
+                    bool hide = false;
                     if (i.Main != null)
                     {
                         // all of it nearer than the mist: one layer is enough
@@ -757,8 +754,9 @@ namespace DoggoLeveling
                     }
                     if (i.Few != null)
                     {
-                        float dy = Mathf.Max(0f, Mathf.Max(me.y - i.At.y - m.High, i.At.y + m.Low - me.y)), by = Mathf.Max(0f, d - m.Wide);
-                        bool bare = by * by + dy * dy > (i.Bare ? few * few : (few + 6f) * (few + 6f));
+                        float dy = Mathf.Max(0f, Mathf.Max(me.y - i.At.y - m.High, i.At.y + m.Low - me.y)), turn = i.Yaw * Mathf.Deg2Rad, ex = me.x - i.At.x, ez = me.z - i.At.z, lx = ex * Mathf.Cos(turn) - ez * Mathf.Sin(turn), lz = ex * Mathf.Sin(turn) + ez * Mathf.Cos(turn);
+                        float bx = Mathf.Max(0f, Mathf.Max(m.X0 - lx, lx - m.X1)), bz = Mathf.Max(0f, Mathf.Max(m.Z0 - lz, lz - m.Z1)), by = Mathf.Sqrt(bx * bx + bz * bz);      // from its outline: a long hall is no big circle
+                        bool bare = by * by + dy * dy > (i.Bare ? few * few : (few + 4f) * (few + 4f));
                         if (bare != i.Bare || hide != i.Hidden) { i.Bare = bare; i.Few.enabled = !hide && !bare; }
                     }
                     if (hide == i.Hidden) continue;

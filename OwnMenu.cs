@@ -246,6 +246,7 @@ namespace DoggoLeveling
                 .Text(Small($"{Skins.Cost} coins each. Wear one handle and one grip at a time."));
             LookPage(menu, p, "looksmine", "Everything I own", "i_owned", "What you bought, and what you unlocked in the game.", Skins.All, true);
             var custom = new List<Skin>(Array.FindAll(Skins.All, s => s.Painted));
+            if (Skins.My != null) custom.Insert(0, Skins.My);
             custom.AddRange(Array.FindAll(Skins.All, s => s.Custom && !s.Grip && !s.Painted));
             const int onePage = 20;
             for (int i = 0; i * onePage < custom.Count; i++)
