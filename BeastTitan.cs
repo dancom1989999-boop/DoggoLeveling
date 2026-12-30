@@ -527,7 +527,7 @@ namespace DoggoLeveling
             else if (op == 1) { if (Games.Host && d.Length > 4 && d[2] is int limb && d[3] is float amount && d[4] is Vector3 at && Frost.Sees(who) && Fine(at) && Link.Few(who, "apehit", 4, 0.3f)) { Damage(limb, amount, at); } }
             else if (op == 2) { if (who.IsMasterClient && phase > Off) Escapes(); }
             else if (op == 3) { if (who.IsMasterClient && phase > Off && d.Length > 3 && d[2] is Vector3 a && d[3] is Vector3 w && Fine(a) && Fine(w)) Throws(a, w); }
-            else if (op == 5) { if (Link.Ready(who, "apeflare", 5f)) lookUntil = Time.time + 2f; }
+            else if (op == 5) Expect(who.ActorNumber);
             else if (op == 4) { if (d[2] is int v && v >= 0 && v < Voices.Length && phase > Off && (v > 3 || who.IsMasterClient) && Link.Ready(who, "apevoice" + v, 1f)) Speaks(v); }
             return true;
         }
@@ -961,7 +961,7 @@ namespace DoggoLeveling
         private static readonly Color BrownColour = new Color(0.36f, 0.19f, 0.07f);
         private static readonly System.Reflection.FieldInfo fColour = Safe.Field(typeof(NetworkFlareGun), "currentColour"), fRing = Safe.Field(typeof(NetworkFlareGun), "flareGunRing");
         private static NetworkFlareGun gun;
-        private static float nextGun, comesAt, lookUntil;
+        private static float nextGun, comesAt, nextLook;
         private static int colourWas;
 
         private static void FlareTick()
@@ -1032,12 +1032,25 @@ namespace DoggoLeveling
             }
         }
 
-        /// <summary>A brown flare of somebody else: here it is a white one that has just come.</summary>
+        // Brown flares of the others: here each one is a white flare that has just come, or comes in a moment. It is the newest white one of whoever fired it.
+        private sealed class Awaited { internal int Actor; internal float Until; }
+        private static readonly List<Awaited> awaited = new List<Awaited>();
+
+        private static void Expect(int actor) { if (awaited.Count < 16) awaited.Add(new Awaited { Actor = actor, Until = Time.time + 3f }); }
+
         private static void Smoke()
         {
-            if (Time.time > lookUntil) return;
-            var white = GameObject.Find("WhiteFlare-Network(Clone)/GreenFlareParticles");
-            if (white != null) { lookUntil = 0f; Trails(white.transform.parent.gameObject); }
+            if (awaited.Count == 0 || Time.time < nextLook) return;
+            nextLook = Time.time + 0.1f;
+            var views = Object.FindObjectsOfType<PhotonView>();
+            for (int i = awaited.Count - 1; i >= 0; i--)
+            {
+                PhotonView best = null;
+                foreach (var v in views)
+                    if (v.OwnerActorNr == awaited[i].Actor && v.name.StartsWith("WhiteFlare", StringComparison.Ordinal) && (best == null || v.ViewID > best.ViewID) && v.transform.Find("BrownFlareParticles") == null) best = v;
+                if (best != null) Trails(best.gameObject);
+                if (best != null || Time.time > awaited[i].Until) awaited.RemoveAt(i);
+            }
         }
 
         // ---- every frame ----

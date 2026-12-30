@@ -94,6 +94,7 @@ namespace DoggoLeveling
         {
             internal Look On;
             internal readonly Dictionary<Renderer, Material[]> Mats = new Dictionary<Renderer, Material[]>();
+            internal readonly Dictionary<MeshFilter, Mesh> Shapes = new Dictionary<MeshFilter, Mesh>();
             internal Color Flash, Over;
             internal GameObject Fx;
             internal bool Hidden;
@@ -162,6 +163,8 @@ namespace DoggoLeveling
                 if (b.On == null) return;
                 foreach (var kv in b.Mats) if (kv.Key != null) kv.Key.sharedMaterials = kv.Value;
                 b.Mats.Clear();
+                foreach (var kv in b.Shapes) if (kv.Key != null) kv.Key.sharedMesh = kv.Value;
+                b.Shapes.Clear();
                 if (flash != null) flash.flashColour = b.Flash;
                 if (glow != null) glow.overlayColor = b.Over;
                 b.On = null;
@@ -174,6 +177,7 @@ namespace DoggoLeveling
             {
                 var now = r.sharedMaterials;
                 if (main == null) main = r;
+                Shape(b, r.GetComponent<MeshFilter>(), l);
                 if (now.Length == 0 || now[0] == mat) continue;
                 b.Mats[r] = now;
                 var all = new Material[now.Length];
@@ -186,6 +190,53 @@ namespace DoggoLeveling
             bool want = fx && Effects.Value && l.Fx != "none" && main != null;
             if (want && b.Fx == null) b.Fx = Around(main, l);
             else if (!want && b.Fx != null) { Object.Destroy(b.Fx); b.Fx = null; }
+        }
+
+        // ---- the shapes: art/blades.bin, made by quest/tools/blades.py. Only what you see: the game works out every hit with its own boxes ----
+
+        private static readonly float[,] ends = { { -7.85f, 5.084f }, { -7.85f, 4.367f }, { 0.354f, 4.367f }, { -7.85f, 1.159f } };       // the game's blade: whole, without its root, the stub, the end that broke off
+        private static Mesh[] shapes;
+        private const string ShapeName = "DoggoLeveling_Shape";
+
+        private static void Shape(Before b, MeshFilter f, Look l)
+        {
+            var now = f != null ? f.sharedMesh : null;
+            if (now == null) return;
+            if (!now.name.StartsWith(ShapeName, StringComparison.Ordinal)) b.Shapes[f] = now;       // the game's own; also when it just put another one there
+            else if (!b.Shapes.TryGetValue(f, out now) || now == null) return;
+            if (shapes == null) shapes = Load();
+            var box = now.bounds;
+            int blade = Array.IndexOf(Blades, l), kind = -1;
+            for (int i = 0; i < 4; i++) if (Mathf.Abs(box.min.z - ends[i, 0]) < 0.05f && Mathf.Abs(box.max.z - ends[i, 1]) < 0.05f) kind = i;
+            if (kind < 0 || blade < 0 || blade * 4 + kind >= shapes.Length) { if (f.sharedMesh != now) f.sharedMesh = now; b.Shapes.Remove(f); return; }
+            var want = shapes[blade * 4 + kind];
+            if (f.sharedMesh != want) f.sharedMesh = want;
+        }
+
+        private static Mesh[] Load()
+        {
+            using (var s = typeof(Wear).Assembly.GetManifestResourceStream("blades.bin"))
+            {
+                if (s == null) { Safe.Log.LogWarning("The shapes of the blades are missing from the mod"); return new Mesh[0]; }
+                using (var r = new System.IO.BinaryReader(s))
+                {
+                    var all = new Mesh[r.ReadInt32() * 4];
+                    for (int k = 0; k < all.Length; k++)
+                    {
+                        int vn = r.ReadInt32(), tn = r.ReadInt32();
+                        Vector3[] v = new Vector3[vn], n = new Vector3[vn];
+                        var uv = new Vector2[vn];
+                        var t = new int[tn];
+                        for (int i = 0; i < vn; i++) v[i] = new Vector3(r.ReadInt16(), r.ReadInt16(), r.ReadInt16()) * (10f / 32767f);
+                        for (int i = 0; i < vn; i++) n[i] = new Vector3(r.ReadSByte(), r.ReadSByte(), r.ReadSByte()) / 127f;
+                        for (int i = 0; i < vn; i++) uv[i] = new Vector2(v[i].y / 12.934f * 4f + 0.5f, (5.084f - v[i].z) / 12.934f * 4f);
+                        for (int i = 0; i < tn; i++) t[i] = r.ReadUInt16();
+                        all[k] = new Mesh { name = ShapeName + k, hideFlags = HideFlags.HideAndDontSave, vertices = v, normals = n, uv = uv, triangles = t };
+                        all[k].RecalculateBounds();
+                    }
+                    return all;
+                }
+            }
         }
 
         private static void Cape(NetworkCosmetics nc, Look l)
@@ -228,7 +279,7 @@ namespace DoggoLeveling
                 float bright = Mathf.Max(px[i].r, Mathf.Max(px[i].g, px[i].b)) / 255f;
                 px[i].a = (byte)(255f * l.Glow * Mathf.Clamp01((bright - l.From) / Mathf.Max(0.05f, 1f - l.From)));
             }
-            t = new Texture2D(from.width, from.height, TextureFormat.RGBA32, true) { name = "DoggoLeveling_glow_" + l.Pic, wrapMode = TextureWrapMode.Repeat, anisoLevel = 4, hideFlags = HideFlags.HideAndDontSave };
+            t = new Texture2D(from.width, from.height, TextureFormat.RGBA32, true) { name = "DoggoLeveling_glow_" + l.Pic, wrapMode = TextureWrapMode.Mirror, anisoLevel = 4, hideFlags = HideFlags.HideAndDontSave };
             t.SetPixels32(px);
             t.Apply(true);
             return glowing[l.Pic] = t;

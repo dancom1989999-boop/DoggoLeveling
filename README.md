@@ -6,12 +6,21 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 > spears never count. Switch perks off in the Shop if you want your kills to count. See *Leaderboards* below.
 
 ## Download
-**[Download DoggoLeveling-1.79.0.zip](../../raw/main/DoggoLeveling-1.79.0.zip)** (version 1.79.0, test version)
+**[Download DoggoLeveling-1.80.0.zip](../../raw/main/DoggoLeveling-1.80.0.zip)** (version 1.80.0, test version)
 
 ## Install
 1. Install BepInEx 5 (x64) and start the game once.
-2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Games, Bosses, Shop, Pets, Awards and Settings.
+2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Play, Bosses, Maps, Shop, Me, Chat and Settings.
 3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. Delete any older DoggoLeveling folder there, so there is only one copy.
+
+## New in 1.80.0
+
+- **Every blade in the shop has its own 3D shape.** Ice with shards, a flame blade, broken lava rock, a lightning bolt, a dripping cleaver, a bat wing, a crescent with stars, a royal sword, crystals, a sabre with teeth, breaking waves, a sword with wings, a katana and a candy cane. They break like the game's own, the spare ones at your hips have them too, and other players with this mod see them. They are exactly as long as your normal blades and cut the same. Blades you already bought get their shape for free.
+- **A new menu, with fewer steps.** Home has a quick start: pick a game or a boss and start it right there. It remembers your last one.
+  - **PC:** eight tabs (Home, Play, Bosses, Maps, Shop, Me, Chat, Settings), and everything else is one step below. The shop has a page for each kind of thing.
+  - **Quest:** each group opens at the page where you left it, the stick moves faster, and a bar glides to the line you are on.
+- **Fixed: brown flares of other players.** Everyone with the mod now sees every brown flare in brown. Before, often only the host's was, and the others looked white.
+- **A third reward cape: ABB,** gold letters with a blue rose. Only the maker of the mod can give it.
 
 ## New in 1.79.0
 
