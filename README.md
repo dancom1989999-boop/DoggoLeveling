@@ -6,12 +6,16 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 > spears never count. Switch perks off in the Shop if you want your kills to count. See *Leaderboards* below.
 
 ## Download
-**[Download DoggoLeveling-1.82.0.zip](../../raw/main/DoggoLeveling-1.82.0.zip)** (version 1.82.0, test version)
+**[Download DoggoLeveling-1.82.1.zip](../../raw/main/DoggoLeveling-1.82.1.zip)** (version 1.82.1, test version)
 
 ## Install
 1. Install BepInEx 5 (x64) and start the game once.
 2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Play, Bosses, Maps, Shop, Me, Chat and Settings.
 3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. Delete any older DoggoLeveling folder there, so there is only one copy.
+
+## New in 1.82.1
+
+- **Quest: the crash in Shiganshina is found and fixed.** It came from the new look of the map, not from how big it is: the mod asked the game where a house is in a way that only works for another kind of thing. Every call to the game is checked now before it is made. If one is wrong, it is left out and written in the log, and the game goes on.
 
 ## New in 1.82.0
 
