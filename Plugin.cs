@@ -176,6 +176,7 @@ namespace DoggoLeveling
             try { Frost.Tick(); } catch (Exception e) { Safe.WarnOnce("frost", "frost titan: " + e); }
             try { Beasts.Tick(); } catch (Exception e) { Safe.WarnOnce("beasts", "bosses: " + e); }
             try { Ape.Tick(); } catch (Exception e) { Safe.WarnOnce("ape", "Beast Titan: " + e); }
+            try { Eren.Tick(); } catch (Exception e) { Safe.WarnOnce("eren", "Attack Titan: " + e); }
             try { Female.Tick(); } catch (Exception e) { Safe.WarnOnce("female", "Female Titan: " + e); }
             try { BossLooks.Tick(); } catch (Exception e) { Safe.WarnOnce("looks", "better bosses: " + e); }
             try { Rebels.Tick(); } catch (Exception e) { Safe.WarnOnce("rebels", "Captain Rusk: " + e); }

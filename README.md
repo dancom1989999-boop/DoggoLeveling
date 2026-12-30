@@ -1,17 +1,29 @@
 # DoggoLeveling
 
-Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 12 hours (from 75), 200 awards that pay coins, 25 pets, a basketball gym, a boomerang and thunder spears you buy with coins, eleven bosses, a dungeon, paintball with guns to buy, games for the host, and races.
+Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 12 hours (from 75), 202 awards that pay coins, 25 pets, a basketball gym, a boomerang and thunder spears you buy with coins, fifteen bosses, a dungeon, paintball with guns to buy, games for the host, and races.
 
 > **Careful: leaderboard.** While your perks are on, your kills do **not** count for the kill leaderboard. Kills with the boomerang or thunder
 > spears never count. Switch perks off in the Shop if you want your kills to count. See *Leaderboards* below.
 
 ## Download
-**[Download DoggoLeveling-1.82.1.zip](../../raw/main/DoggoLeveling-1.82.1.zip)** (version 1.82.1, test version)
+**[Download DoggoLeveling-1.83.0.zip](../../raw/main/DoggoLeveling-1.83.0.zip)** (version 1.83.0, test version)
 
 ## Install
 1. Install BepInEx 5 (x64) and start the game once.
 2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Play, Bosses, Maps, Shop, Me, Chat and Settings.
 3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. Delete any older DoggoLeveling folder there, so there is only one copy.
+
+## New in 1.83.0
+
+- **A new boss: the Attack Titan.** The model comes from the menu of Attack on Quest 0.3.1, 22 metres tall, and he moves with the real animations the game's own titans had in that version. PC and Quest players see the same fight.
+  - **Call him** with a **golden flare**: take out the flare gun, press **B** until its ring is gold, and shoot. He comes 3 seconds later. A **green flare** sends him away. Only the host's flares do this. Or use the menu: *Bosses*.
+  - **He is a boxer.** Left hook, heel kick, spinning kick, stomp, a sweep over the ground and a flying kick from 20 to 35 metres away. When you are far away he runs.
+  - **Cut one leg** until he goes down (one cut of 1,000, or a few weaker ones). Then **cut his nape: it counts three times**, and twice while he stands. No limit on how much damage you can do.
+  - At half of his health he gets **angry**: faster, and less rest. Nearly beaten he holds a hand over his nape, so go for his legs again.
+  - 12,000 health, more for every other player with this mod. The same reward, trophy and best times as the other bosses, and two new awards.
+- Everybody in the fight needs 1.83.0 or newer. For players with an older version the golden smoke is brown or white, and they can't see him.
+
+**Credit:** the Attack Titan's model, textures, animations and sounds are from Attack on Quest and are used with the permission of its makers. They are not mine, and they are not a release of the game.
 
 ## New in 1.82.1
 
@@ -800,4 +812,4 @@ Your progress is saved in `BepInEx/config/DoggoLeveling/progress.txt`.
 Menu icons: Font Awesome Free (fontawesome.com), CC BY 4.0, recoloured.
 
 ## Credits
-The Beast Titan (model, textures, animations, voice) is by the makers of Attack on Quest and is used with their permission. The better bosses are made from the game's own models and textures, also with their permission.
+The Beast Titan and the Attack Titan (models, textures, animations, sounds) are by the makers of Attack on Quest and are used with their permission. The better bosses are made from the game's own models and textures, also with their permission.

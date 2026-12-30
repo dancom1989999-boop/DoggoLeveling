@@ -148,6 +148,9 @@ namespace DoggoLeveling
             v = S("ape");
             A("ap1", 1, v, "What Would You Like To Drink?", "Beat the Beast Titan", 500);
             A("ap5", 5, v, "Pitcher's Mound", "Beat the Beast Titan 5 times", 1500);
+            v = S("eren");
+            A("er1", 1, v, "Keep Moving Forward", "Beat the Attack Titan", 500);
+            A("er5", 5, v, "Down For The Count", "Beat the Attack Titan 5 times", 1500);
 
             group = Groups[3];
             v = S("best_force");

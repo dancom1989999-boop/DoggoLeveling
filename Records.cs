@@ -13,7 +13,7 @@ namespace DoggoLeveling
 {
     internal static class Records
     {
-        internal static readonly string[] Stats = { "frost", "mountain", "monkey", "roc", "wyrm", "widow", "kraken", "ember", "golem", "samurai", "ripper", "jack", "rusk", "ape" };
+        internal static readonly string[] Stats = { "frost", "mountain", "monkey", "roc", "wyrm", "widow", "kraken", "ember", "golem", "samurai", "ripper", "jack", "rusk", "ape", "eren" };
         internal const int Limit = 300;
         internal static int Cost(int boss) => boss == Frost.BeastTitan ? 60 : 30;
         internal static readonly string[] Colours = { "As in the game", "White", "Red", "Orange", "Yellow", "Green", "Cyan", "Blue", "Purple", "Pink" };
@@ -154,7 +154,7 @@ namespace DoggoLeveling
             end = Time.time + 5f;                            // if it takes a moment
             Frost.Dismiss();
         }
-        private static string Name(int boss) => boss == Frost.BeastTitan ? "The Beast Titan" : boss == Frost.Commander ? "Captain Rusk" : "The boss";
+        private static string Name(int boss) => boss == Frost.AttackTitan ? "The Attack Titan" : boss == Frost.BeastTitan ? "The Beast Titan" : boss == Frost.Commander ? "Captain Rusk" : "The boss";
         internal static void HeardOver(int boss) { if (!Games.Host && boss >= 0 && boss < Stats.Length) Plugin.Show($"The time is over. {Name(boss)} is escaping!"); }
     }
 }

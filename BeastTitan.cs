@@ -159,7 +159,7 @@ namespace DoggoLeveling
         private static GameObject hammer, big;
         private static AudioClip thunder, bolts, fall, dead, stepClip;
         private static bool looked;
-        private static void Borrow()
+        internal static void Borrow()
         {
             if (looked) return;
             looked = true;
@@ -199,6 +199,9 @@ namespace DoggoLeveling
             Object.Destroy(g, lasts);
             return g;
         }
+        // the same for the Attack Titan
+        internal static GameObject Fx(string name, Vector3 at, float size, float lasts) => Effect(name == "DustParticleLarge" ? big : hammer, name, at, size, lasts);
+        internal static AudioClip ThunderClip => thunder; internal static AudioClip BoltsClip => bolts; internal static AudioClip FallClip => fall; internal static AudioClip DeadClip => dead; internal static AudioClip StepClip => stepClip;
         private static AudioSource mouthpiece;
         /// <summary>One of the game's sounds, from him. If this version does not have it, one of ours.</summary>
         private static void Sound(AudioClip clip, string ours, float volume = 1f, float pitch = 1f)
@@ -527,7 +530,7 @@ namespace DoggoLeveling
             else if (op == 1) { if (Games.Host && d.Length > 4 && d[2] is int limb && d[3] is float amount && d[4] is Vector3 at && Frost.Sees(who) && Fine(at) && Link.Few(who, "apehit", 4, 0.3f)) { Damage(limb, amount, at); } }
             else if (op == 2) { if (who.IsMasterClient && phase > Off) Escapes(); }
             else if (op == 3) { if (who.IsMasterClient && phase > Off && d.Length > 3 && d[2] is Vector3 a && d[3] is Vector3 w && Fine(a) && Fine(w)) Throws(a, w); }
-            else if (op == 5) Expect(who.ActorNumber);
+            else if (op == 5) Expect(who.ActorNumber, d[2] is int kind && kind == 2);
             else if (op == 4) { if (d[2] is int v && v >= 0 && v < Voices.Length && phase > Off && (v > 3 || who.IsMasterClient) && Link.Ready(who, "apevoice" + v, 1f)) Speaks(v); }
             return true;
         }
@@ -544,7 +547,7 @@ namespace DoggoLeveling
         }
 
         /// <summary>The bolt from the sky he leaves with.</summary>
-        private static void Thunder(Vector3 at)
+        internal static void Thunder(Vector3 at)
         {
             if (bolts != null && Sfx.Volume != null && Sfx.Volume.Value > 0f)
             {
@@ -767,7 +770,7 @@ namespace DoggoLeveling
         }
 
         private static float nextBlood;
-        private static void Blood(Vector3 at, int n)
+        internal static void Blood(Vector3 at, int n)
         {
             var g = Time.time > nextBlood ? Effect(hammer, "StrikeBlood", at, 2.5f, 4f) : null;
             if (g != null)
@@ -953,16 +956,16 @@ namespace DoggoLeveling
             return found != Vector3.zero;
         }
 
-        // ---- the brown flare ----
+        // ---- the brown and the golden flare ----
         // The game's gun has five colours in a server: red, green, black, purple, white. Brown is the sixth, for him, like the game's own brown flare of single player in 0.5.0h.
-        // For players without the mod it is a white one: that is what the game knows.
+        // Gold is the seventh, for the Attack Titan. For players without the mod both are white ones: that is what the game knows.
 
-        private const int Green = 1, Brown = 5;
-        private static readonly Color BrownColour = new Color(0.36f, 0.19f, 0.07f);
+        private const int Green = 1, White = 4, Brown = 5, Gold = 6;
+        private static readonly Color BrownColour = new Color(0.36f, 0.19f, 0.07f), GoldColour = new Color(1f, 0.72f, 0.08f);
         private static readonly System.Reflection.FieldInfo fColour = Safe.Field(typeof(NetworkFlareGun), "currentColour"), fRing = Safe.Field(typeof(NetworkFlareGun), "flareGunRing");
         private static NetworkFlareGun gun;
         private static float nextGun, comesAt, nextLook;
-        private static int colourWas;
+        private static int colourWas, comes;
 
         private static void FlareTick()
         {
@@ -976,14 +979,14 @@ namespace DoggoLeveling
                 if (gun == null) return;
             }
             var all = gun.flareColours;
-            if (all != null && all.Length == Brown) { var more = new GameObject[Brown + 1]; Array.Copy(all, more, Brown); more[Brown] = all[Brown - 1]; gun.flareColours = more; }
+            if (all != null && all.Length > White && all.Length <= Gold) { var more = new GameObject[Gold + 1]; for (int i = 0; i <= Gold; i++) more[i] = all[Mathf.Min(i, White)]; gun.flareColours = more; }
             int colour = Safe.Get<int>(gun, fColour);
             if (colour != colourWas)
             {
                 colourWas = colour;
-                if (colour == Brown) { var ring = Safe.Get<Material>(gun, fRing); if (ring != null) ring.color = BrownColour; Plugin.Show("Brown flare: the Beast Titan"); Safe.Log?.LogInfo("the flare gun is on brown"); }
+                if (colour == Brown || colour == Gold) { var ring = Safe.Get<Material>(gun, fRing); if (ring != null) ring.color = colour == Gold ? GoldColour : BrownColour; Plugin.Show(colour == Gold ? "Golden flare: the Attack Titan" : "Brown flare: the Beast Titan"); }
             }
-            if (comesAt > 0f && t > comesAt) { comesAt = 0f; if (Games.Host && !Frost.Here) Frost.Summon(Frost.BeastTitan); }
+            if (comesAt > 0f && t > comesAt) { comesAt = 0f; if (Games.Host && !Frost.Here) Frost.Summon(comes); }
         }
 
         internal static void Init(Harmony h) =>
@@ -995,23 +998,25 @@ namespace DoggoLeveling
             try
             {
                 if (gun == null || __result == null || __0 == null || !__0.Contains("Flare") || __4 != null && __4.Length > 0 || Rebels.Here) return;
-                if (colourWas == Brown && __0.StartsWith("WhiteFlare", StringComparison.Ordinal))
+                bool gold = colourWas == Gold;
+                if ((colourWas == Brown || gold) && __0.StartsWith("WhiteFlare", StringComparison.Ordinal))
                 {
-                    Safe.Log?.LogInfo("a brown flare");
-                    Link.SendOwn("ape", 5, 1);
-                    Trails(__result);
-                    if (!Games.Host) Plugin.Show("Only the host's brown flare calls the Beast Titan");
-                    else if (!Frost.Here) { if (comesAt <= 0f) comesAt = Time.time + 3f; }
-                    else if (!Here) Plugin.Show("There is a boss here already");
+                    Safe.Log?.LogInfo(gold ? "a golden flare" : "a brown flare");
+                    Link.SendOwn("ape", 5, gold ? 2 : 1);
+                    Trails(__result, gold);
+                    if (!Games.Host) Plugin.Show(gold ? "Only the host's golden flare calls the Attack Titan" : "Only the host's brown flare calls the Beast Titan");
+                    else if (!Frost.Here) { comes = gold ? Frost.AttackTitan : Frost.BeastTitan; if (comesAt <= 0f) comesAt = Time.time + 3f; }
+                    else if (!(gold ? Eren.Here : Here)) Plugin.Show("There is a boss here already");
                 }
-                else if (colourWas == Green && Games.Host && Here && __0.StartsWith("GreenFlare", StringComparison.Ordinal)) Dismiss();
+                else if (colourWas == Green && Games.Host && (Here || Eren.Here) && __0.StartsWith("GreenFlare", StringComparison.Ordinal)) Frost.Dismiss();
             }
             catch (Exception e) { Safe.WarnOnce("apeflare", "brown flare: " + e); }
         }
-        private static Texture2D puff;
+        private static readonly Texture2D[] puffs = new Texture2D[2];
         /// <summary>The flare keeps the game's own smoke, only brown, like the brown flare of single player in 0.5.0h. Its shader takes no colour, so the soft puff itself is brown.</summary>
-        private static void Trails(GameObject flare)
+        private static void Trails(GameObject flare, bool gold)
         {
+            var puff = puffs[gold ? 1 : 0];
             if (puff == null)
             {
                 const int n = 64;
@@ -1020,10 +1025,11 @@ namespace DoggoLeveling
                 for (int y = 0; y < n; y++) for (int x = 0; x < n; x++)
                 {
                     float r = new Vector2(x - 31.5f, y - 31.5f).magnitude / 31f, a = r < 1f ? (1f - r) * (1f - r) : 0f;
-                    c[y * n + x] = new Color(0.5f * a, 0.25f * a, 0f, a);
+                    c[y * n + x] = gold ? new Color(a, 0.7f * a, 0.06f * a, a) : new Color(0.5f * a, 0.25f * a, 0f, a);
                 }
                 puff.SetPixels(c);
                 puff.Apply(true, true);
+                puffs[gold ? 1 : 0] = puff;
             }
             foreach (var p in flare.GetComponentsInChildren<ParticleSystemRenderer>(true))
             {
@@ -1033,10 +1039,10 @@ namespace DoggoLeveling
         }
 
         // Brown flares of the others: here each one is a white flare that has just come, or comes in a moment. It is the newest white one of whoever fired it.
-        private sealed class Awaited { internal int Actor; internal float Until; }
+        private sealed class Awaited { internal int Actor; internal bool Gold; internal float Until; }
         private static readonly List<Awaited> awaited = new List<Awaited>();
 
-        private static void Expect(int actor) { if (awaited.Count < 16) awaited.Add(new Awaited { Actor = actor, Until = Time.time + 3f }); }
+        private static void Expect(int actor, bool gold) { if (awaited.Count < 16) awaited.Add(new Awaited { Actor = actor, Gold = gold, Until = Time.time + 3f }); }
 
         private static void Smoke()
         {
@@ -1048,7 +1054,7 @@ namespace DoggoLeveling
                 PhotonView best = null;
                 foreach (var v in views)
                     if (v.OwnerActorNr == awaited[i].Actor && v.name.StartsWith("WhiteFlare", StringComparison.Ordinal) && (best == null || v.ViewID > best.ViewID) && v.transform.Find("BrownFlareParticles") == null) best = v;
-                if (best != null) Trails(best.gameObject);
+                if (best != null) Trails(best.gameObject, awaited[i].Gold);
                 if (best != null || Time.time > awaited[i].Until) awaited.RemoveAt(i);
             }
         }

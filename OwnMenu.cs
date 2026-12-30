@@ -71,6 +71,7 @@ namespace DoggoLeveling
             BeastPage(menu.Page("jack", "Giant Lumberjack"), Beasts.Jack);
             RuskPage(menu.Page("rusk", "Captain Rusk"));
             ApePage(menu.Page("ape", "Beast Titan"));
+            ErenPage(menu.Page("eren", "Attack Titan"));
             QuestPage(menu.Page("quests", "Quests, skills, prestige"));
             StylePage(menu, menu.Page("style", "Hats, trails, titles"));
             ClanPage(menu.Page("clan", "Clan and gifts"));
@@ -957,11 +958,44 @@ namespace DoggoLeveling
                 .Text(Small("Everyone in the fight needs 1.66 or newer, others can't see him."));
         }
 
+        /// <summary>The Attack Titan: see AttackTitan.cs.</summary>
+        private static void ErenPage(PageBuilder p)
+        {
+            const EntryFlags host = EntryFlags.MasterOnly | EntryFlags.InRoomOnly;
+            p.Text(Frost.Status).Id("BossStatus")
+                .Trigger("Summon the Attack Titan", () => Frost.Summon(Frost.AttackTitan), "Summon").Flags(host).When(() => !Frost.Here).Tip("On every normal map, in every version of the game. PC and Quest players see the same fight.")
+                .Trigger("Send him away", () => Frost.Dismiss(), "Send away").Flags(host).When(() => Frost.Here)
+                .Trigger("Take me there", () => Frost.GoThere(), "Go").When(() => Eren.Here)
+                .Text("Or with a flare: press B with the flare gun in your hand until its ring is " + Paint("gold", Gold) + ", and shoot. He comes 3 seconds later. A " + Paint("green", Green) + " flare sends him away. Only the host's flares do this.")
+                .Header("Tell him what to do").When(() => Eren.Here)
+                .Trigger("Come to me", () => Eren.Order(-1), "Come").Flags(host).When(() => Eren.Here)
+                .Trigger("Left hook", () => Eren.Order(Eren.Hook), "Punch").Flags(host).When(() => Eren.Here)
+                .Trigger("Spinning kick", () => Eren.Order(Eren.Spin), "Kick").Flags(host).When(() => Eren.Here)
+                .Trigger("Flying kick", () => Eren.Order(Eren.Jump), "Jump").Flags(host).When(() => Eren.Here)
+                .Trigger("Stomp", () => Eren.Order(Eren.Stomp), "Stomp").Flags(host).When(() => Eren.Here)
+                .Header("How to beat him")
+                .Text("He is 22 metres tall and has 12,000 health, and " + Paint("75% more for every other player", Gold) + " who has DoggoLeveling. Every cut hurts him, wherever it lands, and harder cuts do more damage, with no limit.")
+                .Text("<b>His legs:</b> a " + Paint("cut of 1,000 or more", Gold) + ", or a few weaker ones on the same leg, and he goes down for 8 seconds. After that his legs hold for 10 seconds.")
+                .Text("<b>His nape:</b> it counts " + Paint("twice", Gold) + " while he stands and " + Paint("three times", Gold) + " while he is down. Look for the steam.")
+                .Text("<b>Angry:</b> at half of his health he roars. From then on he is faster and rests less.")
+                .Text("<b>Nearly beaten:</b> he walks bent over and holds a hand on his nape. It only counts once now, until you cut his legs again.")
+                .Header("His attacks")
+                .Text("<b>Stomp and sweep:</b> when you are on the ground near him. Go up.")
+                .Text("<b>Left hook, heel kick and spinning kick:</b> when you are in front of him and up in the air. Get behind him.")
+                .Text("<b>Flying kick:</b> from 20 to 35 metres away. He ducks first: then move to the side.")
+                .Text("<b>One hit and you are dead.</b>")
+                .Header("Reward")
+                .Text($"Every player in the server who has DoggoLeveling gets {Paint(Frost.WinCoins.ToString("N0") + " coins", Gold)} and {Paint(Frost.WinXp.ToString("N0") + " XP", Green)}.")
+                .Header("Credit")
+                .Text(Eren.Credit)
+                .Text(Small("Everyone in the fight needs 1.83 or newer, others can't see him."));
+        }
+
         // ---- hard bosses, two at once, the boss rush, trophies ----
 
         private static int pairWith;
-        private static string BossName(int i) => i == Frost.BeastTitan ? Ape.Name : i == Frost.Commander ? Rebels.Name : i < 2 ? Frost.Names[i] : Beasts.Name(i - 2);
-        private static string BossStat(int i) => i == Frost.BeastTitan ? Ape.Stat : i == Frost.Commander ? Rebels.Stat : i == 0 ? "frost" : i == 1 ? "mountain" : Beasts.Stat(i - 2);
+        private static string BossName(int i) => i == Frost.AttackTitan ? Eren.Name : i == Frost.BeastTitan ? Ape.Name : i == Frost.Commander ? Rebels.Name : i < 2 ? Frost.Names[i] : Beasts.Name(i - 2);
+        private static string BossStat(int i) => i == Frost.AttackTitan ? Eren.Stat : i == Frost.BeastTitan ? Ape.Stat : i == Frost.Commander ? Rebels.Stat : i == 0 ? "frost" : i == 1 ? "mountain" : Beasts.Stat(i - 2);
 
         private static void BossesPage(MenuBuilder menu, PageBuilder p)
         {
@@ -995,10 +1029,11 @@ namespace DoggoLeveling
                 "It tears the back wall in two and waits outside. First cut the glowing napes of its titans, then tear its slabs off with your hooks.",
                 "He sleeps in the giant house. Cut the glowing notch in both his boots, then pull a burning tree down on him.",
                 "She points at one of you, and all her soldiers come. Your flare gun is a pistol. Dodge her lunge, or shoot the three buckles off her coat.",
-                "The real one of the game. Cut off his arms and legs, and stay away when he throws. Or shoot a brown flare to call him."
+                "The real one of the game. Cut off his arms and legs, and stay away when he throws. Or shoot a brown flare to call him.",
+                "A boxer with fists and feet. Cut one leg until he falls, then his nape: it counts three times. Or shoot a golden flare to call him."
             };
-            var pages = new[] { "frost", "mountain", "monkey", "roc", "wyrm", "widow", "kraken", "ember", "golem", "samurai", "ripper", "jack", "rusk", "ape" };
-            var groups = new[] { new[] { 0, 1, 13 }, new[] { 2, 8, 9 }, new[] { 3, 4, 5, 6, 7 }, new[] { 10, 11, 12 } };
+            var pages = new[] { "frost", "mountain", "monkey", "roc", "wyrm", "widow", "kraken", "ember", "golem", "samurai", "ripper", "jack", "rusk", "ape", "eren" };
+            var groups = new[] { new[] { 0, 1, 13, 14 }, new[] { 2, 8, 9 }, new[] { 3, 4, 5, 6, 7 }, new[] { 10, 11, 12 } };
             var titles = new[] { "Titans", "Giants", "Beasts", "Only on one map" };
             var where = new Dictionary<int, string> { { 10, "Shiganshina" }, { 11, "Better Titan Forest" }, { 12, "Training" } };
             for (int g = 0; g < groups.Length; g++)
@@ -1042,7 +1077,7 @@ namespace DoggoLeveling
                 .Text(Small("Your best time for each boss is kept: alone, together, and on hard. A gold star = you did it without dying. It doesn't count in the boss rush, with two at once, or if you came later.")).Id("ClockInfo");
             for (int i = 0; i < Records.Stats.Length; i++) { int k = i; p.Status(BossName(k), () => Records.Line(k)).Id("Best" + k).When(() => Records.Line(k).Length > 0); }
             p.Header("Trophies");
-            for (int i = 0; i <= Frost.BeastTitan; i++)
+            for (int i = 0; i <= Frost.AttackTitan; i++)
             {
                 int k = i;
                 p.Status(BossName(k), () =>
