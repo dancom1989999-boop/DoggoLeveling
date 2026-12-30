@@ -129,11 +129,11 @@ namespace DoggoLeveling
                 .Text(() => Photon.Pun.PhotonNetwork.InRoom && !Photon.Pun.PhotonNetwork.IsMasterClient ? $"The host decides here. Titans: {(Titans.ComeNow ? "on" : "off")}. Super Abnormals: {(Titans.MadNow ? "on" : "off")}." : "For the servers you host, and when you play alone.").Id("TitansWho");
 
             p.Header("Challenges")
-                .Text(() => Small($"Each one gives {Progress.TaskXp} XP and {Progress.TaskCoins} coins. New ones in {Progress.TimeLeft()}.")).Id("ChallengeInfo");
+                .Text(() => Small($"Harder ones pay more, and all three together {Worth.Sweep} on top. New ones in {Progress.TimeLeft()}.")).Id("ChallengeInfo");
             for (int i = 0; i < 3; i++)
             {
                 int k = i;
-                p.Text(() => $"<b>{k + 1}.</b> " + Progress.TaskText(k)).Id("ChallengeText" + k)
+                p.Text(() => $"<b>{k + 1}.</b> {Progress.TaskText(k)}  {Paint(Progress.TaskPart(k) >= 1f ? "done" : $"+{Progress.TaskPay(k):N0}", Progress.TaskPart(k) >= 1f ? Green : Gold)}").Id("ChallengeText" + k)
                     .Progress("Done", () => Progress.TaskPart(k), () => Progress.TaskCount(k)).Id("Challenge" + k);
             }
             p.Trigger("Swap all three now", () => Progress.Refresh(), "Swap").Confirm("Swap all three for new ones? Progress on unfinished ones is lost.")
@@ -176,13 +176,21 @@ namespace DoggoLeveling
                 .Text("<b>Maps:</b> the better maps.  <b>Me:</b> quests, skills, awards, stats, clan and everything you own.  <b>Chat:</b> write to the others.");
             var help = menu.Page("help", "How it works");
             help.Header("How you earn coins")
-                .Text($"<b>Kills:</b> {Paint(Progress.KillCoins.ToString(), Gold)} for a titan, 12 for a crawler, 15 for an abnormal. {Progress.HardCoins} more for a hard cut, and 1 more for each kill in a row, up to {Progress.ComboCoins}.")
-                .Text($"<b>Challenges:</b> {Paint("400", Gold)} each.  <b>The game's own bosses:</b> {Paint(Progress.BossCoins.ToString(), Gold)}.  <b>A new level:</b> {Paint(Progress.LevelCoins.ToString(), Gold)}.")
-                .Text($"<b>Bosses:</b> {Paint(Frost.WinCoins.ToString("N0"), Gold)} for every player in the server.  <b>Dungeon:</b> {Paint(Progress.RoomCoins(1).ToString(), Gold)} to {Paint(Progress.RoomCoins(20).ToString(), Gold)} a room for everyone in it, three times that with a mini boss.")
-                .Text($"<b>Winning a game:</b> {Paint(Progress.WinCoins.ToString(), Gold)}.  <b>Awards:</b> 100 to 5,000 each.")
-                .Text(Small("What things cost: a perk level 100 to 500, handles 250, blades and capes 800 to 3,000, pets 1,500 to 12,000, paint guns 1,000 to 5,000, boomerang and thunder spears 6,000 each, dungeon weapons, spells and upgrades 2,000 to 6,000."));
+                .Text(Small("Coins and XP always come together, the same number of both. A minute of play is worth about 150, whatever you do, and harder things pay more."))
+                .Text($"<b>Kills:</b> {Paint(Worth.Titan.ToString(), Gold)} for a titan, {Worth.Crawler} for a crawler, {Worth.Abnormal} for an abnormal. {Worth.Hard} more for a hard cut, and 1 more for each kill in a row, up to {Worth.Row}.")
+                .Text($"<b>Bosses:</b> {Paint(N(Worth.GameBoss), Gold)} for one of the game, {Paint(N(Worth.Boss), Gold)} for a big one, {Paint(N(Worth.BigBoss), Gold)} for the Wall Ripper, the Giant Lumberjack, Captain Rusk, the Beast Titan and the Attack Titan. Twice as much on hard, half in the boss rush and with two at once. If a big one gets away, up to half for what you did to it.")
+                .Text($"<b>Games:</b> {Paint(Worth.Minute.ToString(), Gold)} a minute for everyone who plays, twice as much for who wins, for up to {Worth.LongestGame} minutes.")
+                .Text($"<b>Dungeon:</b> {Paint(Worth.Room(1).ToString(), Gold)} to {Paint(Worth.Room(30).ToString(), Gold)} a room, twice that with a mini boss, {N(Worth.Dragon)} for the dragon, and what is in the chests. <b>Waves:</b> {Paint(Worth.Wave(1).ToString(), Gold)} to {Paint(Worth.Wave(20).ToString(), Gold)}, {N(Worth.Castle)} for the castle. A quarter less on easy, half more on nightmare.")
+                .Text($"<b>Challenges:</b> {Paint("250 to 650", Gold)}, by how hard they are.  <b>Quests:</b> {Paint(N(Worth.Quest), Gold)} a day, {Paint(N(Worth.Weekly), Gold)} for the one of the week.  <b>Awards:</b> 100 to 20,000, once.")
+                .Text($"<b>A new level:</b> ten times its number in coins, and every fifth level fifty times: {N(Worth.Level(20))} for level 20.")
+                .Header("What things cost")
+                .Text(Small($"A perk: {N(Worth.PerkCost(1))}, {N(Worth.PerkCost(2))}, {N(Worth.PerkCost(3))}, {N(Worth.PerkCost(4))} and {N(Worth.PerkCost(5))} for its five levels, from your level 1, {Worth.PerkNeeds(2)}, {Worth.PerkNeeds(3)}, {Worth.PerkNeeds(4)} and {Worth.PerkNeeds(5)}. Handles and grips 500 to 1,500, blades 750 to 6,000, capes 500 to 4,000, cloak shapes 500 to 6,000, hats, trails and kill effects 1,000 to 10,000, pets 1,500 to 15,000, paint guns 1,500 to 6,000, dungeon weapons and upgrades 2,500 to 6,000, the boomerang {N(Worth.Boomerang)}, thunder spears {N(Worth.Spears)}."));
 
         }
+
+        private static string N(int v) => v.ToString("N0");
+        /// <summary>What a big boss pays, for the page about it.</summary>
+        private static string BossPay(int boss, string also) => $"Every player in the server who has DoggoLeveling gets {Paint(N(Worth.BossOf(boss)) + " coins", Gold)} and {Paint(N(Worth.BossOf(boss)) + " XP", Green)}{also}. Twice as much on hard. If the time runs out, you still get up to half, by how much health it lost.";
 
         private static void MePage(PageBuilder p)
         {
@@ -304,7 +312,7 @@ namespace DoggoLeveling
                 .Trigger("Take all perks off", () => Progress.RemoveAll(), "Remove all").Confirm("Remove every perk? You get all their coins back.");
 
             p = menu.Page("handles", "Handles and grips");
-            p.Text(Small($"{Skins.Cost} coins each. Wear one handle and one grip at a time."));
+            p.Text(Small("500 to 1,500 coins. Wear one handle and one grip at a time."));
             LookPage(menu, p, "looksmine", "Everything I own", "i_owned", "What you bought, and what you unlocked in the game.", Skins.All, true);
             var custom = new List<Skin>(Array.FindAll(Skins.All, s => s.Painted));
             custom.AddRange(Array.FindAll(Skins.All, s => s.Custom && !s.Grip && !s.Painted));
@@ -331,10 +339,11 @@ namespace DoggoLeveling
             string id = perk.Id;
             for (int l = 0; l < Progress.MaxPerk; l++)
             {
-                int have = l, cost = Progress.Cost(l + 1);
-                p.Trigger($"{perk.Name}  {Small($"level {have} of {Progress.MaxPerk}")}", () => Progress.Buy(id), cost + " coins").Pic("i_" + id).Id($"Buy_{id}_{have}")
+                int have = l, cost = Worth.PerkCost(l + 1), need = Worth.PerkNeeds(l + 1);
+                string wants = (perk.NeedsBoomerang ? "You need the Boomerang, " : "You need ") + (need > 1 ? $"level {need} and " : "") + $"{cost:N0} coins";
+                p.Trigger($"{perk.Name}  {Small($"level {have} of {Progress.MaxPerk}")}", () => Progress.Buy(id), $"{cost:N0} coins").Pic("i_" + id).Id($"Buy_{id}_{have}")
                     .When(() => Progress.Owned(id) == have)
-                    .EnabledWhen(() => Progress.Get("coins") >= cost && (!perk.NeedsBoomerang || Boomerang.Owned), perk.NeedsBoomerang ? "You need the Boomerang and enough coins" : "Not enough coins yet");
+                    .EnabledWhen(() => Progress.Get("coins") >= cost && Progress.Level >= need && (!perk.NeedsBoomerang || Boomerang.Owned), wants);
             }
             p.Status(perk.Name, () => Paint("Maxed out", Green)).Pic("i_" + id).Id("Max_" + id).When(() => Progress.Owned(id) >= Progress.MaxPerk)
                 .Text(Small(perk.Text)).Id("About_" + id);
@@ -353,7 +362,7 @@ namespace DoggoLeveling
             {
                 var s = skin;
                 if (!ownedOnly)
-                    Row(p.Trigger(s.Name, () => Skins.Buy(s), Skins.Cost + " coins"), s, "Buy_").When(() => !Skins.Have(s)).EnabledWhen(() => Progress.Get("coins") >= Skins.Cost, "Not enough coins yet");
+                    Row(p.Trigger(s.Name, () => Skins.Buy(s), $"{Skins.Cost(s):N0} coins"), s, "Buy_").When(() => !Skins.Have(s)).EnabledWhen(() => Progress.Get("coins") >= Skins.Cost(s), "Not enough coins yet");
                 Row(p.Trigger(s.Name, () => Skins.Wear(s), "Wear"), s, "Wear_").When(() => Skins.Have(s) && !Skins.Wears(s));
                 Row(p.Trigger(s.Name + "  " + Paint("on", Green), () => Skins.TakeOff(s), "Take off"), s, "Off_").When(() => Skins.Wears(s));
             }
@@ -688,7 +697,7 @@ namespace DoggoLeveling
             p.Text("For the games you host.")
                 .Header("All player games")
                 .Int("Minutes", Games.Minutes, 1, 30)
-                .Text(() => $"The winning team gets {Paint(Progress.WinCoins + " coins", Gold)} and {Paint(Progress.WinXp + " XP", Green)} each.").Id("GameReward")
+                .Text(() => $"Everyone who plays gets {Paint(Worth.Minute + " coins", Gold)} and {Paint(Worth.Minute + " XP", Green)} a minute, and who wins twice as much. Up to {Worth.LongestGame} minutes count.").Id("GameReward")
                 .Toggle("Tag and Hide: include players without the mod", Games.Everyone).Tip("They don't see any messages, so tell them.")
                 .Header("Blades")
                 .Int("Health in blade fights", Games.FightHealth, 1, 20).Tip("Also in king of the hill and battle royale.")
@@ -761,7 +770,7 @@ namespace DoggoLeveling
                     .Text("<b>Cold breath:</b> makes you slow. And stay away from its feet.");
             p.Text("<b>One hit and you are dead.</b> Harder cuts do more damage, with no limit.")
                 .Header("Reward")
-                .Text($"Every player in the server who has DoggoLeveling gets {Paint(Frost.WinCoins.ToString("N0") + " coins", Gold)} and {Paint(Frost.WinXp.ToString("N0") + " XP", Green)}, also those who did not get a cut in.")
+                .Text(BossPay(hill ? 1 : 0, ", also those who did not get a cut in"))
                 .Text(Small(hill ? "It has more health when more players have DoggoLeveling. Its slams break houses, and they come back later. Others see a giant titan without the forest, and can't hurt it."
                     : "It has more health when more players have DoggoLeveling. Its slams break houses, and they come back later. Only they can see it."));
             if (hill) p.Header("More bosses").When(() => Spawner.Beast != null)
@@ -901,7 +910,7 @@ namespace DoggoLeveling
                     .Text("<b>Roofs:</b> she jumps on a roof and shoots webs from up there.");
             p.Text("<b>One hit and you are dead.</b> Harder cuts do more damage, with no limit.")
                 .Header("Reward")
-                .Text($"Every player in the server who has DoggoLeveling gets {Paint(Frost.WinCoins.ToString("N0") + " coins", Gold)} and {Paint(Frost.WinXp.ToString("N0") + " XP", Green)}, also those who did not get a cut in.")
+                .Text(BossPay(which + 2, ", also those who did not get a cut in"))
                 .Text(Small("It has more health when more players have DoggoLeveling. Broken houses and trees come back after a while. Everyone needs 1.33 or newer, or they see something else than you."));
         }
 
@@ -925,7 +934,7 @@ namespace DoggoLeveling
                 .Text("<b>Help:</b> twice she points and calls six more soldiers.")
                 .Text("<b>One hit and you are dead</b>, but you come back to the yard. Harder cuts do more damage, with no limit.")
                 .Header("Reward")
-                .Text($"Every player in the server who has DoggoLeveling gets {Paint(Frost.WinCoins.ToString("N0") + " coins", Gold)} and {Paint(Frost.WinXp.ToString("N0") + " XP", Green)}, also those who did not hit her.")
+                .Text(BossPay(Frost.Commander, ", also those who did not hit her"))
                 .Text(Small("Everyone in the fight needs 1.51 or newer. Quest and PC players can fight together."));
         }
 
@@ -957,7 +966,7 @@ namespace DoggoLeveling
                 .Text("<b>His own limbs:</b> he picks up an arm or a leg you cut off, and throws that.")
                 .Text("<b>One hit and you are dead.</b>")
                 .Header("Reward")
-                .Text($"Every player in the server who has DoggoLeveling gets {Paint(Frost.WinCoins.ToString("N0") + " coins", Gold)} and {Paint(Frost.WinXp.ToString("N0") + " XP", Green)}.")
+                .Text(BossPay(Frost.BeastTitan, ""))
                 .Header("Credit")
                 .Text(Ape.Credit)
                 .Text(Small("Everyone in the fight needs 1.86 or newer."));
@@ -992,7 +1001,7 @@ namespace DoggoLeveling
                 .Text("<b>While he burns:</b> five fast punches and a great one, and fire runs along the ground when his fists hit it.")
                 .Text("<b>One hit and you are dead.</b>")
                 .Header("Reward")
-                .Text($"Every player in the server who has DoggoLeveling gets {Paint(Frost.WinCoins.ToString("N0") + " coins", Gold)} and {Paint(Frost.WinXp.ToString("N0") + " XP", Green)}.")
+                .Text(BossPay(Frost.AttackTitan, ""))
                 .Header("Credit")
                 .Text(Eren.Credit)
                 .Text(Small("Everyone in the fight needs 1.86 or newer."));
@@ -1016,7 +1025,7 @@ namespace DoggoLeveling
                 .Trigger("Take me to it", () => { if (Gym.Inside) Gym.Leave(); Frost.GoThere(); }, "Go").Id("BossGo").When(() => !none())
                 .Trigger("Send it away", () => { if (Frost.Rushing) Frost.BossRush(); else Frost.Dismiss(); }, "Send away").Flags(host).Id("BossAway").When(() => !none())
                 .Text(() => Small(!Photon.Pun.PhotonNetwork.InRoom ? "You are in no server. Host one first, it can be a private one." : Games.Host ? "Press Summon. You have 5 minutes, and every time the boss kills somebody costs 30 seconds." : "Only the host can summon a boss.")).Id("BossNone").When(none)
-                .Trigger("Hard version: off", () => Frost.SetHard(true), "Switch on").Flags(host).Id("HardOff").When(() => !Frost.Hard).Tip("Twice the health, faster, and less time between attacks. 5,000 coins and 7,000 XP instead of 2,000 and 3,000, and a golden trophy.")
+                .Trigger("Hard version: off", () => Frost.SetHard(true), "Switch on").Flags(host).Id("HardOff").When(() => !Frost.Hard).Tip("Twice the health, faster, and less time between attacks. It pays twice as much, and a golden trophy.")
                 .Trigger("Hard version: " + Paint("on", Orange), () => Frost.SetHard(false), "Switch off").Flags(host).Id("HardOn").When(() => Frost.Hard)
                 .SubPage("Boss rush and two at once", "bossrush").Pic("i_rush").Id("ToRush")
                 .SubPage("Trophies, best times and the clock", "trophies").Pic("i_stats").Id("ToTrophies")
@@ -1070,7 +1079,7 @@ namespace DoggoLeveling
                 .Choice("The other one", beasts, () => pairWith, i => pairWith = i).Inputs(ChoiceInput.Cycle | ChoiceInput.Dropdown).Id("PairWith").Flags(host)
                 .Trigger("Summon both", () => Frost.SummonPair(2 + pairWith), "Summon").Flags(host).Id("Pair").When(() => !Frost.Here)
                 .Header("Boss rush")
-                .Text("Nine bosses, one after the other, with less health than normal. The clock runs until the last one is beaten. You get the reward for each, and " + Paint("5,000 coins", Gold) + " more at the end (12,000 on hard).")
+                .Text("Nine bosses, one after the other, with less health than normal. The clock runs until the last one is beaten. You get half of the reward for each, and " + Paint(N(Worth.Rush) + " coins and XP", Gold) + " more at the end. Twice as much on hard.")
                 .Status("Your best time", () => Progress.Get("rush_best") > 0 ? $"{Progress.Get("rush_best") / 60}:{Progress.Get("rush_best") % 60:00}" : "none yet").Id("RushBest")
                 .Trigger("Start the boss rush", () => Frost.BossRush(), "Start").Flags(host).Id("RushStart").When(() => !Frost.Rushing)
                 .Trigger("Stop the boss rush", () => Frost.BossRush(), "Stop").Flags(host).Id("RushStop").When(() => Frost.Rushing)
@@ -1105,7 +1114,7 @@ namespace DoggoLeveling
             {
                 int k = i;
                 if (k == 3) p.Header("Quest for this week");
-                p.Text(() => $"{Extra.QuestText(k)}  {Paint(Extra.QuestDone(k) ? "done" : $"+{Extra.QuestCoins(k):N0} coins", Extra.QuestDone(k) ? Green : Gold)}").Id("QuestText" + k)
+                p.Text(() => $"{Extra.QuestText(k)}  {Paint(Extra.QuestDone(k) ? "done" : $"+{Extra.QuestCoins(k):N0} coins and XP", Extra.QuestDone(k) ? Green : Gold)}").Id("QuestText" + k)
                     .Progress("Done", () => Extra.QuestHave(k) / (float)Extra.QuestGoal(k), () => $"{Extra.QuestHave(k):N0} / {Extra.QuestGoal(k):N0}").Id("Quest" + k);
             }
             p.Header("Skills")
@@ -1121,7 +1130,7 @@ namespace DoggoLeveling
                 .Text(Small("Skills work in the dungeon and on coins, so they never touch the leaderboard."))
                 .Header("Prestige")
                 .Status("Stars", () => $"{Extra.Prestige} / {Extra.PrestigeMost}").Id("Stars")
-                .Text($"From level {Extra.PrestigeLevel} you can start at level 1 again. You get 10% more coins and XP for ever, 10,000 coins, 25 skill points and a star that others see. You keep everything else.")
+                .Text($"From level {Extra.PrestigeLevel} you can start at level 1 again. You get 10% more coins and XP for ever, {N(Worth.Prestige)} coins, 25 skill points and a star that others see. You keep everything else.")
                 .Trigger("Prestige", () => Extra.PrestigeUp(), "Do it").Confirm("Start at level 1 again? You keep your coins, perks and everything you bought.")
                     .EnabledWhen(() => Progress.Level >= Extra.PrestigeLevel && Extra.Prestige < Extra.PrestigeMost, $"You need level {Extra.PrestigeLevel}");
         }
@@ -1219,7 +1228,7 @@ namespace DoggoLeveling
                 .Text("<b>Traps:</b> spikes come out of their plate, axes swing, a cracked floor falls when you stand on it, and pools burn.")
                 .Text("<b>The shop:</b> hold your hand at something and pull the trigger. Ring the bell to go on.")
                 .Header("Reward")
-                .Text($"Everyone in the dungeon gets coins and XP for every room: {Paint(Progress.RoomCoins(1) + " coins", Gold)} for the first, more for each next one, and more again for a boss room.")
+                .Text($"Everyone in the dungeon gets coins and XP for every room: {Paint(Worth.Room(1) + " of both", Gold)} for the first, a little more for each next one, and twice as much for a boss room. The dragon in the last room pays {Paint(N(Worth.Dragon), Gold)} on top. A quarter less on easy, half more on nightmare.")
                 .Header("The room");
             MapRows(p, "dungeon", "dungeon");
             p.Text(Warning("Every player needs DoggoLeveling 1.32 or newer."));

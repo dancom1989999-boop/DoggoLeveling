@@ -285,6 +285,7 @@ namespace DoggoLeveling
                 mesh[k].vertices = v;
                 mesh[k].uv = u;
                 mesh[k].colors32 = c;
+                if (go[k].activeSelf != many[k] > 0) go[k].SetActive(many[k] > 0);      // nothing in the air: nothing to draw
             }
         }
     }

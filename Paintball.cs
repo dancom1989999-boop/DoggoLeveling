@@ -36,7 +36,7 @@ namespace DoggoLeveling
             new Weapon { Name = "Marker", About = "The gun everyone has. 30 shots, steady fire.", Price = 0, Speed = 48f, Drop = 5f, Every = 0.25f, Reload = 1.4f, Spread = 0.008f, Mag = 30, Pellets = 1, Hold = true, Muzzle = 0.43f },
             new Weapon
             {
-                Name = "Pistol", About = "Fast and exact, and quick to reload. 12 shots, one for each pull.", Price = 1000, Speed = 60f, Drop = 4f, Every = 0.14f, Reload = 0.8f, Spread = 0.004f, Mag = 12, Pellets = 1, Muzzle = 0.21f,
+                Name = "Pistol", About = "Fast and exact, and quick to reload. 12 shots, one for each pull.", Price = 1500, Speed = 60f, Drop = 4f, Every = 0.14f, Reload = 0.8f, Spread = 0.004f, Mag = 12, Pellets = 1, Muzzle = 0.21f,
                 Boxes = new[] { B(0f, 0.04f, 0.05f, 0.016f, 0.028f, 0.07f, "2B3142"), B(0f, 0.055f, 0.15f, 0.011f, 0.011f, 0.05f, "8A94A6"), B(0f, -0.03f, 0f, 0.014f, 0.045f, 0.02f, "1C2130"), B(0f, 0.075f, 0.02f, 0.012f, 0.008f, 0.04f, null) }
             },
             new Weapon
@@ -47,13 +47,13 @@ namespace DoggoLeveling
             },
             new Weapon
             {
-                Name = "Rifle", About = "Automatic: hold the trigger. 40 shots, but they spread.", Price = 3500, Speed = 52f, Drop = 5f, Every = 0.09f, Reload = 1.8f, Spread = 0.022f, Mag = 40, Pellets = 1, Hold = true, Muzzle = 0.51f,
+                Name = "Rifle", About = "Automatic: hold the trigger. 40 shots, but they spread.", Price = 4000, Speed = 52f, Drop = 5f, Every = 0.09f, Reload = 1.8f, Spread = 0.022f, Mag = 40, Pellets = 1, Hold = true, Muzzle = 0.51f,
                 Boxes = new[] { B(0f, 0.045f, 0.08f, 0.022f, 0.032f, 0.16f, "2B3142"), B(0f, 0.055f, 0.36f, 0.01f, 0.01f, 0.14f, "8A94A6"), B(0f, -0.04f, 0.12f, 0.014f, 0.055f, 0.024f, "1C2130"), B(0f, -0.03f, 0f, 0.016f, 0.05f, 0.022f, "1C2130"),
                     B(0f, 0.035f, -0.17f, 0.02f, 0.026f, 0.1f, "2B3142"), B(0f, 0.045f, 0.27f, 0.02f, 0.022f, 0.07f, "3A4254"), B(0f, 0.115f, 0.06f, 0.03f, 0.03f, 0.05f, null) }
             },
             new Weapon
             {
-                Name = "Sniper", About = "One fast, straight shot that reaches across the map. 5 shots, and slow.", Price = 5000, Speed = 150f, Drop = 0.6f, Every = 1.6f, Reload = 2.4f, Spread = 0f, Mag = 5, Pellets = 1, Muzzle = 0.88f,
+                Name = "Sniper", About = "One fast, straight shot that reaches across the map. 5 shots, and slow.", Price = 6000, Speed = 150f, Drop = 0.6f, Every = 1.6f, Reload = 2.4f, Spread = 0f, Mag = 5, Pellets = 1, Muzzle = 0.88f,
                 Boxes = new[] { B(0f, 0.045f, 0.1f, 0.02f, 0.03f, 0.2f, "3A4254"), B(0f, 0.055f, 0.55f, 0.008f, 0.008f, 0.28f, "8A94A6"), B(0f, 0.1f, 0.1f, 0.013f, 0.013f, 0.09f, "1C2130"), B(0f, 0.078f, 0.04f, 0.006f, 0.012f, 0.008f, "1C2130"),
                     B(0f, 0.078f, 0.16f, 0.006f, 0.012f, 0.008f, "1C2130"), B(0f, -0.03f, 0f, 0.016f, 0.05f, 0.022f, "1C2130"), B(0f, 0.03f, -0.2f, 0.022f, 0.032f, 0.12f, "3A4254"), B(0f, 0.055f, 0.84f, 0.014f, 0.014f, 0.03f, "1C2130"),
                     B(0f, 0.075f, -0.08f, 0.022f, 0.01f, 0.04f, null) }

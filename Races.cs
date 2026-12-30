@@ -278,6 +278,7 @@ namespace DoggoLeveling
             bool record = myCourse && (best <= 0f || t < best);
             if (record) { best = t; SaveCourse(); }
             Plugin.Show($"Finished{place}: {t:0.00} s" + (record ? ". New best!" : ""));
+            if (!alone && (reached.Count > 0 || results.Count > 1)) Progress.Raced(t, results.Count == 1);
             Leave();
         }
 

@@ -24,7 +24,11 @@ namespace DoggoLeveling
         private static readonly Ink timerInk = new Ink(), killsInk = new Ink();
         private static float end, nextTell, nextInk, lastDeath, frozen, frozenUntil;
         private static int now = -1, deaths, told = -1;
-        private static bool counts, late;
+        private static bool counts, late, whole = true;
+        private static float left = 1f, lostAt = -100f;
+        /// <summary>How much of the reward for this boss is mine: all of it, or half when he did not have all of his health (boss rush, two at once, or the host took some from him).
+        /// Less when I was here for his last seconds only. Stays what it was when he is gone.</summary>
+        internal static float Share { get; private set; } = 1f;
         private static float from, cameIn;
         private static string room = "", map = "";
 
@@ -97,7 +101,7 @@ namespace DoggoLeveling
         }
 
         /// <summary>The host has changed its health, or something else that makes the time worthless.</summary>
-        internal static void Spoil() { if (now < 0 || !counts) return; counts = false; if (Games.Host) Tell(); }
+        internal static void Spoil() { if (now < 0 || !counts) return; counts = whole = false; if (Games.Host) Tell(); }
         private static float byBoss = -100f;
         /// <summary>The boss himself is about to kill me. Only such a death costs time: not titans, falls or anything else.</summary>
         internal static void ByBoss() => byBoss = Time.time;
@@ -111,7 +115,7 @@ namespace DoggoLeveling
         }
         private static void Tell() { told = counts ? 1 : 0; Link.SendOwn("bosstime", told); }
         /// <summary>From the host: whether this one counts.</summary>
-        internal static void Heard(int yes) { if (now >= 0 && !Games.Host) counts = yes == 1 && !late; else told = yes; }
+        internal static void Heard(int yes) { if (now >= 0 && !Games.Host) { counts = yes == 1 && !late; whole = yes == 1; } else told = yes; }
 
         internal static void Won(string stat)
         {
@@ -144,21 +148,36 @@ namespace DoggoLeveling
                     from = Time.time; deaths = 0; end = Time.time + Limit;
                     late = !Games.Host && Time.time - cameIn < 8f;        // it was there before me
                     counts = !late && (Games.Host ? Frost.Whole : told == 1);
+                    whole = Games.Host ? Frost.Whole : told != 0;
+                    Frost.Left = 1f;
                     if (Games.Host) { Tell(); TellTime(); }
                 }
                 else told = -1;
             }
             if (now >= 0 && Games.Host && counts && !Frost.Whole) Spoil();
+            if (now >= 0)
+            {
+                Share = (whole ? 1f : 0.5f) * Mathf.Clamp01((Time.time - from) / 40f);
+                left = Eren.Here ? Eren.Left01 : Ape.Here ? Ape.Left01 : Frost.Left;
+            }
             if (now < 0 || !Games.Host) return;
             if (Time.time > nextTell) TellTime();
             if (Time.time < end) return;
             string name = Name(now);
             Plugin.Show($"The time is over. {name} is escaping!");
             Link.SendOwn("bossover", now);
+            Away();
             end = Time.time + 5f;                            // if it takes a moment
             Frost.Dismiss();
         }
         private static string Name(int boss) => boss == Frost.AttackTitan ? "The Attack Titan" : boss == Frost.BeastTitan ? "The Beast Titan" : boss == Frost.Commander ? "Captain Rusk" : "The boss";
-        internal static void HeardOver(int boss) { if (!Games.Host && boss >= 0 && boss < Stats.Length) Plugin.Show($"The time is over. {Name(boss)} is escaping!"); }
+        internal static void HeardOver(int boss)
+        {
+            if (Games.Host || boss < 0 || boss >= Stats.Length) return;
+            Plugin.Show($"The time is over. {Name(boss)} is escaping!");
+            if (boss == now) Away();
+        }
+        /// <summary>He got away: something for what was done to him, once.</summary>
+        private static void Away() { if (Time.time - lostAt < 30f) return; lostAt = Time.time; Progress.LostBoss(now, left); }
     }
 }

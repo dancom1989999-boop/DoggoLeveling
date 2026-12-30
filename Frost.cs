@@ -21,7 +21,8 @@ namespace DoggoLeveling
         private const int Stomp = 0, Snowball = 1, Breath = 2, Leap = 3, Rain = 4, Beam = 5, Swipe = 6, Burst = 7;
         /// <summary>How long each attack takes, before its speed is counted in.</summary>
         private static readonly float[] Length = { 1.9f, 2f, 4.4f, 2.3f, 3.4f, 4f, 1.7f, 2.1f };
-        internal const int WinXp = 3000, WinCoins = 2000;
+        /// <summary>How much health the boss who is here has left, 1 = all.</summary>
+        internal static float Left = 1f;
 
         private static readonly Dictionary<char, char> parent = new Dictionary<char, char>
         {
@@ -292,7 +293,7 @@ namespace DoggoLeveling
 
         internal static void SetHard(bool on)
         {
-            if (!Games.Host || !PhotonNetwork.InRoom) { Plugin.Say("Only the host of a server can do that", true); return; }
+            if (!Games.Host || !PhotonNetwork.InRoom) { Plugin.Say(Games.Not("do that"), true); return; }
             if (Here) { Plugin.Say("Not while there is a boss", true); return; }
             PhotonNetwork.CurrentRoom.SetCustomProperties(new ExitGames.Client.Photon.Hashtable { { HardKey, on ? 1 : 0 } });
             Plugin.Say(on ? "Hard bosses: twice the health, faster, and more than twice the reward" : "Normal bosses");
@@ -301,7 +302,7 @@ namespace DoggoLeveling
         /// <summary>One from Beasts.cs, and the Frost Titan with it.</summary>
         internal static void SummonPair(int which)
         {
-            if (!Games.Host) { Plugin.Say("Only the host of a server can summon it", true); return; }
+            if (!Games.Host) { Plugin.Say(Games.Not("summon it"), true); return; }
             if (Here) { Plugin.Say("There is a boss here already", true); return; }
             if (which - styles.Length >= Beasts.Ripper) { Plugin.Say("This one comes alone", true); return; }
             pair = true;
@@ -315,7 +316,7 @@ namespace DoggoLeveling
 
         internal static void BossRush()
         {
-            if (!Games.Host || !PhotonNetwork.InRoom) { Plugin.Say("Only the host of a server can do that", true); return; }
+            if (!Games.Host || !PhotonNetwork.InRoom) { Plugin.Say(Games.Not("do that"), true); return; }
             if (rush >= 0) { Dismiss(); return; }
             if (Here) { Plugin.Say("There is a boss here already", true); return; }
             rush = 0;
@@ -340,8 +341,7 @@ namespace DoggoLeveling
             int best = Progress.Get("rush_best");
             bool record = best == 0 || seconds < best;
             if (record) Progress.Put("rush_best", seconds);
-            Progress.Found(Hard ? 12000 : 5000);
-            Plugin.Show($"Boss rush in {seconds / 60}:{seconds % 60:00}! {(record ? "Your best time" : "")}");
+            Plugin.Show($"Boss rush in {seconds / 60}:{seconds % 60:00}! {(record ? "Your best time. " : "")}{Progress.Give(Hard ? Worth.Rush * 2 : Worth.Rush)}");
         }
 
         private static void RushTick()
@@ -368,7 +368,7 @@ namespace DoggoLeveling
         internal static void Summon(int which)
         {
             var pm = PlayerManager.instance;
-            if (!Games.Host) { Plugin.Say("Only the host of a server can summon it", true); return; }
+            if (!Games.Host) { Plugin.Say(Games.Not("summon it"), true); return; }
             if (on || Mountain.Here || Rebels.Here || Ape.Here || Eren.Here || Beasts.Here && !second) { Plugin.Say("There is a boss here already", true); return; }
             if (which == Commander) { if (pair || second || rush >= 0) Plugin.Say("Captain Rusk comes alone", true); else Rebels.Summon(); return; }
             if (which == BeastTitan || which == AttackTitan)
@@ -849,6 +849,7 @@ namespace DoggoLeveling
             bool risen = act != Moves.Rise;
             if (bar.activeSelf != risen) bar.SetActive(risen);
             bar.transform.SetPositionAndRotation(at + Vector3.up * S.Top, Quaternion.LookRotation(at + Vector3.up * S.Top - head));
+            if (!Beasts.Here) Left = now / (float)Mathf.Max(1, most);
             barFill.localScale = new Vector3(Mathf.Clamp(now / (float)Mathf.Max(1, most), 0.001f, 1f), 1f, 1f);
             Acting();
             Cut(pm);

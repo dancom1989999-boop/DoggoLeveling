@@ -176,6 +176,8 @@ namespace DoggoLeveling
             quiet = Time.time + 2f;                                  // late messages must not bring him back
         }
 
+        /// <summary>How much of him is left, over both fights: 1 = all, 0.5 = the first is over.</summary>
+        internal static float Left01 => phase == One ? 0.5f + 0.5f * part01 : phase == Two ? 0.5f * part01 : phase == Coming ? 1f : 0.5f;
         internal static string Status()
         {
             if (phase == Coming) return "The Attack Titan is coming!";

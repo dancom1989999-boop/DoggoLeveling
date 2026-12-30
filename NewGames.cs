@@ -449,7 +449,7 @@ namespace DoggoLeveling
             Sfx.Me("flagwin", 0.8f);
             Plugin.Show($"{Courses[c - 1]} course done in {t:0.00} s!" + (best ? " Your best time" : ""));
             if (best) Progress.Put(key, time);
-            if (Time.time > nextPaid) { nextPaid = Time.time + 180f; Progress.Found(200 * c); }
+            if (Time.time > nextPaid) { nextPaid = Time.time + 120f; Plugin.Show(Progress.Give(Worth.Course * c)); }
             if (PhotonNetwork.InRoom) Link.SendOwn("parkdone", c, t);
             if (Games.Host) Games.ParkWon(Me, t);
         }
@@ -569,7 +569,7 @@ namespace DoggoLeveling
                 bool best = points > BestRange;
                 if (best) Progress.Put("range_best", points);
                 Plugin.Show($"Time! {points} points" + (best ? ". Your best" : ""));
-                if (Time.time > nextPay && points > 4) { nextPay = Time.time + 120f; Progress.Found(Mathf.Min(points * 5, 250)); }
+                if (Time.time > nextPay && points > 4) { nextPay = Time.time + 120f; Plugin.Show(Progress.Give(Mathf.Min(points * 5, Worth.Range))); }
             }
             shooting = now;
         }

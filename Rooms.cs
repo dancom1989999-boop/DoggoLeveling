@@ -21,9 +21,6 @@ namespace DoggoLeveling
 
         internal static int Theme(int room) => room >= Shop ? 4 : room >= Last ? Lava : (room < 1 ? 0 : (room - 1) / 5) % 4;
         internal static string Name(int room) => Names[Theme(room)];
-        /// <summary>Easy pays less, nightmare more.</summary>
-        internal static int Coins(int coins, int hard) => hard == 0 ? coins * 3 / 4 : hard == 2 ? coins * 7 / 4 : coins;
-
         /// <summary>The colour of a wall in this room. Bright colours stay what they are.</summary>
         internal static string Tint(string hex, int room)
         {
@@ -210,7 +207,7 @@ namespace DoggoLeveling
 
         private static void Loot()
         {
-            int coins = Coins(Random.Range(new[] { 60, 150, 400 }[tier], new[] { 150, 350, 800 }[tier] + 1), Dungeon.Hard);
+            int coins = Worth.For(Random.Range(Worth.ChestFrom[tier], Worth.ChestTo[tier] + 1), Dungeon.Hard);
             if (Extra.Skill(Extra.Coins) >= 1) coins = coins * 3 / 2;
             Progress.Found(coins);
             string s = $"+{coins:N0} coins";

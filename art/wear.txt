@@ -1,54 +1,54 @@
 # Blades and capes for the shop, made by tools/wear.py: kind|id|name|coins|main colour|glow|glows from this brightness|effect|its colours. Only add at the end. 0 coins = a reward, not in the shop.
-blade|ice|Ice blades|1500|8FDCFF|0.45|0.35|mist|E8FAFF|7FD4FF
-blade|fire|Fire blades|1500|FF7A1A|0.95|0.2|flame|FFD24A|FF3A00
-blade|lava|Lava blades|1500|FF6A1A|1|0.45|ember|FFB03A|FF3A00
-blade|thunder|Thunder blades|2000|FFF27A|1|0.5|spark|FFFBC0|8FA2FF
-blade|toxic|Toxic blades|1200|8CF02A|0.7|0.4|drip|B8FF5A|3A9A14
-blade|shadow|Shadow blades|2000|8A3FE0|0.8|0.35|smoke|5A2A8A|12081E
-blade|galaxy|Galaxy blades|2500|B060FF|0.85|0.35|stars|FFFFFF|C88CFF
-blade|gold|Gold blades|3000|FFC83D|0.35|0.7|stars|FFF3B0|FFC83D
-blade|crystal|Crystal blades|1500|F0A8FF|0.55|0.55|stars|FFFFFF|F0A8FF
-blade|blood|Ruby blades|1200|E01126|0.45|0.4|none|000000|000000
-blade|ocean|Ocean blades|1500|2FB4E0|0.45|0.5|drip|C8F6FF|2FB4E0
-blade|light|Light blades|2500|FFF4CF|1|0.0|mist|FFFFFF|FFE9A8
-blade|rainbow|Rainbow blades|2500|FF6FD0|0.7|0.0|stars|FFFFFF|FF9FE0
-blade|candy|Candy blades|800|FF3F68|0.2|0.0|none|000000|000000
-cape|fire|Fire cape|1000|4A1508|0.9|0.45|none|000000|000000
-cape|ice|Ice cape|1000|98C5E5|0.35|0.45|none|000000|000000
-cape|galaxy|Galaxy cape|1500|261752|0.7|0.45|none|000000|000000
-cape|royal|Royal cape|2000|6F3D84|0.12|0.45|none|000000|000000
-cape|gold|Gold cape|2000|B78422|0.25|0.45|none|000000|000000
-cape|lava|Lava cape|1200|2E170F|0.9|0.45|none|000000|000000
-cape|thunder|Thunder cape|1200|262E63|0.8|0.45|none|000000|000000
-cape|ocean|Ocean cape|800|2B89AD|0.35|0.45|none|000000|000000
-cape|sunset|Sunset cape|800|B85561|0.45|0.45|none|000000|000000
-cape|blossom|Blossom cape|800|F1B4C9|0.15|0.45|none|000000|000000
-cape|dragon|Dragon scale cape|1500|206537|0.2|0.45|none|000000|000000
-cape|shadow|Shadow cape|1200|1A102A|0.5|0.45|none|000000|000000
+blade|ice|Ice blades|2500|8FDCFF|0.45|0.35|mist|E8FAFF|7FD4FF
+blade|fire|Fire blades|2500|FF7A1A|0.95|0.2|flame|FFD24A|FF3A00
+blade|lava|Lava blades|2500|FF6A1A|1|0.45|ember|FFB03A|FF3A00
+blade|thunder|Thunder blades|4000|FFF27A|1|0.5|spark|FFFBC0|8FA2FF
+blade|toxic|Toxic blades|1500|8CF02A|0.7|0.4|drip|B8FF5A|3A9A14
+blade|shadow|Shadow blades|4000|8A3FE0|0.8|0.35|smoke|5A2A8A|12081E
+blade|galaxy|Galaxy blades|4000|B060FF|0.85|0.35|stars|FFFFFF|C88CFF
+blade|gold|Gold blades|6000|FFC83D|0.35|0.7|stars|FFF3B0|FFC83D
+blade|crystal|Crystal blades|2500|F0A8FF|0.55|0.55|stars|FFFFFF|F0A8FF
+blade|blood|Ruby blades|2500|E01126|0.45|0.4|none|000000|000000
+blade|ocean|Ocean blades|2500|2FB4E0|0.45|0.5|drip|C8F6FF|2FB4E0
+blade|light|Light blades|4000|FFF4CF|1|0.0|mist|FFFFFF|FFE9A8
+blade|rainbow|Rainbow blades|4000|FF6FD0|0.7|0.0|stars|FFFFFF|FF9FE0
+blade|candy|Candy blades|750|FF3F68|0.2|0.0|none|000000|000000
+cape|fire|Fire cape|1500|4A1508|0.9|0.45|none|000000|000000
+cape|ice|Ice cape|1500|98C5E5|0.35|0.45|none|000000|000000
+cape|galaxy|Galaxy cape|2500|261752|0.7|0.45|none|000000|000000
+cape|royal|Royal cape|4000|6F3D84|0.12|0.45|none|000000|000000
+cape|gold|Gold cape|4000|B78422|0.25|0.45|none|000000|000000
+cape|lava|Lava cape|1500|2E170F|0.9|0.45|none|000000|000000
+cape|thunder|Thunder cape|1500|262E63|0.8|0.45|none|000000|000000
+cape|ocean|Ocean cape|1000|2B89AD|0.35|0.45|none|000000|000000
+cape|sunset|Sunset cape|1000|B85561|0.45|0.45|none|000000|000000
+cape|blossom|Blossom cape|1000|F1B4C9|0.15|0.45|none|000000|000000
+cape|dragon|Dragon scale cape|2500|206537|0.2|0.45|none|000000|000000
+cape|shadow|Shadow cape|1500|1A102A|0.5|0.45|none|000000|000000
 cape|candy|Candy cape|500|FB97B2|0.12|0.45|none|000000|000000
-cape|rainbow|Rainbow cape|800|97BFE4|0.35|0.45|none|000000|000000
+cape|rainbow|Rainbow cape|1000|97BFE4|0.35|0.45|none|000000|000000
 cape|tm|TM cape|0|D9A83A|0.35|0.45|none|000000|000000
 cape|scout|SCOUT cape|0|00E02A|0.12|0.45|none|000000|000000
-cape|paw|Doggo paw cape|600|9E6E43|0.12|0.45|none|000000|000000
-cape|toxic|Toxic cape|1000|345930|0.7|0.45|none|000000|000000
-cape|crystal|Crystal cape|1200|643889|0.4|0.45|none|000000|000000
-cape|rose|Rose cape|800|623030|0.15|0.45|none|000000|000000
-cape|angel|Angel cape|2000|E9EBE8|0.2|0.45|none|000000|000000
-cape|skull|Skull cape|1200|303031|0.2|0.45|none|000000|000000
-cape|web|Spider web cape|1000|303030|0.3|0.45|none|000000|000000
-cape|forest|Forest cape|600|598775|0.12|0.45|none|000000|000000
-cape|racing|Racing cape|800|CF3038|0.12|0.45|none|000000|000000
+cape|paw|Doggo paw cape|1000|9E6E43|0.12|0.45|none|000000|000000
+cape|toxic|Toxic cape|1500|345930|0.7|0.45|none|000000|000000
+cape|crystal|Crystal cape|1500|643889|0.4|0.45|none|000000|000000
+cape|rose|Rose cape|1000|623030|0.15|0.45|none|000000|000000
+cape|angel|Angel cape|4000|E9EBE8|0.2|0.45|none|000000|000000
+cape|skull|Skull cape|1500|303031|0.2|0.45|none|000000|000000
+cape|web|Spider web cape|1500|303030|0.3|0.45|none|000000|000000
+cape|forest|Forest cape|1000|598775|0.12|0.45|none|000000|000000
+cape|racing|Racing cape|1000|CF3038|0.12|0.45|none|000000|000000
 cape|heart|Heart cape|500|B84069|0.2|0.45|none|000000|000000
 cape|camo|Camouflage cape|500|596239|0.08|0.45|none|000000|000000
-cape|night|Mountain night cape|1000|303A64|0.35|0.45|none|000000|000000
+cape|night|Mountain night cape|1500|303A64|0.35|0.45|none|000000|000000
 cape|abb|ABB cape|0|D9A83A|0.3|0.45|none|000000|000000
-blade|bone|Bone blades|1200|FFF1D0|0.15|0.6|none|000000|000000
-blade|emerald|Emerald blades|1800|5CF0A0|0.55|0.45|stars|FFFFFF|5CF0A0
-blade|steel|Damascus blades|1000|DCE6F0|0.1|0.8|none|000000|000000
-blade|neon|Neon blades|2500|FF4AE0|1|0.2|spark|00F0FF|FF2AD0
-blade|pixel|Pixel blades|1200|6CF0E4|0.35|0.6|none|000000|000000
-blade|branch|Branch blades|500|8A6A40|0.08|0.7|none|000000|000000
-blade|reaper|Reaper blades|3000|FF1A2E|1|0.35|smoke|5A0A14|120206
-blade|chainsaw|Chainsaw blades|2500|FF9A2A|0.25|0.6|spark|FFD27A|FF8A1A
-blade|feather|Feather blades|1000|BFE0FF|0.2|0.7|none|000000|000000
-blade|bamboo|Bamboo blades|600|9CC83C|0.1|0.7|none|000000|000000
+blade|bone|Bone blades|1500|FFF1D0|0.15|0.6|none|000000|000000
+blade|emerald|Emerald blades|2500|5CF0A0|0.55|0.45|stars|FFFFFF|5CF0A0
+blade|steel|Damascus blades|1500|DCE6F0|0.1|0.8|none|000000|000000
+blade|neon|Neon blades|4000|FF4AE0|1|0.2|spark|00F0FF|FF2AD0
+blade|pixel|Pixel blades|1500|6CF0E4|0.35|0.6|none|000000|000000
+blade|branch|Branch blades|750|8A6A40|0.08|0.7|none|000000|000000
+blade|reaper|Reaper blades|6000|FF1A2E|1|0.35|smoke|5A0A14|120206
+blade|chainsaw|Chainsaw blades|4000|FF9A2A|0.25|0.6|spark|FFD27A|FF8A1A
+blade|feather|Feather blades|1500|BFE0FF|0.2|0.7|none|000000|000000
+blade|bamboo|Bamboo blades|750|9CC83C|0.1|0.7|none|000000|000000

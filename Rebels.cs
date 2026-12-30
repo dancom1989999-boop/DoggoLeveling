@@ -755,6 +755,7 @@ namespace DoggoLeveling
             if (bar == null) { bar = Frost.Bar("C2502E", out barFill); if (bar == null) return; bar.transform.localScale = Vector3.one * 0.2f; }
             Vector3 top = o.Feet + Vector3.up * 2.6f;
             bar.transform.SetPositionAndRotation(top, Quaternion.LookRotation(top - head));
+            Frost.Left = part01;
             barFill.localScale = new Vector3(Mathf.Clamp(part01, 0.001f, 1f), 1f, 1f);
         }
 

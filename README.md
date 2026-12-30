@@ -1,17 +1,33 @@
 # DoggoLeveling
 
-Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 12 hours (from 75), 202 awards that pay coins, 25 pets, a basketball gym, a boomerang and thunder spears you buy with coins, fifteen bosses, a dungeon, paintball with guns to buy, games for the host, and races.
+Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 12 hours (from 75), 218 awards that pay coins and XP, 25 pets, a basketball gym, a boomerang and thunder spears you buy with coins, fifteen bosses, a dungeon, paintball with guns to buy, games for the host, and races.
 
 > **Careful: leaderboard.** While your perks are on, your kills do **not** count for the kill leaderboard. Kills with the boomerang or thunder
 > spears never count. Switch perks off in the Shop if you want your kills to count. See *Leaderboards* below.
 
 ## Download
-**[Download DoggoLeveling-1.89.1.zip](../../raw/main/DoggoLeveling-1.89.1.zip)** (version 1.89.1, test version)
+**[Download DoggoLeveling-1.90.0.zip](../../raw/main/DoggoLeveling-1.90.0.zip)** (version 1.90.0, test version)
 
 ## Install
 1. Install BepInEx 5 (x64) and start the game once.
 2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Play, Bosses, Maps, Shop, Me, Chat and Settings. Or use the menu of the Quest version: *Settings*, **Use the Quest menu**, then hold **X**.
 3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. The better maps (*Doggo Maps*) come by themselves: the mod asks you when the game starts. Or put them there by hand: **[Download DoggoMaps-1.84.0.zip](../../raw/main/DoggoMaps-1.84.0.zip)**. Delete any older DoggoLeveling folder there, so there is only one copy.
+
+## New in 1.90.0
+**Coins, XP, levels, prices and rewards are redone, so that they fit each other.** The same on PC and Quest.
+* **Coins and XP come together,** the same number of both, and a minute of play is worth about 150, whatever you do. Harder things pay more. Before, one big boss gave as much XP as 300 titans.
+* **Titans pay double:** 20, a crawler 25, an abnormal 30. A hard cut 10 more, and 1 more for each kill in a row, up to 10. One of the game's own bosses: 500 instead of 150.
+* **Big bosses:** 800, and 1,200 for the Wall Ripper, the Giant Lumberjack, Captain Rusk, the Beast Titan and the Attack Titan. Twice that on hard. **If the time runs out you still get up to half,** by how much health it lost.
+* **Games pay everyone who plays,** not only the winner: 100 a minute, and 200 a minute if you win. Hide and seek paid nobody before, now it does.
+* **Challenges pay by how hard they are,** 250 to 650, and all three together 300 on top. Quests, clan goals, races, parkour and the shooting range give XP too.
+* **A new level pays more the higher it is:** ten times its number in coins, and every fifth level fifty times.
+* **Awards** pay by how long they take, 100 to 20,000, and give XP too. **16 new ones:** for every big boss that had none, the dragon, the zombies and the castle.
+* **Perks** cost 250 to 2,500 a level, and their five levels open with your own level: 1, 5, 10, 20 and 30. The ones for more coins and XP are weaker, because they doubled everything.
+* **Prices** go by the same clock, from 500 for a simple handle to 15,000 for the Phoenix.
+* **You keep your level, your coins and everything you bought.** A perk you bought before gives back what you paid for it.
+
+* Bosses, spikes and dust are lighter to draw: parts that nobody can see are gone. They look the same.
+* When something needs the host, the message now says if you have to start a server first.
 
 ## New in 1.89.1
 * **Fixed: the Quest menu on PC came up as soon as you pressed *Mods*.** Now *Mods* shows the list of your mods again, and the Quest menu only comes when you pick **DoggoLeveling** there, or hold X.
@@ -707,41 +723,60 @@ break houses. Everything comes back after a while. The boomerang now bends towar
 Lower means simpler shapes and less dust, for a slow PC. Higher means rounder shapes, fur, leaves and warts, stone and wood on the walls, things lying around, and torches in the dungeon.
 The level also changes the game's own shadows, sharpness and distance; you can switch that off.
 
-## Coins
-Redone in 1.29, so that what you earn fits what things cost.
+## Coins and XP
+Redone in 1.90. **Coins and XP come together, the same number of both,** and a minute of play is worth about 150, whatever you do. Harder things pay more.
 
-| What you do | Coins |
+| What you do | Coins and XP |
 |---|---|
-| Kill a titan / crawler / abnormal | 10 / 12 / 15 |
-| A hard cut (600 force or more) | +5 |
+| Kill a titan / crawler / abnormal | 20 / 25 / 30 |
+| A hard cut (600 force or more) | +10 |
 | Kills in a row (within 10 seconds) | +1 for each, up to +10 |
-| Kill one of the game's own bosses | 150 |
-| Finish a challenge | 400 |
-| Reach a new level | 100 |
-| Win a game | 500 |
-| A room of the dungeon | 80 for the first, 20 more for each next one, up to 460. Three times that with a mini boss |
-| Beat a boss of this mod | 2,000 |
-| Awards | 100 to 5,000 each, once |
+| One of the game's own bosses | 500 |
+| A big boss of this mod | 800 |
+| Wall Ripper, Giant Lumberjack, Captain Rusk, Beast Titan, Attack Titan | 1,200 |
+| A big boss on hard | twice as much |
+| A big boss that got away | up to half, by how much health it lost |
+| Two at once, and each boss of the boss rush | half, and 1,000 at the end of the rush |
+| Play a game against others | 100 a minute, and 200 a minute if you win, for up to 10 minutes |
+| A room of the dungeon | 85 for the first, 5 more for each next one. Twice that with a mini boss, and 1,500 for the dragon |
+| A wave of zombies or of the castle | 110 for the first, 10 more for each next one. Twice that with a mini boss, and 800 for the whole castle |
+| A challenge | 250 to 650, by how hard it is, and 300 for all three |
+| A quest of the day / of the week | 500 / 3,000 |
+| An award | 100 to 20,000, once |
+
+Coins alone: treasure chests, gifts, and every new level: ten times its number, and every fifth level fifty times (level 20 gives 1,000).
+The dungeon and the waves pay a quarter less on easy and half more on nightmare.
 
 **Bosses and the dungeon pay everyone.** When a boss falls, every player in the server who has DoggoLeveling gets the reward, also those who did not get a cut in.
-Every player who is in the dungeon gets the coins for each room.
+Who comes only for the last 40 seconds gets less.
 
-What things cost: a perk level 100 to 500, handles and grips 250, blades and capes 800 to 3,000, pets 1,500 to 12,000, paint guns 1,000 to 5,000, dungeon weapons 2,000 to 6,000,
-the boomerang and the thunder spears 6,000 each. Coins and things you already have stay as they are.
+| What things cost | Coins |
+|---|---|
+| The five levels of a perk | 250, 500, 1,000, 1,500 and 2,500. You need level 1, 5, 10, 20 and 30 for them |
+| Handles and grips | 500 to 1,500 |
+| Blades | 750 to 6,000 |
+| Capes / cloak shapes | 500 to 4,000 / 500 to 6,000 |
+| Hats, trails, kill effects | 1,000 to 10,000 |
+| Pets | 1,500 to 15,000 |
+| Paint guns | 1,500 to 6,000 |
+| Dungeon weapons, upgrades, shield and armour | 2,500 to 6,000 |
+| Boomerang / thunder spears | 6,000 / 10,000 |
+
+Your level, your coins and everything you bought stay as they are.
 
 ## Perks and starting over
-*Shop*, *Take perks off* takes a perk level off again and gives its coins back. *Settings*, *Reset everything* starts you at level 1.
+*Shop*, *Take perks off* takes a perk level off again and gives back what you paid for it. *Settings*, *Reset everything* starts you at level 1.
 The save from before the reset is kept as `progress-before-reset.txt`.
 
 ## Challenges
-You get three at a time, and three new ones at midnight and at noon. Each gives 200 XP and 400 coins.
-Don't like them? Swap all three for 150 coins.
+You get three at a time, and three new ones at midnight and at noon. Each gives 250 to 650 coins and as much XP: the harder, the more. All three together give 300 on top.
+Don't like them? Swap all three for 200 coins.
 
 ## Awards
-196 of them, shown with the same pop-up as the achievements of the game. Each pays coins once, from 100 for an easy one to 10,000 for unlocking every other award.
+218 of them, shown with the same pop-up as the achievements of the game. Each pays coins and XP once, from 100 for an easy one to 20,000 for unlocking every other award.
 
 ## Pets
-25 pets that follow you: 21 to buy for 1,500 to 12,000 coins, and 4 you get for 40, 80, 120 and 160 awards. They walk, hop or fly beside you
+25 pets that follow you: 21 to buy for 1,500 to 15,000 coins, and 4 you get for 40, 80, 120 and 160 awards. They walk, hop or fly beside you
 and keep up while you swing. They are only for looks. Players with DoggoLeveling see each other's pets.
 
 ## Boomerang
@@ -749,14 +784,14 @@ Costs 6,000 coins. Hold the left stick in and press Y to throw it (any button or
 It doesn't hurt the game's own bosses, but it does hurt the bosses of this mod and the monsters in the dungeon. Other players with DoggoLeveling see it fly.
 
 ## Thunder spears
-Cost 6,000 coins. Hold the left stick in and press X to fire one (any button or stick works, see Settings). It explodes when it hits a titan, kills titans close by
+Cost 10,000 coins. Hold the left stick in and press X to fire one (any button or stick works, see Settings). It explodes when it hits a titan, kills titans close by
 and hurts the Armored and the Warhammer Titan. Other players with DoggoLeveling see them.
 
 ## Games
 The host of a server can start a game in the Games tab: wave survival, boss rush, titan rain, horde, size rounds, tag, hide and seek,
 capture the flag, dodgeball, paintball, blade fights and team blade fights, the dungeon, king of the hill, hot potato, kill race,
 floor is lava, and random events. Nobody else can start one.
-In capture the flag, dodgeball, paintball and team blade fights everyone on the winning team gets 500 coins and 300 XP. When time runs out, the team that is ahead wins.
+In capture the flag, dodgeball, paintball and team blade fights everyone gets coins and XP by the minute, and the winning team twice as much. When time runs out, the team that is ahead wins.
 The titan games work for everyone. The others need DoggoLeveling on at least 2 players.
 
 New in 1.27, and every player needs 1.27 for them:
@@ -765,14 +800,14 @@ New in 1.27, and every player needs 1.27 for them:
 - **Kill race:** the first player with 10 titan kills wins.
 - **Floor is lava:** after 10 seconds the floor is lava. Stand on it for more than a second and you are out. The last one in the air wins.
 
-The winner of these gets 500 coins and 300 XP. The host sets the points and kills under *Games*, *Game settings*.
+Everyone in these gets coins and XP by the minute, and the winner twice as much. The host sets the points and kills under *Games*, *Game settings*.
 
 ## Dungeon
 *Games*, *Dungeon*: for one player or everyone together, on foot. **Each round is a new room**, and there are six different ones.
 Goblins run at you and stab, skeletons throw bones, slimes hop on you and fall apart into two, mages put magic circles under you.
 **Every third room has a boss:** the Goblin Chief, the Bone Knight or the Slime King, and a Dragon in room 30. Red circles show where something is about to hit.
 You have 3 health, and up to 6 with armour. At 0 you go back to the door and the team loses a heart; a beaten boss gives one back. With no hearts left, the dungeon wins.
-Every room pays coins and XP to everyone in the dungeon: 80 coins for the first room, 20 more for each next one, and three times as much for a room with a boss.
+Every room pays coins and XP to everyone in the dungeon: 85 for the first room, 5 more for each next one, and twice as much for a room with a boss.
 Weapons, spells, a shield and armour are on the page *Class, weapons, upgrades and potions*, see *New in 1.31*.
 
 ## Gym
@@ -794,10 +829,10 @@ In a game (start it under *Games*, *Paintball*) each knockout is a point. First 
 | Gun | Coins | What it is good at |
 |---|---|---|
 | Marker | free | 30 shots, steady fire |
-| Pistol | 1,000 | Fast and exact, quick to reload. 12 shots, one for each pull |
+| Pistol | 1,500 | Fast and exact, quick to reload. 12 shots, one for each pull |
 | Shotgun | 2,500 | Seven balls of paint at once. Best up close. 6 shots |
-| Rifle | 3,500 | Automatic: hold the trigger. 40 shots, but they spread |
-| Sniper | 5,000 | One fast, straight shot across the whole map. 5 shots, and slow |
+| Rifle | 4,000 | Automatic: hold the trigger. 40 shots, but they spread |
+| Sniper | 6,000 | One fast, straight shot across the whole map. 5 shots, and slow |
 
 Players with 1.27 see which gun you hold. The host of a game can switch on *everyone uses the Marker*, so that nobody has an advantage.
 There is also a second paintball map, **the fort**: a tower in the middle, two yards with walls, and stands to shoot from. The host picks the map under *Games*, *Game settings*.
@@ -812,7 +847,7 @@ Everyone who plays needs 1.26 or newer. Only one of the gym, the paintball maps,
 ## Bosses
 There are six. The host of a server can summon one of them at a time on the normal map (*Games*). It appears at a **fixed place**: the game's own place for bosses,
 or one that the host picks for that map on the boss page. *Take me there* brings you close to it. One hit kills you. Harder cuts do more damage, with no limit.
-Every player in the server who has DoggoLeveling gets 2,000 coins and 3,000 XP when it falls, also those who did not get a cut in. Its health goes up by 75% for every other player with DoggoLeveling, also when they join later.
+Every player in the server who has DoggoLeveling gets 800 coins and 800 XP when it falls, also those who did not get a cut in. Its health goes up by 75% for every other player with DoggoLeveling, also when they join later.
 
 **Frost Titan:** break its 7 ice plates, then cut the glowing core in its nape. Ice spikes, snowballs, a leap with a ring of ice, icicle rain, an ice beam,
 a swipe, a frost burst and cold breath. At half health it gets faster and three plates grow back. Only players with DoggoLeveling see it.
@@ -845,11 +880,11 @@ Build a course on the Races page (in Games) by adding checkpoints where you stan
 Players with DoggoLeveling see each other's checkpoints, and everybody's times. Your course is saved for each map.
 
 ## Grips and handles
-In the Shop, 250 coins each: 3 grips, 5 handle patterns and 15 named handles from the game, 57 custom handles (1 with pictures) and 29 custom grips. Everyone sees the ones from the game.
+In the Shop, 500 to 1,500 coins each: 3 grips, 5 handle patterns and 15 named handles from the game, 57 custom handles (1 with pictures) and 29 custom grips. Everyone sees the ones from the game.
 The custom handles show for players with DoggoLeveling; others see a plain handle in that colour, or your normal grip.
 
 ## Blades and capes
-In the Shop: 24 custom blades (ice, fire, lava, thunder, shadow, galaxy and more, with flames, mist or sparks) for 500 to 3,000 coins, 11 cloak shapes for 400 to 3,000, and 26 designs to put on them for
+In the Shop: 24 custom blades (ice, fire, lava, thunder, shadow, galaxy and more, with flames, mist or sparks) for 750 to 6,000 coins, 11 cloak shapes for 500 to 6,000, and 26 designs to put on them for
 500 to 2,000. They are only for looks. Players with DoggoLeveling 1.26 or newer see each other's; everyone else sees your normal blades and cape.
 
 ## Sounds

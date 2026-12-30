@@ -27,7 +27,7 @@ namespace DoggoLeveling
             Progress.Backup("progress-before-prestige.txt");
             Progress.Put("prestige", Prestige + 1);
             Progress.Put("xp", 0);
-            Progress.Found(10000);
+            Progress.Found(Worth.Prestige);
             Sfx.Me("flagwin", 1f);
             Plugin.Show($"Prestige {Prestige}! 10% more coins and XP for ever");
         }
@@ -46,7 +46,7 @@ namespace DoggoLeveling
         private static readonly int[] step = { 0, 4, 7 };          // three different ones
 
         private static Quest QuestAt(int i) => i == 3 ? weekly[Week % weekly.Length] : daily[(Today * 2 + step[i]) % daily.Length];
-        internal static int QuestCoins(int i) => i == 3 ? 5000 : 600;
+        internal static int QuestCoins(int i) => Progress.QuestPay(i == 3);
 
         private static void QuestFresh(int i)
         {
@@ -68,8 +68,7 @@ namespace DoggoLeveling
             {
                 if (QuestDone(i) || QuestHave(i) < QuestGoal(i)) continue;
                 Progress.Put("q_done" + i, 1);
-                Progress.Found(QuestCoins(i));
-                Plugin.Show($"{(i == 3 ? "Weekly" : "Daily")} quest done! +{QuestCoins(i):N0} coins");
+                Plugin.Show($"{(i == 3 ? "Weekly" : "Daily")} quest done! {Progress.Give(QuestCoins(i))}");
                 Sfx.Me("flagwin", 0.7f);
             }
         }
@@ -124,18 +123,18 @@ namespace DoggoLeveling
         {
             new[]
             {
-                I("", "No hat", 0, null), I("crown", "Crown", 6000, "h_crown"), I("top", "Top hat", 2000, "h_top"), I("wizard", "Wizard hat", 3000, "h_wizard"), I("viking", "Viking helmet", 3500, "h_viking"), I("horns", "Demon horns", 4000, "h_horns"),
-                I("halo", "Halo", 5000, "h_halo"), I("party", "Party hat", 1000, "h_party"), I("cowboy", "Cowboy hat", 2500, "h_cowboy"), I("banana", "Banana crown", 4500, "h_banana"), I("dragon", "Dragon crest", 8000, "h_dragon")
+                I("", "No hat", 0, null), I("crown", "Crown", 6000, "h_crown"), I("top", "Top hat", 2500, "h_top"), I("wizard", "Wizard hat", 2500, "h_wizard"), I("viking", "Viking helmet", 4000, "h_viking"), I("horns", "Demon horns", 4000, "h_horns"),
+                I("halo", "Halo", 6000, "h_halo"), I("party", "Party hat", 1000, "h_party"), I("cowboy", "Cowboy hat", 2500, "h_cowboy"), I("banana", "Banana crown", 4000, "h_banana"), I("dragon", "Dragon crest", 10000, "h_dragon")
             },
             new[]
             {
-                I("", "No trail", 0, null), I("spark", "Sparks", 1500, "bspark"), I("leaf", "Leaves", 1500, "bleaf"), I("fluff", "Clouds", 2000, "bfluff"), I("goo", "Slime", 2000, "bgoo"), I("fire", "Fire", 5000, "burst"),
-                I("ice", "Ice", 4000, "iceshard"), I("gem", "Jewels", 7000, "gembit"), I("volt", "Lightning", 8000, "bspark")
+                I("", "No trail", 0, null), I("spark", "Sparks", 1500, "bspark"), I("leaf", "Leaves", 1500, "bleaf"), I("fluff", "Clouds", 2500, "bfluff"), I("goo", "Slime", 2500, "bgoo"), I("fire", "Fire", 6000, "burst"),
+                I("ice", "Ice", 4000, "iceshard"), I("gem", "Jewels", 6000, "gembit"), I("volt", "Lightning", 10000, "bspark")
             },
             new[]
             {
-                I("", "No effect", 0, null), I("ring", "Golden pieces", 2500, "ringbit"), I("feather", "Feathers", 2000, "feather"), I("fire", "Explosion", 4000, "burst"), I("ice", "Ice", 3500, "iceshard"),
-                I("gem", "Jewels", 6000, "gembit"), I("bone", "Bones", 3000, "bbone")
+                I("", "No effect", 0, null), I("ring", "Golden pieces", 2500, "ringbit"), I("feather", "Feathers", 1500, "feather"), I("fire", "Explosion", 4000, "burst"), I("ice", "Ice", 4000, "iceshard"),
+                I("gem", "Jewels", 6000, "gembit"), I("bone", "Bones", 2500, "bbone")
             },
             new[]
             {
@@ -313,7 +312,7 @@ namespace DoggoLeveling
 
         // ---- clans ----
 
-        internal static readonly int[] ClanGoals = { 250, 1000, 3000 }, ClanCoins = { 2000, 5000, 12000 };
+        internal static readonly int[] ClanGoals = { 250, 1000, 3000 }, ClanCoins = Worth.Clan;
         internal static readonly string[] Letters = "- A B C D E F G H I J K L M N O P Q R S T U V W X Y Z".Split(' ');
 
         internal static string Clan
@@ -396,8 +395,7 @@ namespace DoggoLeveling
                     {
                         if (sum < ClanGoals[i] || ClanGot(i)) continue;
                         Progress.Put("clan_got" + i, 1);
-                        Progress.Found(ClanCoins[i]);
-                        Plugin.Show($"Your clan killed {ClanGoals[i]:N0} titans this week! +{ClanCoins[i]:N0} coins");
+                        Plugin.Show($"Your clan killed {ClanGoals[i]:N0} titans this week! {Progress.Give(ClanCoins[i])}");
                     }
                 }
                 if (PhotonNetwork.InRoom)

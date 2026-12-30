@@ -11,7 +11,7 @@ namespace DoggoLeveling
 {
     internal static class Boomerang
     {
-        internal const int Cost = 6000;
+        internal const int Cost = Worth.Boomerang;
         private const float Flight = 1.6f, Reach = 45f, Cut = 3.5f, Wait = 3f;
 
         internal static ConfigEntry<bool> On;

@@ -114,8 +114,8 @@ namespace DoggoLeveling
                 Tiles(1);
             }
             Title("Challenges of today");
-            for (int i = 0; i < 3; i++) Fact(Progress.TaskText(i), Progress.TaskCount(i).Replace(" / ", " of ").Replace("Done", "done")).Filled(Progress.TaskPart(i));
-            To("Three new ones now", Progress.Refresh).Face(P.I_AGAIN).Price(Progress.RefreshCost).Tells($"Each challenge gives {Progress.TaskXp} XP and {Progress.TaskCoins} coins. New ones come by themselves in {Progress.TimeLeft()}.").Doing("Press to swap them");
+            for (int i = 0; i < 3; i++) Fact(Progress.TaskText(i), Progress.TaskPart(i) >= 1f ? "done" : Progress.TaskCount(i).Replace(" / ", " of ") + "   " + In(Gold, "+" + Progress.TaskPay(i))).Filled(Progress.TaskPart(i));
+            To("Three new ones now", Progress.Refresh).Face(P.I_AGAIN).Price(Progress.RefreshCost).Tells($"A challenge gives 250 to 650 coins and as much XP: the harder, the more. All three together give {Worth.Sweep} on top.\n\nNew ones come by themselves in {Progress.TimeLeft()}.").Doing("Press to swap them");
             About(P.I_ME, "You", "");
             if (Titans.Come == null) return;
             Title("Titans");
@@ -326,12 +326,12 @@ namespace DoggoLeveling
                 int k = i, n = Progress.Get(OwnMenu.BossStat(k)), hard = Progress.Get("hard_" + OwnMenu.BossStat(k));
                 string time = n > 0 ? Records.Line(k) : "";
                 To(OwnMenu.BossName(k), () => { Progress.Put("set_lastboss", k); Frost.Summon(k); }).Face(P.BOSS_FROST + k).Shows(n == 0 ? "not beaten yet" : hard > 0 ? In("#C39BEE", "beaten on hard") : In(Gold, "beaten " + n + " x"))
-                    .Tells(bossTexts[k] + "\n\n" + (time.Length > 0 ? In(Gold, "Your best: ") + time + "\n\n" : "") + "Reward for everyone with the mod: " + (Frost.Hard ? "5,000 coins, 7,000 XP and a purple trophy" : "2,000 coins and 3,000 XP") + ". You have 5 minutes, and each death costs " + (k == Frost.BeastTitan ? "1 minute." : "30 seconds."))
+                    .Tells(bossTexts[k] + "\n\n" + (time.Length > 0 ? In(Gold, "Your best: ") + time + "\n\n" : "") + "Reward for everyone with the mod: " + N(Worth.BossOf(k) * (Frost.Hard ? 2 : 1)) + " coins and XP" + (Frost.Hard ? ", and a purple trophy" : "") + ". You have 5 minutes, and each death costs " + (k == Frost.BeastTitan ? "1 minute." : "30 seconds."))
                     .Doing("Press to call it");
             }
             Tiles(1);
-            To("Hard version", () => Frost.SetHard(!Frost.Hard)).Face(P.I_FIRE).Turned(Frost.Hard).Tells("Twice the health, and faster. For it you get 5,000 coins, 7,000 XP and a purple trophy.");
-            About(P.I_BOSS, "Bosses", "Point at one to see how to beat it, and pull the trigger to call it.\n\nThey come on a normal map. Three of them live on one map only.");
+            To("Hard version", () => Frost.SetHard(!Frost.Hard)).Face(P.I_FIRE).Turned(Frost.Hard).Tells("Twice the health, and faster. For it you get twice the coins and XP, and a purple trophy.");
+            About(P.I_BOSS, "Bosses", "Point at one to see how to beat it, and pull the trigger to call it.\n\nThey come on a normal map. Three of them live on one map only.\n\nIf the time runs out you still get up to half of the reward, by how much health it lost.");
         }
 
         private static readonly string[] inks = { "#F2E8D0", "#FFFFFF", "#FF5A4A", "#FF9A3C", "#FFE14A", "#7CE36A", "#5FE3E3", "#6FA8FF", "#B98CFF", "#FF8AD0" };
@@ -340,8 +340,8 @@ namespace DoggoLeveling
             int best = Progress.Get("rush_best"), last = LastBoss;
             Title("More than one");
             To("The Frost Titan and one more", () => { if (last < 2) Note("Pick another one: the second is the Frost Titan"); else Frost.SummonPair(last); }).Face(P.I_PEOPLE)
-                .Tells($"Two at once: the Frost Titan, and the one you called last ({OwnMenu.BossName(last)}). Both have a bit less health, and you get the reward for both.").Doing("Press to call them");
-            var rush = To(Frost.Rushing ? "Stop the boss rush" : "Boss rush", Frost.BossRush).Face(P.I_WATCH).Tells("Nine bosses against the clock.").Doing(Frost.Rushing ? "Press to stop it" : "Press to start it");
+                .Tells($"Two at once: the Frost Titan, and the one you called last ({OwnMenu.BossName(last)}). Both have a bit less health, and each gives half of its reward.").Doing("Press to call them");
+            var rush = To(Frost.Rushing ? "Stop the boss rush" : "Boss rush", Frost.BossRush).Face(P.I_WATCH).Tells($"Nine bosses against the clock, with less than half of their health.\n\nEach gives half of its reward, and at the end {N(Worth.Rush)} more.").Doing(Frost.Rushing ? "Press to stop it" : "Press to start it");
             if (best > 0) rush.Shows($"best {best / 60}:{best % 60:00}");
             Title("Where they come");
             Tiles(2, 74f);
@@ -499,10 +499,11 @@ namespace DoggoLeveling
                 bool all = have >= Progress.MaxPerk;
                 var t = To(perk.Name, () => { if (perk.NeedsBoomerang && !Boomerang.Owned) Note("You need the boomerang first"); else Progress.Buy(id); }).Face(PerkPic(id)).Under(perk.Text).Filled(have / (float)Progress.MaxPerk)
                     .Tells($"{perk.Text}.\n\nYou have level {have} of {Progress.MaxPerk}." + (perk.NeedsBoomerang && !Boomerang.Owned ? "\n\n" + In(Red, "You need the boomerang first.") : "")).Doing(all ? "You have all of it" : have > 0 ? "Press for level " + (have + 1) : "Press to buy it");
-                if (all) t.Is(S.Mine).Shows("all of it"); else t.Price(Progress.Cost(have + 1));
+                int need = all ? 0 : Progress.Needs(id);
+                if (all) t.Is(S.Mine).Shows("all of it"); else if (need > 0) t.Is(S.Not).Shows("level " + need).Doing($"You need level {need} for the next one. You are level {Progress.Level}"); else t.Price(Worth.PerkCost(have + 1));
             }
-            To("Give all perks back", Progress.RemoveAll).Face(P.I_AGAIN).Painted(Red_).Tells("You get all their coins back.").Asks("Press again to give them back");
-            About(fight ? P.I_FIST : P.I_SACK, fight ? "Fight perks" : "Reward perks", fight ? "They make you faster and stronger.\n\n<color=#F0A650>While these are on, your kills don't count for the leaderboard.</color> You can switch them off in Settings." : "More coins and XP.\n\n<color=#F0A650>While your perks are on, your kills don't count for the leaderboard.</color> You can switch them off in Settings.");
+            To("Give all perks back", Progress.RemoveAll).Face(P.I_AGAIN).Painted(Red_).Tells("You get back what they cost you.").Asks("Press again to give them back");
+            About(fight ? P.I_FIST : P.I_SACK, fight ? "Fight perks" : "Reward perks", fight ? "They make you faster and stronger.\n\nThe five levels of a perk open with your own level: " + $"{Worth.PerkNeeds(1)}, {Worth.PerkNeeds(2)}, {Worth.PerkNeeds(3)}, {Worth.PerkNeeds(4)} and {Worth.PerkNeeds(5)}" + ".\n\n<color=#F0A650>While these are on, your kills don't count for the leaderboard.</color> You can switch them off in Settings." : "More coins and XP.\n\nThe five levels of a perk open with your own level: " + $"{Worth.PerkNeeds(1)}, {Worth.PerkNeeds(2)}, {Worth.PerkNeeds(3)}, {Worth.PerkNeeds(4)} and {Worth.PerkNeeds(5)}" + ".\n\n<color=#F0A650>While your perks are on, your kills don't count for the leaderboard.</color> You can switch them off in Settings.");
         }
 
         private static void PetPage()
@@ -535,9 +536,9 @@ namespace DoggoLeveling
                 int p = Pic("skin", s.Id);
                 var c = (Color32)s.Main;
                 if (p >= 0) t.Face(p); else if (c.r + c.g + c.b > 0) t.Painted((uint)c.r << 24 | (uint)c.g << 16 | (uint)c.b << 8 | 255);
-                if (worn) t.Is(S.On); else if (have) t.Is(S.Mine); else t.Price(Skins.Cost);
+                if (worn) t.Is(S.On); else if (have) t.Is(S.Mine); else t.Price(Skins.Cost(s));
             }
-            About(P.I_GRIP, grips ? "Grips" : "Handles", grips ? "For the grip of your blades. Handles with a name on them cover the grip too." : "For the handles of your blades, 250 coins each. The last one that you chose is on them.");
+            About(P.I_GRIP, grips ? "Grips" : "Handles", grips ? "For the grip of your blades. Handles with a name on them cover the grip too." : "For the handles of your blades. The last one that you chose is on them.");
         }
         private static void CloakPage()
         {
@@ -647,7 +648,7 @@ namespace DoggoLeveling
             {
                 if (i == 3) Title("Quest of this week");
                 int have = Extra.QuestHave(i), goal = Extra.QuestGoal(i);
-                Fact(Extra.QuestText(i), Extra.QuestDone(i) ? "done" : $"{N(have)} of {N(goal)},  {N(Extra.QuestCoins(i))} coins").Filled(goal > 0 ? have / (float)goal : 0f);
+                Fact(Extra.QuestText(i), Extra.QuestDone(i) ? "done" : $"{N(have)} of {N(goal)},  {In(Gold, "+" + N(Extra.QuestCoins(i)))}").Filled(goal > 0 ? have / (float)goal : 0f);
             }
             Title("Skills");
             for (int i = 0; i < Extra.Trees.Length; i++)
@@ -660,9 +661,9 @@ namespace DoggoLeveling
             To("Take all skill points back", Extra.SkillReset).Face(P.I_AGAIN).Asks("Press again to take them back");
             Title("Prestige");
             var up = To("Start again at level 1", Extra.PrestigeUp).Face(P.I_STAR).Painted(Purple).Shows($"{Extra.Prestige} of {Extra.PrestigeMost} stars")
-                .Tells($"From level {Extra.PrestigeLevel} on: your level starts at 1 again, and you get 10% more coins and XP for ever, 10,000 coins, 25 skill points and a star that others see. You keep everything else.");
+                .Tells($"From level {Extra.PrestigeLevel} on: your level starts at 1 again, and you get 10% more coins and XP for ever, {N(Worth.Prestige)} coins, 25 skill points and a star that others see. You keep everything else.");
             if (Progress.Level >= Extra.PrestigeLevel) up.Asks("Press again to go back to level 1"); else up.Doing("You need level " + Extra.PrestigeLevel);
-            About(P.I_TASKS, "Quests and skills", $"Quests give coins. New ones come every day, and one every week.\n\nSkills help you in the dungeon. You have {In(Gold, points + " points")} to spend.");
+            About(P.I_TASKS, "Quests and skills", $"Quests give coins and XP. New ones come every day, and one every week.\n\nSkills help you in the dungeon. You have {In(Gold, points + " points")} to spend.");
         }
         private static void AwardPage()
         {
@@ -673,11 +674,11 @@ namespace DoggoLeveling
                 bool got = a.Got;
                 int v = Mathf.Min(a.Value(), a.Goal);
                 var t = To(a.Name, null).Still().Face(awardPics[Mathf.Max(0, Array.IndexOf(Goals.Groups, group)) % awardPics.Length]).Under(a.How);
-                if (got) t.Is(S.On).Shows(" ").Tells($"{a.How}.\n\n{In(Green, "Done.")} It gave you {N(a.Coins)} coins.");
-                else { t.Shows("+" + N(a.Coins)).Tells($"{a.How}.\n\nYou are at {N(v)} of {N(a.Goal)}. It gives {N(a.Coins)} coins."); if (a.Goal > 1) t.Filled(v / (float)a.Goal); }
+                if (got) t.Is(S.On).Shows(" ").Tells($"{a.How}.\n\n{In(Green, "Done.")} It gave you {N(a.Coins)} coins and as much XP.");
+                else { t.Shows("+" + N(a.Coins)).Tells($"{a.How}.\n\nYou are at {N(v)} of {N(a.Goal)}. It gives {N(a.Coins)} coins and as much XP."); if (a.Goal > 1) t.Filled(v / (float)a.Goal); }
             }
             Tiles(1);
-            About(P.TROPHY, "Awards", $"You have {In(Gold, Progress.AwardsGot + " of " + Progress.awards.Count)}.\n\nThey give coins, and some pets come only with them.");
+            About(P.TROPHY, "Awards", $"You have {In(Gold, Progress.AwardsGot + " of " + Progress.awards.Count)}.\n\nThey give coins and XP, once, and some pets come only with them.");
         }
         private static readonly string[][] stats =
         {
@@ -687,7 +688,9 @@ namespace DoggoLeveling
         private static void StatPage()
         {
             foreach (var s in stats) Fact(s[0], N(Progress.Get(s[1])));
-            About(P.CHEST, "Where coins come from", $"- A titan {Progress.KillCoins}, a crawler 12, an abnormal 15\n- A hard cut {Progress.HardCoins} more, and 1 more for each kill in a row, up to {Progress.ComboCoins}\n- A boss: {N(Frost.WinCoins)} for every player in the server\n- The dungeon: {Progress.RoomCoins(1)} to {Progress.RoomCoins(20)} a room for everyone in it, three times that with a mini boss\n- Winning a game {Progress.WinCoins}, a new level {Progress.LevelCoins}, awards 100 to 5,000");
+            About(P.CHEST, "Where coins come from", "Coins and XP come together, the same number of both.\n\n"
+                + $"- Titan {Worth.Titan}, crawler {Worth.Crawler}, abnormal {Worth.Abnormal}\n- Hard cut {Worth.Hard} more, and 1 more for each kill in a row, up to {Worth.Row}\n- Boss {N(Worth.GameBoss)} to {N(Worth.BigBoss)}, twice that on hard\n"
+                + $"- Game {Worth.Minute} a minute, {Worth.Minute * 2} if you win\n- Dungeon {Worth.Room(1)} to {Worth.Room(30)} a room\n- Waves {Worth.Wave(1)} to {Worth.Wave(20)}\n- Challenge 250 to 650\n- Quest {Worth.Quest}, of the week {N(Worth.Weekly)}\n- Award 100 to 20,000\n- New level: ten times its number");
         }
         private static void FriendPage()
         {

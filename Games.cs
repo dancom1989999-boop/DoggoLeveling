@@ -75,12 +75,14 @@ namespace DoggoLeveling
         private static readonly HashSet<int> sized = new HashSet<int>();
 
         private static float ends, seekAt, safeUntil;
-        private static int it = -1;
+        private static int it = -1, firstSeeker;
         private static readonly HashSet<int> seekers = new HashSet<int>();
         private static readonly Dictionary<int, int> team = new Dictionary<int, int>(), score = new Dictionary<int, int>();
         private static readonly int[] caps = new int[2];
 
         internal static bool Host => PhotonNetwork.InRoom && PhotonNetwork.IsMasterClient;
+        /// <summary>Why you can't: you are in no server, or you are not its host.</summary>
+        internal static string Not(string what) => (PhotonNetwork.InRoom ? "Only the host can " : "You are in no server. Host one first, then you can ") + what;
         /// <summary>The game's own spawner waits.</summary>
         internal static bool OwnSpawns => running == Waves || running == Rush;
         internal static bool Running => running != null || eventName != null;
@@ -155,7 +157,7 @@ namespace DoggoLeveling
 
         internal static void Start()
         {
-            if (!Host) { Plugin.Say("Only the host of a server can start games", true); return; }
+            if (!Host) { Plugin.Say(Not("start games"), true); return; }
             string pick = Names[Pick];
             List<PunPlayer> l = null;
             if (Pick >= 5)
@@ -207,7 +209,7 @@ namespace DoggoLeveling
             }
             else if (running == Hide)
             {
-                seekers.Add(l[0].ActorNumber);
+                seekers.Add(firstSeeker = l[0].ActorNumber);
                 seekAt = Time.time + 30f;
                 Link.Announce($"Hide! {Name(l[0].ActorNumber)} seeks in 30 seconds");
             }
@@ -341,6 +343,7 @@ namespace DoggoLeveling
             HostLook();
             if (PhotonNetwork.InRoom) Link.Publish(TeamPick, MyPick);
             if (Host) TellOn(); else if (PhotonNetwork.InRoom) HearOn(); else toldNow = "";
+            Clock();
             if (!Host)
             {
                 waiting = null;
@@ -374,6 +377,12 @@ namespace DoggoLeveling
             {
                 foreach (var kv in team) if (Paintball.IsProp(kv.Key)) RewardOne(kv.Key);
                 Stop("Time's up. The things win");
+                return;
+            }
+            if (Time.time > ends && running == Hide)
+            {
+                foreach (var p in Players(Everyone.Value)) if (!seekers.Contains(p.ActorNumber)) RewardOne(p.ActorNumber);
+                Stop("Time's up. Who was not found wins");
                 return;
             }
             if (Time.time > ends) { Reward(Leader()); Stop("Time's up"); return; }
@@ -503,7 +512,7 @@ namespace DoggoLeveling
 
         internal static void Event()
         {
-            if (!Host) { Plugin.Say("Only the host of a server can do that", true); return; }
+            if (!Host) { Plugin.Say(Not("do that"), true); return; }
             EndEvent();
             nextEvent = Time.time + 240f;
             eventEnds = Time.time + 60f;
@@ -755,7 +764,7 @@ namespace DoggoLeveling
                 seekers.Add(p.ActorNumber);
                 Link.Announce($"{Name(p.ActorNumber)} was found and now seeks");
             }
-            if (hiding == 0) Stop("Everyone was found. Seekers win");
+            if (hiding == 0) { RewardOne(firstSeeker); Stop("Everyone was found. Seekers win"); }
         }
 
         /// <summary>The team that is ahead: 0 red, 1 blue, -1 nobody or not a team game.</summary>
@@ -763,7 +772,7 @@ namespace DoggoLeveling
 
         private static void RewardOne(int actor)
         {
-            if (actor == PhotonNetwork.LocalPlayer.ActorNumber) Progress.WonGame();
+            if (actor == PhotonNetwork.LocalPlayer.ActorNumber) IWon();
             else if (PhotonNetwork.CurrentRoom.GetPlayer(actor) != null) Link.SendOwnTo(actor, "gamewon");
         }
 
@@ -921,7 +930,7 @@ namespace DoggoLeveling
             foreach (var kv in team)
             {
                 if (kv.Value != side) continue;
-                if (kv.Key == PhotonNetwork.LocalPlayer.ActorNumber) Progress.WonGame();
+                if (kv.Key == PhotonNetwork.LocalPlayer.ActorNumber) IWon();
                 else if (PhotonNetwork.CurrentRoom.GetPlayer(kv.Key) != null) Link.SendOwnTo(kv.Key, "gamewon");
             }
         }
@@ -1024,7 +1033,7 @@ namespace DoggoLeveling
             int left = Paintball.Hiding;
             Link.Announce($"{Name(by)} found {Name(hit)}! {left} still hide");
             if (left > 0) return;
-            if (BestPlayer() != 0) RewardOne(BestPlayer());
+            foreach (var kv in team) if (kv.Value == 0) RewardOne(kv.Key);      // those who sought from the beginning
             Stop("Everyone was found. The seekers win");
         }
 
@@ -1036,5 +1045,40 @@ namespace DoggoLeveling
         }
 
         private static string flagsText;
+
+        // ---- the pay for a game: by the minute, for everyone in it, and twice as much for who wins. The numbers are in Worth.cs ----
+
+        private static string playing;                   // the game I am paid for
+        private static float played, lastLook, overAt = -100f, overFor;
+
+        private static bool InIt(string game)
+        {
+            if (!Link.Playing(PhotonNetwork.LocalPlayer)) return false;
+            if (Array.IndexOf(sided, game) < 0 && !GymGame(game)) return Players(false).Count > 1;      // these are for everyone in the server
+            var d = SidesNow();
+            return d.Count > 1 && d.ContainsKey(PhotonNetwork.LocalPlayer.ActorNumber);
+        }
+
+        /// <summary>Twice a second, for everyone: how long I am in the game that is on. The titan games pay by the titan, the dungeon and the waves by the room.</summary>
+        private static void Clock()
+        {
+            float now = Time.unscaledTime, dt = Mathf.Min(now - lastLook, 2f);
+            lastLook = now;
+            string on = On;
+            if (on != null && (Array.IndexOf(Names, on) < 5 || Fights(on))) on = null;
+            if (on == playing) { if (on != null && InIt(on)) played += dt; return; }
+            if (playing != null) { overAt = now; overFor = played; Progress.PlayedGame(played); }
+            playing = on;
+            played = 0f;
+        }
+
+        /// <summary>From the host: I won. It can come a moment after the end, which has paid me already.</summary>
+        internal static void IWon()
+        {
+            bool after = playing == null && Time.unscaledTime - overAt < 5f;
+            if (after) overAt = -100f;
+            Progress.WonGame(after ? overFor : played, after);
+            played = 0f;
+        }
     }
 }

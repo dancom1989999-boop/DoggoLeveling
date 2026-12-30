@@ -125,7 +125,7 @@ namespace DoggoLeveling
         internal static void Open(string kind = "gym")
         {
             var pm = PlayerManager.instance;
-            if (!Boss) { Plugin.Say("Only the host of a server can open the gym", true); return; }
+            if (!Boss) { Plugin.Say(Games.Not("open the gym"), true); return; }
             if (pm == null || pm.player == null) { Plugin.Say("Go into a level first", true); return; }
             if (Wanted() == null || WantedKind() != kind)
             {
@@ -141,7 +141,7 @@ namespace DoggoLeveling
 
         internal static void Close()
         {
-            if (!Boss) { Plugin.Say("Only the host of a server can close the gym", true); return; }
+            if (!Boss) { Plugin.Say(Games.Not("close the gym"), true); return; }
             if (PhotonNetwork.InRoom) PhotonNetwork.CurrentRoom.SetCustomProperties(new Hashtable { { PlaceKey, null }, { KindKey, null } });
             offline = null;
         }

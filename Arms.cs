@@ -39,13 +39,13 @@ namespace DoggoLeveling
         internal static readonly Up[] Ups =
         {
             new Up { Name = "Poisoned blades", About = "What you cut is poisoned for 5 seconds.", Price = 2500 },
-            new Up { Name = "Burning sword", About = "What you cut burns for 3 seconds.", Price = 3000 },
-            new Up { Name = "Earthquake", About = "The hammer hits everything within 3.6 metres, not 1.8.", Price = 3500 },
-            new Up { Name = "Triple arrows", About = "Three arrows at once.", Price = 4500 },
-            new Up { Name = "Big fire", About = "The ball bursts half as wide again, and sets monsters on fire.", Price = 5000 },
-            new Up { Name = "Deep freeze", About = "Ice stops small monsters completely.", Price = 4500 },
+            new Up { Name = "Burning sword", About = "What you cut burns for 3 seconds.", Price = 4000 },
+            new Up { Name = "Earthquake", About = "The hammer hits everything within 3.6 metres, not 1.8.", Price = 4000 },
+            new Up { Name = "Triple arrows", About = "Three arrows at once.", Price = 4000 },
+            new Up { Name = "Big fire", About = "The ball bursts half as wide again, and sets monsters on fire.", Price = 6000 },
+            new Up { Name = "Deep freeze", About = "Ice stops small monsters completely.", Price = 4000 },
             new Up { Name = "Thunderstorm", About = "The lightning jumps to 6 more monsters, not 3.", Price = 6000 },
-            new Up { Name = "Holy light", About = "Heals 2 health, every 8 seconds.", Price = 3500 }
+            new Up { Name = "Holy light", About = "Heals 2 health, every 8 seconds.", Price = 4000 }
         };
         internal static bool Better(int w) => Progress.Get("own_up" + w) == 1;
         internal static void BuyUp(int w)
@@ -89,13 +89,13 @@ namespace DoggoLeveling
         internal static readonly Arm[] All =
         {
             new Arm { Name = "Blades", About = "What you always have: one in each hand. Fast." },
-            new Arm { Name = "Long sword", About = "Twice as long as a blade. One swing cuts everything it goes through.", Price = 2000, Model = "w_sword" },
-            new Arm { Name = "War hammer", About = "Slow and heavy. Stuns what it hits, and hurts what stands next to it.", Price = 3000, Model = "w_hammer" },
-            new Arm { Name = "Bow", About = "In your other hand. Hold the trigger, pull your hand back, let go. Heads count double.", Price = 3500, Model = "w_bow", Shot = "arrow" },
-            new Arm { Name = "Fire staff", About = "Trigger: a ball of fire that bursts and hurts everything around it.", Price = 4500, Model = "w_fire", Shot = "fireball", Wait = 1.3f },
+            new Arm { Name = "Long sword", About = "Twice as long as a blade. One swing cuts everything it goes through.", Price = 2500, Model = "w_sword" },
+            new Arm { Name = "War hammer", About = "Slow and heavy. Stuns what it hits, and hurts what stands next to it.", Price = 4000, Model = "w_hammer" },
+            new Arm { Name = "Bow", About = "In your other hand. Hold the trigger, pull your hand back, let go. Heads count double.", Price = 4000, Model = "w_bow", Shot = "arrow" },
+            new Arm { Name = "Fire staff", About = "Trigger: a ball of fire that bursts and hurts everything around it.", Price = 6000, Model = "w_fire", Shot = "fireball", Wait = 1.3f },
             new Arm { Name = "Ice staff", About = "Trigger: fast shards of ice. What they hit is slow for 3 seconds.", Price = 4000, Model = "w_ice", Shot = "iceshard", Wait = 0.8f },
             new Arm { Name = "Storm staff", About = "Trigger: lightning that finds a monster in front of you and jumps to 3 more.", Price = 6000, Model = "w_storm", Wait = 1.7f },
-            new Arm { Name = "Healing staff", About = "Trigger: a bolt of light. Grip: gives 1 health to everyone near you, every 12 seconds.", Price = 3000, Model = "w_heal", Shot = "lightball", Wait = 0.7f }
+            new Arm { Name = "Healing staff", About = "Trigger: a bolt of light. Grip: gives 1 health to everyone near you, every 12 seconds.", Price = 2500, Model = "w_heal", Shot = "lightball", Wait = 0.7f }
         };
 
         internal static bool Owns(int w) => w == 0 || Progress.Get("own_arm" + w) == 1;
@@ -105,7 +105,7 @@ namespace DoggoLeveling
         internal static bool WantsShield => HasShield && Progress.Get("dg_shield") == 1;
         /// <summary>0 to 3: health on top of the first 3.</summary>
         internal static int Armour => Mathf.Clamp(Progress.Get("dg_armour"), 0, 3);
-        internal static int ArmourPrice => Armour == 0 ? 1500 : Armour == 1 ? 3000 : 5000;
+        internal static int ArmourPrice => Armour == 0 ? 2500 : Armour == 1 ? 4000 : 6000;
         /// <summary>The shield needs a free hand.</summary>
         private static bool ShieldOn(int w) => WantsShield && w != Blades && w != Bow;
 

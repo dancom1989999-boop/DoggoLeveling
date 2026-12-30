@@ -480,6 +480,7 @@ namespace DoggoLeveling
                     tri[i + 2] = b;
                 }
             }
+            Full(v, tri);
             mesh = new Mesh { name = "DoggoLeveling_" + k, hideFlags = HideFlags.HideAndDontSave };
             if (v.Count > 65000) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
             mesh.SetVertices(v);
@@ -488,6 +489,21 @@ namespace DoggoLeveling
             mesh.SetTriangles(tri, 0);
             mesh.RecalculateBounds();
             return meshes[k] = mesh;
+        }
+
+        /// <summary>Triangles without any surface go away: the tips of cones, the ends of balls. Nobody sees them, but the graphics card would work on them.</summary>
+        internal static void Full(List<Vector3> v, List<int> t)
+        {
+            int n = 0;
+            for (int i = 0; i + 2 < t.Count; i += 3)
+            {
+                Vector3 a = v[t[i + 1]] - v[t[i]], b = v[t[i + 2]] - v[t[i]], c = b - a;
+                float l = Mathf.Max(a.sqrMagnitude, Mathf.Max(b.sqrMagnitude, c.sqrMagnitude));
+                if (Vector3.Cross(a, b).sqrMagnitude <= l * l * 1e-10f) continue;
+                t[n] = t[i]; t[n + 1] = t[i + 1]; t[n + 2] = t[i + 2];
+                n += 3;
+            }
+            t.RemoveRange(n, t.Count - n);
         }
 
         private static void Box(Action<Vector3, Vector3, Vector2> add, List<int> tri, int at)

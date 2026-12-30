@@ -1434,6 +1434,7 @@ namespace DoggoLeveling
             Extras();
             float all = 0f, left = 0f;
             for (int i = Own ? Core : 0; i < 5; i++) { left += health[i]; all += Most(i); }
+            if (have) Frost.Left = left / Mathf.Max(all, 1f);
             if (bar != null && have)
             {
                 Vector3 top = Up(shown, K.Top);

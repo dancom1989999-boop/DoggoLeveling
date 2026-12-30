@@ -495,7 +495,8 @@ namespace DoggoLeveling
             bar.transform.SetPositionAndRotation(p, Quaternion.LookRotation(p - me));
             int now = 0, most = 0;
             for (int i = 0; i < health.Length; i++) { now += health[i]; most += Most(i); }
-            barFill.localScale = new Vector3(Mathf.Clamp(now / (float)Mathf.Max(1, most), 0.001f, 1f), 1f, 1f);
+            Frost.Left = now / (float)Mathf.Max(1, most);
+            barFill.localScale = new Vector3(Mathf.Clamp(Frost.Left, 0.001f, 1f), 1f, 1f);
         }
 
         /// <summary>The game makes it fall. This is the noise and the dust.</summary>

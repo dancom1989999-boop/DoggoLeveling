@@ -27,9 +27,19 @@ namespace DoggoLeveling
         /// <summary>Force above this counts as this: normal swings end here, mods and tracking glitches don't.</summary>
         internal const int TopForce = 1400;
 
-        internal const int TaskXp = 200;
-        internal static int TaskCoins => 400 + 40 * Perk("tasks");
-        internal static int RefreshCost => 150 - 15 * Perk("cheap");
+        internal static int RefreshCost => Worth.Swap - 20 * Perk("cheap");
+        /// <summary>10% more for each level of this perk.</summary>
+        private static int More(int pay, string perk) => pay * (10 + Perk(perk)) / 10;
+        /// <summary>What this challenge pays.</summary>
+        internal static int TaskPay(int slot)
+        {
+            Fresh();
+            var c = At(slot);
+            int i = Array.IndexOf(c.Goals, Get("goal" + slot));
+            return More(Worth.Challenge(i < 0 ? c.Goals.Length / 2 : i, c.Goals.Length), "tasks");
+        }
+        /// <summary>What a quest of the day, or of the week, pays.</summary>
+        internal static int QuestPay(bool week) => More(week ? Worth.Weekly : Worth.Quest, "tasks");
 
         internal static List<Award> awards;
 
@@ -79,11 +89,16 @@ namespace DoggoLeveling
             if (!n.ContainsKey("earned"))            // saves from before 1.3.0 didn't count this
             {
                 int all = Get("coins");
-                foreach (var id in PerkIds) for (int l = Owned(id); l > 0; l--) all += Cost(l);
+                foreach (var id in PerkIds) for (int l = Owned(id); l > 0; l--) all += 100 * l;
                 Set("earned", all);
             }
             foreach (var old in new[] { "own_fox_forest", "own_fox_beach" })     // no longer in the shop
-                if (n.Remove(old)) Refund(Skins.Cost);
+                if (n.Remove(old)) Refund(250);
+            if (!n.ContainsKey("eco"))               // from before 1.90.0, when perks cost less: those levels give back what they cost then
+            {
+                foreach (var id in PerkIds) if (Owned(id) > 0) Set("was_" + id, Owned(id));
+                Set("eco", 2);
+            }
             // All kills with this mod so far were kept off the leaderboard, so they stay off.
             if (!n.ContainsKey(FairPlay.HeldKey)) Set(FairPlay.HeldKey, Get("kills"));
             if (Get("best_force") > TopForce) Set("best_force", TopForce);
@@ -149,10 +164,9 @@ namespace DoggoLeveling
                 Best("best_combo", combo);
                 TaskBest("combo", combo);
 
-                int xp = crawler ? 12 : abnormal ? 15 : 10;
-                Task("xp", xp);
-                // Coins: 10 for a titan, 12 for a crawler, 15 for an abnormal; 5 more for a hard cut, and 1 more for each kill in a row, up to 10.
-                Earn(xp, xp + (force >= 600 && force < 50000 ? HardCoins : 0) + Mathf.Min(combo - 1, ComboCoins));
+                int pay = (crawler ? Worth.Crawler : abnormal ? Worth.Abnormal : Worth.Titan) + (force >= 600 && force < 50000 ? Worth.Hard : 0) + Mathf.Min(combo - 1, Worth.Row);
+                Task("xp", pay);
+                Earn(pay, 0, out _, out _);
                 Style(thrown);
                 KillPerks();
                 Extra.Kill(t.transform.position + Vector3.up * 6f);
@@ -162,7 +176,6 @@ namespace DoggoLeveling
             catch (Exception e) { Safe.WarnOnce("progress", "progress: " + e.Message); }
         }
 
-        internal const int KillCoins = 10, HardCoins = 5, ComboCoins = 10, LuckyCoins = 25, LevelCoins = 100, BossCoins = 150;
         private static int combo;
         private static float comboEnds, lastKill = -100f, killBefore = -100f, rushEnds;
         private static readonly Queue<float> recent = new Queue<float>();       // when the kills of the last 2 minutes were
@@ -199,16 +212,16 @@ namespace DoggoLeveling
             if (Perk("killgas") > 0) AddGas(6f * Perk("killgas"));
             if (UnityEngine.Random.value < 0.1f * Perk("killblade")) RepairBlades();
             if (UnityEngine.Random.value >= 0.05f * Perk("lucky")) return;
-            Pay(LuckyCoins);
+            Pay(Worth.Lucky);
             Add("lucky", 1);
-            Tell($"Lucky! +{LuckyCoins} coins");
+            Tell($"Lucky! +{Worth.Lucky} coins");
         }
 
         /// <summary>How many titans one throw or one spear got.</summary>
         internal static void MostHits(string stat, int hits) { if (hits <= Get(stat)) return; Set(stat, hits); CheckAwards(); }
 
         private static void Count(string stat) { Add(stat, 1); Task(stat, 1); }
-        private static void BossPostfix() { Add("bosses", 1); Task("boss", 1); Earn(150 + 30 * Perk("bounty"), BossCoins + BossCoins / 5 * Perk("bounty")); CheckAwards(); }
+        private static void BossPostfix() { Add("bosses", 1); Task("boss", 1); Tell("The boss is dead! " + Give(More(Worth.GameBoss, "bounty"))); }
 
         private static void DeathPostfix()
         {
@@ -217,30 +230,40 @@ namespace DoggoLeveling
             foreach (var k in new[] { "life", "life_cr", "life_ab", "life_no" }) if (Get(k) != 0) Set(k, 0);
         }
 
-        internal const int WinXp = 300, WinCoins = 500;
         private static float nextWin;
 
-        /// <summary>My team won a game. At most once a minute, so quick games over and over don't pay.</summary>
-        internal static void WonGame()
+        /// <summary>I, or my team, won a game that took this long.</summary>
+        internal static void WonGame(float seconds, bool paid)
         {
-            if (Time.unscaledTime < nextWin) return;
-            nextWin = Time.unscaledTime + 60f;
-            Add("wins", 1);
-            int coins = Get("coins"), xp = Get("xp");
-            Earn(WinXp, WinCoins);
-            Plugin.Show($"Your team won! +{Get("coins") - coins:N0} coins, +{Get("xp") - xp:N0} XP");
-            CheckAwards();
+            bool again = Time.unscaledTime < nextWin;        // quick games over and over: only the first in a minute counts as a win
+            if (!again) { nextWin = Time.unscaledTime + 60f; Add("wins", 1); }
+            int pay = Worth.Game(seconds, !again) - (paid ? Worth.Game(seconds, false) : 0);
+            Plugin.Show(pay > 0 ? $"You won! {Give(pay)}" : "You won!");
+        }
+
+        /// <summary>At the end of a race with others.</summary>
+        internal static void Raced(float seconds, bool first)
+        {
+            first &= Time.unscaledTime >= nextWin;
+            if (first) nextWin = Time.unscaledTime + 60f;
+            int pay = Worth.Game(seconds, first);
+            if (pay > 0) Plugin.Show(Give(pay));
+        }
+
+        /// <summary>A game is over that I was in for this long.</summary>
+        internal static void PlayedGame(float seconds)
+        {
+            int pay = Worth.Game(seconds, false);
+            if (pay > 0) Plugin.Show($"Well played! {Give(pay)}");
         }
 
         private static float nextRoomPay;
-        /// <summary>Coins for a room of the dungeon: 80 for the first, 20 more for each next one, up to 460. Three times that with a mini boss.</summary>
-        internal static int RoomCoins(int room) => 60 + 20 * Mathf.Clamp(room, 1, 20);
 
         /// <summary>The best room on easy, normal and nightmare.</summary>
         internal static readonly string[] Records = { "dg_best_easy", "dg_best_normal", "dg_best_nightmare" };
 
-        /// <summary>Coins from a treasure chest.</summary>
-        internal static void Found(int coins) { Earn(0, coins); CheckAwards(); }
+        /// <summary>Coins alone: a treasure chest.</summary>
+        internal static void Found(int coins) { Earn(0, coins, out _, out _); CheckAwards(); }
 
         /// <summary>Coins from another player: no bonus on them.</summary>
         internal static void Gift(int coins) { Add("coins", coins); Best("best_coins", Get("coins")); CheckAwards(); }
@@ -250,30 +273,27 @@ namespace DoggoLeveling
         {
             if (Time.unscaledTime < nextRoomPay || room < 1) return;
             nextRoomPay = Time.unscaledTime + 8f;
-            int k = boss ? 3 : 1, coins = Get("coins"), xp = Get("xp");
             Add("dungeon_rooms", 1);
             Best("dungeon_best", room);
             Best(Records[Mathf.Clamp(hard, 0, 2)], room);
             if (room >= Rooms.Last) Add("dragons", 1);
             if (boss) Add("minibosses", 1);
-            Earn(Rooms.Coins((60 + 20 * Mathf.Min(room, 20)) * k, hard), Rooms.Coins((RoomCoins(room) * k + (room >= Rooms.Last ? 5000 : 0)) * (Extra.Skill(Extra.Coins) >= 2 ? 115 : 100) / 100, hard));
-            Plugin.Show($"Room {room} cleared! +{Get("coins") - coins:N0} coins, +{Get("xp") - xp:N0} XP");
-            CheckAwards();
+            Plugin.Show($"Room {room} cleared! {RoomPay(Worth.Room(room) * (boss ? 2 : 1) + (room >= Rooms.Last ? Worth.Dragon : 0), hard)}");
         }
+
+        /// <summary>With the skill that makes rooms pay 15% more coins.</summary>
+        private static string RoomPay(int pay, int hard) { pay = Worth.For(pay, hard); return Give(pay, Extra.Skill(Extra.Coins) >= 2 ? pay * 15 / 100 : 0); }
 
         /// <summary>A wave of zombies (mode 1) or of the castle (2) is over and I was in it.</summary>
         internal static void Wave(int mode, int wave, bool boss, int hard, bool won)
         {
             if (Time.unscaledTime < nextRoomPay || wave < 1) return;
             nextRoomPay = Time.unscaledTime + 6f;
-            int coins = Get("coins"), xp = Get("xp"), pay = (40 + 20 * Mathf.Min(wave, 15)) * (boss ? 3 : 1);
             Add("waves", 1);
             Best(mode == 1 ? "zombie_best" : "castle_best", wave);
             if (won) Add("castles", 1);
             if (boss) Add("minibosses", 1);
-            Earn(Rooms.Coins(pay, hard), Rooms.Coins((pay + (won ? 3000 : 0)) * (Extra.Skill(Extra.Coins) >= 2 ? 115 : 100) / 100, hard));
-            Plugin.Show($"Wave {wave} done! +{Get("coins") - coins:N0} coins, +{Get("xp") - xp:N0} XP");
-            CheckAwards();
+            Plugin.Show($"Wave {wave} done! {RoomPay(Worth.Wave(wave) * (boss ? 2 : 1) + (won ? Worth.Castle : 0), hard)}");
         }
 
         /// <summary>I knocked someone out in paintball.</summary>
@@ -293,26 +313,50 @@ namespace DoggoLeveling
             Add(which, 1);
             Add("all_bosses", 1);
             if (hard) Add("hard_" + which, 1);
-            int coins = Get("coins"), xp = Get("xp");
-            Earn(hard ? 7000 : Frost.WinXp, hard ? Frost.WinCoins * 5 / 2 : Frost.WinCoins);
+            int i = Array.IndexOf(DoggoLeveling.Records.Stats, which), pay = Worth.Tens(Worth.BossOf(i) * (hard ? 2 : 1) * DoggoLeveling.Records.Share);
             if (Games.Host) Frost.Won();
-            Plugin.Show($"{name} beaten{(hard ? " on hard" : "")}! +{Get("coins") - coins:N0} coins, +{Get("xp") - xp:N0} XP");
-            CheckAwards();
+            Plugin.Show($"{name} beaten{(hard ? " on hard" : "")}! {Give(More(pay, "bounty"))}");
+        }
+
+        /// <summary>The time was over and this boss got away with so much of his health. Up to half of the reward for what you did to him.</summary>
+        internal static void LostBoss(int boss, float left)
+        {
+            int pay = Worth.Tens(Worth.BossOf(boss) * (Frost.Hard ? 2 : 1) * DoggoLeveling.Records.Share * 0.5f * (1f - Mathf.Clamp01(left)));
+            if (pay >= 20) Plugin.Show($"You took {100 - Mathf.CeilToInt(left * 100f)}% of his health. {Give(More(pay, "bounty"))}");
         }
 
         private static void Best(string k, int v) { if (v > Get(k)) Set(k, v); }
 
-        private static void Earn(int xp, int coins)
+        /// <summary>The same number of coins and XP, each with its own bonus. extra: coins on top.</summary>
+        private static void Earn(int pay, int extra, out int coins, out int xp)
+        {
+            xp = Mathf.RoundToInt(pay * (1f + 0.05f * Perk("xp") + 0.1f * Extra.Prestige));
+            // Whole coins only; the bonus is kept in hundredths until it makes one.
+            Add("cents", (pay + extra) * (100 + 5 * Perk("coins") + 10 * Extra.Prestige + (Extra.Skill(Extra.Coins) >= Extra.Nodes ? 10 : 0)));
+            coins = Get("cents") / 100;
+            Set("cents", Get("cents") % 100);
+            Pay(coins);
+            Gain(xp);
+        }
+
+        /// <summary>Gives it, and says what it was: "+500 coins and XP".</summary>
+        internal static string Give(int pay, int extra = 0)
+        {
+            Earn(pay, extra, out int coins, out int xp);
+            CheckAwards();
+            return coins == xp ? $"+{coins:N0} coins and XP" : $"+{coins:N0} coins, +{xp:N0} XP";
+        }
+
+        /// <summary>XP, and the coins for every new level.</summary>
+        private static void Gain(int xp, bool quiet = false)
         {
             int before = Level;
-            Add("xp", Mathf.RoundToInt(xp * (1f + 0.1f * Perk("xp") + 0.1f * Extra.Prestige)));
-            // Whole coins only; the bonus is kept in hundredths until it makes one.
-            Add("cents", coins * (100 + 20 * Perk("coins") + 10 * Extra.Prestige + (Extra.Skill(Extra.Coins) >= Extra.Nodes ? 10 : 0)));
-            Pay(Get("cents") / 100);
-            Set("cents", Get("cents") % 100);
-            if (Level <= before) return;
-            Pay(LevelCoins);
-            Tell($"Level {Level}! +{LevelCoins} coins");
+            Add("xp", xp);
+            int now = Level, coins = 0, open = 0;
+            for (int l = before + 1; l <= now; l++) { coins += Worth.Level(l); open = Mathf.Max(open, Worth.PerksOpen(l)); }
+            if (now <= before) return;
+            Pay(coins);
+            if (!quiet) Tell($"Level {now}! +{coins:N0} coins" + (open > 0 ? $". Perks can go up to level {open} now" : ""));
         }
 
         private static void Pay(int coins) { Add("coins", coins); Add("earned", coins); Best("best_coins", Get("coins")); }
@@ -340,14 +384,18 @@ namespace DoggoLeveling
         /// <summary>How many perks are at this level or higher.</summary>
         internal static int PerksAt(int level) { int c = 0; foreach (var p in PerkIds) if (Owned(p) >= level) c++; return c; }
 
-        /// <summary>What a level costs: 100 for the first, 200 for the second, and so on.</summary>
-        internal static int Cost(int level) => 100 * level;
+        /// <summary>What this level gives back: what it cost when you bought it. Before 1.90.0 that was 100 for the first, 200 for the second, and so on.</summary>
+        internal static int Back(string id, int level) => level <= Get("was_" + id) ? 100 * level : Worth.PerkCost(level);
+        /// <summary>The level I must have for the next level of this perk, 0 = I have it.</summary>
+        internal static int Needs(string id) { int need = Worth.PerkNeeds(Owned(id) + 1); return Level >= need ? 0 : need; }
 
         internal static void Buy(string id)
         {
             int have = Owned(id);
             bool first = PerkLevels == 0;
-            if (have >= MaxPerk || !Spend(Cost(have + 1))) return;
+            if (have >= MaxPerk) return;
+            if (Needs(id) > 0) { Plugin.Say($"You need level {Needs(id)} for that. You are level {Level}", true); return; }
+            if (!Spend(Worth.PerkCost(have + 1))) return;
             Set("perk_" + id, have + 1);
             if (first && UsePerks.Value) Plugin.Say(FairPlay.PerkWarning, true); else Plugin.Say($"Now level {have + 1} of {MaxPerk}");
             CheckAwards();
@@ -358,9 +406,11 @@ namespace DoggoLeveling
         {
             int have = Owned(id);
             if (have <= 0) return;
+            int back = Back(id, have);
             Set("perk_" + id, have - 1);
-            Refund(Cost(have));
-            Plugin.Say($"Removed. {Cost(have)} coins back");
+            if (Get("was_" + id) >= have) Set("was_" + id, have - 1);
+            Refund(back);
+            Plugin.Say($"Removed. {back:N0} coins back");
         }
 
         internal static void RemoveAll()
@@ -368,11 +418,12 @@ namespace DoggoLeveling
             int back = 0;
             foreach (var id in PerkIds)
             {
-                for (int l = Owned(id); l > 0; l--) back += Cost(l);
+                for (int l = Owned(id); l > 0; l--) back += Back(id, l);
                 Set("perk_" + id, 0);
+                if (Get("was_" + id) > 0) Set("was_" + id, 0);
             }
             Refund(back);
-            Plugin.Say(back > 0 ? $"All perks removed. {back} coins back" : "You have no perks", back == 0);
+            Plugin.Say(back > 0 ? $"All perks removed. {back:N0} coins back" : "You have no perks", back == 0);
         }
 
         /// <summary>Everything back to the start. The old save is kept next to it, in case it was a mistake.</summary>
@@ -390,6 +441,7 @@ namespace DoggoLeveling
             rushEnds = 0f;
             recent.Clear();
             Set("earned", 0);
+            Set("eco", 2);
             Set("xp", 0);                                // never an empty file, so older saves aren't picked up again
             Save();
             Plugin.Say("Everything is reset. You start at level 1");
@@ -403,7 +455,7 @@ namespace DoggoLeveling
             File.Copy(SaveFile, Path.Combine(Plugin.DataDir, name), true);
         }
 
-        private static readonly string[] NotStats = { "xp", "coins", "cents", "period", "pick", "goal", "task", "done", "perk_", "own_", "dg_", "wear_", "got_", "off_", "paid_", "lb_", "skill_", "prestige", "q_", "clan_", "gift_", "rush_best" };
+        private static readonly string[] NotStats = { "xp", "coins", "cents", "period", "pick", "goal", "task", "done", "perk_", "own_", "dg_", "wear_", "got_", "off_", "paid_", "lb_", "skill_", "prestige", "q_", "clan_", "gift_", "rush_best", "eco", "was_" };
 
         /// <summary>A change by an admin: me with Doggo Control, or a player I allowed (Admin.cs). Returns what happened.</summary>
         internal static string Change(string what, int amount, string award)
@@ -448,7 +500,7 @@ namespace DoggoLeveling
                     return $"award given: {one.Name}";
                 case "perks":
                     Backup("progress-before-change.txt");
-                    foreach (var id in PerkIds) Set("perk_" + id, 0);
+                    foreach (var id in PerkIds) { Set("perk_" + id, 0); Set("was_" + id, 0); }
                     return "all perks removed";
                 case "boomerang":
                 case "spear":
@@ -463,9 +515,10 @@ namespace DoggoLeveling
                     var perk = Array.Find(Perks.All, p => p.Id == award);
                     if (perk == null) return "that perk does not exist";
                     Set("perk_" + perk.Id, Mathf.Clamp(amount, 0, MaxPerk));
+                    Set("was_" + perk.Id, Mathf.Clamp(amount, 0, MaxPerk));      // a present: it gives back little
                     return $"{perk.Name} is now level {Get("perk_" + perk.Id)}";
                 case "allperks":
-                    foreach (var id in PerkIds) Set("perk_" + id, MaxPerk);
+                    foreach (var id in PerkIds) { Set("perk_" + id, MaxPerk); Set("was_" + id, MaxPerk); }
                     return "every perk is at its top level";
                 case "allawards":
                     foreach (var a in awards) if (!a.Got) { n.Remove("off_" + a.Id); Set("got_" + a.Id, 1); Set("paid_" + a.Id, 1); }
@@ -567,9 +620,10 @@ namespace DoggoLeveling
                 if (v < Get("goal" + i)) continue;
                 Set("done" + i, 1);
                 Add("challenges", 1);
-                if (Get("done0") + Get("done1") + Get("done2") == 3) Add("sweeps", 1);
-                Tell($"Challenge done! +{TaskCoins} coins");
-                Earn(TaskXp, TaskCoins);
+                Tell($"Challenge done! {Give(TaskPay(i))}");
+                if (Get("done0") + Get("done1") + Get("done2") < 3) continue;
+                Add("sweeps", 1);
+                Tell($"All three challenges done! {Give(More(Worth.Sweep, "tasks"))}");
             }
         }
 
@@ -597,28 +651,29 @@ namespace DoggoLeveling
             {
                 if (a.Got)
                 {
-                    if (Get(a.PaidKey) == 0) late += Reward(a);          // from before awards gave coins
+                    if (Get(a.PaidKey) == 0) late += Reward(a, true);          // from before awards gave coins
                     continue;
                 }
                 if (!a.Done || Get("off_" + a.Id) == 1) continue;
                 Set("got_" + a.Id, 1);
-                int coins = Reward(a);
+                int coins = Reward(a, !tell);
                 if (!tell) { late += coins; continue; }
                 sum += coins;
                 (names ?? (names = new List<string>())).Add(a.Name);
             }
             if (names == null || !Messages.Value) return;
             AwardPopup.Add(names);
-            if (sum > 0) Plugin.Show($"+{sum:N0} coins");
+            if (sum > 0) Plugin.Show($"+{sum:N0} coins and XP");
         }
 
         private static int late;             // coins for awards from before, told once you are in a level
 
-        private static int Reward(Award a)
+        private static int Reward(Award a, bool quiet = false)
         {
             if (Get(a.PaidKey) == 1) return 0;
             Set(a.PaidKey, 1);
             Pay(a.Coins);
+            Gain(a.Coins, quiet);
             return a.Coins;
         }
 
@@ -630,7 +685,7 @@ namespace DoggoLeveling
         {
             if (late > 0 && Time.timeSinceLevelLoad > 8f && PlayerManager.instance != null && PlayerManager.instance.scorePopup != null)
             {
-                Plugin.Show($"Awards give coins now! +{late:N0} for yours");
+                Plugin.Show($"New awards for what you did before! +{late:N0} coins and XP");
                 late = 0;
             }
             int gas = Perk("gas"), blade = Perk("blade");

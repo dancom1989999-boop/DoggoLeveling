@@ -29,7 +29,8 @@ namespace DoggoLeveling
 
     internal static class Skins
     {
-        internal const int Cost = 250;
+        /// <summary>The game's own, named ones, wraps and braids 500; our patterns 750; those with a whole picture 1,500.</summary>
+        internal static int Cost(Skin s) => s.Painted ? 1500 : s.Paint == null || s.Id.StartsWith("wrap_", StringComparison.Ordinal) || s.Id.StartsWith("braid_", StringComparison.Ordinal) ? 500 : 750;
         private const string PlayerKey = "dgHandle", GripKey = "dgGrip";
         private const int PlainGrip = 8;
 
@@ -166,7 +167,7 @@ namespace DoggoLeveling
 
         internal static void Buy(Skin s)
         {
-            if (Have(s) || !Progress.Spend(Cost)) return;
+            if (Have(s) || !Progress.Spend(Cost(s))) return;
             Progress.Unlock("own_" + s.Id);
             Wear(s);
         }
