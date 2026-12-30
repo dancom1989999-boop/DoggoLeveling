@@ -692,7 +692,7 @@ namespace DoggoLeveling
                     d.Go.transform.SetPositionAndRotation(feet, Quaternion.Euler(0f, actor * 47 % 90, 0f));
                 }
                 if (again && dresses.Count > 0)
-                    foreach (var nc in Object.FindObjectsOfType<NetworkCosmetics>())
+                    foreach (var nc in Lists.Of<NetworkCosmetics>(2f))
                         if (nc.photonView != null && dresses.TryGetValue(nc.photonView.OwnerActorNr, out var d)) Hide(d, nc);
             }
             int me = PropOf(Me);

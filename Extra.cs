@@ -224,11 +224,17 @@ namespace DoggoLeveling
             foreach (int k in gone) { Drop(seen[k]); seen.Remove(k); }
         }
 
+        private static TMPro.TMP_FontAsset font;             // the game's own
+        private static float nextFont;
         internal static TMPro.TextMeshPro NewSign()
         {
-            TMPro.TMP_FontAsset font = null;
-            foreach (var t in Object.FindObjectsOfType<TMPro.TMP_Text>()) if (t.font != null) { font = t.font; break; }
-            if (font == null) return null;
+            if (font == null)
+            {
+                if (Time.unscaledTime < nextFont) return null;
+                nextFont = Time.unscaledTime + 1f;
+                foreach (var t in Object.FindObjectsOfType<TMPro.TMP_Text>()) if (t.font != null) { font = t.font; break; }
+                if (font == null) return null;
+            }
             var sign = new GameObject("DoggoLeveling_Title").AddComponent<TMPro.TextMeshPro>();
             sign.font = font;
             sign.fontSize = 1.3f;

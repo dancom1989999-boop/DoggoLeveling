@@ -6,12 +6,19 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 > spears never count. Switch perks off in the Shop if you want your kills to count. See *Leaderboards* below.
 
 ## Download
-**[Download DoggoLeveling-1.87.0.zip](../../raw/main/DoggoLeveling-1.87.0.zip)** (version 1.87.0, test version)
+**[Download DoggoLeveling-1.88.0.zip](../../raw/main/DoggoLeveling-1.88.0.zip)** (version 1.88.0, test version)
 
 ## Install
 1. Install BepInEx 5 (x64) and start the game once.
 2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Play, Bosses, Maps, Shop, Me, Chat and Settings.
 3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. The better maps (*Doggo Maps*) come by themselves: the mod asks you when the game starts. Or put them there by hand: **[Download DoggoMaps-1.84.0.zip](../../raw/main/DoggoMaps-1.84.0.zip)**. Delete any older DoggoLeveling folder there, so there is only one copy.
+
+## New in 1.88.0
+* **Flares are the same for everyone.** The others saw your flare fly up to 7 metres beside where it really was, and brown and golden flares were white for whoever came in later. Now everybody sees the same path and the same colour. For the best result everyone needs 1.88.0.
+* **Whoever comes in later sees what the others hold:** sword or flare gun, the colour that is loaded, and broken blades.
+* **Fixed: Volleyball and Bowling as the first game.** With a host on Quest the sports hall never opened.
+* **Smoother.** The mod looks through the whole level much less often: 4 times a second on Quest instead of 18, and 5 on PC instead of 27. In a fight with the Beast Titan or the Attack Titan the Quest has less than half of the work in every frame.
+* **Checked with PC and Quest players in one server:** dungeon, all 15 bosses, and most of the games. Everyone sees the same, also who comes in later.
 
 ## New in 1.87.0
 * **Quest players could never send anything to the others. Fixed.** The game threw away every message this mod sent from a Quest: a boss a Quest player called was seen by nobody else, and hits, boomerangs, spears, pets and flares of Quest players did not reach anybody. **Everyone on Quest needs 1.87.0 for this.**

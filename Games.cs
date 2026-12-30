@@ -124,8 +124,6 @@ namespace DoggoLeveling
             Paintball.Clear();
             Ctf.Clear();
             NewGames.Forget();
-            people = new NetworkAssign[0];
-            nextPeople = 0f;
             Reset();
         }
 
@@ -652,14 +650,10 @@ namespace DoggoLeveling
             return d;
         }
 
-        private static NetworkAssign[] people = new NetworkAssign[0];
-        private static float nextPeople;
-
-        /// <summary>Everyone's avatar. Looked up once a second, because that is slow.</summary>
+        /// <summary>Everyone's avatar.</summary>
         internal static NetworkAssign[] People()
         {
-            if (Time.unscaledTime > nextPeople) { nextPeople = Time.unscaledTime + 1f; people = UnityEngine.Object.FindObjectsOfType<NetworkAssign>(); }
-            return people;
+            return Lists.Of<NetworkAssign>(1f);
         }
 
         internal static bool HeadOf(int actor, out Vector3 head)

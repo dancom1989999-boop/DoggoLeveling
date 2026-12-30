@@ -260,7 +260,7 @@ namespace DoggoLeveling
             int customGrip = Number(grip);
             Link.Publish(PlayerKey, Number(handle));
             Link.Publish(GripKey, customGrip);
-            foreach (var nc in UnityEngine.Object.FindObjectsOfType<NetworkCosmetics>())
+            foreach (var nc in Lists.Of<NetworkCosmetics>(2f))
             {
                 var pv = nc.photonView;
                 if (pv == null || pv.Owner == null) continue;

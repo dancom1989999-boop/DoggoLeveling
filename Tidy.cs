@@ -40,7 +40,7 @@ namespace DoggoLeveling
             if (swords.Count > 0) { foreach (var r in swords) if (r != null) r.enabled = true; swords.Clear(); }
             if (mine) { var pm = PlayerManager.instance; if (pm != null) { Hide(pm.leftWeapon); Hide(pm.rightWeapon); } }
             if (PhotonNetwork.InRoom && (noNames || place))
-                foreach (var na in Object.FindObjectsOfType<NetworkAssign>())
+                foreach (var na in Lists.Of<NetworkAssign>(1f))
                 {
                     if (na.photonView == null || na.photonView.IsMine) continue;
                     var tag = noNames ? Link.NameTag(na) : null;

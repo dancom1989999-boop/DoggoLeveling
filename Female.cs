@@ -29,8 +29,8 @@ namespace DoggoLeveling
         {
             if (Time.time < next) return;
             next = Time.time + 0.5f;
-            foreach (var c in UnityEngine.Object.FindObjectsOfType<FemaleControllerMulti>()) if (PhotonNetwork.IsMasterClient) Watch(c, true);
-            foreach (var c in UnityEngine.Object.FindObjectsOfType<FemaleTitanController>()) Watch(c, false);
+            foreach (var c in Lists.Of<FemaleControllerMulti>(1f)) if (PhotonNetwork.IsMasterClient) Watch(c, true);
+            foreach (var c in Lists.Of<FemaleTitanController>(1f)) Watch(c, false);
         }
 
         private static T Of<T>(MonoBehaviour c, string name) { var f = Safe.Field(c.GetType(), name); return f != null && f.GetValue(c) is T v ? v : default(T); }

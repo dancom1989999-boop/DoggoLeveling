@@ -1,14 +1,14 @@
-1.87.0
-DoggoLeveling-1.87.0.zip
-43f984655d8e20fa693e0782ac9273c1417c6ef1da841f70740a411805bc4f12
-45039880
+1.88.0
+DoggoLeveling-1.88.0.zip
+08c9103a68739e73198dd5b3a90ded12e22dfc1656eb7f5f2c64dce0d0431884
+45045636
 maps
 1.84.0
 DoggoMaps-1.84.0.zip
 c7c0020a0a0d547dcc9acee1c0893bc4aa8a49274f46611944573b5e17decd49
 61386433
 news
-Fixed: nobody saw a boss that a Quest player called
-Fixed: hits, boomerangs, spears, pets and flares of Quest players did not reach the others
-Everyone on Quest needs this version
-Quest: the Beast Titan has his sounds and effects again
+Flares look the same for everyone: same path, same colour, also when you join late
+You see what the others hold: sword or flare gun, also when you join late
+Fixed: a Quest host could not start Volleyball or Bowling first
+Runs smoother, most of all on Quest

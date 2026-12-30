@@ -26,7 +26,7 @@ namespace DoggoLeveling
         private static int now = -1, deaths, told = -1;
         private static bool counts, late;
         private static float from, cameIn;
-        private static string room = "";
+        private static string room = "", map = "";
 
         internal static void Init()
         {
@@ -133,8 +133,8 @@ namespace DoggoLeveling
 
         internal static void Tick()
         {
-            string where = Plugin.Map + (PhotonNetwork.InRoom ? PhotonNetwork.CurrentRoom.Name : "");
-            if (where != room) { room = where; cameIn = Time.time; now = told = -1; frozenUntil = 0f; }
+            string where = PhotonNetwork.InRoom ? PhotonNetwork.CurrentRoom.Name : "";
+            if (where != room || Plugin.Map != map) { room = where; map = Plugin.Map; cameIn = Time.time; now = told = -1; frozenUntil = 0f; }
             int here = Frost.Which();
             if (here != now)
             {

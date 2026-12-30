@@ -262,7 +262,7 @@ namespace DoggoLeveling
                 Link.Publish(AtKey, Around);
                 Link.Publish(SizeKey, Mathf.RoundToInt(Size.Value * 100f));
                 if (Link.Is(Link.See))
-                    foreach (var na in Object.FindObjectsOfType<NetworkAssign>())
+                    foreach (var na in Lists.Of<NetworkAssign>(1f))
                     {
                         var pv = na.photonView;
                         if (pv == null || pv.IsMine || pv.Owner == null || pv.Owner.CustomProperties == null || owners.ContainsKey(pv.OwnerActorNr)) continue;

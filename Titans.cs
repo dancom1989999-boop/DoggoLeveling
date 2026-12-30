@@ -406,7 +406,7 @@ namespace DoggoLeveling
                 held = null;
                 return;
             }
-            var c = held != null ? held : Object.FindObjectOfType<NetworkSceneController>();
+            var c = held != null ? held : Lists.One<NetworkSceneController>(2f);
             if (c == null) return;
             int now = Safe.Get(c, fMax, 12);
             if (held == null || now != 0) maxWas = now > 0 ? now : 12;

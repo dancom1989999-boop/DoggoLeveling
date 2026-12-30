@@ -97,16 +97,19 @@ namespace DoggoLeveling
             reading.Remove(name);
             asked.Remove(name);
             if (r == null) return null;
+            Texture2D x = null;
             try
             {
-                var x = new Texture2D(r.W, r.H, (TextureFormat)r.Format, r.Mips > 1, linear);
+                x = new Texture2D(r.W, r.H, (TextureFormat)r.Format, r.Mips > 1, linear);
                 x.LoadRawTextureData(r.D);
                 x.Apply(false, true);
                 x.name = "DoggoLeveling_" + name;
                 return x;
             }
-            catch (Exception e) { Safe.WarnOnce("preload2", "a ready picture: " + e.Message); return null; }
+            catch (Exception e) { if (x != null) UnityEngine.Object.Destroy(x); Safe.WarnOnce("preload2", "a ready picture: " + e.Message); return null; }
         }
+
+        private static readonly HashSet<string> keeping = new HashSet<string>();
 
         /// <summary>Keeps this one for the next time. It must still be readable.</summary>
         internal static void Keep(string name, Texture2D t, bool linear)
@@ -116,7 +119,7 @@ namespace DoggoLeveling
                 var d = t.GetRawTextureData();
                 int w = t.width, h = t.height, f = (int)t.format, m = t.mipmapCount;
                 string file = FileOf(name, linear);
-                if (file == null) return;
+                if (file == null || !keeping.Add(file)) return;      // the same one twice would write into each other's file
                 Task.Run(() =>
                 {
                     try

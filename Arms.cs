@@ -553,7 +553,7 @@ namespace DoggoLeveling
         {
             if (!PhotonNetwork.InRoom) return;
             var here = new HashSet<int>();
-            foreach (var nc in Object.FindObjectsOfType<NetworkCosmetics>())
+            foreach (var nc in Lists.Of<NetworkCosmetics>(2f))
             {
                 if (nc.photonView == null || nc.photonView.IsMine || !Gym.Contains(nc.transform.position)) continue;
                 int actor = nc.photonView.OwnerActorNr, w = ArmOf(PhotonNetwork.CurrentRoom.GetPlayer(actor));

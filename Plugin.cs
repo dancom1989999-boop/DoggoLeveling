@@ -49,7 +49,8 @@ namespace DoggoLeveling
             Try("gym", Gym.Init);
             Try("paintball", Paintball.Init);
             Try("capture the flag", Ctf.Init);
-            Try("bosses", () => { Frost.Init(); Mountain.Init(h); Beasts.Init(); Rebels.Init(h); Ape.Init(h); });
+            Try("bosses", () => { Frost.Init(); Mountain.Init(h); Beasts.Init(); Rebels.Init(h); });
+            Try("flares", () => Flares.Init(h));
             Try("maps", Maps.Init);
             Try("updates", () => Updater.Init(this));
             Try("boss records", Records.Init);
@@ -65,7 +66,7 @@ namespace DoggoLeveling
             UnityEngine.SceneManagement.SceneManager.sceneLoaded += (s, m) => 
             {
                 if (m == UnityEngine.SceneManagement.LoadSceneMode.Additive) return;
-                Female.Clear(); Tidy.Clear(); Arms.Forget(); Ruins.Clear(); Rip.Clear(); Forest.Clear(); Titans.Clear(); Night.Clear(); Rooms.Clear(); Boomerang.Clear(); Link.Clear(); Spears.Clear(); Skins.Clear(); Wear.Clear(); Pets.Clear(); Extra.Clear(); AwardPopup.Clear(); Gym.Clear(); Dungeon.Clear(); Frost.Clear(); Spawner.Clear(); Games.Clear();
+                Lists.Clear(); Female.Clear(); Flares.Clear(); Tidy.Clear(); Arms.Forget(); Ruins.Clear(); Rip.Clear(); Forest.Clear(); Titans.Clear(); Night.Clear(); Rooms.Clear(); Boomerang.Clear(); Link.Clear(); Spears.Clear(); Skins.Clear(); Wear.Clear(); Pets.Clear(); Extra.Clear(); AwardPopup.Clear(); Gym.Clear(); Dungeon.Clear(); Frost.Clear(); Spawner.Clear(); Games.Clear();
                 Try("race course", Races.OnScene);
                 Try("graphics", Detail.Game);
             };
@@ -75,7 +76,18 @@ namespace DoggoLeveling
         private static bool linked;
         private static float nextSlow;
 
-        internal static string Map => UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+        private static UnityEngine.SceneManagement.Scene mapOf;
+        private static string map = "";
+        /// <summary>The level's name. Unity makes a new string of it each time, and it is asked for ten times in a frame.</summary>
+        internal static string Map
+        {
+            get
+            {
+                var s = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+                if (s != mapOf || map.Length == 0) { mapOf = s; map = s.name ?? ""; }
+                return map;
+            }
+        }
 
         private void Try(string what, Action a)
         {
@@ -86,10 +98,11 @@ namespace DoggoLeveling
         internal static System.Collections.Generic.List<Component> Alive()
         {
             var l = new System.Collections.Generic.List<Component>();
-            l.AddRange(FindObjectsOfType<TitanAI_Multi>());
-            l.AddRange(FindObjectsOfType<CrawlerAIMulti>());
-            l.AddRange(FindObjectsOfType<TitanAI>());
-            l.AddRange(FindObjectsOfType<CrawlerAI>());
+            float old = Photon.Pun.PhotonNetwork.InRoom ? 1.5f : 0.5f;          // in a room every new one is announced
+            l.AddRange(Lists.Of<TitanAI_Multi>(old));
+            l.AddRange(Lists.Of<CrawlerAIMulti>(old));
+            l.AddRange(Lists.Of<TitanAI>(old));
+            l.AddRange(Lists.Of<CrawlerAI>(old));
             l.RemoveAll(Dead);
             return l;
         }
@@ -152,7 +165,12 @@ namespace DoggoLeveling
         }
 
         /// <summary>After the game has moved its titans.</summary>
-        private void LateUpdate() { try { Titans.Late(); } catch (Exception e) { Safe.WarnOnce("crazy", "Super Abnormals: " + e); } }
+        private void LateUpdate()
+        {
+            try { Titans.Late(); } catch (Exception e) { Safe.WarnOnce("crazy", "Super Abnormals: " + e); }
+            try { Link.TellAll(); } catch (Exception e) { Safe.WarnOnce("tellall", "telling the others: " + e); }
+            try { Lists.Tick(); } catch (Exception e) { Safe.WarnOnce("lists", "what is here: " + e); }
+        }
 
         private void Update()
         {
@@ -174,6 +192,7 @@ namespace DoggoLeveling
             try { Frost.Tick(); } catch (Exception e) { Safe.WarnOnce("frost", "frost titan: " + e); }
             try { Beasts.Tick(); } catch (Exception e) { Safe.WarnOnce("beasts", "bosses: " + e); }
             try { Updater.Show(); } catch (Exception e) { Safe.WarnOnce("updates", "updates: " + e); }
+            try { Flares.Tick(); } catch (Exception e) { Safe.WarnOnce("flares", "flares: " + e); }
             try { Ape.Tick(); } catch (Exception e) { Safe.WarnOnce("ape", "Beast Titan: " + e); }
             try { Eren.Tick(); } catch (Exception e) { Safe.WarnOnce("eren", "Attack Titan: " + e); }
             try { Female.Tick(); } catch (Exception e) { Safe.WarnOnce("female", "Female Titan: " + e); }

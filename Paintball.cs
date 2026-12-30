@@ -579,9 +579,9 @@ namespace DoggoLeveling
         {
             players.Clear(); looks.Clear();
             if (!PhotonNetwork.InRoom) return;
-            foreach (var na in Object.FindObjectsOfType<NetworkAssign>())
+            foreach (var na in Lists.Of<NetworkAssign>(1f))
                 if (na.photonView != null && !na.photonView.IsMine && Link.Head(na, out var head) && Gym.Contains(head)) players[na.photonView.OwnerActorNr] = na;
-            foreach (var nc in Object.FindObjectsOfType<NetworkCosmetics>())
+            foreach (var nc in Lists.Of<NetworkCosmetics>(2f))
                 if (nc.photonView != null && !nc.photonView.IsMine && players.ContainsKey(nc.photonView.OwnerActorNr)) looks[nc.photonView.OwnerActorNr] = nc;
             foreach (int a in new List<int>(guns.Keys))
                 if (!looks.ContainsKey(a) || guns[a].Go == null || guns[a].Colour != Colour(a) || guns[a].Kind != GunOf(a)) { if (guns[a].Go != null) Object.Destroy(guns[a].Go); guns.Remove(a); }

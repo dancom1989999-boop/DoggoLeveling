@@ -126,7 +126,7 @@ namespace DoggoLeveling
             if (pm == null || pm.player == null) { Plugin.Say("Go into a level first", true); return; }
             if (Wanted() == null || WantedKind() != kind)
             {
-                if (kind == "dungeon") PutRoom(1); else if (kind == "zombies" || kind == "castle") PutRoom(0); else if (kind == "hall" && (NextRoom < 1 || NextRoom > 3)) PutRoom(1);
+                if (kind == "dungeon") PutRoom(1); else if (kind == "zombies" || kind == "castle") PutRoom(0); else if (kind == "hall") PutRoom(offRoom >= 1 && offRoom <= 3 ? offRoom : 1);      // the sport that was asked for a moment ago: the room itself does not know it yet
                 Vector3 p = Inside ? place : pm.player.transform.position + Vector3.up * High;
                 if (PhotonNetwork.InRoom) PhotonNetwork.CurrentRoom.SetCustomProperties(new Hashtable { { PlaceKey, p }, { KindKey, kind } }); else { offline = p; offlineKind = kind; }
                 red = blue = 0;

@@ -258,7 +258,7 @@ namespace DoggoLeveling
         internal static void Clear()                     // a new level: the objects are gone
         {
             phase = Off; act = playing = -1; limbs = shownLimbs = carries = 0; cover = -1; Array.Clear(grow, 0, 4); Array.Clear(grewTo, 0, 4);
-            root = rock = null; bone = null; flying.Clear(); called.Clear(); talkNow = -1; leads = false; comesAt = 0f;
+            root = rock = null; bone = null; flying.Clear(); called.Clear(); talkNow = -1; leads = false;
         }
 
         private static void Remove()
@@ -618,7 +618,7 @@ namespace DoggoLeveling
             else if (op == 1) { if (Games.Host && d.Length > 4 && d[2] is int limb && d[3] is float amount && d[4] is Vector3 at && Frost.Sees(who) && Fine(at) && Link.Few(who, "apehit", 6, 0.3f)) { if (Link.Ready(who, "apetold", 10f)) Safe.Log?.LogInfo($"Beast Titan: player {who.ActorNumber} hit him for {amount:0}"); Damage(limb, amount, at); } }
             else if (op == 2) { if (who.IsMasterClient && phase > Off) Escapes(); }
             else if (op == 3) { if (who.IsMasterClient && phase > Off && d.Length > 3 && d[2] is Vector3 a && d[3] is Vector3 w && Fine(a) && Fine(w)) Throws(a, w, d.Length > 4 && d[4] is int thing ? thing : 0); }
-            else if (op == 5) Expect(who.ActorNumber, d[2] is int kind && kind == 2);
+            else if (op == 5) Flares.Told(who.ActorNumber, d[2] is int kind && kind == 2);
             else if (op == 4) { if (d[2] is int v && v >= 0 && v < Voices.Length && phase > Off && (v > 3 || who.IsMasterClient) && Link.Ready(who, "apevoice" + v, 1f)) Speaks(v); }
             return true;
         }
@@ -1186,115 +1186,11 @@ namespace DoggoLeveling
             return found != Vector3.zero;
         }
 
-        // ---- the brown and the golden flare ----
-        // The game's gun has five colours in a server: red, green, black, purple, white. Brown is the sixth, for him, like the game's own brown flare of single player in 0.5.0h.
-        // Gold is the seventh, for the Attack Titan. For players without the mod both are white ones: that is what the game knows.
-
-        private const int Green = 1, White = 4, Brown = 5, Gold = 6;
-        private static readonly Color BrownColour = new Color(0.36f, 0.19f, 0.07f), GoldColour = new Color(1f, 0.72f, 0.08f);
-        private static readonly System.Reflection.FieldInfo fColour = Safe.Field(typeof(NetworkFlareGun), "currentColour"), fRing = Safe.Field(typeof(NetworkFlareGun), "flareGunRing");
-        private static NetworkFlareGun gun;
-        private static float nextGun, comesAt, nextLook;
-        private static int colourWas, comes;
-
-        private static void FlareTick()
-        {
-            float t = Time.time;
-            if (gun == null)
-            {
-                if (t < nextGun) return;
-                nextGun = t + 1f;
-                foreach (var g in Resources.FindObjectsOfTypeAll<NetworkFlareGun>())
-                    if (g != null && g.gameObject.scene.IsValid() && g.photonView != null && g.photonView.IsMine) { gun = g; break; }
-                if (gun == null) return;
-            }
-            var all = gun.flareColours;
-            if (all != null && all.Length > White && all.Length <= Gold) { var more = new GameObject[Gold + 1]; for (int i = 0; i <= Gold; i++) more[i] = all[Mathf.Min(i, White)]; gun.flareColours = more; }
-            int colour = Safe.Get<int>(gun, fColour);
-            if (colour != colourWas)
-            {
-                colourWas = colour;
-                if (colour == Brown || colour == Gold) { var ring = Safe.Get<Material>(gun, fRing); if (ring != null) ring.color = colour == Gold ? GoldColour : BrownColour; Plugin.Show(colour == Gold ? "Golden flare: the Attack Titan" : "Brown flare: the Beast Titan"); }
-            }
-            if (comesAt > 0f && t > comesAt) { comesAt = 0f; if (Games.Host && !Frost.Here) Frost.Summon(comes); }
-        }
-
-        internal static void Init(Harmony h) =>
-            Safe.Patch(h, AccessTools.Method(typeof(PhotonNetwork), "Instantiate", new[] { typeof(string), typeof(Vector3), typeof(Quaternion), typeof(byte), typeof(object[]) }), postfix: Safe.Hook(typeof(Ape), nameof(Made)));
-
-        /// <summary>A flare of mine has just left the gun, however it was fired: other mods load the gun again at once, so the gun itself does not tell.</summary>
-        private static void Made(string __0, object[] __4, GameObject __result)
-        {
-            try
-            {
-                if (gun == null || __result == null || __0 == null || !__0.Contains("Flare") || __4 != null && __4.Length > 0 || Rebels.Here) return;
-                bool gold = colourWas == Gold;
-                if ((colourWas == Brown || gold) && __0.StartsWith("WhiteFlare", StringComparison.Ordinal))
-                {
-                    Safe.Log?.LogInfo(gold ? "a golden flare" : "a brown flare");
-                    Link.SendOwn("ape", 5, gold ? 2 : 1);
-                    Trails(__result, gold);
-                    if (!Games.Host) Plugin.Show(gold ? "Only the host's golden flare calls the Attack Titan" : "Only the host's brown flare calls the Beast Titan");
-                    else if (!Frost.Here) { comes = gold ? Frost.AttackTitan : Frost.BeastTitan; if (comesAt <= 0f) comesAt = Time.time + 3f; }
-                    else if (!(gold ? Eren.Here : Here)) Plugin.Show("There is a boss here already");
-                }
-                else if (colourWas == Green && Games.Host && (Here || Eren.Here) && __0.StartsWith("GreenFlare", StringComparison.Ordinal)) Frost.Dismiss();
-            }
-            catch (Exception e) { Safe.WarnOnce("apeflare", "brown flare: " + e); }
-        }
-        private static readonly Texture2D[] puffs = new Texture2D[2];
-        /// <summary>The flare keeps the game's own smoke, only brown, like the brown flare of single player in 0.5.0h. Its shader takes no colour, so the soft puff itself is brown.</summary>
-        private static void Trails(GameObject flare, bool gold)
-        {
-            var puff = puffs[gold ? 1 : 0];
-            if (puff == null)
-            {
-                const int n = 64;
-                puff = new Texture2D(n, n, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontUnloadUnusedAsset };
-                var c = new Color[n * n];
-                for (int y = 0; y < n; y++) for (int x = 0; x < n; x++)
-                {
-                    float r = new Vector2(x - 31.5f, y - 31.5f).magnitude / 31f, a = r < 1f ? (1f - r) * (1f - r) : 0f;
-                    c[y * n + x] = gold ? new Color(a, 0.7f * a, 0.06f * a, a) : new Color(0.5f * a, 0.25f * a, 0f, a);
-                }
-                puff.SetPixels(c);
-                puff.Apply(true, true);
-                puffs[gold ? 1 : 0] = puff;
-            }
-            foreach (var p in flare.GetComponentsInChildren<ParticleSystemRenderer>(true))
-            {
-                p.material.mainTexture = puff;
-                p.gameObject.name = "BrownFlareParticles";
-            }
-        }
-
-        // Brown flares of the others: here each one is a white flare that has just come, or comes in a moment. It is the newest white one of whoever fired it.
-        private sealed class Awaited { internal int Actor; internal bool Gold; internal float Until; }
-        private static readonly List<Awaited> awaited = new List<Awaited>();
-
-        private static void Expect(int actor, bool gold) { if (awaited.Count < 16) awaited.Add(new Awaited { Actor = actor, Gold = gold, Until = Time.time + 3f }); }
-
-        private static void Smoke()
-        {
-            if (awaited.Count == 0 || Time.time < nextLook) return;
-            nextLook = Time.time + 0.1f;
-            var views = Object.FindObjectsOfType<PhotonView>();
-            for (int i = awaited.Count - 1; i >= 0; i--)
-            {
-                PhotonView best = null;
-                foreach (var v in views)
-                    if (v.OwnerActorNr == awaited[i].Actor && v.name.StartsWith("WhiteFlare", StringComparison.Ordinal) && (best == null || v.ViewID > best.ViewID) && v.transform.Find("BrownFlareParticles") == null) best = v;
-                if (best != null) Trails(best.gameObject, awaited[i].Gold);
-                if (best != null || Time.time > awaited[i].Until) awaited.RemoveAt(i);
-            }
-        }
-
         // ---- every frame ----
 
         internal static void Tick()
         {
             float dt = Mathf.Min(Time.deltaTime, 0.1f);
-            if (PhotonNetwork.InRoom) { FlareTick(); Smoke(); }
             if (phase == Off && dt > 0f && flying.Count > 0) Fly(dt, false, Vector3.zero);      // the torn up ground of the Attack Titan
             if (phase == Off || dt <= 0f) return;
             if (!PhotonNetwork.InRoom) { Remove(); return; }

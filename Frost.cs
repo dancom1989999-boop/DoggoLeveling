@@ -1250,7 +1250,7 @@ namespace DoggoLeveling
         {
             var pm = PlayerManager.instance;
             if (actor == PhotonNetwork.LocalPlayer.ActorNumber && pm != null && pm.centerEyeAnchor != null) return pm.centerEyeAnchor.transform.position;
-            if (Time.time > nextFind || foundFor != actor) { foundFor = actor; nextFind = Time.time + 0.5f; found = null; foreach (var na in Object.FindObjectsOfType<NetworkAssign>()) if (na.photonView != null && na.photonView.OwnerActorNr == actor) found = na; }
+            if (Time.time > nextFind || foundFor != actor) { foundFor = actor; nextFind = Time.time + 0.5f; found = null; foreach (var na in Lists.Of<NetworkAssign>(1f)) if (na.photonView != null && na.photonView.OwnerActorNr == actor) found = na; }
             return found != null && Link.Head(found, out var head) ? head : otherwise;
         }
 

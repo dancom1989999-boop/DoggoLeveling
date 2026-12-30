@@ -281,13 +281,13 @@ namespace DoggoLeveling
             if (!Read()) return;
             shownOn = true;
             changed.RemoveAll(w => w.Draw == null);
-            foreach (var w in Object.FindObjectsOfType<Prefabs.WarhammerTitan.Scripts.WarhammerController>())
+            foreach (var w in Lists.Of<Prefabs.WarhammerTitan.Scripts.WarhammerController>(1.5f))
             {
                 if (w == null) continue;
                 Spikes(w);
                 if (!Things(w.transform.root)) { next = Time.unscaledTime + 0.05f; return; }
             }
-            foreach (var r in Object.FindObjectsOfType<SkinnedMeshRenderer>())
+            foreach (var r in Lists.Of<SkinnedMeshRenderer>(1.5f))
                 if (r != null && !Better(r)) { next = Time.unscaledTime + 0.05f; break; }          // the next picture in the next moment
         }
     }

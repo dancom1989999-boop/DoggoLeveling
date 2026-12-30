@@ -172,12 +172,12 @@ namespace DoggoLeveling
                 if (near && Plugin.Cut(t, "spear")) kills++;
             }
             if (kills > 0) Progress.MostHits("best_spear", kills);
-            foreach (var a in Object.FindObjectsOfType<NetworkArmouredTitanController>())
+            foreach (var a in Lists.Of<NetworkArmouredTitanController>(1f))
             {
                 var nape = Safe.Get<GameObject>(a, fArmNape);
                 if (Vector3.Distance(nape != null ? nape.transform.position : a.transform.position, at) < Radius + 3f) a.NapeHit(BossDamage);
             }
-            foreach (var w in Object.FindObjectsOfType<WarhammerController>())
+            foreach (var w in Lists.Of<WarhammerController>(1f))
                 if (Vector3.Distance(w.transform.position + Vector3.up * 6f, at) < Radius + 6f) w.DamageTaken(at, BossDamage, w.transform);
         }
 

@@ -287,11 +287,27 @@ namespace DoggoLeveling
             Publish(PlayKey, Is(Party));
         }
 
+        // What I tell about myself goes out together, once in a frame: a message for each of the twenty things was twenty for everybody whenever somebody came in.
+        private static readonly Hashtable telling = new Hashtable();
+        private static readonly Dictionary<string, KeyValuePair<object, float>> onItsWay = new Dictionary<string, KeyValuePair<object, float>>();
+
         internal static void Publish(string key, object value)
         {
             var mine = PhotonNetwork.LocalPlayer.CustomProperties;
-            if (mine.ContainsKey(key) && Equals(mine[key], value)) return;
-            PhotonNetwork.LocalPlayer.SetCustomProperties(new Hashtable { { key, value } });
+            if (mine.ContainsKey(key) && Equals(mine[key], value)) { onItsWay.Remove(key); telling.Remove(key); return; }
+            if (onItsWay.TryGetValue(key, out var sent) && Equals(sent.Key, value) && Time.unscaledTime < sent.Value) return;       // the server has not answered yet
+            onItsWay[key] = new KeyValuePair<object, float>(value, Time.unscaledTime + 2f);
+            telling[key] = value;
+        }
+
+        /// <summary>At the end of every frame.</summary>
+        internal static void TellAll()
+        {
+            if (telling.Count == 0) return;
+            var all = new Hashtable();
+            all.Merge(telling);
+            telling.Clear();
+            PhotonNetwork.LocalPlayer.SetCustomProperties(all);
         }
 
         internal static object Room(string key)
@@ -436,7 +452,7 @@ namespace DoggoLeveling
             var pm = PlayerManager.instance;
             float left = StaticVariables.leftForce, right = StaticVariables.rightForce;
             if (pm == null || Time.time < nextStrike || StaticVariables.killed || (left < 150f && right < 150f)) return;
-            foreach (var na in UnityEngine.Object.FindObjectsOfType<NetworkAssign>())
+            foreach (var na in Lists.Of<NetworkAssign>(1f))
             {
                 var pv = na.photonView;
                 if (pv == null || pv.IsMine || pv.Owner == null || !Playing(pv.Owner) || !Foes(PhotonNetwork.LocalPlayer.ActorNumber, pv.OwnerActorNr) || !Head(na, out var head)) continue;
@@ -479,7 +495,7 @@ namespace DoggoLeveling
             var pm = PlayerManager.instance;
             if (pm == null || pm.centerEyeAnchor == null) return;
             bool close = false;
-            foreach (var na in UnityEngine.Object.FindObjectsOfType<NetworkAssign>())
+            foreach (var na in Lists.Of<NetworkAssign>(1f))
                 if (na.photonView != null && na.photonView.OwnerActorNr == from.ActorNumber && Head(na, out var head)
                     && Vector3.Distance(head, pm.centerEyeAnchor.transform.position) <= 8f) close = true;
             if (!close) return;

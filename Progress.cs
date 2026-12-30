@@ -40,7 +40,7 @@ namespace DoggoLeveling
         internal static float RunMult => (1f + Perk("run") * 0.04f + (Time.time < rushEnds ? Perk("rush") * 0.05f : 0f)) * Frost.Slow * Ctf.Run;
         internal static float JumpMult => Perk("jump") * 0.15f + 1f;
         /// <summary>The perk's level right now: 0 while perks are switched off.</summary>
-        internal static int Perk(string id) => UsePerks != null && UsePerks.Value && !Link.Locked && Held() ? Get("perk_" + id) : 0;
+        internal static int Perk(string id) => UsePerks != null && UsePerks.Value && !Link.Locked && Held() ? Owned(id) : 0;
         private static int heldAt = -1;
         private static bool held;
         /// <summary>A perk works only while the kills made with it don't count for the leaderboard.</summary>
@@ -329,7 +329,13 @@ namespace DoggoLeveling
         internal static void Unlock(string id) => Set(id, 1);
         internal static void Put(string k, int v) => Set(k, v);
 
-        internal static int Owned(string perk) => Get("perk_" + perk);
+        private static readonly Dictionary<string, string> perkKeys = new Dictionary<string, string>();
+        /// <summary>The perk's level in the save. Its name there is put together only once: this is asked for dozens of times in a frame.</summary>
+        internal static int Owned(string perk)
+        {
+            if (!perkKeys.TryGetValue(perk, out string key)) perkKeys[perk] = key = "perk_" + perk;
+            return Get(key);
+        }
         internal static int PerkLevels { get { int c = 0; foreach (var p in PerkIds) c += Owned(p); return c; } }
         /// <summary>How many perks are at this level or higher.</summary>
         internal static int PerksAt(int level) { int c = 0; foreach (var p in PerkIds) if (Owned(p) >= level) c++; return c; }

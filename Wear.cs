@@ -122,7 +122,7 @@ namespace DoggoLeveling
             {
                 Blade(rig.leftBlade, blade, rig.handleMat, true);
                 Blade(rig.rightBlade, blade, rig.handleMat, true);
-                if (own == null) own = Object.FindObjectOfType<global::Blades>();
+                if (own == null) own = Lists.One<global::Blades>(3f);
                 if (own != null)                         // the spare ones at your hips
                     foreach (var g in new[] { own.bladeL1, own.bladeL2, own.bladeL3, own.bladeL4, own.bladeR1, own.bladeR2, own.bladeR3, own.bladeR4 }) Blade(g, blade, rig.handleMat, false);
             }
@@ -130,7 +130,7 @@ namespace DoggoLeveling
             Link.Publish(BladeKey, Progress.Get(Slot(false)) > 0 && blade != null ? Array.IndexOf(Blades, blade) + 1 : 0);
             Link.Publish(CapeKey, cape != null ? Array.IndexOf(Capes, cape) + 1 : 0);
             Link.Publish(Cloaks.RoomKey, Cloaks.Worn);
-            foreach (var nc in Object.FindObjectsOfType<NetworkCosmetics>())
+            foreach (var nc in Lists.Of<NetworkCosmetics>(2f))
             {
                 var pv = nc.photonView;
                 if (pv == null || pv.Owner == null) continue;

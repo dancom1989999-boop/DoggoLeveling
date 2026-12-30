@@ -1,0 +1,221 @@
+// The flare gun in a server, and what everyone holds. Every player sees the same flare:
+//   - Two more colours. The game's gun has red, green, black, purple and white in a server. Brown calls the Beast Titan, like the game's own brown flare of single
+//     player in 0.5.0h, and gold the Attack Titan. For players without the mod both are white ones: that is what the game knows.
+//   - The colour of the smoke comes with the flare itself, so it is right for everyone at once, and also for who joins while it still burns.
+//   - The copy of somebody else's flare does not fall on its own any more. The game lets it fall while it also pulls it to its real place, metres beside it.
+//   - Which gun or blade somebody holds and the ring of his gun are only told once by the game, so who joined later saw them wrong until the end. Here they are put right.
+// The same as flares.c of the Quest version.
+using System;
+using System.Collections.Generic;
+using AoQShared;
+using HarmonyLib;
+using Photon.Pun;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace DoggoLeveling
+{
+    internal static class Flares
+    {
+        private const int Green = 1, White = 4, Brown = 5, Gold = 6, Out = 8;
+        /// <summary>The first word in the data of a brown (1) or golden (2) flare.</summary>
+        private const string Mark = "dgFlare";
+        /// <summary>What I hold: the colour of my flare gun, + 8 when it is out, + 16 for a broken and 32 for no left blade, + 64 and 128 for the right one.</summary>
+        internal const string HandsKey = "dgHands";
+        private static readonly Color[] rings = { Color.red, Color.green, Color.black, new Color(0.5f, 0f, 1f), Color.white, new Color(0.36f, 0.19f, 0.07f), new Color(1f, 0.72f, 0.08f) };
+        private static readonly System.Reflection.FieldInfo fColour = Safe.Field(typeof(NetworkFlareGun), "currentColour"), fRing = Safe.Field(typeof(NetworkFlareGun), "flareGunRing");
+
+        internal static void Init(Harmony h)
+        {
+            Safe.Patch(h, AccessTools.Method(typeof(PhotonNetwork), "Instantiate", new[] { typeof(string), typeof(Vector3), typeof(Quaternion), typeof(byte), typeof(object[]) }),
+                prefix: Safe.Hook(typeof(Flares), nameof(Making)), postfix: Safe.Hook(typeof(Flares), nameof(Made)));
+            Safe.Patch(h, AccessTools.Method(typeof(PhotonNetwork), "NetworkInstantiate", new[] { typeof(InstantiateParameters), typeof(bool), typeof(bool) }), postfix: Safe.Hook(typeof(Flares), nameof(Came)));
+        }
+
+        internal static void Clear() { comesAt = 0f; expected.Clear(); others.Clear(); }
+
+        // ---- my own gun ----
+
+        private static NetworkFlareGun gun;
+        private static float nextGun, comesAt;
+        private static int colour, comes;
+
+        private static void MyGun()
+        {
+            float t = Time.time;
+            if (gun == null)
+            {
+                if (t < nextGun) return;
+                nextGun = t + 1f;
+                foreach (var g in Resources.FindObjectsOfTypeAll<NetworkFlareGun>())
+                    if (g != null && g.gameObject.scene.IsValid() && g.photonView != null && g.photonView.IsMine) { gun = g; break; }
+                if (gun == null) return;
+            }
+            var all = gun.flareColours;
+            if (all != null && all.Length > White && all.Length <= Gold) { var more = new GameObject[Gold + 1]; for (int i = 0; i <= Gold; i++) more[i] = all[Mathf.Min(i, White)]; gun.flareColours = more; }
+            int now = Safe.Get<int>(gun, fColour);
+            if (now != colour)
+            {
+                colour = now;
+                if (now == Brown || now == Gold) { var ring = Safe.Get<Material>(gun, fRing); if (ring != null) ring.color = rings[now]; Plugin.Show(now == Gold ? "Golden flare: the Attack Titan" : "Brown flare: the Beast Titan"); }
+            }
+            if (comesAt > 0f && t > comesAt) { comesAt = 0f; if (Games.Host && !Frost.Here) Frost.Summon(comes); }
+        }
+
+        /// <summary>A brown or a golden flare of mine is about to be made: the word for it goes along with it.</summary>
+        private static void Making(string __0, ref object[] __4)
+        {
+            try { if (gun != null && (colour == Brown || colour == Gold) && __4 == null && !Rebels.Here && __0 != null && __0.StartsWith("WhiteFlare", StringComparison.Ordinal)) __4 = new object[] { Mark, colour == Gold ? 2 : 1 }; }
+            catch (Exception e) { Safe.WarnOnce("flare1", "flare: " + e); }
+        }
+
+        private static int KindOf(object[] data) => data != null && data.Length > 1 && data[0] is string s && s == Mark && data[1] is int k ? k : 0;
+
+        /// <summary>A flare of mine has just left the gun, however it was fired: other mods load the gun again at once, so the gun itself does not tell.</summary>
+        private static void Made(string __0, object[] __4, GameObject __result)
+        {
+            try
+            {
+                int kind = KindOf(__4);
+                if (gun == null || __result == null || __0 == null || !__0.Contains("Flare") || Rebels.Here || __4 != null && __4.Length > 0 && kind == 0) return;
+                if (kind > 0)
+                {
+                    bool gold = kind == 2;
+                    Safe.Log?.LogInfo(gold ? "a golden flare" : "a brown flare");
+                    Link.SendOwn("ape", 5, kind);                // for older versions, which don't look at the flare itself
+                    if (!Games.Host) Plugin.Show(gold ? "Only the host's golden flare calls the Attack Titan" : "Only the host's brown flare calls the Beast Titan");
+                    else if (!Frost.Here) { comes = gold ? Frost.AttackTitan : Frost.BeastTitan; if (comesAt <= 0f) comesAt = Time.time + 3f; }
+                    else if (!(gold ? Eren.Here : Ape.Here)) Plugin.Show("There is a boss here already");
+                }
+                else if (colour == Green && Games.Host && (Ape.Here || Eren.Here) && __0.StartsWith("GreenFlare", StringComparison.Ordinal)) Frost.Dismiss();
+            }
+            catch (Exception e) { Safe.WarnOnce("flare2", "flare: " + e); }
+        }
+
+        // ---- every flare here, mine and the others' ----
+
+        /// <summary>Something was made for the whole server, by me or by somebody else.</summary>
+        private static void Came(GameObject __result)
+        {
+            try
+            {
+                if (__result == null) return;
+                string name = __result.name;
+                Lists.Made(name);
+                if (!name.Contains("Flare-Network")) return;
+                var v = __result.GetComponent<PhotonView>();
+                if (v == null) return;
+                int kind = KindOf(v.InstantiationData);
+                if (kind > 0) Trails(__result, kind == 2);
+                else if (!v.IsMine && name.StartsWith("WhiteFlare", StringComparison.Ordinal))
+                    for (int i = 0; i < expected.Count; i++) if (expected[i].Actor == v.OwnerActorNr) { Trails(__result, expected[i].Gold); expected.RemoveAt(i); break; }
+                var body = v.IsMine ? null : __result.GetComponent<Rigidbody>();
+                if (body != null) body.isKinematic = true;       // it goes where its owner's one goes, and nowhere else
+            }
+            catch (Exception e) { Safe.WarnOnce("flare3", "flare: " + e); }
+        }
+
+        private static readonly Material[] smoke = new Material[2];
+        /// <summary>The flare keeps the game's own smoke, only brown or golden. Its shader takes no colour, so the soft puff itself has it.</summary>
+        private static void Trails(GameObject flare, bool gold)
+        {
+            foreach (var p in flare.GetComponentsInChildren<ParticleSystemRenderer>(true))
+            {
+                ref var m = ref smoke[gold ? 1 : 0];
+                if (m == null)
+                {
+                    const int n = 64;
+                    var puff = new Texture2D(n, n, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontUnloadUnusedAsset };
+                    var c = new Color[n * n];
+                    for (int y = 0; y < n; y++) for (int x = 0; x < n; x++)
+                    {
+                        float r = new Vector2(x - 31.5f, y - 31.5f).magnitude / 31f, a = r < 1f ? (1f - r) * (1f - r) : 0f;
+                        c[y * n + x] = gold ? new Color(a, 0.7f * a, 0.06f * a, a) : new Color(0.5f * a, 0.25f * a, 0f, a);
+                    }
+                    puff.SetPixels(c);
+                    puff.Apply(true, true);
+                    if (p.sharedMaterial == null) return;
+                    m = new Material(p.sharedMaterial) { mainTexture = puff, hideFlags = HideFlags.DontUnloadUnusedAsset };
+                }
+                p.sharedMaterial = m;
+                p.gameObject.name = "BrownFlareParticles";
+            }
+        }
+
+        // Versions before 1.88 say it in a message of its own, and that one can be here before or after the flare.
+        private struct Awaited { internal int Actor; internal bool Gold; internal float Until; }
+        private static readonly List<Awaited> expected = new List<Awaited>();
+
+        internal static void Told(int actor, bool gold)
+        {
+            PhotonView best = null;
+            foreach (var v in Object.FindObjectsOfType<PhotonView>())
+            {
+                if (v.OwnerActorNr != actor || !v.name.StartsWith("WhiteFlare", StringComparison.Ordinal)) continue;
+                if (best == null || v.ViewID > best.ViewID) best = v;
+            }
+            if (best != null && best.transform.Find("BrownFlareParticles") == null) Trails(best.gameObject, gold);
+            else if (best == null && expected.Count < 16) expected.Add(new Awaited { Actor = actor, Gold = gold, Until = Time.time + 3f });
+        }
+
+        // ---- what everyone holds ----
+
+        private sealed class Hands { internal NetworkFlareGun Gun; internal NetworkAssign Who; internal float Wrong; }
+        private static readonly Dictionary<int, Hands> others = new Dictionary<int, Hands>();
+        private static float nextHands, nextLook;
+        private static int told = -1, toldNew;
+
+        private static int Blade(GameObject whole, GameObject stub) => whole != null && whole.activeSelf ? 0 : stub != null && stub.activeSelf ? 1 : 2;
+
+        private static int Held(NetworkAssign a, int ring, GameObject flareGun) =>
+            ring + (flareGun != null && flareGun.activeSelf ? Out : 0) + Blade(a.leftBlade, a.leftBladeStub) * 16 + Blade(a.rightBlade, a.rightBladeStub) * 64;
+
+        private static void HandsTick()
+        {
+            if (Time.unscaledTime < nextHands) return;
+            nextHands = Time.unscaledTime + 0.5f;
+            var pm = PlayerManager.instance;
+            var mine = gun != null && pm != null && pm.networkPlayer != null ? pm.networkPlayer.GetComponent<NetworkAssign>() : null;
+            if (mine != null)
+            {
+                int now = Held(mine, Mathf.Clamp(colour, 0, Gold), gun.flareGun);
+                if (now == toldNew && now != told && (now != 0 || PhotonNetwork.LocalPlayer.CustomProperties.ContainsKey(HandsKey))) { told = now; Link.Publish(HandsKey, now); }
+                toldNew = now;                                   // only what stays that way for a moment
+            }
+            foreach (var p in PhotonNetwork.PlayerListOthers)
+            {
+                if (!(p.CustomProperties != null && p.CustomProperties.ContainsKey(HandsKey) && p.CustomProperties[HandsKey] is int v) || v < 0 || v > 255 || (v & 7) > Gold) continue;
+                if (!others.TryGetValue(p.ActorNumber, out var o)) others[p.ActorNumber] = o = new Hands();
+                if (o.Gun == null || o.Who == null)
+                {
+                    if (Time.unscaledTime < nextLook) continue;
+                    foreach (var g in Lists.Of<NetworkFlareGun>(2f)) if (g.photonView != null && g.photonView.OwnerActorNr == p.ActorNumber) o.Gun = g;
+                    foreach (var a in Lists.Of<NetworkAssign>(2f)) if (a.photonView != null && a.photonView.OwnerActorNr == p.ActorNumber) o.Who = a;
+                    if (o.Gun == null || o.Who == null) { nextLook = Time.unscaledTime + 2f; continue; }
+                }
+                var ring = Safe.Get<Material>(o.Gun, fRing);
+                if (ring != null && ring.color != rings[v & 7]) ring.color = rings[v & 7];
+                if (Held(o.Who, v & 7, o.Gun.flareGun) == v) { o.Wrong = 0f; continue; }
+                if (o.Wrong <= 0f) { o.Wrong = Time.unscaledTime; continue; }                     // the game's own message may still be on its way
+                if (Time.unscaledTime < o.Wrong + 1.4f) continue;
+                o.Wrong = 0f;
+                bool shoots = (v & Out) != 0;
+                Show(o.Gun.flareGun, shoots); Show(o.Who.rightSword, !shoots);
+                Show(o.Who.leftBlade, (v >> 4 & 3) == 0); Show(o.Who.leftBladeStub, (v >> 4 & 3) == 1);
+                Show(o.Who.rightBlade, (v >> 6 & 3) == 0); Show(o.Who.rightBladeStub, (v >> 6 & 3) == 1);
+            }
+        }
+
+        private static void Show(GameObject o, bool on) { if (o != null && o.activeSelf != on) o.SetActive(on); }
+
+        // ---- every frame ----
+
+        internal static void Tick()
+        {
+            if (!PhotonNetwork.InRoom) { if (others.Count > 0) others.Clear(); told = -1; return; }
+            MyGun();
+            for (int i = expected.Count - 1; i >= 0; i--) if (Time.time > expected[i].Until) expected.RemoveAt(i);
+            HandsTick();
+        }
+    }
+}

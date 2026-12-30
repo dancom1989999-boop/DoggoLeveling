@@ -928,7 +928,7 @@ namespace DoggoLeveling
             if (Time.time > nextOthers)
             {
                 nextOthers = Time.time + 1f;
-                foreach (var g in Object.FindObjectsOfType<NetworkFlareGun>())
+                foreach (var g in Lists.Of<NetworkFlareGun>(1f))
                     if (g.photonView != null && !g.photonView.IsMine && !others.Exists(x => x.Gun == g)) others.Add(new Other { Gun = g });
                 foreach (var o in others)
                 {

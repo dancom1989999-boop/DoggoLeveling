@@ -256,16 +256,16 @@ namespace DoggoLeveling
             if (pm == null) return;
             if (pm.armouredTitan == null)
             {
-                var a = UnityEngine.Object.FindObjectOfType<NetworkArmouredTitanController>();
+                var a = Lists.One<NetworkArmouredTitanController>(1f);
                 if (a != null) pm.armouredTitan = a.gameObject;
             }
             if (pm.femaleTitan == null)
             {
-                var f = UnityEngine.Object.FindObjectOfType<FemaleControllerMulti>();
+                var f = Lists.One<FemaleControllerMulti>(1f);
                 if (f != null) pm.femaleTitan = f.transform.root.gameObject;
             }
             if (pm.warhammerTitan != null) return;
-            var w = UnityEngine.Object.FindObjectOfType<WarhammerController>();
+            var w = Lists.One<WarhammerController>(1f);
             if (w == null) return;
             pm.warhammerTitan = w.transform.root.gameObject;
             if (!PhotonNetwork.IsMasterClient) return;
