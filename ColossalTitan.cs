@@ -1,0 +1,754 @@
+// The Colossal Titan, Bertholdt: 60 metres tall. The body is made from "Colossal Titan" by Falah3D (Sketchfab, licence CC BY 4.0), with a new mesh, skeleton, pictures and moves made for
+// this mod.
+// You climb him with your hooks: his nape counts all the time, 52 metres up. Cut his ankles and he goes down on his knees, and it is only half as high.
+// He is slow. He sweeps, kicks, throws burning rubble, and lets out steam that burns everyone off him: then he can't move, and every time he gets thinner and weaker.
+// He explodes when he comes, and once more at half of his health.
+// The same numbers and messages as colossal.c of the Quest version: change them only in both. The host moves him and counts. Every player's own game says whether he got that player.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using AoQShared;
+using Photon.Pun;
+using UnityEngine;
+using Object = UnityEngine.Object;
+using PunPlayer = Photon.Realtime.Player;
+
+namespace DoggoLeveling
+{
+    internal static class Colossal
+    {
+        internal const string Name = "Colossal Titan", Stat = "colossal", Credit = "Colossal Titan: made from \"Colossal Titan\" by Falah3D on Sketchfab, licence CC BY 4.0. Changed: new mesh, skeleton, pictures and moves.";
+        // the moves, in the order of the packs
+        private const int Idle = 0, Walk = 1, Turn = 2, SlamL = 3, SlamR = 4, SweepL = 5, SweepR = 6, Kick = 7, Stomp = 8, Swat = 9, SteamIn = 10, Steam = 11, SteamOut = 12, Roar = 13, Throw = 14, Down = 15, Killed = 16, Arise = 17, Special = 18, Reach = 19, Moves_ = 20;
+        private const int Blast = 20, Acts = 21;                     // he explodes: the moves of the steam
+        private const int Off = 0, Coming = 1, Fight = 2, Over = 3;
+        private const int VRoar = 0, VHurt = 1, VKill = 2, VGrowl = 3;
+        // ---- the numbers, the same as in colossal.c ----
+        private const float Health = 10000f, Worn = 3200f /* his ankles */, NapeFrom = 2.5f, NapeTo = 11f, Safe_ = 10f, Forgets = 400f, BlastAt = 5f, Kills = 42f, Throws = 95f, SteamWide = 13f, SteamTop = 68f, HotFor = 1.4f, Speed = 12f, TurnsBy = 24f;
+        private const float SteamFor = 7f, Every = 17f;
+        private static readonly float[] Lasts = { 0f, 0f, 0f, 5.5f, 5.5f, 5f, 5f, 4f, 3.5f, 4f, 1.6f, 0f, 1.4f, 4f, 6f, 14f, 1e9f, 5f, 4f, 4.5f, 6.6f };
+        // when a blow gets you: the move, what of him (key bones), from when to when. Down: when it hits the ground, 0 = never
+        private struct Blow { internal int Move, With; internal float From, To, Down; internal Blow(int m, int w, float f, float t, float d) { Move = m; With = w; From = f; To = t; Down = d; } }
+        private static readonly Blow[] Blows =
+        {
+            new Blow(SlamL, LHand, 1.6f, 1.95f, 1.9f), new Blow(SlamR, RHand, 1.6f, 1.95f, 1.9f), new Blow(SweepL, LHand, 1.3f, 2.25f, 0f), new Blow(SweepR, RHand, 1.3f, 2.25f, 0f), new Blow(Kick, RFoot, 1.1f, 1.55f, 0f),
+            new Blow(Stomp, LFoot, 1.15f, 1.45f, 1.38f), new Blow(Swat, RHand, 1.2f, 2.15f, 0f), new Blow(Special, RHand, 1.05f, 1.7f, 0f), new Blow(Reach, LHand, 1.5f, 2.2f, 0f)
+        };
+        private const float ThrowAt = 3.55f;
+        private const int Rocks = 7;
+        private static readonly string[] Files = { "erenroar", "beasthurt", "beastyell", "growl" };
+        private static readonly float[] Pitch = { 0.5f, 0.52f, 0.6f, 0.5f }, Loud = { 1f, 0.9f, 1f, 1f };
+
+        // ---- what is in the packs ----
+        private sealed class Move { internal int Frames; internal float Ends; internal bool Loop; internal Vector3[] Hip; internal Vector2[] Goes; internal Quaternion[] Turn; }
+        private sealed class Cap { internal int Bone, Limb; internal Vector3 A, B; internal float R; }
+        private const int Parts = 3;                                 // body, head, hands and feet
+        private const int Hips = 0, Head = 1, LFore = 4, RFore = 5, LHand = 6, RHand = 7, LUpLeg = 8, RUpLeg = 9, LLeg = 10, RLeg = 11, LFoot = 12, RFoot = 13, Chest = 14, Neck = 15;
+        private static int bones; private static int[] parent, key; private static Vector3[] restAt; private static Quaternion[] restTurn;
+        private static Cap[] caps; private static Vector3 napeAt; private static Move[] moves; private static float fps; private static Mesh mesh;
+        private static int had = -1;
+
+        private static Vector3 V3(BinaryReader r) => new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
+        private static bool Read()
+        {
+            if (had == kind) return true;                            // the pack of the one who is here
+            if (mesh != null) { Object.Destroy(mesh); mesh = null; }
+            had = -1;
+            var b = Forest.Bytes("bert.pak");
+            if (b == null) return false;
+            using (var r = new BinaryReader(new MemoryStream(b)))
+            {
+                r.ReadInt32();
+                bones = r.ReadInt32();
+                parent = new int[bones]; restAt = new Vector3[bones]; restTurn = new Quaternion[bones];
+                for (int i = 0; i < bones; i++) { parent[i] = r.ReadInt32(); restAt[i] = V3(r); restTurn[i] = new Quaternion(r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle()); }
+                key = new int[16];
+                for (int i = 0; i < 16; i++) key[i] = r.ReadInt32();
+                caps = new Cap[r.ReadInt32()];
+                for (int i = 0; i < caps.Length; i++) caps[i] = new Cap { Bone = r.ReadInt32(), A = V3(r), B = V3(r), R = r.ReadSingle(), Limb = r.ReadInt32() };
+                napeAt = V3(r);
+                moves = new Move[r.ReadInt32()];
+                fps = r.ReadInt32();
+                for (int m = 0; m < moves.Length; m++)
+                {
+                    var o = moves[m] = new Move { Frames = r.ReadInt32(), Ends = r.ReadSingle(), Loop = r.ReadInt32() != 0 };
+                    o.Hip = new Vector3[o.Frames]; o.Goes = new Vector2[o.Frames]; o.Turn = new Quaternion[o.Frames * bones];
+                    for (int f = 0; f < o.Frames; f++)
+                    {
+                        o.Hip[f] = V3(r);
+                        o.Goes[f] = new Vector2(r.ReadSingle(), r.ReadSingle());                  // how far this move has carried him by now
+                        for (int i = 0; i < bones; i++) o.Turn[f * bones + i] = new Quaternion(r.ReadInt16() / 32767f, r.ReadInt16() / 32767f, r.ReadInt16() / 32767f, r.ReadInt16() / 32767f);
+                    }
+                }
+                int n = r.ReadInt32();
+                var v = new Vector3[n]; var no = new Vector3[n]; var u = new Vector2[n]; var ta = new Vector4[n]; var w = new BoneWeight[n];
+                for (int i = 0; i < n; i++)
+                {
+                    v[i] = V3(r); no[i] = V3(r); u[i] = new Vector2(r.ReadSingle(), r.ReadSingle()); ta[i] = new Vector4(r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
+                    var x = new BoneWeight { boneIndex0 = r.ReadByte(), boneIndex1 = r.ReadByte(), boneIndex2 = r.ReadByte(), boneIndex3 = r.ReadByte() };
+                    x.weight0 = r.ReadByte() / 255f; x.weight1 = r.ReadByte() / 255f; x.weight2 = r.ReadByte() / 255f; x.weight3 = r.ReadByte() / 255f;
+                    w[i] = x;
+                }
+                var bind = new Matrix4x4[bones];
+                for (int i = 0; i < bones; i++) { var m = Matrix4x4.identity; for (int a = 0; a < 3; a++) for (int c = 0; c < 4; c++) m[a, c] = r.ReadSingle(); bind[i] = m; }
+                mesh = new Mesh { name = "DoggoLeveling_ColossalTitan", hideFlags = HideFlags.HideAndDontSave, vertices = v, normals = no, uv = u, tangents = ta, boneWeights = w, bindposes = bind, subMeshCount = Parts };
+                for (int k = 0; k < Parts; k++) { var t = new int[r.ReadInt32()]; for (int i = 0; i < t.Length; i++) t[i] = r.ReadUInt16(); if (t.Length % 2 == 1) r.ReadUInt16(); mesh.SetTriangles(t, k); }
+            }
+            had = kind;
+            return true;
+        }
+
+        private static readonly Material[][] looks = { new Material[Parts], new Material[Parts] };
+        private static readonly string[] Pictures = { "body", "head", "limbs" };
+        private static bool Painted()
+        {
+            string who = "bert_";
+            for (int i = 0; i < Parts; i++)
+            {
+                if (looks[kind][i] != null) continue;
+                var t = Forest.Picture(who + Pictures[i] + ".jpg");
+                if (t == null) return false;
+                var sh = Shader.Find("Standard");
+                var like = sh == null ? Gym.Paint("FFFFFF") : null;
+                if (sh == null && like == null) return false;
+                var m = sh != null ? new Material(sh) : new Material(like);
+                m.name = "DoggoLeveling_" + who + Pictures[i]; m.hideFlags = HideFlags.HideAndDontSave;
+                foreach (var p in new[] { "_MainTex", "_BaseMap" }) if (m.HasProperty(p)) m.SetTexture(p, t);
+                foreach (var p in new[] { "_Color", "_BaseColor" }) if (m.HasProperty(p)) m.SetColor(p, Color.white);
+                if (sh != null)
+                {
+                    var b = Forest.Picture(who + Pictures[i] + "_n.jpg");
+                    if (b != null && m.HasProperty("_BumpMap")) { m.SetTexture("_BumpMap", b); m.EnableKeyword("_NORMALMAP"); }
+                    m.SetFloat("_Glossiness", 0.42f); m.SetFloat("_Metallic", 0f);
+                }
+                looks[kind][i] = m;
+            }
+            return true;
+        }
+
+        // ---- how it stands ----
+        private static int kind, phase, act = -1, flags, target = -1, cues, thin, blasts, lastAct;
+        private static float phaseAt, actAt, health, most, part01, worn, yaw, heard, nextSend, nextFull, quiet, nextAttack, nextTarget, nextSteam, nextWay, lastHurt, safeFrom, nextGrunt, sinceSteam, climbs, nextThrow;
+        private static Vector3 pos, home, roam;
+        private static bool hunting, leads, soon; private static int angryAt; private static float angryUntil;
+        private const int Walks = 1, Turns = 2;
+        // what I see
+        private static GameObject root; private static Transform[] bone; private static AudioSource voice;
+        private static Vector3 shown, hipWas, hipNow, shoved; private static float syaw, moveTime, blendAt, blendFor, oldTime, safeUntil, nextThrown, shoveAgain, toldOnly, nextPuff, hot, hissAt;
+        private static int playing = -1, before = -1, voiceNow = -1, footWas = -1;
+        private static Quaternion[] was, now;
+        private sealed class Stone { internal Vector3 From, Way, To; internal float Born, Lasts; internal bool Fire; }
+        private static readonly List<Stone> stones = new List<Stone>();
+
+        internal static bool Here => phase > Off && phase < Over;
+        internal static Vector3 At => shown;
+        internal static float Left01 => phase == Coming ? 1f : part01;
+        internal static bool Is(Collider c) => root != null && c != null && c.transform.IsChildOf(root.transform);
+        private static int Me => PhotonNetwork.InRoom ? PhotonNetwork.LocalPlayer.ActorNumber : 1;
+        private static bool IsDown => act == Down;
+        private static bool Mad => part01 < 0.5f;
+        private static float ActTime => Time.time - actAt;
+        /// <summary>Hot steam comes out of him: nobody can stay on him.</summary>
+        private static bool Steams => act == SteamIn && ActTime > 0.9f || act == Steam || act == SteamOut && ActTime < 0.5f || act == Blast && ActTime > BlastAt;
+        private static bool NapeOpen => phase == Fight && !Steams && act != Blast;
+        private static float Quick => (Frost.Hard ? 1.15f : 1f) * (Mad ? 1.12f : 1f);
+        private static float YawOf(Vector3 v) => Mathf.Atan2(v.x, v.z) * Mathf.Rad2Deg;
+        private static Vector3 Ahead(float y) => Quaternion.Euler(0f, y, 0f) * Vector3.forward;
+        private static float Flat(Vector3 a, Vector3 b) => new Vector2(a.x - b.x, a.z - b.z).magnitude;
+        private static Vector3 Nape => bone[key[Neck]].TransformPoint(napeAt);
+
+        internal static void Clear() { phase = Off; act = playing = voiceNow = footWas = -1; flags = 0; root = null; bone = null; leads = hunting = false; shoved = Vector3.zero; hot = 0f; stones.Clear(); }
+        private static void Remove()
+        {
+            if (root != null) Object.Destroy(root);
+            if (voiceNow >= 0) Sfx.Stop(voice, Files[voiceNow]);
+            Clear();
+            quiet = Time.time + 2f;
+        }
+
+        internal static string Status()
+        {
+            if (phase == Coming) return $"The Colossal Titan is coming!";
+            if (phase != Fight) return "He is not here.";
+            string h = $"Colossal Titan: his nape {Mathf.CeilToInt(100f * part01)}%. ";
+            if (act == Blast) return h + "He is going to explode! Get away from him!";
+            if (Steams || act == SteamIn) return h + "Steam! Stay away until it stops.";
+            if (IsDown) return h + "He is on his knees! Cut his nape!";
+            return h + $"Climb him and cut his nape, or cut his ankles: {Mathf.FloorToInt(100f * worn)}% done.";
+        }
+
+        // ---- the menu ----
+
+        internal static void Summon(Vector3 where)
+        {
+            var pm = PlayerManager.instance;
+            if (pm == null || pm.player == null || Time.time < quiet) { Plugin.Say("Not now. Try again in a moment", true); return; }
+            Remove();
+            kind = 0;
+            if (!Read() || !Painted()) { Plugin.Say("Not ready yet. Try again in a moment", true); return; }
+            quiet = 0f; leads = true;
+            home = pos = shown = where;
+            var stand = pm.bossSpawn != null ? pm.bossSpawn : pm.armouredSpawn;
+            yaw = syaw = stand != null ? stand.eulerAngles.y : 180f;
+            Ways.Mine = Is; Ways.Clear();
+            most = health = Health * Frost.Size();
+            part01 = 1f; worn = sinceSteam = climbs = 0f; target = -1; lastHurt = -100f; nextWay = safeFrom = nextThrow = 0f; thin = blasts = 0; angryUntil = 0f; lastAct = -1;
+            nextAttack = Time.time + 6f; nextSteam = Time.time + 20f;
+            Next(Coming);
+            Do(Arise);
+            Tell(true);
+            Link.Announce($"The Colossal Titan is here!");
+        }
+        internal static void Dismiss() { if (!Games.Host || phase == Off) return; Link.SendOwn("colo", 2, 0); Escapes(); }
+        private static void Escapes() { Ape.Thunder(shown); if (Here) { Plugin.Show("The Colossal Titan disappears in his steam!"); Cloud(24); } Remove(); }
+        internal static void Weaken(int percent)
+        {
+            if (!Games.Host || phase != Fight) { Plugin.Say("Not now: he can't be hurt", true); return; }
+            health = Mathf.Max(1f, health * (100 - Mathf.Clamp(percent, 0, 99)) / 100f);
+            part01 = health / most; soon = true;
+            Plugin.Say($"The Colossal Titan lost {percent}% of his health");
+        }
+
+        // ---- the host ----
+
+        private static void Next(int to) { phase = to; phaseAt = Time.time; soon = true; }
+        private static void Do(int what) { act = what; actAt = Time.time; cues = 0; soon = true; }
+        private static void Say(int what) { Link.SendOwn("colo", 3, what); Speaks(what); }
+        private static int Rolls(int n) => UnityEngine.Random.Range(0, n);
+        private static float Wait(float a, float b) => UnityEngine.Random.Range(a, b) / Quick;
+        private static void Tell(bool sure)
+        {
+            float t = Time.time;
+            soon = false; nextSend = t + 0.125f; heard = t;
+            var f = new[] { kind, phase, pos.x, pos.y, pos.z, yaw, act, act >= 0 ? t - actAt : 0f, part01, flags, hunting ? target : -1, worn, thin, blasts, t - phaseAt, most };
+            if (sure) Link.SendOwn("colo", 0, f); else Link.SendFast("colo", 0, f);
+        }
+
+        private static float ActLasts => act == Steam ? SteamFor : Lasts[act];
+        private static void Lead(float dt)
+        {
+            float t = Time.time;
+            if (!leads) { leads = true; health = part01 * most; home = pos; nextAttack = t + 3f; nextSteam = t + 12f; safeFrom = climbs = 0f; Ways.Mine = Is; Ways.Clear(); }
+            if (act >= 0 && t - actAt > ActLasts)
+            {
+                int done = act;
+                act = -1; soon = true;
+                if (done == Down) { safeFrom = t + Safe_; nextAttack = t + 1f; }
+                if (done == SteamIn) Do(Steam);
+                if (done == Steam || done == Blast) Do(SteamOut);
+                if (done == SteamOut) { nextSteam = t + Every / Quick; nextAttack = t + 1.2f; }
+            }
+            if (phase == Coming) { if (act < 0) Next(Fight); }
+            else if (phase == Fight) { Find(t); Hunts(t, dt); }
+            if (act >= 0 && act < Moves_) Carry(dt);
+            pos.y = Mathf.MoveTowards(pos.y, Frost.Ground(pos, pos.y), 8f * dt);
+            if (t > nextFull) { nextFull = t + 3f; Tell(true); } else if (t > nextSend || soon) Tell(soon);
+        }
+        /// <summary>A blow takes him along.</summary>
+        private static void Carry(float dt)
+        {
+            float b = ActTime, a = Mathf.Max(0f, b - dt);
+            var d = Gone(act, b) - Gone(act, a);
+            if (d.sqrMagnitude > 1e-8f) pos = Ways.Step(pos, pos + Quaternion.Euler(0f, yaw, 0f) * new Vector3(d.x, 0f, d.y));
+        }
+        private static Vector2 Gone(int m, float time) { var o = moves[m]; float f = Mathf.Clamp(time * fps, 0f, o.Frames - 1.001f); int a = (int)f; return Vector2.Lerp(o.Goes[a], o.Goes[a + 1], f - a); }
+
+        private static void Find(float t)
+        {
+            if (t < nextTarget) return;
+            nextTarget = t + 0.5f;
+            float whole = Health * Frost.Size();
+            if (health > 0f && Mathf.Abs(whole - most) > 1f) { health = Mathf.Max(1f, health * whole / most); most = whole; soon = true; }
+            target = -1; float near = 1e9f; bool on = false;
+            foreach (var kv in Games.Places())
+            {
+                if (!Frost.Sees(PhotonNetwork.CurrentRoom.GetPlayer(kv.Key)) || Gym.Contains(kv.Value) || kv.Key == Me && StaticVariables.killed) continue;
+                float far = Flat(kv.Value, pos), up = kv.Value.y - pos.y, d = far - (kv.Key == angryAt && t < angryUntil ? 40f : 0f);
+                if (far < 13f && up > (IsDown ? 14f : 26f) && up < 66f) on = true;
+                if (d < near) { near = d; target = kv.Key; }
+            }
+            climbs = on ? climbs + 0.5f : Mathf.Max(0f, climbs - 0.25f);       // how long somebody has been up there
+            hunting = target >= 0 && (near < Forgets || t < lastHurt + 10f);
+        }
+
+        private static readonly int[] can = new int[12]; private static int cans;
+        private static void May(int what, int chance) { if (what == lastAct) chance = (chance + 1) / 2; for (; chance > 0 && cans < can.Length; chance--) can[cans++] = what; }
+        private static void Hunts(float t, float dt)
+        {
+            flags = 0;
+            bool have = Place(target, out var head) && hunting;
+            float far = have ? Flat(head, pos) : 1e9f, high = have ? head.y - pos.y : 0f, to = have ? Mathf.DeltaAngle(yaw, YawOf(head - pos)) : 0f;
+            if (act >= 0)                                            // he still turns a little while he lifts his arm
+            {
+                if (have && act >= SlamL && act <= Stomp && ActTime < 1f || have && act == Throw && ActTime < ThrowAt - 0.6f || have && act >= Special && act <= Reach && ActTime < 1f) yaw = Mathf.MoveTowardsAngle(yaw, yaw + to, TurnsBy * dt);
+                return;
+            }
+            if (blasts < 1 && part01 < 0.5f) { blasts++; Do(Blast); Say(VRoar); Link.Announce("He is going to explode! Get away from him!"); return; }
+            if (!have) { Roams(t, dt); return; }
+            if (t > nextSteam && (climbs > 4f || sinceSteam > 0.14f)) { sinceSteam = climbs = 0f; thin++; Do(SteamIn); Link.Announce("Steam! Get off him!"); return; }
+            if (t > nextAttack)
+            {
+                cans = 0;
+                bool ahead = Mathf.Abs(to) < 40f; float side = to;    // + = to his right
+                if (climbs > 1.5f && far < 13f) May(Swat, 6);
+                else if (far < 13f && high < 16f) { May(Stomp, 4); May(Kick, ahead ? 1 : 0); }
+                else if (far < 40f && high < 16f && Mathf.Abs(to) < 75f)
+                {
+                    if (side > -20f) { May(SlamR, 2); May(SweepR, 2); }
+                    if (side < 20f) { May(SlamL, 2); May(SweepL, 2); }
+                    if (ahead && far < 26f) May(Kick, 2);
+                }
+                else if (far < 46f && high >= 16f && ahead) { May(Special, 3); May(Reach, 2); }
+                if (far > 34f && far < 170f && ahead && t > nextThrow) May(Throw, far > 60f ? 4 : 2);
+                if (cans > 0)
+                {
+                    int b = can[Rolls(cans)];
+                    if (b == Throw) nextThrow = t + Wait(11f, 16f);
+                    lastAct = b; Do(b); nextAttack = t + Lasts[b] + Wait(1f, 2.6f);
+                    if (Rolls(3) == 0) Say(VGrowl);
+                    return;
+                }
+            }
+            Goes(head, far, 26f, dt);
+        }
+        private static void Goes(Vector3 there, float far, float stop, float dt)
+        {
+            float want = YawOf(there - pos), off = Mathf.DeltaAngle(yaw, want);
+            if (far > 8f) yaw = Mathf.MoveTowardsAngle(yaw, want, TurnsBy * Quick * dt);
+            if (far > stop && Mathf.Abs(off) < 50f) { flags = Walks; pos = Ways.Step(pos, pos + Ahead(yaw) * Mathf.Min(Speed * Quick * dt, far - stop)); }
+            else if (Mathf.Abs(off) > 12f && far > 8f) flags = Turns;
+        }
+        private static void Roams(float t, float dt)
+        {
+            if (t > nextWay) { nextWay = t + 25f; roam = home + new Vector3(UnityEngine.Random.Range(-70f, 70f), 0f, UnityEngine.Random.Range(-70f, 70f)); }
+            Goes(roam, Flat(roam, pos), 9f, dt);
+        }
+
+        /// <summary>Somebody hit him. limb: 0 1 legs, 2 nape, 3 4 arms, -1 the rest.</summary>
+        private static void Damage(int limb, float amount, int who)
+        {
+            float t = Time.time;
+            if (phase != Fight || !(amount > 0f) || limb > 4) return;
+            lastHurt = t; angryAt = who; angryUntil = t + 5f; soon = true;
+            if (limb == 2)
+            {
+                if (!NapeOpen) return;
+                bool calm = !Mad;
+                amount *= (IsDown ? 1.25f : 1f) * (1f + 0.1f * Mathf.Min(thin, 5));
+                health -= amount; part01 = Mathf.Max(0f, health / most); sinceSteam += amount / most;
+                if (health > 0f) { if (calm && Mad) { Say(VRoar); Link.Announce("The Colossal Titan is furious!"); } else if (t > nextGrunt) { nextGrunt = t + 3f; Say(VHurt); } return; }
+                Next(Over); Do(Killed); Tell(true);
+                Link.Announce("The Colossal Titan is beaten!");
+                Won();
+                return;
+            }
+            if (limb != 0 && limb != 1 || IsDown || t < safeFrom || Steams || act == Blast || act == SteamIn) return;
+            worn += amount / (Worn * Frost.Size());
+            if (worn >= 1f) { worn = 0f; Do(Down); Say(VHurt); Link.Announce("His ankles give way! Cut his nape!"); Tell(true); return; }
+            if (t > nextGrunt) { nextGrunt = t + 5f; Say(VHurt); }
+        }
+
+        private static bool Place(int actor, out Vector3 head)
+        {
+            var pm = PlayerManager.instance;
+            head = Vector3.zero;
+            if (actor < 0) return false;
+            if (actor != Me) return Games.HeadOf(actor, out head);
+            if (pm == null || pm.centerEyeAnchor == null) return false;
+            head = pm.centerEyeAnchor.transform.position;
+            return true;
+        }
+
+        // ---- messages ----
+
+        internal static bool Message(PunPlayer who, string what, object[] d)
+        {
+            if (what != "colo") return false;
+            if (d.Length < 3 || !(d[1] is int op)) return true;
+            if (op == 0)
+            {
+                if (!who.IsMasterClient || Games.Host || Time.time < quiet || !(d[2] is float[] f) || f.Length < 16) return true;
+                foreach (float x in f) if (!(x > -1e9f && x < 1e9f)) return true;
+                int k = (int)f[0], p = (int)f[1], a = (int)f[6];
+                if (k != 0 || p <= Off || p > Over || a < -1 || a >= Acts || p == Over && phase == Off) return true;
+                if (phase != Off && k != kind) { if (root != null) Object.Destroy(root); Clear(); }
+                bool fresh = phase == Off, dies = p == Over && phase != Over;
+                kind = k;
+                if (!Read()) return true;
+                pos = new Vector3(f[2], f[3], f[4]); yaw = f[5] % 360f;
+                if (fresh) { Clear(); shown = pos; syaw = yaw; }
+                float at = Time.time - Mathf.Max(0f, f[7]);
+                if (a != act || a >= 0 && Mathf.Abs(at - actAt) > 0.5f) { bool same = a == act; act = a; actAt = at; if (!same || at > actAt + 1f) cues = 0; }
+                part01 = Mathf.Clamp01(f[8]); flags = (int)f[9]; target = (int)f[10]; hunting = target >= 0;
+                worn = f[11]; thin = (int)f[12]; blasts = (int)f[13]; phaseAt = Time.time - f[14]; most = Mathf.Max(1f, f[15]);
+                phase = p; heard = Time.time; leads = false;
+                if (dies) Won();
+            }
+            else if (op == 1) { if (Games.Host && d.Length > 4 && d[2] is int limb && d[3] is float amount && d[4] is Vector3 at && Frost.Sees(who) && at.sqrMagnitude < 1e10f && Link.Few(who, "colohit", 6, 0.3f)) Damage(limb, amount, who.ActorNumber); }
+            else if (op == 2) { if (who.IsMasterClient && !Games.Host && phase > Off) Escapes(); }
+            else if (op == 3) { if (d[2] is int v && v >= 0 && v < Files.Length && phase > Off && (v == VKill || who.IsMasterClient) && Link.Ready(who, "colovoice" + v, 0.8f)) Speaks(v); }
+            else if (op == 4) { if (who.IsMasterClient && !Games.Host && phase == Fight && d.Length > 4 && d[2] is int seed && d[3] is Vector3 from && d[4] is Vector3 goal && from.sqrMagnitude < 1e8f && goal.sqrMagnitude < 1e8f && Link.Ready(who, "colorock", 1f)) Hurls(seed, from, goal); }
+            return true;
+        }
+
+        // ---- what everyone sees and hears ----
+
+        private static void Speaks(int what)
+        {
+            if (bone == null) return;
+            if (voiceNow >= 0) Sfx.Stop(voice, Files[voiceNow]);
+            voiceNow = what;
+            voice = Sfx.Play(Files[what], bone[key[Head]].position, Loud[what], what == VRoar ? 220f : 90f, Pitch[what]);
+        }
+        private static void Dust(Vector3 p, float wide, int n) { n = Detail.Much(n); for (int i = 0; i < n; i++) Beasts.AddBit("bdust", p + Ahead(i * 360f / n) * wide * 0.3f + Vector3.up * 0.5f, Ahead(i * 360f / n) * wide + Vector3.up, 1.4f, 2f, wide * 0.4f, false); }
+        private static void Debris(Vector3 p, int n, float how) { n = Detail.Much(n); for (int i = 0; i < n; i++) Beasts.AddBit("brock", p + UnityEngine.Random.insideUnitSphere * 3f + Vector3.up, UnityEngine.Random.insideUnitSphere * how + Vector3.up * how, 2.2f, UnityEngine.Random.Range(0.3f, 1.2f), 0.05f, true); }
+        private static bool Cue(int n, float when) { if (ActTime < when || (cues & 1 << n) != 0) return false; cues |= 1 << n; return ActTime < when + 1f; }
+        private static void Won() { phaseAt = Time.time; Sfx.Play("death", shown, 1f, 200f, 0.8f); Progress.WonFrost(Stat, Name); }
+        private static Vector3 Body(float up) => Vector3.Lerp(bone[key[Hips]].position, bone[key[Neck]].position, up);
+        private static readonly Color32 White = new Color32(0xEE, 0xEC, 0xE8, 0xD2), Warm = new Color32(0xF2, 0xD2, 0xB4, 0xC4), Dark = new Color32(0x4A, 0x40, 0x3A, 0xA0);
+        /// <summary>Steam all over him.</summary>
+        private static void Cloud(int n)
+        {
+            if (bone == null) return;
+            n = Detail.Much(n);
+            for (int i = 0; i < n; i++)
+            {
+                var c = caps[Rolls(caps.Length)];
+                var p = bone[c.Bone].TransformPoint(Vector3.Lerp(c.A, c.B, UnityEngine.Random.value)); var away = UnityEngine.Random.onUnitSphere; away.y *= 0.3f;
+                Air.Smoke(p + away * c.R, away * UnityEngine.Random.Range(6f, 13f) + Vector3.up * 5f, UnityEngine.Random.Range(13f, 25f), UnityEngine.Random.Range(1.9f, 3.1f), i % 3 == 0 ? Warm : White);
+            }
+        }
+        /// <summary>The explosion: light, fire, a wave over the ground, and a mushroom of steam.</summary>
+        private static void Boom(Vector3 p, float how)
+        {
+            Air.Add(Air.Glow, true, p + Vector3.up * 25f, Vector3.zero, 0.9f, 90f * how, 220f * how, 0f, 0f, 0f, new Color32(0xFF, 0xE8, 0xB8, 0xFF));
+            Air.Add(Air.Glow, true, p + Vector3.up * 20f, Vector3.zero, 2.4f, 60f * how, 120f * how, 0f, 0f, 0f, new Color32(0xFF, 0x8A, 0x30, 0xC0));
+            int n = Detail.Much(26);
+            for (int i = 0; i < n; i++)
+            {
+                var d = Ahead(i * 360f / n + UnityEngine.Random.Range(-8f, 8f));
+                Air.Smoke(p + d * 12f + Vector3.up * 3f, d * (46f * how) + Vector3.up * 3f, 22f * how, 3f, i % 2 == 0 ? Warm : Dark);
+                Air.Smoke(p + d * 8f + Vector3.up * UnityEngine.Random.Range(15f, 60f), d * 14f + Vector3.up * 13f, 26f * how, 4.2f, i % 2 == 0 ? White : Warm);
+                if (i % 2 == 0) Air.Fire(p + d * UnityEngine.Random.Range(6f, 24f) + Vector3.up * UnityEngine.Random.Range(2f, 30f), d * 24f + Vector3.up * 9f, 9f * how, 1.3f);
+            }
+            Debris(p + Vector3.up * 3f, 22, 26f);
+            Sfx.Play("blast", p, 1f, 400f, 0.42f); Sfx.Play("rumble", p, 1f, 400f, 0.6f);
+        }
+        private static void Bolt() { if (Ape.Fx("Lightning", shown + Vector3.up * 0.03f, 9f, 8f) == null) Beasts.AddBit("bolt", shown, Vector3.zero, 0.5f, 9f, 0.1f, false); }
+
+        private static bool Build()
+        {
+            if (root != null) return true;
+            if (!Read() || !Painted()) return false;
+            Ape.Borrow();
+            root = new GameObject("DoggoLeveling_ColossalTitan");
+            root.transform.SetPositionAndRotation(shown, Quaternion.Euler(0f, syaw, 0f));
+            var body = root.AddComponent<Rigidbody>();
+            body.isKinematic = true; body.useGravity = false;
+            bone = new Transform[bones];
+            for (int i = 0; i < bones; i++)
+            {
+                var o = new GameObject("bone" + i);
+                o.transform.SetParent(parent[i] < 0 ? root.transform : bone[parent[i]], false);
+                o.transform.localPosition = restAt[i]; o.transform.localRotation = restTurn[i];
+                bone[i] = o.transform;
+            }
+            var s = new GameObject("skin");
+            s.transform.SetParent(root.transform, false);
+            var r = s.AddComponent<SkinnedMeshRenderer>();
+            r.bones = bone; r.rootBone = bone[key[Hips]]; r.sharedMesh = mesh; r.sharedMaterials = looks[kind];
+            r.localBounds = new Bounds(Vector3.zero, Vector3.one * 150f);
+            r.updateWhenOffscreen = false; r.quality = SkinQuality.Bone4;
+            foreach (var c in caps)
+            {
+                var o = new GameObject("touch");
+                o.transform.SetParent(bone[c.Bone], false);
+                Frost.Capsule(o.transform, c.A, c.B, c.R);
+            }
+            was = new Quaternion[bones]; now = new Quaternion[bones];
+            playing = -1;
+            return true;
+        }
+
+        private static void Sample(int m, float time, Quaternion[] to, out Vector3 hip)
+        {
+            var o = moves[m];
+            float f = Mathf.Clamp(time * fps, 0f, o.Frames - 1.001f);
+            int a = (int)f, b = a + 1;
+            hip = Vector3.Lerp(o.Hip[a], o.Hip[b], f - a);
+            for (int i = 0; i < bones; i++) to[i] = Quaternion.SlerpUnclamped(o.Turn[a * bones + i], o.Turn[b * bones + i], f - a);
+        }
+
+        /// <summary>Which move he makes now, and where in it (-1 = by its own clock).</summary>
+        private static int Now(out float at)
+        {
+            at = -1f;
+            if (act == Blast) { if (ActTime < Lasts[SteamIn]) { at = ActTime; return SteamIn; } return Steam; }
+            if (act == Steam) return Steam;
+            if (act >= 0) { at = ActTime; return act; }
+            return (flags & Walks) != 0 ? Walk : (flags & Turns) != 0 ? Turn : Idle;
+        }
+        private static void Pose(float dt)
+        {
+            int m = Now(out float at);
+            bool skips = m == playing && at >= 0f && Mathf.Abs(Mathf.Min(at, moves[m].Ends) - moveTime) > 0.5f + dt;
+            if (m != playing || skips)
+            {
+                if (playing < 0) { before = -1; blendAt = -9f; blendFor = 0.01f; }
+                else
+                {
+                    bool still = Time.time - blendAt < blendFor;
+                    Array.Copy(now, was, bones); hipWas = hipNow;
+                    before = still || skips || !moves[playing].Loop ? -1 : playing; oldTime = moveTime;
+                    blendFor = act < 0 ? 0.9f : 0.5f; blendAt = Time.time;
+                }
+                if (m != playing) moveTime = 0f;
+                playing = m;
+            }
+            var o = moves[m];
+            float mix = Mathf.SmoothStep(0f, 1f, (Time.time - blendAt) / Mathf.Max(0.01f, blendFor));
+            moveTime = at >= 0f ? Mathf.Min(at, o.Ends) : moveTime + dt * (m == Walk ? Quick : 1f);
+            if (o.Loop) moveTime %= o.Ends; else moveTime = Mathf.Min(moveTime, o.Ends);
+            if (mix < 1f && before >= 0) { oldTime = (oldTime + dt) % moves[before].Ends; Sample(before, oldTime, was, out hipWas); }
+            Sample(m, moveTime, now, out hipNow);
+            if (mix < 1f) hipNow = Vector3.Lerp(hipWas, hipNow, mix);
+            for (int i = 0; i < bones; i++) { if (mix < 1f) now[i] = Quaternion.Slerp(was[i], now[i], mix); bone[i].localRotation = now[i]; }
+            bone[key[Hips]].localPosition = hipNow;
+        }
+
+        // ---- rubble ----
+
+        /// <summary>The same stones on every screen: the numbers come from the seed.</summary>
+        private static void Hurls(int seed, Vector3 from, Vector3 goal)
+        {
+            uint s = (uint)seed * 2654435761u + 12345u;
+            float R() { s = s * 1664525u + 1013904223u; return (s >> 16) / 65535f; }
+            float far = Vector3.Distance(from, goal);
+            for (int i = 0; i < Rocks; i++)
+            {
+                float a = R() * 6.2832f, wide = i == 0 ? 0f : 5f + R() * 15f, time = Mathf.Clamp(far / 42f, 1.5f, 3.6f) + i * 0.07f, size = 2.2f + R() * 2f;
+                var to = goal + new Vector3(Mathf.Cos(a) * wide, 0f, Mathf.Sin(a) * wide);
+                var way = (to - from) / time + Vector3.up * (7f * time);
+                stones.Add(new Stone { From = from, Way = way, To = to, Born = Time.time, Lasts = time, Fire = true });
+                Beasts.AddBit("brock", from, way, time * 1.02f, size, 0.05f, true);
+            }
+            Sfx.Play("throw", from, 1f, 160f, 0.5f);
+            Debris(from, 8, 9f);
+        }
+        private static void Stones(Vector3 me, bool have, float dt)
+        {
+            for (int i = stones.Count - 1; i >= 0; i--)
+            {
+                var s = stones[i]; float t = Time.time - s.Born;
+                var p = s.From + s.Way * Mathf.Min(t, s.Lasts) + Vector3.down * (7f * Mathf.Min(t, s.Lasts) * Mathf.Min(t, s.Lasts));
+                if (have && t < s.Lasts && ToLine(p, me, me + Vector3.down * 1.4f) < 2.4f) GotMe();
+                if (s.Fire && UnityEngine.Random.value < dt * 16f) Air.Fire(p, s.Way * 0.15f, 2.6f, 0.7f);
+                if (t < s.Lasts) continue;
+                stones.RemoveAt(i);
+                if (have) { float d = Vector3.Distance(me, s.To); if (d < 4.2f) GotMe(); else if (d < 10f) ThrowBack(me, s.To, 14f); }
+                Debris(s.To, 5, 9f); Dust(s.To, 7f, 6); if (s.Fire) for (int k = 0; k < 3; k++) Air.Fire(s.To + UnityEngine.Random.insideUnitSphere * 2f, Vector3.up * 2f, 3f, 1.6f);
+                Sfx.Play("slam", s.To, 1f, 70f, 1.1f);
+                if (Games.Host) Ruins.Smash(s.To, 6f, 3);
+            }
+        }
+
+        // ---- me ----
+
+        private static void GotMe()
+        {
+            var pm = PlayerManager.instance;
+            if (pm == null || Gym.Inside || StaticVariables.killed || StaticVariables.grabbed || Time.time < safeUntil || !Here) return;
+            safeUntil = Time.time + 8f; hot = 0f;
+            Say(VKill);
+            Plugin.Show("The Colossal Titan got you");
+            Records.ByBoss();
+            if (pm.loadCurrentScene != null) pm.loadCurrentScene.ResetPlayer();
+        }
+        /// <summary>How far this line is from one of his touch shapes. 0 = it touches.</summary>
+        private static float FromCap(Cap c, Vector3 a, Vector3 b, out Vector3 at)
+        {
+            float best = 1e9f;
+            Vector3 p = bone[c.Bone].TransformPoint(c.A), l = bone[c.Bone].TransformPoint(c.B) - p;
+            at = p;
+            for (int i = 0; i <= 4; i++)
+            {
+                var s = Vector3.Lerp(a, b, i * 0.25f);
+                var on = p + l * Mathf.Clamp01(Vector3.Dot(s - p, l) / Mathf.Max(1e-6f, l.sqrMagnitude));
+                float d = Vector3.Distance(s, on) - c.R;
+                if (d < best) { best = d; at = on + (s - on).normalized * c.R; }
+            }
+            return best;
+        }
+
+        private static void ThrowBack(Vector3 me, Vector3 from, float how) { var away = me - from; away.y = 0f; shoved = away.normalized * how + Vector3.up * how * 0.3f; }
+        private static float ToLine(Vector3 p, Vector3 a, Vector3 b) { var l = b - a; return Vector3.Distance(p, a + l * Mathf.Clamp01(Vector3.Dot(p - a, l) / Mathf.Max(1e-6f, l.sqrMagnitude))); }
+        /// <summary>How far I am from this hand or foot of his.</summary>
+        private static bool Under(int b, int k) { while (b > k) b = parent[b]; return b == k; }      // the fingers belong to the hand
+        private static float From(int part, Vector3 me, Vector3 feet)
+        {
+            float best = 1e9f;
+            foreach (var c in caps) if (Under(c.Bone, key[part])) best = Mathf.Min(best, FromCap(c, me, feet, out _));
+            return best < 1e8f ? best : ToLine(bone[key[part]].position, me, feet) - 3f;
+        }
+        private static void Catches(Vector3 me, float dt)
+        {
+            var feet = me + Vector3.down * 1.4f;
+            float t = ActTime, far = Flat(me, shown), up = me.y - shown.y;
+            if (phase == Coming)
+            {
+                if (act == Arise && t < 0.6f) { if (far < 12f && up < 62f) GotMe(); else if (far < 90f && Time.time > shoveAgain) { shoveAgain = Time.time + 2f; ThrowBack(me, shown, Mathf.Lerp(38f, 12f, far / 90f)); } }
+                return;
+            }
+            if (phase != Fight) return;
+            if (Steams && far < SteamWide && up < SteamTop && up > -4f)  // his steam: off him, and who stays in it burns
+            {
+                hot += dt;
+                if (Time.time > shoveAgain) { shoveAgain = Time.time + 0.45f; ThrowBack(me, shown, 24f); if (hot < 0.6f) Plugin.Show("Hot steam! Get away from him"); }
+                Arms.Buzz(true, 0.5f, 0.05f); Arms.Buzz(false, 0.5f, 0.05f);
+                if (hot > HotFor) { GotMe(); return; }
+            }
+            else hot = Mathf.Max(0f, hot - dt * 0.7f);
+            if (act < 0) return;
+            if (act == Blast && t > BlastAt && t < BlastAt + 0.35f)
+            {
+                float d = Vector3.Distance(me, shown + Vector3.up * Mathf.Clamp(up, 0f, 50f));
+                if (d < Kills) GotMe(); else if (d < Throws && Time.time > shoveAgain) { shoveAgain = Time.time + 1f; ThrowBack(me, shown, Mathf.Lerp(40f, 10f, (d - Kills) / (Throws - Kills))); }
+                return;
+            }
+            foreach (var b in Blows)
+            {
+                if (b.Move != act || t < b.From || t > b.To + 0.3f) continue;
+                if (t < b.To && From(b.With, me, feet) < 0.9f) { GotMe(); return; }
+                if (b.Down > 0f && t > b.Down && up < 7f && Time.time > shoveAgain) { float d = Flat(me, bone[key[b.With]].position); if (d < 24f) { shoveAgain = Time.time + 0.8f; ThrowBack(me, bone[key[b.With]].position, Mathf.Lerp(22f, 8f, d / 24f)); } }
+            }
+        }
+
+        private static int Closest(Vector3 a, Vector3 b, out float off, out Vector3 at)
+        {
+            int found = -1; off = 1e9f; at = a;
+            if (bone == null) return -1;
+            foreach (var c in caps) { float d = FromCap(c, a, b, out var p); if (d < off) { off = d; found = c.Limb; at = p; } }
+            if (off < 1f) { var e = Nape; for (int i = 0; i <= 4; i++) if (Vector3.Distance(Vector3.Lerp(a, b, i * 0.25f), e) < 3f) { off = 0f; at = Vector3.Lerp(a, b, i * 0.25f); return 2; } }
+            return found;
+        }
+        private static void Hurt(int limb, float amount, Vector3 at, bool blade = false)
+        {
+            bool nape = limb == 2, leg = limb == 0 || limb == 1;
+            Ape.Blood(at, nape && NapeOpen ? 12 : 4);
+            if (nape && NapeOpen) { Plugin.Show($"His nape! {amount:0}"); Arms.Buzz(true, 1f, 0.2f); Arms.Buzz(false, 1f, 0.2f); }
+            else if (nape) { if (Time.time > toldOnly) { toldOnly = Time.time + 2f; Plugin.Show("The steam is too hot"); } }
+            else if (!leg || IsDown) { if (Time.time > toldOnly) { toldOnly = Time.time + 4f; Plugin.Show("That does nothing. His nape, or his ankles!"); } }
+            else if (!blade) Plugin.Show($"{amount:0}");
+            if (Games.Host) Damage(limb, amount, Me); else Link.SendOwn("colo", 1, limb, amount, at);
+        }
+        private static void Blades(PlayerManager pm)
+        {
+            for (int h = 0; h < 2 && phase == Fight; h++)
+            {
+                if (!Cuts.Edge(pm, h, out var edge)) continue;
+                int limb = Closest(edge[0], edge[4], out float off, out var at);
+                if (off > 0.35f || !Cuts.In(Cuts.Who.Ape, h)) continue;
+                int force = Cuts.Force(h);
+                Cuts.Done(pm, h, force, limb == 2 ? Cuts.Weak : Cuts.Armour);
+                Hurt(limb, force, at, true);
+            }
+        }
+        internal static void Thrown(Vector3 p, float reach, int amount)
+        {
+            if (phase != Fight || Time.time < nextThrown) return;
+            int limb = Closest(p, p, out float off, out var at);
+            if (off > reach) return;
+            nextThrown = Time.time + 0.4f;
+            Hurt(limb, amount, at);
+        }
+        internal static bool AimFor(Vector3 start, Vector3 dir, float far, out Vector3 found)
+        {
+            found = Vector3.zero;
+            if (phase != Fight || bone == null) return false;
+            float least = 0.8f; bool any = false;
+            foreach (int k in new[] { Neck, LFore, RFore, LFoot, RFoot })
+            {
+                Vector3 p = k == Neck ? Nape : bone[key[k]].position, w = p - start;
+                if (w.magnitude > far || Vector3.Dot(w.normalized, dir) < least) continue;
+                least = Vector3.Dot(w.normalized, dir); found = p; any = true;
+            }
+            return any;
+        }
+
+        // ---- every frame ----
+
+        internal static void Tick()
+        {
+            float dt = Mathf.Min(Time.deltaTime, 0.1f);
+            if (phase == Off || dt <= 0f) return;
+            if (!PhotonNetwork.InRoom) { Remove(); return; }
+            if (Games.Host && Here) Lead(dt); else if (Here && Time.time - heard > 12f) { Remove(); return; }
+            if (phase == Over && Time.time - phaseAt > 14f) { Remove(); return; }
+            if (phase == Off || !Build()) return;
+            var pm = PlayerManager.instance;
+            bool have = pm != null && pm.centerEyeAnchor != null;
+            if (Vector3.Distance(shown, pos) > 60f) shown = pos;
+            shown = Vector3.Lerp(shown, pos, 1f - Mathf.Exp(-6f * dt));
+            syaw = Mathf.LerpAngle(syaw, yaw, 1f - Mathf.Exp(-5f * dt));
+            root.transform.SetPositionAndRotation(shown, Quaternion.Euler(0f, syaw, 0f));
+            Pose(dt);
+            Looks(dt);
+            var me = have ? pm.centerEyeAnchor.transform.position : Vector3.zero;
+            Stones(me, have && !Gym.Inside, dt);
+            if (shoved.magnitude > 0.5f && have && !Gym.Inside) { Beasts.Push(shoved * dt); shoved *= Mathf.Exp(-2.4f * dt); } else shoved = Vector3.zero;
+            if (voiceNow >= 0) Sfx.Follow(voice, Files[voiceNow], bone[key[Head]].position);
+            if (!Here || !have || Gym.Inside) return;
+            Catches(me, dt);
+            if (root != null) Blades(pm);
+        }
+        private static void Looks(float dt)
+        {
+            if (act == Arise && Cue(0, 0f)) { Bolt(); Boom(shown, phase == Coming ? 1f : 0.6f); if (Games.Host) Ruins.Smash(shown + Vector3.up * 4f, 20f, 9); }
+            if (act == Arise && Cue(1, 2.2f)) Speaks(VRoar);
+            if (act == Blast)
+            {
+                if (Cue(0, 0.1f)) Sfx.Play("ignite", Body(0.6f), 1f, 260f, 0.5f);
+                if (ActTime < BlastAt)                               // he glows more and more
+                {
+                    if (Time.time > nextPuff) { nextPuff = Time.time + 0.12f; float k = ActTime / BlastAt; Air.Add(Air.Glow, true, Body(UnityEngine.Random.value), Vector3.zero, 0.5f, 12f + 34f * k, 8f + 26f * k, 0f, 0f, 0f, new Color32(0xFF, 0x8C, 0x38, (byte)(60 + 150 * k))); }
+                }
+                else if (Cue(1, BlastAt)) { Bolt(); Boom(shown, 1.15f); if (Games.Host) Ruins.Smash(shown + Vector3.up * 4f, 30f, 9); }
+            }
+            if (act == Down && Cue(2, 1.6f) || act == Killed && Cue(2, 2f)) { Sfx.Play("slam", shown, 1f, 260f, 0.45f); Dust(shown + Ahead(syaw) * 10f, 26f, 18); Debris(shown + Ahead(syaw) * 10f, 14, 14f); }
+            if (act == Killed && Cue(3, 4.05f)) { var p = shown + Ahead(syaw) * 24f; Sfx.Play("slam", p, 1f, 300f, 0.38f); Dust(p, 34f, 24); }
+            for (int i = 0; i < Blows.Length; i++)
+            {
+                var b = Blows[i];
+                if (b.Move != act) continue;
+                int n = 4 + (int)(b.From * 4f) % 12;
+                var p = bone[key[b.With]].position;
+                if (Cue(n, Mathf.Max(0f, b.From - 0.2f))) Sfx.Play("throw", p, 1f, 150f, 0.45f);
+                if (b.Down > 0f && Cue(n + 12, b.Down)) { p.y = shown.y + 0.5f; Sfx.Play("slam", p, 1f, 220f, 0.5f); Dust(p, 20f, 14); Debris(p, 14, 15f); if (Games.Host) Ruins.Smash(p + Vector3.up * 2f, 9f, 6); }
+                else if (b.Down <= 0f && Games.Host && ActTime > b.From && ActTime < b.To && p.y < shown.y + 14f && Rolls(6) == 0) Ruins.Smash(p, 7f, 4);
+            }
+            if (act == Throw && Games.Host && Cue(28, ThrowAt))
+            {
+                var goal = Place(target, out var head) ? head + Vector3.down * 1.4f : shown + Ahead(yaw) * 70f;
+                goal.y = Frost.Ground(goal, goal.y);
+                var from = (bone[key[RHand]].position + bone[key[LHand]].position) * 0.5f + Ahead(syaw) * 5f;
+                int seed = Rolls(1 << 20);
+                Link.SendOwn("colo", 4, seed, from, goal); Hurls(seed, from, goal);
+            }
+            if (Steams || act == SteamIn)
+            {
+                if (Time.time > nextPuff) { nextPuff = Time.time + 0.07f; Cloud(8); }
+                if (Time.time > hissAt) { hissAt = Time.time + 1.1f; Sfx.Play("flame", Body(0.7f), 1f, 220f, 0.55f); }
+            }
+            else if (Time.time > nextPuff && act != Blast) { nextPuff = Time.time + (phase == Over ? 0.06f : 0.45f); Cloud(phase == Over ? 5 : 1); }      // he always steams a little, and more when he is dead
+            if (playing == Walk || playing == Turn)                  // his steps
+            {
+                int foot = bone[key[LFoot]].position.y < bone[key[RFoot]].position.y ? 0 : 1;
+                if (foot != footWas)
+                {
+                    if (footWas >= 0) { var p = bone[key[foot == 0 ? LFoot : RFoot]].position; p.y = shown.y + 0.3f; Sfx.Play("slam", p, playing == Walk ? 0.9f : 0.6f, 150f, 0.42f); Dust(p, 12f, 8); if (Games.Host) Ruins.Smash(p + Vector3.up * 3f, 7f, 5); }
+                    footWas = foot;
+                }
+            }
+        }
+    }
+}

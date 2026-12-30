@@ -64,7 +64,7 @@ namespace DoggoLeveling
         private static readonly List<int> alive = new List<int>();          // hot potato and lava: who is still in
         private static float fuse, grounded, nextRules;
         private static int killGoal;
-        private static bool lava, lavaWas, lavaOut;
+        private static bool lava, lavaWas, lavaOut, lavaLeft; private static float lavaFrom;
         internal static int Pick;
         private static string running, eventName;
         private static int wave, left, size = 2;
@@ -885,10 +885,18 @@ namespace DoggoLeveling
                 nextRules = Time.time + 0.5f;
                 killGoal = Link.Room(KillsKey) is int goal ? goal : 0;
                 lava = Link.Room(LavaKey) is int hot && hot == 1;
-                if (lava && !lavaWas) { lavaOut = false; grounded = 0f; }
+                if (lava && !lavaWas) { lavaOut = lavaLeft = false; grounded = lavaFrom = 0f; }
                 lavaWas = lava;
             }
-            if (!lava || lavaOut || Gym.Inside) return;
+            if (!lava || lavaOut) return;
+            if (Gym.Inside)                                  // the lava can't reach him in there: out on the map with him, and once a few seconds to get up
+            {
+                Gym.Leave();
+                if (!lavaLeft) { lavaLeft = true; lavaFrom = Time.time + 8f; }
+                Plugin.Show("The lava is on the map. Get in the air!");
+                return;
+            }
+            if (Time.time < lavaFrom) { grounded = 0f; return; }
             var pm = PlayerManager.instance;                 // the floor is lava: a moment on the ground and I am out
             var body = pm != null && pm.player != null ? pm.player.GetComponent<CharacterController>() : null;
             bool down = StaticVariables.killed || StaticVariables.grabbed;

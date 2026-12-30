@@ -49,7 +49,7 @@ namespace DoggoLeveling
             Try("gym", Gym.Init);
             Try("paintball", Paintball.Init);
             Try("capture the flag", Ctf.Init);
-            Try("bosses", () => { Frost.Init(); Mountain.Init(h); Beasts.Init(); Rebels.Init(h); });
+            Try("bosses", () => { Frost.Init(); Jaw.Init(); Mountain.Init(h); Beasts.Init(); Rebels.Init(h); });
             Try("flares", () => Flares.Init(h));
             Try("maps", Maps.Init);
             Try("updates", () => Updater.Init(this));
@@ -197,6 +197,8 @@ namespace DoggoLeveling
             try { Flares.Tick(); } catch (Exception e) { Safe.WarnOnce("flares", "flares: " + e); }
             try { Ape.Tick(); } catch (Exception e) { Safe.WarnOnce("ape", "Beast Titan: " + e); }
             try { Eren.Tick(); } catch (Exception e) { Safe.WarnOnce("eren", "Attack Titan: " + e); }
+            try { Jaw.Tick(); } catch (Exception e) { Safe.WarnOnce("jaw", "Jaw Titan: " + e); }
+            try { Colossal.Tick(); } catch (Exception e) { Safe.WarnOnce("colossal", "Colossal Titan: " + e); }
             try { Female.Tick(); } catch (Exception e) { Safe.WarnOnce("female", "Female Titan: " + e); }
             try { BossLooks.Tick(); } catch (Exception e) { Safe.WarnOnce("looks", "better bosses: " + e); }
             try { Rebels.Tick(); } catch (Exception e) { Safe.WarnOnce("rebels", "Captain Rusk: " + e); }

@@ -33,7 +33,7 @@ namespace DoggoLeveling
 
         private const float Wide = 1980f, High = 1290f, Top = 118f, Side = 292f, Foot = 78f;                          // millimetres: the board, the strip at the top, the groups on the left, the line at the bottom
         private const float ListX = 322f, ListW = 1010f, RightX = 1372f, RightW = 578f, FullW = RightX + RightW - ListX, Low = High - Foot - 14f, Gap = 9f;      // the list, and what it is on the right
-        private const float Far = 1.7f;
+        private const float Far = 1.5f;
 
         // ---- the settings ----
 
@@ -117,12 +117,24 @@ namespace DoggoLeveling
         private static bool byHand;                              // the PC menu was asked for from here
         internal static void ToPc(string to) { Close(); byHand = true; pcWas = oursWas = true; AoQMM.ModMenu.Open(ModInfo.Guid, to); }
 
+        // while it is open the picture in the headset has more dots
+        private static float eyesWere;
+        internal static bool Soft => Progress.Get("set_softmenu") != 0;
+        internal static void Sharp(bool on)
+        {
+            if (on == eyesWere > 0f || on && (Soft || Detail.Level < 2 || !Headset)) return;
+            float now = UnityEngine.XR.XRSettings.eyeTextureResolutionScale;
+            if (on) { if (now > 0.3f && now < 1.5f) { eyesWere = now; UnityEngine.XR.XRSettings.eyeTextureResolutionScale = now * 1.25f; } }
+            else { UnityEngine.XR.XRSettings.eyeTextureResolutionScale = eyesWere; eyesWere = 0f; }
+        }
+
         internal static void Close()
         {
             PointerAway();
             board.Gone();
             cursor.Gone();
             if (open) Still(false);
+            Sharp(false);
             open = false;
             Progress.Save();
         }
@@ -178,6 +190,7 @@ namespace DoggoLeveling
             News.Away();
             if (lastIn == null) { lastIn = new int[groups.Length]; lastRow = new int[pages.Length]; }
             open = true;                                         // from here on Close cleans up
+            Sharp(true);
             onBar = false;
             sure = -1;
             noteUntil = 0f;

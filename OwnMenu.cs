@@ -73,6 +73,8 @@ namespace DoggoLeveling
             RuskPage(menu.Page("rusk", "Captain Rusk"));
             ApePage(menu.Page("ape", "Beast Titan"));
             ErenPage(menu.Page("eren", "Attack Titan"));
+            JawPage(menu.Page("jaw", "Jaw Titan"));
+            ColossalPage(menu.Page("colossal", "Colossal Titan"));
             QuestPage(menu.Page("quests", "Quests, skills, prestige"));
             StylePage(menu, menu.Page("style", "Hats, trails, titles"));
             ClanPage(menu.Page("clan", "Clan and gifts"));
@@ -178,7 +180,7 @@ namespace DoggoLeveling
             help.Header("How you earn coins")
                 .Text(Small("Coins and XP always come together, the same number of both. A minute of play is worth about 150, whatever you do, and harder things pay more."))
                 .Text($"<b>Kills:</b> {Paint(Worth.Titan.ToString(), Gold)} for a titan, {Worth.Crawler} for a crawler, {Worth.Abnormal} for an abnormal. {Worth.Hard} more for a hard cut, and 1 more for each kill in a row, up to {Worth.Row}.")
-                .Text($"<b>Bosses:</b> {Paint(N(Worth.GameBoss), Gold)} for one of the game, {Paint(N(Worth.Boss), Gold)} for a big one, {Paint(N(Worth.BigBoss), Gold)} for the Wall Ripper, the Giant Lumberjack, Captain Rusk, the Beast Titan and the Attack Titan. Twice as much on hard, half in the boss rush and with two at once. If a big one gets away, up to half for what you did to it.")
+                .Text($"<b>Bosses:</b> {Paint(N(Worth.GameBoss), Gold)} for one of the game, {Paint(N(Worth.Boss), Gold)} for a big one, {Paint(N(Worth.BigBoss), Gold)} for the Wall Ripper, the Giant Lumberjack, Captain Rusk, the Beast Titan, the Attack Titan, the Jaw Titan and the Colossal Titan. Twice as much on hard, half in the boss rush and with two at once. If a big one gets away, up to half for what you did to it.")
                 .Text($"<b>Games:</b> {Paint(Worth.Minute.ToString(), Gold)} a minute for everyone who plays, twice as much for who wins, for up to {Worth.LongestGame} minutes.")
                 .Text($"<b>Dungeon:</b> {Paint(Worth.Room(1).ToString(), Gold)} to {Paint(Worth.Room(30).ToString(), Gold)} a room, twice that with a mini boss, {N(Worth.Dragon)} for the dragon, and what is in the chests. <b>Waves:</b> {Paint(Worth.Wave(1).ToString(), Gold)} to {Paint(Worth.Wave(20).ToString(), Gold)}, {N(Worth.Castle)} for the castle. A quarter less on easy, half more on nightmare.")
                 .Text($"<b>Challenges:</b> {Paint("250 to 650", Gold)}, by how hard they are.  <b>Quests:</b> {Paint(N(Worth.Quest), Gold)} a day, {Paint(N(Worth.Weekly), Gold)} for the one of the week.  <b>Awards:</b> 100 to 20,000, once.")
@@ -991,9 +993,10 @@ namespace DoggoLeveling
                 .Trigger("Flying kick", () => Eren.Order(Eren.Jump), "Jump").Flags(host).When(() => Eren.Here)
                 .Trigger("Stomp", () => Eren.Order(Eren.Stomp), "Stomp").Flags(host).When(() => Eren.Here)
                 .Header("How to beat him")
-                .Text("He is 22 metres tall, and it is two fights in one. With more players he holds out " + Paint("75% longer for every other one", Gold) + " who has DoggoLeveling. Harder cuts do more, with no limit.")
-                .Text("<b>First he boxes.</b> Every cut takes his balance, and his legs count for more. After " + Paint("3,500", Gold) + " he staggers and falls on his face. Now " + Paint("only his nape", Orange) + " counts, for about 6 seconds. Then he gets up and you start again, until his nape has taken 4,500.")
-                .Text("<b>Then he burns.</b> He is faster and hits several times in a row. His great blows make him too hot, and your cuts do too. When it is too much he breaks down, and " + Paint("his back glows", Orange) + ": that is the only place that counts, for 6 seconds. It can take 9,000.")
+                .Text("He is 22 metres tall, and it is three fights in one. You have " + Paint("7 minutes", Gold) + ". Every player more makes it a bit longer.")
+                .Text("<b>1. His legs.</b> Cut his legs " + Paint("5 times", Gold) + " and he falls.")
+                .Text("<b>2. Crystal.</b> He gets up with hard crystal on his legs and his nape. Hit one leg 3 times with " + Paint("1,100 or more", Gold) + ": come fast, or use a thunder spear. Weaker hits do nothing. Then the leg is bare: cut it " + Paint("5 to 10 times in 25 seconds", Orange) + ", or it gets hard again. Then the other leg. He falls, and " + Paint("1,100 damage on his nape", Orange) + " break the last crystal.")
+                .Text("<b>3. Berserk.</b> He burns, is faster and hits several times in a row. His great blows make him too hot, and your cuts do too. When it is too much he breaks down, and " + Paint("his back glows", Orange) + ": only that counts, for 6 seconds. It can take 9,000.")
                 .Header("His attacks")
                 .Text("<b>On the ground near him:</b> he stomps, sweeps a leg around, and brings both fists down. The wave throws you back. Go up.")
                 .Text("<b>In front of him in the air:</b> jab, cross and hook, a haymaker, an uppercut, a heel kick and a spinning kick. Get behind him. Even a near miss throws you back.")
@@ -1004,14 +1007,64 @@ namespace DoggoLeveling
                 .Text(BossPay(Frost.AttackTitan, ""))
                 .Header("Credit")
                 .Text(Eren.Credit)
-                .Text(Small("Everyone in the fight needs 1.86 or newer."));
+                .Text(Small("Everyone in the fight needs 1.91 or newer."));
+        }
+
+        /// <summary>The Colossal Titan: see ColossalTitan.cs.</summary>
+        private static void ColossalPage(PageBuilder p)
+        {
+            const EntryFlags host = EntryFlags.MasterOnly | EntryFlags.InRoomOnly;
+            p.Text(Frost.Status).Id("BossStatus")
+                .Trigger("Summon the Colossal Titan", () => Frost.Summon(Frost.ColossalTitan), "Summon").Flags(host).When(() => !Frost.Here).Tip("On every normal map. Keep away: he comes with an explosion.")
+                .Trigger("Send him away", () => Frost.Dismiss(), "Send away").Flags(host).When(() => Frost.Here)
+                .Trigger("Take me there", () => Frost.GoThere(), "Go").When(() => Colossal.Here)
+                .Text("Or with a flare: press B with the flare gun in your hand until its ring is " + Paint("pink", "#FF5CA8") + ", and shoot. He comes 3 seconds later. A " + Paint("green", Green) + " flare sends him away. Only the host's flares do this.")
+                .Header("How to beat him")
+                .Text("He is " + Paint("60 metres tall", Gold) + ". Hook on to him, climb up his back, and " + Paint("cut his nape", Gold) + ". Or cut his ankles until he falls on his knees: then it is only half as high, and he keeps still.")
+                .Text("After a while he lets out " + Paint("hot steam", Orange) + ". Get off him, or you burn. At half of his health he gets faster, and " + Paint("he explodes", Orange) + ": you have 5 seconds to get 45 metres away.")
+                .Header("What he does")
+                .Text("He is slow. Wide sweeps low over the ground, kicks through houses, the back of his hand for those who fly, and burning rubble for those who are far away. He can't move while he steams, and every time " + Paint("he gets thinner and takes more damage", Gold) + ".")
+                .Header("Health")
+                .Text("The nape can take 10,000, and more with more players. You have 7 minutes. <b>If he gets you, you are dead.</b>")
+                .Header("Reward")
+                .Text(BossPay(Frost.ColossalTitan, ""))
+                .Header("Credit")
+                .Text(Colossal.Credit)
+                .Text(Small("Everyone in the fight needs 1.91 or newer."));
+        }
+
+        /// <summary>The Jaw Titan: see JawTitan.cs.</summary>
+        private static void JawPage(PageBuilder p)
+        {
+            const EntryFlags host = EntryFlags.MasterOnly | EntryFlags.InRoomOnly;
+            p.Text(Frost.Status).Id("BossStatus")
+                .Text(() => "Who comes: " + Paint(Jaw.Who[Jaw.Picked], Gold)).Id("JawWho")
+                .Trigger("Porco", () => Jaw.Picked = Jaw.Porco, "Choose").When(() => Jaw.Picked != Jaw.Porco).Tip("Runs on all fours, climbs, leaps and bites.")
+                .Trigger("Falco", () => Jaw.Picked = Jaw.Falco, "Choose").When(() => Jaw.Picked != Jaw.Falco).Tip("Flies, dives with his claws, blows you away.")
+                .Trigger("Summon the Jaw Titan", () => Frost.Summon(Frost.JawTitan), "Summon").Flags(host).When(() => !Frost.Here).Tip("On every normal map. PC and Quest players see the same fight.")
+                .Trigger("Send him away", () => Frost.Dismiss(), "Send away").Flags(host).When(() => Frost.Here)
+                .Trigger("Take me there", () => Frost.GoThere(), "Go").When(() => Jaw.Here)
+                .Text("Or with a flare: press B with the flare gun in your hand until its ring is " + Paint("blue", "#3C96FF") + ", and shoot. The one you chose comes 3 seconds later. A " + Paint("green", Green) + " flare sends him away. Only the host's flares do this.")
+                .Header("Porco")
+                .Text("Small and very fast. He bites and claws when you are near, and " + Paint("his mask is too hard to cut", Orange) + ". Then he jumps onto a tree or a wall, growls, and leaps at you: move to the side.")
+                .Text("Cut his arms and legs until he falls. Or better: " + Paint("cut him with 300 or more while he hangs or flies", Gold) + ", and he falls at once. Then cut his nape.")
+                .Header("Falco")
+                .Text("He circles above you and " + Paint("dives with his claws first", Orange) + ". When he stops in the air, his wings blow you away. After a few times he lands to rest.")
+                .Text("Cut him, " + Paint("his wings most of all", Gold) + ", and he crashes. Then cut his nape.")
+                .Header("Both")
+                .Text("The nape can take 6,000, and more with more players. At half of it he gets furious. <b>If he gets you, you are dead.</b>")
+                .Header("Reward")
+                .Text(BossPay(Frost.JawTitan, ""))
+                .Header("Credit")
+                .Text(Jaw.Credit)
+                .Text(Small("Everyone in the fight needs 1.91 or newer."));
         }
 
         // ---- hard bosses, two at once, the boss rush, trophies ----
 
         private static int pairWith;
-        internal static string BossName(int i) => i == Frost.AttackTitan ? Eren.Name : i == Frost.BeastTitan ? Ape.Name : i == Frost.Commander ? Rebels.Name : i < 2 ? Frost.Names[i] : Beasts.Name(i - 2);
-        internal static string BossStat(int i) => i == Frost.AttackTitan ? Eren.Stat : i == Frost.BeastTitan ? Ape.Stat : i == Frost.Commander ? Rebels.Stat : i == 0 ? "frost" : i == 1 ? "mountain" : Beasts.Stat(i - 2);
+        internal static string BossName(int i) => i == Frost.ColossalTitan ? Colossal.Name : i == Frost.JawTitan ? Jaw.Name : i == Frost.AttackTitan ? Eren.Name : i == Frost.BeastTitan ? Ape.Name : i == Frost.Commander ? Rebels.Name : i < 2 ? Frost.Names[i] : Beasts.Name(i - 2);
+        internal static string BossStat(int i) => i == Frost.ColossalTitan ? Colossal.Stat : i == Frost.JawTitan ? Jaw.Stat : i == Frost.AttackTitan ? Eren.Stat : i == Frost.BeastTitan ? Ape.Stat : i == Frost.Commander ? Rebels.Stat : i == 0 ? "frost" : i == 1 ? "mountain" : Beasts.Stat(i - 2);
 
         private static void BossesPage(MenuBuilder menu, PageBuilder p)
         {
@@ -1046,10 +1099,12 @@ namespace DoggoLeveling
                 "He sleeps in the giant house. Cut the glowing notch in both his boots, then pull a burning tree down on him.",
                 "She points at one of you, and all her soldiers come. Your flare gun is a pistol. Dodge her lunge, or shoot the three buckles off her coat.",
                 "The real one of the game. Cut off his arms and legs, and stay away when he throws. Or shoot a brown flare to call him.",
-                "A boxer with fists and feet. Cut one leg until he falls, then his nape: it counts three times. Or shoot a golden flare to call him."
+                "A boxer in three parts: cut his legs, break his crystal with hits of 1,100, then he goes berserk. Or shoot a golden flare to call him.",
+                "Small and fast, and you choose who comes: Porco climbs, leaps and bites, Falco flies and dives. Or shoot a blue flare to call him.",
+                "60 metres tall. Climb him and cut his nape, and get off him when he steams. Or shoot a pink flare to call him."
             };
-            var pages = new[] { "frost", "mountain", "monkey", "roc", "wyrm", "widow", "kraken", "ember", "golem", "samurai", "ripper", "jack", "rusk", "ape", "eren" };
-            var groups = new[] { new[] { 0, 1, 13, 14 }, new[] { 2, 8, 9 }, new[] { 3, 4, 5, 6, 7 }, new[] { 10, 11, 12 } };
+            var pages = new[] { "frost", "mountain", "monkey", "roc", "wyrm", "widow", "kraken", "ember", "golem", "samurai", "ripper", "jack", "rusk", "ape", "eren", "jaw", "colossal" };
+            var groups = new[] { new[] { 0, 1, 13, 14, 15, 16 }, new[] { 2, 8, 9 }, new[] { 3, 4, 5, 6, 7 }, new[] { 10, 11, 12 } };
             var titles = new[] { "Titans", "Giants", "Beasts", "Only on one map" };
             var where = new Dictionary<int, string> { { 10, "Shiganshina" }, { 11, "Better Titan Forest" }, { 12, "Training" } };
             for (int g = 0; g < groups.Length; g++)
@@ -1087,13 +1142,13 @@ namespace DoggoLeveling
 
             p = menu.Page("trophies", "Trophies and best times");
             p.Header("The clock")
-                .Text("You have " + Paint("5 minutes", Gold) + " for each boss. The time runs on the handle of your sword, where the game shows its own. " + Paint("Every time the boss kills somebody costs 30 seconds", Orange) + ", with the Beast Titan 1 minute. When it is over the boss goes away.").Id("ClockRule")
+                .Text("You have " + Paint("5 minutes", Gold) + " for each boss, 7 for the Attack Titan. The time runs on the handle of your sword, where the game shows its own. " + Paint("Every time the boss kills somebody costs 30 seconds", Orange) + ", with the Beast Titan 1 minute. When it is over the boss goes away.").Id("ClockRule")
                 .Choice("Colour of the timer", Records.Colours, Records.TimerColour, Records.SetTimerColour).Id("TimerColour")
                 .Choice("Colour of the kills", Records.Colours, Records.KillsColour, Records.SetKillsColour).Id("KillsColour")
                 .Text(Small("Your best time for each boss is kept: alone, together, and on hard. A gold star = you did it without dying. It doesn't count in the boss rush, with two at once, or if you came later.")).Id("ClockInfo");
             for (int i = 0; i < Records.Stats.Length; i++) { int k = i; p.Status(BossName(k), () => Records.Line(k)).Id("Best" + k).When(() => Records.Line(k).Length > 0); }
             p.Header("Trophies");
-            for (int i = 0; i <= Frost.AttackTitan; i++)
+            for (int i = 0; i <= Frost.ColossalTitan; i++)
             {
                 int k = i;
                 p.Status(BossName(k), () =>
@@ -1544,6 +1599,9 @@ namespace DoggoLeveling
                 .Choice("Graphics level", Detail.Names, () => Detail.Level, Detail.Set).Inputs(ChoiceInput.Cycle | ChoiceInput.Dropdown).Id("Graphics").Tip("For the bosses, monsters, pets and arenas of this mod.")
                 .Text(() => Small(Detail.About[Detail.Level])).Id("GraphicsAbout")
                 .Toggle("Also the game's own graphics", Detail.GameToo).Id("GraphicsGame").Tip("Shadows, sharpness and distance of the whole game go along. Good = the game's own settings.");
+            p.Header("Flares in your flare gun")
+                .Text(Small("Press B with the flare gun in your hand to go from one to the next. The ones you untick are left out."));
+            for (int i = 0; i < Flares.Titles.Length; i++) { int k = i; p.Toggle(Flares.Titles[k], () => Flares.Ticked(k), on => Flares.Tick(k, on)).Id("Flare" + k).Tip("Calls the " + Flares.Calls(k) + "."); }
             Weapon(p, "Boomerang", Boomerang.On, Boomerang.Use);
             Weapon(p, "Thunder Spears", Spears.On, Spears.Use);
 #if !DOGGO_TEST

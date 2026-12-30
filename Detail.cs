@@ -41,6 +41,7 @@ namespace DoggoLeveling
         internal static void Set(int i)
         {
             if (level == null || i < 0 || i >= Names.Length || i == Level) return;
+            QuestMenu.Sharp(false);
             level.Value = Names[i];
             parts.Clear();
             Pets.Redo();
@@ -53,6 +54,7 @@ namespace DoggoLeveling
             Forest.Again();
             Pictures();
             Game();
+            if (QuestMenu.Here) QuestMenu.Sharp(true);
             Plugin.Say("Graphics: " + Names[i]);
         }
 
@@ -74,6 +76,7 @@ namespace DoggoLeveling
             foreach (var t in Resources.FindObjectsOfTypeAll<Texture2D>())
             {
                 if (t == null || t.name == null || !t.name.StartsWith("DoggoLeveling", StringComparison.Ordinal) || t.mipmapCount < 2) continue;
+                if (t.name == "DoggoLeveling_Board") { t.anisoLevel = Mathf.Max(slant, 4); t.mipMapBias = Board.Blur; continue; }      // letters: always sharp
                 t.anisoLevel = slant;
                 t.mipMapBias = bias - (t.name.EndsWith("leaves.png", StringComparison.Ordinal) ? 0.7f : 0f);
             }

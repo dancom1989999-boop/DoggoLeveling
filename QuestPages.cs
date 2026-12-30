@@ -287,7 +287,7 @@ namespace DoggoLeveling
 
         // ---- Bosses ----
 
-        private const int Bosses = 15;
+        private const int Bosses = 17;
         private static readonly string[] bossTexts =
         {
             "Break its 7 ice plates, then cut the glowing core in its nape.",
@@ -304,7 +304,9 @@ namespace DoggoLeveling
             In(Blue, "Only in the Better Titan Forest.") + " He sleeps in the giant house. Press Take me to it.\n\n- Axe: cut the glowing notch in both his boots, then BOTH hooks into him and pull him over\n- Chainsaw: cut open his three red cans of fuel, then hit the saw: sparks set him on fire\n- If he gets up again: pull the trees with a glowing ring down on him, with both hooks",
             In(Blue, "Only on Training, in Foxwood Camp.") + " She gives a speech, points at one of you, and all her soldiers come. One cut or one bullet each: your flare gun is a pistol now.\n\nThen she fights herself: jump away from her lunge, or shoot the three buckles off her coat. Hit her while she staggers.",
             "The real one of the game. Or shoot a <color=#C08A55>brown flare</color> (B changes the colour): he comes 3 seconds later, and a green flare sends him away.\n\nA cut of 1,000 takes off an arm or a leg. When his health is gone he calls four titans: kill them, then beat him once more. What you cut off grows back. With both legs off he is down: only his nape counts, and first you must cut off the hand he holds over it.\n\n<color=#8C94A6>Model, animations and voice by the makers of Attack on Quest, used with their permission.</color>",
-            "A boxer, 22 metres tall. Or shoot a <color=#FFC83C>golden flare</color> (B changes the colour): he comes 3 seconds later, and a green one sends him away.\n\n<b>First</b> every cut takes his balance, his legs most of all. When he falls only his nape counts. <b>Then he burns:</b> his great blows and your cuts make him too hot. He breaks down, and only his glowing back counts.\n\n<color=#8C94A6>Model, animations and sounds by the makers of Attack on Quest, used with their permission.</color>"
+            "A boxer, 22 metres tall. Or shoot a <color=#FFC83C>golden flare</color> (B changes the colour): he comes 3 seconds later, and a green one sends him away.\n\n<b>1.</b> Cut his legs until he falls. <b>2. Crystal:</b> 3 hits of 1,100 or more open a leg, then cut it 5 to 10 times, quickly. Then the other leg, and 1,100 damage on his nape. <b>3. Berserk:</b> when he is too hot, cut his glowing back.\n\n<color=#8C94A6>Model, animations and sounds by the makers of Attack on Quest, used with their permission.</color>",
+            "Two titans, and the host chooses who comes: the button above. Or shoot a <color=#3C96FF>blue flare</color>.\n\n<b>Porco</b> climbs, leaps and bites. His mask is too hard. Cut him while he hangs or flies, and he falls.\n<b>Falco</b> flies and dives. Cut his wings, and he crashes.\n\nThen only the nape counts.\n\n<color=#8C94A6>Models by HiGuys920, CC BY 4.0, changed.</color>",
+            "60 metres tall. Call him here, or with a <color=#FF5CA8>pink flare</color>.\n\nHook on to him and cut his nape. Or cut his ankles: then he falls on his knees.\n\n<b>Steam:</b> get off him, or you burn. Every time he gets weaker.\n\n<b>He glows:</b> get 45 metres away, he explodes.\n\n<color=#8C94A6>Model by Falah3D, CC BY 4.0, changed.</color>"
         };
         private static void Tell(string name, Action<int> order, int what) => To(name, () => order(what));
         private static void BossPage()
@@ -320,13 +322,15 @@ namespace DoggoLeveling
                 Tiles(1);
             }
             if (!BossHere && !Games.Host) Words(!PhotonNetwork.InRoom ? "Bosses come in a server. Host one first, it can be a private one." : "Only the host can call a boss.");
+            Tiles(1);
+            To("Jaw Titan: who comes", () => Jaw.Picked = 1 - Jaw.Picked).Shows(Jaw.Who[Jaw.Picked]).Tells("Porco runs, climbs and leaps. Falco flies and dives.\n\nThe one you choose comes when you call the Jaw Titan or shoot a blue flare.").Doing("Press to change");
             Tiles(5, 226f);
             for (int i = 0; i < Bosses; i++)
             {
                 int k = i, n = Progress.Get(OwnMenu.BossStat(k)), hard = Progress.Get("hard_" + OwnMenu.BossStat(k));
                 string time = n > 0 ? Records.Line(k) : "";
                 To(OwnMenu.BossName(k), () => { Progress.Put("set_lastboss", k); Frost.Summon(k); }).Face(P.BOSS_FROST + k).Shows(n == 0 ? "not beaten yet" : hard > 0 ? In("#C39BEE", "beaten on hard") : In(Gold, "beaten " + n + " x"))
-                    .Tells(bossTexts[k] + "\n\n" + (time.Length > 0 ? In(Gold, "Your best: ") + time + "\n\n" : "") + "Reward for everyone with the mod: " + N(Worth.BossOf(k) * (Frost.Hard ? 2 : 1)) + " coins and XP" + (Frost.Hard ? ", and a purple trophy" : "") + ". You have 5 minutes, and each death costs " + (k == Frost.BeastTitan ? "1 minute." : "30 seconds."))
+                    .Tells(bossTexts[k] + "\n\n" + (time.Length > 0 ? In(Gold, "Your best: ") + time + "\n\n" : "") + "Reward for everyone with the mod: " + N(Worth.BossOf(k) * (Frost.Hard ? 2 : 1)) + " coins and XP" + (Frost.Hard ? ", and a purple trophy" : "") + ". You have " + Records.LimitOf(k) / 60 + " minutes, and each death costs " + (k == Frost.BeastTitan ? "1 minute." : "30 seconds."))
                     .Doing("Press to call it");
             }
             Tiles(1);
@@ -362,6 +366,8 @@ namespace DoggoLeveling
         }
         private static void TrophyPage()
         {
+            Tiles(1);
+            To("Jaw Titan: who comes", () => Jaw.Picked = 1 - Jaw.Picked).Shows(Jaw.Who[Jaw.Picked]).Tells("Porco runs, climbs and leaps. Falco flies and dives.\n\nThe one you choose comes when you call the Jaw Titan or shoot a blue flare.").Doing("Press to change");
             Tiles(5, 226f);
             for (int i = 0; i < Bosses; i++)
             {
@@ -729,6 +735,11 @@ namespace DoggoLeveling
             To("Graphics", () => Detail.Set((Detail.Level + 1) % Detail.Names.Length)).Face(P.I_SCREEN).Shows(Detail.Names[Detail.Level]).Tells(Detail.About[Detail.Level]).Doing(NextChoice);
             To("Also the game's own graphics", () => Flip(Detail.GameToo)).Face(P.I_SCREEN).Turned(Detail.GameToo.Value).Tells("Shadows, sharpness and distance of the whole game go along. Good = the game's own settings.");
             To("Loudness of this mod", () => { float v = Sfx.Volume.Value; Sfx.Volume.Value = v >= 0.95f ? 0f : Mathf.Floor(v * 5f + 1.01f) / 5f; }).Face(P.I_BELL).Shows(Mathf.RoundToInt(Sfx.Volume.Value * 100f) + "%").Tells("Bosses, paintball, flags and the shop.").Doing(NextChoice);
+            To("Sharper while the menu is open", () => { Progress.Put("set_softmenu", Soft ? 0 : 1); Sharp(!Soft); }).Face(P.I_EYE).Turned(!Soft).Tells("The picture in the headset has a quarter more dots while you read. Off: if the menu makes the game slow, or it flickers when it opens.");
+            Title("Flares in your flare gun");
+            Tiles(2, 74f);
+            for (int i = 0; i < Flares.Titles.Length; i++) { int k = i; To(Flares.Titles[k], () => Flares.Tick(k, !Flares.Ticked(k))).Face(P.I_FIRE).Turned(Flares.Ticked(k)).Tells("Calls the " + Flares.Calls(k) + ".\n\nOff: B leaves it out when you go through the colours of your flare gun."); }
+            Tiles(1);
             Title("The boomerang fires with");
             ButtonsOf(Boomerang.Use);
             Title("The thunder spears fire with");

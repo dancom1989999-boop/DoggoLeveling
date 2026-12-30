@@ -27,6 +27,7 @@ namespace DoggoLeveling
         private static byte[] png;
         private static bool read;
         private static Texture2D picture;
+        internal const float Blur = -0.9f;                       // the graphics card likes to take a copy that is too small, and then the letters are blurred
         private static readonly Material[] paint = new Material[2];
 
         private static bool Read()
@@ -79,8 +80,9 @@ namespace DoggoLeveling
             if (!Read()) return null;
             if (picture == null)
             {
-                picture = new Texture2D(2, 2, TextureFormat.RGBA32, true) { name = "DoggoLeveling_Board", wrapMode = TextureWrapMode.Clamp, anisoLevel = 4, hideFlags = HideFlags.HideAndDontSave };
+                picture = new Texture2D(2, 2, TextureFormat.RGBA32, true) { name = "DoggoLeveling_Board", wrapMode = TextureWrapMode.Clamp, anisoLevel = 4, filterMode = FilterMode.Trilinear, hideFlags = HideFlags.HideAndDontSave };
                 picture.LoadImage(png, true);
+                picture.mipMapBias = Blur;
             }
             var ui = over ? Shader.Find("UI/Default") : null;
             var shader = ui != null ? ui : Shader.Find("Sprites/Default");

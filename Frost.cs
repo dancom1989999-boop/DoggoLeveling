@@ -94,13 +94,15 @@ namespace DoggoLeveling
         private static float nextThrown;
 
         internal const int Commander = 12;               // Captain Rusk, after the two in here and the ten of Beasts.cs: see Rebels.cs
+        internal const int ColossalTitan = 16;           // two titans in one place, see ColossalTitan.cs
+        internal const int JawTitan = 15;                // two titans in one place, see JawTitan.cs
         internal const int AttackTitan = 14;             // from the game's old menu, see AttackTitan.cs
         internal const int BeastTitan = 13;              // the game's own, see BeastTitan.cs
         /// <summary>The one that is here now, in the order of the menu. -1 none.</summary>
-        internal static int Which() => Eren.Here ? AttackTitan : Ape.Here ? BeastTitan : Rebels.Here ? 12 : Beasts.Here ? 2 + Beasts.Now : Mountain.Here ? 1 : Ice ? 0 : -1;
+        internal static int Which() => Colossal.Here ? ColossalTitan : Jaw.Here ? JawTitan : Eren.Here ? AttackTitan : Ape.Here ? BeastTitan : Rebels.Here ? 12 : Beasts.Here ? 2 + Beasts.Now : Mountain.Here ? 1 : Ice ? 0 : -1;
         /// <summary>For the host: one boss, on its own and with all of its health.</summary>
         internal static bool Whole => rush < 0 && !pair;
-        internal static bool Here => Ice || Mountain.Here || Beasts.Here || Rebels.Here || Ape.Here || Eren.Here;
+        internal static bool Here => Ice || Mountain.Here || Beasts.Here || Rebels.Here || Ape.Here || Eren.Here || Jaw.Here || Colossal.Here;
         private static bool Ice => on && root != null;
         /// <summary>Its cold breath makes you slow.</summary>
         internal static float Slow => (Time.time < slowUntil ? 0.45f : 1f) * Beasts.Slow;
@@ -175,6 +177,8 @@ namespace DoggoLeveling
             Rebels.Clear();
             Ape.Clear();
             Eren.Clear();
+            Jaw.Clear();
+            Colossal.Clear();
         }
 
         // ---- the menu ----
@@ -189,6 +193,8 @@ namespace DoggoLeveling
             if (Rebels.Here) return Rebels.Status();
             if (Ape.Here) return Ape.Status();
             if (Eren.Here) return Eren.Status();
+            if (Jaw.Here) return Jaw.Status();
+            if (Colossal.Here) return Colossal.Status();
             if (Beasts.Here && Ice) return $"{Beasts.Status()} And the Frost Titan: {PlatesLeft} plates left.";
             if (Beasts.Here) return Beasts.Status();
             if (Mountain.Here) return Mountain.Status();
@@ -271,7 +277,7 @@ namespace DoggoLeveling
         {
             if (!Place(out var at, out _) || Gym.Inside) { Plugin.Say("Go to the normal map first", true); return; }
             if (Rebels.Here) { string no = Admin.Place(Forest.Free(Rebels.At + new Vector3(0f, 0f, 20f), 0.8f), true); if (no != null) Plugin.Say("Not now: you " + no.Replace("is ", "are "), true); return; }
-            if (Here) at = Eren.Here ? Eren.At : Ape.Here ? Ape.At : Beasts.Here ? Beasts.At : Mountain.Here ? Mountain.At : pos;
+            if (Here) at = Colossal.Here ? Colossal.At : Jaw.Here ? Jaw.At : Eren.Here ? Eren.At : Ape.Here ? Ape.At : Beasts.Here ? Beasts.At : Mountain.Here ? Mountain.At : pos;
             Vector3 way = new Vector3(-at.x, 0f, -at.z);         // on the side of the middle of the map
             Vector3 to = at + (way.magnitude > 45f ? way.normalized : Vector3.forward) * (Mountain.Here ? 75f : 42f);
             if (Beasts.Here && Forest.Giant(out var house, out float turn) && Vector3.Distance(at, house) < 60f) to = Forest.Free(house + Quaternion.Euler(0f, turn, 0f) * new Vector3(26f, 0f, 105f), 4f);      // in front of the giant's door
@@ -369,13 +375,13 @@ namespace DoggoLeveling
         {
             var pm = PlayerManager.instance;
             if (!Games.Host) { Plugin.Say(Games.Not("summon it"), true); return; }
-            if (on || Mountain.Here || Rebels.Here || Ape.Here || Eren.Here || Beasts.Here && !second) { Plugin.Say("There is a boss here already", true); return; }
+            if (on || Mountain.Here || Rebels.Here || Ape.Here || Eren.Here || Jaw.Here || Colossal.Here || Beasts.Here && !second) { Plugin.Say("There is a boss here already", true); return; }
             if (which == Commander) { if (pair || second || rush >= 0) Plugin.Say("Captain Rusk comes alone", true); else Rebels.Summon(); return; }
-            if (which == BeastTitan || which == AttackTitan)
+            if (which == BeastTitan || which == AttackTitan || which == JawTitan || which == ColossalTitan)
             {
-                if (pair || second || rush >= 0) { Plugin.Say(which == BeastTitan ? "The Beast Titan comes alone" : "The Attack Titan comes alone", true); return; }
+                if (pair || second || rush >= 0) { Plugin.Say(which == BeastTitan ? "The Beast Titan comes alone" : which == ColossalTitan ? "The Colossal Titan comes alone" : which == JawTitan ? "The Jaw Titan comes alone" : "The Attack Titan comes alone", true); return; }
                 if (pm == null || pm.player == null || Gym.Inside || !Place(out var there, out _)) { Plugin.Say("Not now. Go to the normal map and try again", true); return; }
-                if (which == BeastTitan) Ape.Summon(there); else Eren.Summon(there);
+                if (which == BeastTitan) Ape.Summon(there); else if (which == ColossalTitan) Colossal.Summon(there); else if (which == JawTitan) Jaw.Summon(there); else Eren.Summon(there);
                 return;
             }
             if (which >= styles.Length)                  // the four of Beasts.cs
@@ -451,6 +457,8 @@ namespace DoggoLeveling
             if (Rebels.Here) { Rebels.Weaken(percent); return; }
             if (Ape.Here) { Ape.Weaken(percent); return; }
             if (Eren.Here) { Eren.Weaken(percent); return; }
+            if (Jaw.Here) { Jaw.Weaken(percent); return; }
+            if (Colossal.Here) { Colossal.Weaken(percent); return; }
             if (Beasts.Here) { Beasts.Weaken(percent); if (!on) return; }
             if (Mountain.Here) { Mountain.Weaken(percent); return; }
             if (!Games.Host || !on) { Plugin.Say("There is no boss here", true); return; }
@@ -466,6 +474,8 @@ namespace DoggoLeveling
             if (Rebels.Here) { Rebels.Dismiss(); return; }
             if (Ape.Here) { Ape.Dismiss(); return; }
             if (Eren.Here) { Eren.Dismiss(); return; }
+            if (Jaw.Here) { Jaw.Dismiss(); return; }
+            if (Colossal.Here) { Colossal.Dismiss(); return; }
             if (Beasts.Here) { Beasts.Dismiss(); if (!on) return; }
             if (Mountain.Here) { Mountain.Dismiss(); return; }
             if (!Games.Host || !on) return;
@@ -641,7 +651,7 @@ namespace DoggoLeveling
         }
 
         /// <summary>Part of the boss, so thunder spears explode on it.</summary>
-        internal static bool Is(Collider c) => Beasts.Is(c) || Ape.Is(c) || Eren.Is(c) || root != null && c != null && c.transform.IsChildOf(root.transform);          // the Mountain Titan is one of the game's own
+        internal static bool Is(Collider c) => Beasts.Is(c) || Ape.Is(c) || Eren.Is(c) || Jaw.Is(c) || Colossal.Is(c) || root != null && c != null && c.transform.IsChildOf(root.transform);          // the Mountain Titan is one of the game's own
 
         private static readonly RaycastHit[] hits = new RaycastHit[32];
 
@@ -1022,6 +1032,8 @@ namespace DoggoLeveling
             if (Rebels.Here) return Rebels.AimFor(start, dir, far, out found);
             if (Ape.Here) return Ape.AimFor(start, dir, far, out found);
             if (Eren.Here) return Eren.AimFor(start, dir, far, out found);
+            if (Jaw.Here) return Jaw.AimFor(start, dir, far, out found);
+            if (Colossal.Here) return Colossal.AimFor(start, dir, far, out found);
             if (Beasts.Here && (Beasts.Aim(start, dir, far, out found) || !Ice)) return found != Vector3.zero;
             if (Mountain.Here) return Mountain.Aim(start, dir, far, out found);
             found = Vector3.zero;
@@ -1046,6 +1058,8 @@ namespace DoggoLeveling
             if (Rebels.Here) { Rebels.Thrown(p, reach, amount); return; }
             if (Ape.Here) { Ape.Thrown(p, reach, amount); return; }
             if (Eren.Here) { Eren.Thrown(p, reach, amount); return; }
+            if (Jaw.Here) { Jaw.Thrown(p, reach, amount); return; }
+            if (Colossal.Here) { Colossal.Thrown(p, reach, amount); return; }
             if (Beasts.Here) { Beasts.Thrown(p, reach, amount); if (!Ice) return; }
             if (Mountain.Here) { Mountain.Thrown(p, reach, amount); return; }
             if (!Ice || Time.time < nextThrown) return;

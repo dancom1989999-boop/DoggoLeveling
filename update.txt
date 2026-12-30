@@ -1,15 +1,15 @@
-1.90.0
-DoggoLeveling-1.90.0.zip
-2ce580f465386d3bc82fe7e8d9e1c3f9adc996b0d1ac011eaf7e6a37ca891482
-48030097
+1.91.0
+DoggoLeveling-1.91.0.zip
+914b0ec0a22ea0fd078771cef92853bab0b9de96cdef9b1461151e97afbc5b78
+68291447
 maps
 1.84.0
 DoggoMaps-1.84.0.zip
 c7c0020a0a0d547dcc9acee1c0893bc4aa8a49274f46611944573b5e17decd49
 61386433
 news
-Coins, XP, levels, prices and rewards fit each other now. You keep all you have
-Titans pay double, big bosses less than before, and games pay everyone who plays
-A boss that gets away still pays up to half, by how much health it lost
-Harder challenges pay more, and a new level pays more the higher it is
-16 new awards, and all awards give XP too
+Two new bosses for the host: the Jaw Titan (blue flare) and the Colossal Titan (pink flare)
+Choose Porco or Falco under Bosses. The Colossal Titan is 60 metres tall: climb him
+The Attack Titan hardens his legs and nape: break the crystal with cuts of 1,100
+Sharper Quest menu, and you choose in the settings which of our flares are in your gun
+Everyone in the fight needs this version

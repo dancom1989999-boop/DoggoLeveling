@@ -1,4 +1,4 @@
-// The clock for our bosses, on the handle of the sword where the game shows its own: 5 minutes for each boss. Every death of a player with this mod costs 30 seconds, with the
+// The clock for our bosses, on the handle of the sword where the game shows its own: 5 minutes for each boss, 7 for the Attack Titan. Every death of a player with this mod costs 30 seconds, with the
 // Beast Titan a whole minute. When the time is over the boss goes away. The host decides, the others hear the time from him. And how long you needed, with your best time for each boss.
 // Alone, with others and the hard version each have their own best time. A time only counts from the beginning, with all of its health: not in the boss rush, not with two at once,
 // not when the host took health from it, and not when you came in the middle. Guests hear from the host whether it counts. The same as records.c of the Quest version.
@@ -13,8 +13,9 @@ namespace DoggoLeveling
 {
     internal static class Records
     {
-        internal static readonly string[] Stats = { "frost", "mountain", "monkey", "roc", "wyrm", "widow", "kraken", "ember", "golem", "samurai", "ripper", "jack", "rusk", "ape", "eren" };
+        internal static readonly string[] Stats = { "frost", "mountain", "monkey", "roc", "wyrm", "widow", "kraken", "ember", "golem", "samurai", "ripper", "jack", "rusk", "ape", "eren", "jaw", "colossal" };
         internal const int Limit = 300;
+        internal static int LimitOf(int boss) => boss == Frost.AttackTitan || boss == Frost.ColossalTitan ? 420 : Limit;       // three parts, and 60 metres to climb
         internal static int Cost(int boss) => boss == Frost.BeastTitan ? 60 : 30;
         internal static readonly string[] Colours = { "As in the game", "White", "Red", "Orange", "Yellow", "Green", "Cyan", "Blue", "Purple", "Pink" };
         private static readonly Color[] tints = { Color.white, Color.white, new Color(1f, 0.25f, 0.2f), new Color(1f, 0.55f, 0.1f), new Color(1f, 0.87f, 0.2f), new Color(0.35f, 0.95f, 0.35f), new Color(0.3f, 0.95f, 1f), new Color(0.35f, 0.55f, 1f), new Color(0.72f, 0.42f, 1f), new Color(1f, 0.5f, 0.8f) };
@@ -70,7 +71,7 @@ namespace DoggoLeveling
 
         /// <summary>The host: how much time is left, for everyone.</summary>
         private static void TellTime() { nextTell = Time.time + 4f; Link.SendOwn("bossclock", now, Mathf.Max(0, Mathf.RoundToInt((end - Time.time) * 100f))); }
-        internal static void HeardTime(int boss, int left) { if (Games.Host || left < 0 || left > Limit * 100 || boss != now) return; end = Time.time + left / 100f; }
+        internal static void HeardTime(int boss, int left) { if (Games.Host || left < 0 || left > LimitOf(boss) * 100 || boss != now) return; end = Time.time + left / 100f; }
         internal static void HeardDeath(string who) { if (Games.Host && now >= 0) Lose(who); }
         private static void Lose(string who)
         {
@@ -145,7 +146,7 @@ namespace DoggoLeveling
                 now = here;
                 if (here >= 0)
                 {
-                    from = Time.time; deaths = 0; end = Time.time + Limit;
+                    from = Time.time; deaths = 0; end = Time.time + LimitOf(here);
                     late = !Games.Host && Time.time - cameIn < 8f;        // it was there before me
                     counts = !late && (Games.Host ? Frost.Whole : told == 1);
                     whole = Games.Host ? Frost.Whole : told != 0;
@@ -158,7 +159,7 @@ namespace DoggoLeveling
             if (now >= 0)
             {
                 Share = (whole ? 1f : 0.5f) * Mathf.Clamp01((Time.time - from) / 40f);
-                left = Eren.Here ? Eren.Left01 : Ape.Here ? Ape.Left01 : Frost.Left;
+                left = Colossal.Here ? Colossal.Left01 : Jaw.Here ? Jaw.Left01 : Eren.Here ? Eren.Left01 : Ape.Here ? Ape.Left01 : Frost.Left;
             }
             if (now < 0 || !Games.Host) return;
             if (Time.time > nextTell) TellTime();
@@ -170,7 +171,7 @@ namespace DoggoLeveling
             end = Time.time + 5f;                            // if it takes a moment
             Frost.Dismiss();
         }
-        private static string Name(int boss) => boss == Frost.AttackTitan ? "The Attack Titan" : boss == Frost.BeastTitan ? "The Beast Titan" : boss == Frost.Commander ? "Captain Rusk" : "The boss";
+        private static string Name(int boss) => boss == Frost.ColossalTitan ? "The Colossal Titan" : boss == Frost.JawTitan ? "The Jaw Titan" : boss == Frost.AttackTitan ? "The Attack Titan" : boss == Frost.BeastTitan ? "The Beast Titan" : boss == Frost.Commander ? "Captain Rusk" : "The boss";
         internal static void HeardOver(int boss)
         {
             if (Games.Host || boss < 0 || boss >= Stats.Length) return;
