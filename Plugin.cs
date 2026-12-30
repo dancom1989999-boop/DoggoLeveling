@@ -186,6 +186,7 @@ namespace DoggoLeveling
             try { Night.Tick(); } catch (Exception e) { Safe.WarnOnce("nighttick", "night over Shiganshina: " + e); }
             try { Forest.Tick(); } catch (Exception e) { Safe.WarnOnce("forest", "better Titan Forest: " + e); }
             try { Records.Tick(); } catch (Exception e) { Safe.WarnOnce("records", "boss records: " + e); }
+            try { Preload.Tick(); } catch (Exception e) { Safe.WarnOnce("preloadtick", "loading ahead: " + e); }
             try { TownMap.Tick(); } catch (Exception e) { Safe.WarnOnce("townmaptick", "the new Shiganshina: " + e); }
             try { Town.Tick(); } catch (Exception e) { Safe.WarnOnce("towntick", "the new look of the maps: " + e); }
             try { Tour.Tick(); } catch (Exception e) { Safe.WarnOnce("tourtick", "pictures of the map: " + e); }

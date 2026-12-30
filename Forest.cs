@@ -175,10 +175,22 @@ namespace DoggoLeveling
 
         internal static Texture2D Picture(string name)
         {
+            var t = Preload.Take(name, false);
+            if (t != null) { t.wrapMode = TextureWrapMode.Repeat; t.hideFlags = HideFlags.HideAndDontSave; t.anisoLevel = 4; return t; }
             var b = Bytes(name);
             if (b == null) return null;
-            var t = new Texture2D(2, 2, TextureFormat.RGBA32, true) { name = "DoggoLeveling_" + name, wrapMode = TextureWrapMode.Repeat, hideFlags = HideFlags.HideAndDontSave, anisoLevel = 4 };
-            return t.LoadImage(b, true) ? t : null;
+            t = new Texture2D(2, 2, TextureFormat.RGBA32, true) { name = "DoggoLeveling_" + name, wrapMode = TextureWrapMode.Repeat, hideFlags = HideFlags.HideAndDontSave, anisoLevel = 4 };
+            if (!t.LoadImage(b, false)) return null;
+            Preload.Keep(name, t, false);
+            t.Apply(false, true);
+            return t;
+        }
+        /// <summary>The pictures that a map needs, for Preload. none: you are in the menu, then those of the maps that are switched on.</summary>
+        internal static IEnumerable<string> Pictures(bool wood, bool camp, bool keep, bool none)
+        {
+            if ((wood || none) && (Wanted() || LookOnly())) foreach (var n in new[] { "forest_bark.jpg", "forest_ground.jpg", "forest_leaves.png", "forest_atlas.jpg", "forest_path.png" }) yield return n;
+            if ((camp || none) && (Camp.Wanted() > 0 || Camp.LookOnly())) foreach (var n in new[] { "camp_grass.jpg", "forest_leaves.png", "forest_atlas.jpg", "forest_path.png" }) yield return n;
+            if ((keep || none) && (Utgard.Wanted() > 0 || Utgard.LookOnly())) foreach (var n in Utgard.Needs()) yield return n;
         }
 
         // ---- light on new things ----

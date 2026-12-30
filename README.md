@@ -6,12 +6,20 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 > spears never count. Switch perks off in the Shop if you want your kills to count. See *Leaderboards* below.
 
 ## Download
-**[Download DoggoLeveling-1.81.0.zip](../../raw/main/DoggoLeveling-1.81.0.zip)** (version 1.81.0, test version)
+**[Download DoggoLeveling-1.82.0.zip](../../raw/main/DoggoLeveling-1.82.0.zip)** (version 1.82.0, test version)
 
 ## Install
 1. Install BepInEx 5 (x64) and start the game once.
 2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Play, Bosses, Maps, Shop, Me, Chat and Settings.
 3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. Delete any older DoggoLeveling folder there, so there is only one copy.
+
+## New in 1.82.0
+
+- **The new Shiganshina is much lighter, most of all on Quest.** It was so big that it could crash the headset. Every building now has lighter versions for when you are further away: up close all of it is there as before, from far away only what you can see from there. On Quest there is usually less than a third of it to draw, and it needs far less memory.
+- **Loading ahead.** Another core gets the pictures and shapes of the maps ready before they are needed: already in the menu for the maps you have switched on, then while you play, and the bosses' too. So there are fewer moments where the game stops. On PC the pictures are kept ready on the disk after the first time (BepInEx, folder cache).
+- **Every cloak design fits every cloak shape.** Each design is painted again for the shape you wear, so the emblem is never stretched, squashed or cut off. The game's own capes stay as they are.
+- **Updates.** The mod sees a new version at once (GitHub showed an old list for up to five minutes), it looks again every 15 minutes while you play, and the log says what it found. On Quest it now loads in small pieces: before, it needed the whole file in the memory twice while you played. It goes on where it stopped when you leave the game.
+- **Fixed: PC and Quest together.** Kills in the mod's games do not count for the leaderboard: that was so on PC only. Now it is on Quest too, and a Quest host tells it to PC players.
 
 ## New in 1.81.0
 

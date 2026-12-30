@@ -244,15 +244,24 @@ namespace DoggoLeveling
             private static bool Pic1(string name)      // true: one was read now, that is enough for this moment
             {
                 if (pics.ContainsKey(name)) return false;
+                if (Preload.Busy(name)) return true;
+                var t = Preload.Take(name, false);
+                if (t != null) { t.wrapMode = name == "utgard_ground.jpg" ? TextureWrapMode.Repeat : TextureWrapMode.Clamp; t.hideFlags = HideFlags.HideAndDontSave; t.anisoLevel = 6; pics[name] = t; return true; }
                 var b = Bytes(name);
-                Texture2D t = null;
                 if (b != null)
                 {
                     t = new Texture2D(2, 2, TextureFormat.DXT1, true) { name = "DoggoLeveling_" + name, wrapMode = name == "utgard_ground.jpg" ? TextureWrapMode.Repeat : TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave, anisoLevel = 6 };
-                    if (!t.LoadImage(b, true)) { Object.Destroy(t); t = null; }
+                    if (!t.LoadImage(b, false)) { Object.Destroy(t); t = null; }
+                    else { Preload.Keep(name, t, false); t.Apply(false, true); }
                 }
                 pics[name] = t;
                 return true;
+            }
+            internal static IEnumerable<string> Needs()
+            {
+                yield return "utgard_ground.jpg";
+                for (int i = 0; i < Parts.GetLength(0); i++) yield return Parts[i, 1];
+                yield return "utgard_atlas.jpg"; yield return "forest_leaves.png"; yield return "forest_path.png";
             }
             private static Texture2D PicOf(string name) => pics.TryGetValue(name, out var t) ? t : null;
 

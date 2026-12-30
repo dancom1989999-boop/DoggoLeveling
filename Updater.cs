@@ -15,14 +15,15 @@ namespace DoggoLeveling
 {
     internal static class Updater
     {
-        private const string Home = "https://raw.githubusercontent.com/dancom1989999-boop/doggoleveling/main/", Dll = "DoggoLeveling.dll";
+        private const string Home = "https://raw.githubusercontent.com/dancom1989999-boop/doggoleveling/main/", Dll = "DoggoLeveling.dll",
+            Fresh = "https://api.github.com/repos/dancom1989999-boop/doggoleveling/contents/update.txt";      // the page above shows an old list for up to five minutes, this one does not
         private static ConfigEntry<bool> on;
         private static bool running;
         private static MonoBehaviour owner;
         private static string status = "";
 
         internal static bool Wanted() => on != null && on.Value;
-        internal static void Set(bool yes) { on.Value = yes; if (yes) Look(owner); else status = ""; }
+        internal static void Set(bool yes) { on.Value = yes; if (yes) Look(owner); else if (!ready) status = ""; }
         internal static string Status() => status != "" ? status : Wanted() ? "You have " + ModInfo.Version + "." : "It never looks for new versions.";
 
         internal static void Init(MonoBehaviour me)
@@ -32,7 +33,21 @@ namespace DoggoLeveling
             try { Clean(); } catch (Exception e) { Safe.Log.LogInfo("Updates: an old file stays for now: " + e.Message); }
             if (on.Value) Look(me);
         }
-        internal static void Look(MonoBehaviour me) { if (!running && me != null) me.StartCoroutine(Work()); }
+        internal static void Look(MonoBehaviour me) { if (!running && me != null) me.StartCoroutine(Again()); }
+        private static bool ready;
+        /// <summary>When the game starts, and every quarter of an hour while you play.</summary>
+        private static IEnumerator Again()
+        {
+            running = true;
+            yield return new WaitForSecondsRealtime(8f);
+            while (!ready && Wanted())
+            {
+                yield return Work();
+                Safe.Log?.LogInfo("Updates: " + status);
+                if (!ready) yield return new WaitForSecondsRealtime(900f);
+            }
+            running = false;
+        }
 
         private static string Mine => typeof(Updater).Assembly.Location;
         internal static bool Newer(string a, string b) => System.Version.TryParse(a, out System.Version x) && System.Version.TryParse(b, out System.Version y) && x > y;
@@ -56,34 +71,34 @@ namespace DoggoLeveling
 
         private static IEnumerator Work()
         {
-            running = true;
-            yield return new WaitForSecondsRealtime(8f);
-            string[] l;
-            using (var r = UnityWebRequest.Get(Home + "update.txt"))
-            {
-                r.timeout = 20;
-                yield return r.SendWebRequest();
-                if (r.isNetworkError || r.isHttpError) { status = "GitHub could not be reached."; running = false; yield break; }
-                l = r.downloadHandler.text.Replace("\r", "").Split('\n');
-            }
+            string[] l = null;
+            for (int k = 0; k < 2 && l == null; k++)         // first the one that is never old, then the page itself
+                using (var r = UnityWebRequest.Get(k == 0 ? Fresh : Home + "update.txt"))
+                {
+                    if (k == 0) r.SetRequestHeader("Accept", "application/vnd.github.raw");
+                    r.timeout = 20;
+                    yield return r.SendWebRequest();
+                    if (r.isNetworkError || r.isHttpError) continue;
+                    l = r.downloadHandler.text.Replace("\r", "").Split('\n');
+                }
+            if (l == null) { status = "GitHub could not be reached."; yield break; }
             // the version, the name of the file, its SHA-256, its size
-            if (l.Length < 4 || l[2].Length != 64 || l[1].IndexOfAny(new[] { '/', '\\', ':' }) >= 0 || !l[1].EndsWith(".zip", StringComparison.Ordinal) || !long.TryParse(l[3], out var size)) { status = "The list of versions could not be read."; running = false; yield break; }
-            if (!Newer(l[0], ModInfo.Version)) { status = "You have the newest version, " + ModInfo.Version + "."; running = false; yield break; }
+            if (l.Length < 4 || l[2].Length != 64 || l[1].IndexOfAny(new[] { '/', '\\', ':' }) >= 0 || !l[1].EndsWith(".zip", StringComparison.Ordinal) || !long.TryParse(l[3], out var size)) { status = "The list of versions could not be read."; yield break; }
+            if (!Newer(l[0], ModInfo.Version)) { status = "You have the newest version, " + ModInfo.Version + "."; yield break; }
             string to = Path.Combine(BepInEx.Paths.PluginPath, "DoggoLeveling-" + l[0]), dll = Path.Combine(to, Dll), part = Path.Combine(BepInEx.Paths.CachePath, "DoggoLeveling-update.part");
-            if (File.Exists(dll)) { status = "Version " + l[0] + " is ready. Start the game again to use it."; running = false; yield break; }
+            if (File.Exists(dll)) { status = "Version " + l[0] + " is ready. Start the game again to use it."; ready = true; yield break; }
             status = "Version " + l[0] + " is being loaded..";
             Plugin.Say("DoggoLeveling " + l[0] + " is out. It is being loaded in the background");
             using (var r = new UnityWebRequest(Home + l[1], "GET", new DownloadHandlerFile(part), null))
             {
                 yield return r.SendWebRequest();
-                if (r.isNetworkError || r.isHttpError) { status = "Version " + l[0] + " could not be loaded. The next start tries again."; running = false; yield break; }
+                if (r.isNetworkError || r.isHttpError) { status = "Version " + l[0] + " could not be loaded. The next start tries again."; yield break; }
             }
             var put = Task.Run(() => Put(part, l[2], size, to, dll));
             while (!put.IsCompleted) yield return null;
             string wrong = put.IsFaulted ? put.Exception.InnerException.Message : put.Result;
             if (wrong != null) { status = "Version " + l[0] + " could not be used: " + wrong; Safe.Log.LogWarning("Updates: " + status); }
-            else { status = "Version " + l[0] + " is ready. Start the game again to use it."; Plugin.Show("DoggoLeveling " + l[0] + " is ready. You get it the next time you start the game"); }
-            running = false;
+            else { status = "Version " + l[0] + " is ready. Start the game again to use it."; ready = true; Plugin.Show("DoggoLeveling " + l[0] + " is ready. You get it the next time you start the game"); }
         }
 
         /// <summary>Checks the file and takes the mod out of it. Null: all is well.</summary>

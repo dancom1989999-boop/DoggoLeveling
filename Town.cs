@@ -486,7 +486,7 @@ namespace DoggoLeveling
                 do
                 {
                     if (wait != null && Preload.Busy(wait)) return;
-                    if (Paint()) { done = true; found = null; pics.Clear(); Preload.Forget(); break; }
+                    if (Paint()) { done = true; found = null; pics.Clear(); break; }
                 }
                 while (clock.ElapsedMilliseconds < most);
             }

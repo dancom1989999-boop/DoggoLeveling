@@ -119,13 +119,33 @@ namespace DoggoLeveling
             if (pics[k] != null) return pics[k];
             if (made) return null;
             made = true;
-            var b = Forest.Bytes("boss_" + i + (bump ? "_n.jpg" : ".jpg"));
+            string file = "boss_" + i + (bump ? "_n.jpg" : ".jpg");
+            if (Preload.Busy(file)) return null;
+            var t = Preload.Take(file, false);
+            if (t != null) { t.wrapMode = TextureWrapMode.Repeat; t.hideFlags = HideFlags.HideAndDontSave; t.anisoLevel = 4; return pics[k] = t; }
+            var b = Forest.Bytes(file);
             if (b == null) { broken = true; return null; }
-            var t = new Texture2D(2, 2, TextureFormat.RGB24, true) { name = "DoggoLeveling_boss" + k, wrapMode = TextureWrapMode.Repeat, hideFlags = HideFlags.HideAndDontSave, anisoLevel = 4 };
+            t = new Texture2D(2, 2, TextureFormat.RGB24, true) { name = "DoggoLeveling_boss" + k, wrapMode = TextureWrapMode.Repeat, hideFlags = HideFlags.HideAndDontSave, anisoLevel = 4 };
             if (!t.LoadImage(b, false)) { broken = true; return null; }
             t.Compress(true);
+            Preload.Keep(file, t, false);
             t.Apply(false, true);
             return pics[k] = t;
+        }
+        /// <summary>While you play and no boss is there: one more picture gets ready. Only those that were unpacked once before, because that would be felt.</summary>
+        internal static void Warm()
+        {
+            if (!On) return;
+            for (int k = 0; k < pics.Length; k++)
+            {
+                if (pics[k] != null) continue;
+                string file = "boss_" + k / 2 + (k % 2 == 1 ? "_n.jpg" : ".jpg");
+                if (!Preload.Has(file)) continue;
+                if (!Preload.Asked(file)) { Preload.Ask(new[] { file }); return; }
+                made = false;
+                Pic(k / 2, k % 2 == 1);
+                return;
+            }
         }
         private static bool made;
 

@@ -3,6 +3,7 @@
 // own customize menu is changed. Your own cape is something others see on you, you can't see it yourself.
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using System.Globalization;
 using System.Reflection;
 using AoQShared;
@@ -142,7 +143,7 @@ namespace DoggoLeveling
                     Blade(Safe.Get<GameObject>(nc, fRight), b, mats, !pv.IsMine);
                 }
                 Cape(nc, see ? Theirs(pv.Owner, CapeKey, Capes) : null);
-                Cloaks.Dress(Safe.Get<SkinnedMeshRenderer>(nc, fMesh), see && pv.Owner.CustomProperties.TryGetValue(Cloaks.RoomKey, out object sh) && sh is int shape ? shape : 0);
+                Cloaks.Dress(Safe.Get<SkinnedMeshRenderer>(nc, fMesh), see && pv.Owner.CustomProperties.TryGetValue(Cloaks.RoomKey, out object sh) && sh is int shape ? shape : 0, see ? Theirs(pv.Owner, CapeKey, Capes) : null);
             }
         }
 
@@ -302,6 +303,36 @@ namespace DoggoLeveling
         }
 
         /// <summary>From one of the game's own capes, because that is drawn from both sides.</summary>
+        private sealed class Fit { internal Task<Color32[]> Work; internal Material Mat; internal Texture2D Pic; internal float Used; internal int W, H; }
+        private static readonly Dictionary<string, Fit> fits = new Dictionary<string, Fit>();
+        /// <summary>The design as it has to be painted for this shape. Null: not ready yet, then it wears the usual one for a moment.</summary>
+        internal static Material Fitted(Look l, int shape, Material like)
+        {
+            string key = l.Pic + "/" + shape;
+            if (!fits.TryGetValue(key, out var f))
+            {
+                var from = Pics.Get(l.Pic);
+                if (from == null || like == null) return null;
+                foreach (var old in new List<string>(fits.Keys))      // what nobody has worn for a while
+                    if (Time.unscaledTime - fits[old].Used > 60f && fits[old].Mat != null) { Object.Destroy(fits[old].Mat); Object.Destroy(fits[old].Pic); fits.Remove(old); }
+                f = fits[key] = new Fit { W = from.width, H = from.height };
+                var px = from.GetPixels32();
+                int w = f.W, h = f.H;
+                f.Work = Task.Run(() => Cloaks.Fit(px, w, h, shape));
+            }
+            f.Used = Time.unscaledTime;
+            if (f.Mat != null) return f.Mat;
+            if (f.Work == null || !f.Work.IsCompleted) { next = Mathf.Min(next, Time.unscaledTime + 0.1f); return null; }
+            if (f.Work.IsFaulted) { Safe.WarnOnce("capefit", "a design for a shape: " + f.Work.Exception.InnerException.Message); return null; }
+            f.Pic = new Texture2D(f.W, f.H, TextureFormat.RGBA32, true) { name = "DoggoLeveling_" + key, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
+            f.Pic.SetPixels32(f.Work.Result);
+            f.Pic.Apply(true, true);
+            f.Work = null;
+            f.Mat = new Material(like) { name = "DoggoLeveling_" + key, hideFlags = HideFlags.HideAndDontSave };
+            foreach (var p in new[] { "_MainTex", "_BaseMap", "_EmissionMap" }) if (f.Mat.HasProperty(p)) f.Mat.SetTexture(p, f.Pic);
+            return f.Mat;
+        }
+
         private static Material CapeMat(Look l, Material[] cloaks)
         {
             if (made.TryGetValue(l.Pic, out var mat) && mat != null) return mat;

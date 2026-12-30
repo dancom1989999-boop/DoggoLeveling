@@ -19,9 +19,9 @@ namespace DoggoLeveling
     internal static class TownMap
     {
         private const string RoomKey = "dgTown";
-        private sealed class Form { internal Vector3[] V, Solid; internal Vector2[] Uv; internal byte[] Light; internal float Size; }
+        private sealed class Form { internal Vector3[] V, Solid; internal Vector2[] Uv; internal int[] T; internal byte[] Light; internal float Size; }
         private struct Put { internal int Form; internal Vector3 At; internal float Turn, Size; }
-        private sealed class Piece { internal Vector3 At; internal float Far, Wide; internal int First, Count; internal GameObject Go; internal Mesh Mesh, Solid; internal Task<Made> Making; internal Task Baking; }
+        private sealed class Piece { internal Vector3 At; internal float Far, Wide; internal int First, Count; internal GameObject Go; internal Mesh Mesh, Solid; internal Task<Made> Making; internal Task Baking; internal Piece Under; internal bool Over; internal Renderer Draw; }
         private sealed class Made { internal Vector3[] V, N, Solid; internal Vector2[] Uv; internal Color32[] C; internal int[] T, St; }
         private sealed class Plan { internal Vector2[] Gone; internal Form[] Forms; internal Piece[] Pieces; internal Put[] Puts; internal Vector4[] Fills = new Vector4[0]; internal Vector4 Start; internal Vector2[] Titans, Earth; internal float[][] Blocks; }
         private sealed class Old { internal Renderer R; internal Collider C; }
@@ -88,8 +88,8 @@ namespace DoggoLeveling
             var p = new Plan { Gone = new Vector2[I()], Forms = new Form[I()], Pieces = new Piece[I()], Puts = new Put[I()] };
             for (int i = 0; i < p.Gone.Length; i++) p.Gone[i] = new Vector2(F(), F());
             var mid = new Vector4[p.Forms.Length];
-            for (int i = 0; i < p.Forms.Length; i++) { mid[i] = new Vector4(F(), F(), F(), F()); p.Forms[i] = new Form { V = new Vector3[I()], Solid = new Vector3[I()] }; }
-            for (int i = 0; i < p.Pieces.Length; i++) { p.Pieces[i] = new Piece { At = new Vector3(F(), F(), F()), Far = F() }; I(); p.Pieces[i].First = I(); p.Pieces[i].Count = I(); }
+            for (int i = 0; i < p.Forms.Length; i++) { mid[i] = new Vector4(F(), F(), F(), F()); p.Forms[i] = new Form { V = new Vector3[I()], T = new int[I()], Solid = new Vector3[I()] }; }
+            for (int i = 0; i < p.Pieces.Length; i++) { p.Pieces[i] = new Piece { At = new Vector3(F(), F(), F()), Far = F() }; int u = I(); if (u > 0) p.Pieces[i].Under = p.Pieces[u - 1]; p.Pieces[i].First = I(); p.Pieces[i].Count = I(); }
             for (int i = 0; i < p.Puts.Length; i++) p.Puts[i] = new Put { Form = I(), At = new Vector3(F(), F(), F()), Turn = F(), Size = F() };
             for (int f = 0; f < p.Forms.Length; f++)
             {
@@ -107,7 +107,11 @@ namespace DoggoLeveling
                         for (int i = 0; i < n; i++) { o.Uv[i] = new Vector2(Get(3, i), Get(4, i)) / 32767f; o.Size = Mathf.Max(o.Size, (v[i] - c).magnitude); }
                     }
                     at += half * 2;
-                    if (part == 0) { o.Light = new byte[n]; Buffer.BlockCopy(raw, at, o.Light, 0, n); at += n; }
+                    if (part == 0) { o.Light = new byte[n]; Buffer.BlockCopy(raw, at, o.Light, 0, n); at += n;
+                        int tn = o.T.Length, newest = 0;     // which corners make a triangle: how far each is behind the newest one
+                        for (int i = 0; i < tn; i++) { int id = newest - (raw[at + i] | raw[at + tn + i] << 8); if (id == newest) newest++; o.T[i] = id; }
+                        at += tn * 2;
+                    }
                 }
             }
             if (at + 4 <= raw.Length)                        // where gas and blades are
@@ -133,16 +137,17 @@ namespace DoggoLeveling
         /// <summary>All the numbers of a piece. Runs beside the game.</summary>
         private static Made Make(Plan plan, Piece q)
         {
-            int n = 0, sn = 0;
-            for (int i = q.First; i < q.First + q.Count; i++) { n += plan.Forms[plan.Puts[i].Form].V.Length; sn += plan.Forms[plan.Puts[i].Form].Solid.Length; }
-            var o = new Made { V = new Vector3[n], N = new Vector3[n], Solid = new Vector3[sn], Uv = new Vector2[n], C = new Color32[n], T = Count(n), St = Count(sn) };
-            int a = 0, b = 0;
+            int n = 0, sn = 0, tn = 0;
+            for (int i = q.First; i < q.First + q.Count; i++) { n += plan.Forms[plan.Puts[i].Form].V.Length; tn += plan.Forms[plan.Puts[i].Form].T.Length; sn += plan.Forms[plan.Puts[i].Form].Solid.Length; }
+            var o = new Made { V = new Vector3[n], N = new Vector3[n], Solid = new Vector3[sn], Uv = new Vector2[n], C = new Color32[n], T = new int[tn], St = Count(sn) };
+            int a = 0, b = 0, e = 0;
             for (int i = q.First; i < q.First + q.Count; i++)
             {
                 var u = plan.Puts[i];
                 var f = plan.Forms[u.Form];
                 float c = Mathf.Cos(u.Turn) * u.Size, d = Mathf.Sin(u.Turn) * u.Size;
                 Vector3 off = u.At - q.At;
+                foreach (int t in f.T) o.T[e++] = a + t;
                 for (int k = 0; k < f.V.Length; k++)
                 {
                     var w = f.V[k];
@@ -153,7 +158,7 @@ namespace DoggoLeveling
                 }
                 foreach (var w in f.Solid) o.Solid[b++] = new Vector3(w.x * c - w.z * d, w.y * u.Size, w.x * d + w.z * c) + off;
             }
-            for (int i = 0; i + 2 < n; i += 3) o.N[i] = o.N[i + 1] = o.N[i + 2] = Vector3.Cross(o.V[i + 1] - o.V[i], o.V[i + 2] - o.V[i]).normalized;
+            for (int i = 0; i + 2 < tn; i += 3) o.N[o.T[i]] = o.N[o.T[i + 1]] = o.N[o.T[i + 2]] = Vector3.Cross(o.V[o.T[i + 1]] - o.V[o.T[i]], o.V[o.T[i + 2]] - o.V[o.T[i]]).normalized;      // only corners of the same flat side are shared
             return o;
         }
 
@@ -168,12 +173,22 @@ namespace DoggoLeveling
             var draw = q.Go.AddComponent<MeshRenderer>();
             if (near == null && sum != null) { Forest.Layers(draw, sum, true); near = draw.sharedMaterial; }
             draw.sharedMaterial = near;
+            q.Draw = draw;
+            draw.enabled = !q.Over;
+            Cover(q, true);
             if (o.Solid.Length < 3) return;
             q.Solid = new Mesh { name = "DoggoLeveling_TownSolid", vertices = o.Solid, triangles = o.St };
             int id = q.Solid.GetInstanceID();
             q.Baking = Task.Run(() => Physics.BakeMesh(id, false));       // the slow part of something to stand on, also beside the game
         }
         /// <summary>What you bump into sits on a thing of its own: on the same one, the engine first tries the shape that is drawn, and complains.</summary>
+        /// <summary>Every building is there up to three times (quest/tools/lodpack.py): the simplest one always, a better one over it when you come closer. The one under it is not drawn meanwhile, but you stand on it.</summary>
+        private static void Cover(Piece q, bool over)
+        {
+            if (q.Under == null) return;
+            q.Under.Over = over;
+            if (q.Under.Draw != null) q.Under.Draw.enabled = !over;
+        }
         private static void Harden(Piece q)
         {
             q.Baking = null;
@@ -184,7 +199,8 @@ namespace DoggoLeveling
         private static int[] Count(int n) { var t = new int[n]; for (int i = 0; i < n; i++) t[i] = i; return t; }
         private static void Drop(Piece q)
         {
-            if (q.Go != null) Object.Destroy(q.Go);
+            if (q.Go != null) { Object.Destroy(q.Go); Cover(q, false); }
+            q.Draw = null;
             if (q.Mesh != null) Object.Destroy(q.Mesh);
             if (q.Solid != null) Object.Destroy(q.Solid);
             q.Go = null; q.Mesh = q.Solid = null; q.Making = null; q.Baking = null;
@@ -535,7 +551,8 @@ namespace DoggoLeveling
                 {
                     if (q.Making != null) continue;
                     float d = Mathf.Max(0f, new Vector2(q.At.x - me.x, q.At.z - me.z).magnitude - q.Wide);
-                    if (q.Go != null) { if (d > q.Far + 40f && q.Baking == null) Drop(q); continue; }
+                    if (q.Go != null) { if ((d > q.Far + (q.Under != null ? 10f : 40f) || q.Under != null && q.Under.Go == null) && q.Baking == null) Drop(q); continue; }
+                    if (q.Under != null && q.Under.Go == null) continue;       // first the simple one, then the better one over it
                     if (d < q.Far && d < least) { least = d; best = q; }
                 }
                 if (best == null) { if (busy == 0) { began = Mathf.Min(began, Time.unscaledTime - 12f); next = Time.unscaledTime + 0.3f; } break; }
