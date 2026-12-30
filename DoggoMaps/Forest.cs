@@ -120,7 +120,7 @@ namespace DoggoLeveling
 
         internal static byte[] Bytes(string name)
         {
-            using (var s = typeof(Forest).Assembly.GetManifestResourceStream(name))
+            using (var s = Maps.Open(name))
             {
                 if (s == null) return null;
                 var b = new byte[s.Length];

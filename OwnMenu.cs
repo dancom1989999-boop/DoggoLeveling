@@ -44,6 +44,7 @@ namespace DoggoLeveling
             ChatPage(menu.Page("chat", "Chat"));
             Settings(menu.Page("settings", "Settings"));
 
+            UpdatesPage(menu.Page(Updater.Page, "Updates"));
             JoinPage(menu.Page("join", "Join a game"));
             BetterBossesPage(menu.Page("betterbosses", "Better bosses"));
             ForestPage(menu.Page("forest", "Titan Forest"));
@@ -1491,6 +1492,24 @@ namespace DoggoLeveling
                 .Action("Mute", Chat.Mute, EntryFlags.None, x => !Chat.Muted(x)).Action("Hear again", Chat.Mute, EntryFlags.None, Chat.Muted).End().Id("ChatPlayers");
         }
 
+        /// <summary>What is new, with a box to tick for each part. It opens by itself when there is something new.</summary>
+        private static void UpdatesPage(PageBuilder p)
+        {
+            Func<bool> asks = () => Updater.Asks, quiet = () => !Updater.Asks;
+            p.Text(Paint("Something new is out.", Green) + " Tick what you want.").Id("UpNew").When(asks)
+                .Toggle("DoggoLeveling", () => Updater.Ticked(0), x => Updater.Tick(0, x)).Id("UpMod").When(() => Updater.Offered(0))
+                .Text(() => Small(Paint(Updater.New(0), Gold) + ", " + Updater.About(0))).Id("UpModText").When(() => Updater.Offered(0))
+                .Toggle("Doggo Maps", () => Updater.Ticked(1), x => Updater.Tick(1, x)).Id("UpMaps").When(() => Updater.Offered(1))
+                .Text(() => Small(Paint(Updater.New(1), Gold) + ", " + Updater.About(1))).Id("UpMapsText").When(() => Updater.Offered(1))
+                .Text(() => "<b>What is new</b>\n" + Updater.News()).Id("UpNews").When(() => Updater.Asks && Updater.News() != "")
+                .Trigger(Paint("Get what is ticked", Green), () => Updater.Get(), "Get it").Id("UpGet").When(asks)
+                .Trigger(Paint("Not now", Orange), () => Updater.NotNow(), "Cancel").Id("UpNot").When(asks)
+                .Text(() => "<b>DoggoLeveling:</b> " + Updater.Status()).Id("UpStatus").When(quiet)
+                .Text(() => "<b>Doggo Maps:</b> " + Updater.MapsStatus()).Id("UpMapsStatus").When(quiet)
+                .Trigger("Look for something new", () => Updater.LookNow(), "Look").Id("UpLook").When(quiet)
+                .Text(Small("Doggo Maps are the better Titan Forest, Foxwood Camp, Utgard, Greywatch, the new and the old Shiganshina and Crystal Caverns. The rest of the mod works without them.")).Id("UpAbout");
+        }
+
         private static void Settings(PageBuilder p)
         {
             Banner(p, "settings");
@@ -1498,8 +1517,9 @@ namespace DoggoLeveling
                 .Toggle("Small messages too", Notice.All).Tip("The number of every hit, what you switched on or off, and so on.")
                 .Float("Loudness of this mod's sounds", Sfx.Volume, 0f, 1f, 0.1f, "0.0").Tip("Bosses, paintball, flags and the shop. 0 = silent.");
             p.Header("Updates")
-                .Toggle("Get new versions by itself", Updater.Wanted, Updater.Set).Id("AutoUpdate").Tip("When the game starts it looks on the GitHub page of this mod. A newer version is loaded in the background and used the next time you start the game. Nothing about you is sent.")
-                .Text(Updater.Status).Id("UpdateText");
+                .Toggle("Look for new versions by itself", Updater.Wanted, Updater.Set).Id("AutoUpdate").Tip("When the game starts it looks on the GitHub page of this mod. If there is something new, a window opens and you choose what you want. Nothing about you is sent.")
+                .Text(Updater.Status).Id("UpdateText")
+                .SubPage("Updates and Doggo Maps", Updater.Page).Id("ToUpdates");
             p.Header("Graphics")
                 .Choice("Graphics level", Detail.Names, () => Detail.Level, Detail.Set).Inputs(ChoiceInput.Cycle | ChoiceInput.Dropdown).Id("Graphics").Tip("For the bosses, monsters, pets and arenas of this mod.")
                 .Text(() => Small(Detail.About[Detail.Level])).Id("GraphicsAbout")

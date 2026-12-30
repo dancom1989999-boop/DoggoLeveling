@@ -19,7 +19,7 @@ namespace DoggoLeveling
         private static string FileOf(string name, bool linear)
         {
             if (folder == null) { folder = Path.Combine(BepInEx.Paths.CachePath, "DoggoLeveling"); Directory.CreateDirectory(folder); }
-            using (var s = typeof(Forest).Assembly.GetManifestResourceStream(name.IndexOf('.') > 0 ? name : name + ".jpg"))      // another picture with the same name has another size
+            using (var s = Maps.Open(name.IndexOf('.') > 0 ? name : name + ".jpg"))      // another picture with the same name has another size
                 return s == null ? null : Path.Combine(folder, name + "_" + s.Length + (linear ? "_n" : "") + ".dxt");
         }
 

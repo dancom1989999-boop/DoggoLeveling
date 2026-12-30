@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Build DoggoLeveling first: this mod uses it -->
+  <PropertyGroup>
+    <AssemblyName>DoggoMaps</AssemblyName>
+    <RootNamespace>DoggoMaps</RootNamespace>
+    <Version>1.84.0</Version>
+    <ModGuid>doggo.aoq.maps</ModGuid>
+    <ModName>DoggoMaps</ModName>
+    <AoQIncludeShared>false</AoQIncludeShared>
+    <NoWarn>$(NoWarn);CS0436</NoWarn>
+  </PropertyGroup>
+  <Import Project="..\..\shared\AoQMod.props" />
+  <ItemGroup>
+    <Reference Include="DoggoLeveling"><HintPath>..\DoggoLeveling\bin\Release\DoggoLeveling.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Exclude="art\shig_wall_n.jpg" Include="art\*.pak;art\*.jpg;art\*.png" LogicalName="%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

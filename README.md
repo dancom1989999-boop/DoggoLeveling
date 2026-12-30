@@ -6,12 +6,20 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 > spears never count. Switch perks off in the Shop if you want your kills to count. See *Leaderboards* below.
 
 ## Download
-**[Download DoggoLeveling-1.83.0.zip](../../raw/main/DoggoLeveling-1.83.0.zip)** (version 1.83.0, test version)
+**[Download DoggoLeveling-1.84.0.zip](../../raw/main/DoggoLeveling-1.84.0.zip)** (version 1.84.0, test version)
 
 ## Install
 1. Install BepInEx 5 (x64) and start the game once.
 2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Play, Bosses, Maps, Shop, Me, Chat and Settings.
-3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. Delete any older DoggoLeveling folder there, so there is only one copy.
+3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. The better maps (*Doggo Maps*) come by themselves: the mod asks you when the game starts. Or put them there by hand: **[Download DoggoMaps-1.84.0.zip](../../raw/main/DoggoMaps-1.84.0.zip)**. Delete any older DoggoLeveling folder there, so there is only one copy.
+
+## New in 1.84.0
+
+- **The mod is two parts now.** *DoggoLeveling* is the levels, shop, bosses and games. *Doggo Maps* is the better Titan Forest, Foxwood Camp, Utgard and Greywatch, the new and the old Shiganshina and Crystal Caverns. You keep all your levels, coins and settings.
+  - **They come together.** You install DoggoLeveling as always. When you start the game it asks if you want Doggo Maps, already ticked, and fetches them. You don't need to start the game again for that.
+  - **Or without the maps.** Then everything else works as always, and the maps are the game's own. If a server uses a map that you don't have, the mod tells you.
+  - **Updates are much smaller,** because the maps only come again when they have changed.
+- **A window for updates.** When something new is out, the menu opens on the page *Updates*: what is new in a few words, a box to tick for each part, and *Not now*. **Nothing is loaded before you say yes.** It does not open while you are in a server, so it never gets in the way of a fight. You find the page again under Settings, Updates.
 
 ## New in 1.83.0
 

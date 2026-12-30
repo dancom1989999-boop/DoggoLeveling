@@ -50,9 +50,7 @@ namespace DoggoLeveling
             Try("paintball", Paintball.Init);
             Try("capture the flag", Ctf.Init);
             Try("bosses", () => { Frost.Init(); Mountain.Init(h); Beasts.Init(); Rebels.Init(h); Ape.Init(h); });
-            Try("better Titan Forest", Forest.Init);
-            Try("the new look of the maps", Town.Init);
-            Try("the new Shiganshina", TownMap.Init);
+            Try("maps", Maps.Init);
             Try("updates", () => Updater.Init(this));
             Try("boss records", Records.Init);
             Try("day and night", Sky.Init);
@@ -175,6 +173,7 @@ namespace DoggoLeveling
             try { Ctf.Tick(); } catch (Exception e) { Safe.WarnOnce("flags", "capture the flag: " + e); }
             try { Frost.Tick(); } catch (Exception e) { Safe.WarnOnce("frost", "frost titan: " + e); }
             try { Beasts.Tick(); } catch (Exception e) { Safe.WarnOnce("beasts", "bosses: " + e); }
+            try { Updater.Show(); } catch (Exception e) { Safe.WarnOnce("updates", "updates: " + e); }
             try { Ape.Tick(); } catch (Exception e) { Safe.WarnOnce("ape", "Beast Titan: " + e); }
             try { Eren.Tick(); } catch (Exception e) { Safe.WarnOnce("eren", "Attack Titan: " + e); }
             try { Female.Tick(); } catch (Exception e) { Safe.WarnOnce("female", "Female Titan: " + e); }

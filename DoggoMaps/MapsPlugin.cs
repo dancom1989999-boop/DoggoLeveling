@@ -1,0 +1,99 @@
+// Doggo Maps: the maps of DoggoLeveling as a mod of its own. It needs DoggoLeveling, which has the levels, the menu and the talking between players, and which fetches this one by itself.
+// It hands over what is below, and from then on DoggoLeveling asks this mod about the maps. In here Forest, Town and TownMap are the real ones; the ones in DoggoLeveling (Maps.cs) only ask on.
+using System;
+using System.Collections.Generic;
+using BepInEx;
+using UnityEngine;
+
+namespace DoggoLeveling
+{
+    [BepInPlugin(Guid, "DoggoMaps", DoggoMaps.ModInfo.Version)]
+    [BepInDependency("doggo.aoq.leveling", "1.84.0")]
+    public class MapsPlugin : BaseUnityPlugin
+    {
+        internal const string Guid = "doggo.aoq.maps";
+        private void Awake() => Begin();
+
+        /// <summary>Also called by DoggoLeveling when it has just fetched this file while the game runs.</summary>
+        public static bool Begin()
+        {
+            if (!Maps.Begin(new MapsHere(), DoggoMaps.ModInfo.Version)) return false;
+            try { Forest.Init(); Town.Init(); TownMap.Init(); Updater.CleanMaps(typeof(MapsPlugin).Assembly.Location); return true; }
+            catch (Exception e) { Maps.Fail(e); return false; }
+        }
+    }
+
+    internal sealed class MapsHere : MapsApi
+    {
+        internal override void ForestTick() => Forest.Tick();
+        internal override void TownTick() => Town.Tick();
+        internal override void TownMapTick() => TownMap.Tick();
+        internal override void Clear() => Forest.Clear();
+        internal override void Again() => Forest.Again();
+        internal override IEnumerable<string> Pictures(bool wood, bool camp, bool keep, bool none) => Forest.Pictures(wood, camp, keep, none);
+
+        internal override bool ForestWanted => Forest.Wanted();
+        internal override void ForestSet(bool on) => Forest.Set(on);
+        internal override bool ForestLookOnly => Forest.LookOnly();
+        internal override void ForestSetLook(bool on) => Forest.SetLook(on);
+        internal override string ForestLookStatus => Forest.LookStatus();
+        internal override string ForestStatus => Forest.Status();
+        internal override bool Whole => Forest.Whole;
+        internal override bool ForestHere => Forest.Here;
+        internal override Vector3 Around(Vector3 p, Vector3 goal, float wide, float step) => Forest.Around(p, goal, wide, step);
+        internal override bool Giant(out Vector3 at, out float yaw) => Forest.Giant(out at, out yaw);
+        internal override bool TreeIs(int i) => Forest.TreeIs(i);
+        internal override bool TreeStands(int i) => Forest.TreeStands(i);
+        internal override float TreeYaw(int i) => Forest.TreeYaw(i);
+        internal override Vector3 Tree(int i, out float thick, out float high) => Forest.Tree(i, out thick, out high);
+        internal override int TreeNear(Vector3 p, float least, float most) => Forest.TreeNear(p, least, most);
+        internal override int TreeAny(Vector3 p, float most) => Forest.TreeAny(p, most);
+        internal override void TreeFell(int i, bool felled) => Forest.TreeFell(i, felled);
+        internal override void TreesBack() => Forest.TreesBack();
+        internal override void TreesFelled(List<int> into, int most) => Forest.TreesFelled(into, most);
+        internal override GameObject TreeLook(int i) => Forest.TreeLook(i);
+        internal override void TreeLean(int i, float side, float deg) => Forest.TreeLean(i, side, deg);
+        internal override void ShakeTrees(Vector3 p, float much) => Forest.ShakeTrees(p, much);
+        internal override GameObject Look(string name, Transform parent, Mesh mesh, Material mat) => Forest.Look(name, parent, mesh, mat);
+
+        internal override bool CampUp => Forest.Camp.Up;
+        internal override int CampWanted => Forest.Camp.Wanted();
+        internal override int CampChoice => Forest.Camp.Choice();
+        internal override void CampChoose(int i) => Forest.Camp.Choose(i);
+        internal override string CampStatus => Forest.Camp.Status();
+        internal override bool CampLookOnly => Forest.Camp.LookOnly();
+        internal override void CampSetLook(bool on) => Forest.Camp.SetLook(on);
+        internal override string CampLookStatus => Forest.Camp.LookStatus();
+
+        internal override int UtgardWanted => Forest.Utgard.Wanted();
+        internal override void UtgardChoose(int i) => Forest.Utgard.Choose(i);
+        internal override string UtgardStatus => Forest.Utgard.Status();
+        internal override bool UtgardLookOnly => Forest.Utgard.LookOnly();
+        internal override void UtgardSetLook(bool on) => Forest.Utgard.SetLook(on);
+        internal override string UtgardLookStatus => Forest.Utgard.LookStatus();
+
+        internal override bool TownLook => Town.Look();
+        internal override void TownSetLook(bool on) => Town.SetLook(on);
+        internal override string TownStatus => Town.Status();
+        internal override bool CaveLook => Town.CaveLook();
+        internal override void CaveSetLook(bool on) => Town.SetCaveLook(on);
+        internal override string CaveStatus => Town.CaveStatus();
+        internal override bool HasWall => Town.HasWall;
+        internal override void Lay(Vector3 p, Vector3 n, out Vector2 uv, out Vector4 along) => Town.Lay(p, n, out uv, out along);
+        internal override Color Tint(Vector3 p, Vector3 n) => Town.Tint(p, n);
+        internal override bool Dress(GameObject piece) => Town.Dress(piece);
+        internal override void Watch() => Town.Watch();
+
+        internal override int TownWhich => TownMap.Which;
+        internal override void TownMapSet(bool on) => TownMap.Set(on);
+        internal override void TownOldSet(bool on) => TownMap.SetOld(on);
+        internal override string TownMapStatus => TownMap.Status();
+        internal override string TownOldStatus => TownMap.OldStatus();
+        internal override bool TownOldHere => TownMap.OldHere;
+        internal override bool OldTitansWanted => TownMap.OldTitansWanted;
+        internal override bool OldTitansNow => TownMap.OldTitansNow;
+        internal override void SetOldTitans(bool on) => TownMap.SetOldTitans(on);
+        internal override string OldTitansStatus => TownMap.OldTitansStatus();
+        internal override bool OldTitan(out Vector3 at) => TownMap.OldTitan(out at);
+    }
+}

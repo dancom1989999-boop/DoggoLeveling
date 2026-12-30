@@ -1,6 +1,8 @@
-// Keeps the mod up to date by itself. When the game starts it reads one small file from this mod's own GitHub page: the newest version, its file, and what that file must look like (SHA-256).
-// If there is a newer one, it is loaded in the background and put into BepInEx, folder plugins, next to the old one. BepInEx always takes the newest, so it is there the next time the
-// game starts, and then the old one is removed. Nothing is sent, and a file that does not look exactly as it must is thrown away. It can be switched off in the menu.
+// Keeps the mod up to date. When the game starts it reads one small file from this mod's own GitHub page: the newest version of the mod and of Doggo Maps, what these files must look like
+// (SHA-256), and a few lines about what is new. If there is something new, the page Updates of the menu opens: you tick what you want, or press Not now. Nothing is loaded before that.
+// Then it comes in the background and is put into BepInEx, folder plugins, next to the old one. BepInEx always takes the newest, so it is there the next time the game starts, and then the
+// old one is removed. Only Doggo Maps, if they were not there at all, are started at once. Nothing about you is sent, and a file that does not look exactly as it must is thrown away.
+// The looking can be switched off in the menu.
 using System;
 using System.Collections;
 using System.IO;
@@ -23,28 +25,27 @@ namespace DoggoLeveling
         private static string status = "";
 
         internal static bool Wanted() => on != null && on.Value;
-        internal static void Set(bool yes) { on.Value = yes; if (yes) Look(owner); else if (!ready) status = ""; }
+        internal static void Set(bool yes) { on.Value = yes; if (yes) Look(owner); else if (status.StartsWith("GitHub", StringComparison.Ordinal)) status = ""; }
         internal static string Status() => status != "" ? status : Wanted() ? "You have " + ModInfo.Version + "." : "It never looks for new versions.";
 
         internal static void Init(MonoBehaviour me)
         {
             owner = me;
-            on = Plugin.Cfg.Bind("Updates", "Automatic", true, "Looks on the GitHub page of this mod for a newer version when the game starts, loads it in the background, and uses it the next time the game starts.");
-            try { Clean(); } catch (Exception e) { Safe.Log.LogInfo("Updates: an old file stays for now: " + e.Message); }
+            on = Plugin.Cfg.Bind("Updates", "Automatic", true, "Looks on the GitHub page of this mod for a newer version when the game starts, and asks if you want it.");
+            try { Clean(Dll, Mine, new System.Version(ModInfo.Version)); } catch (Exception e) { Safe.Log.LogInfo("Updates: an old file stays for now: " + e.Message); }
+            wantMaps = Plugin.Cfg.Bind("Updates", "DoggoMaps", true, "Doggo Maps, the better maps of this mod, is ticked in the window with the updates.");
             if (on.Value) Look(me);
         }
         internal static void Look(MonoBehaviour me) { if (!running && me != null) me.StartCoroutine(Again()); }
-        private static bool ready;
         /// <summary>When the game starts, and every quarter of an hour while you play.</summary>
         private static IEnumerator Again()
         {
             running = true;
             yield return new WaitForSecondsRealtime(8f);
-            while (!ready && Wanted())
+            while (Wanted())
             {
-                yield return Work();
-                Safe.Log?.LogInfo("Updates: " + status);
-                if (!ready) yield return new WaitForSecondsRealtime(900f);
+                if (!asks && !busy) { yield return Work(); Safe.Log?.LogInfo("Updates: " + Status() + " " + MapsStatus()); }
+                yield return new WaitForSecondsRealtime(900f);
             }
             running = false;
         }
@@ -52,53 +53,197 @@ namespace DoggoLeveling
         private static string Mine => typeof(Updater).Assembly.Location;
         internal static bool Newer(string a, string b) => System.Version.TryParse(a, out System.Version x) && System.Version.TryParse(b, out System.Version y) && x > y;
 
-        /// <summary>Older copies of this mod, now that this one is running. Only files with exactly this name and an older version.</summary>
-        private static void Clean()
+        /// <summary>Older copies of a mod, now that this one is running. Only files with exactly this name and an older version.</summary>
+        private static void Clean(string name, string mine, System.Version now)
         {
-            string mine = Mine;
             if (string.IsNullOrEmpty(mine)) return;
-            foreach (var f in Directory.GetFiles(BepInEx.Paths.PluginPath, Dll, SearchOption.AllDirectories))
+            foreach (var f in Directory.GetFiles(BepInEx.Paths.PluginPath, name, SearchOption.AllDirectories))
             {
                 if (string.Equals(Path.GetFullPath(f), Path.GetFullPath(mine), StringComparison.OrdinalIgnoreCase)) continue;
                 var v = System.Reflection.AssemblyName.GetAssemblyName(f).Version;
-                if (v >= typeof(Updater).Assembly.GetName().Version) continue;
+                if (new System.Version(v.Major, v.Minor, v.Build) >= now) continue;
                 File.Delete(f);
                 var d = Path.GetDirectoryName(f);
                 if (Directory.GetFileSystemEntries(d).Length == 0) Directory.Delete(d);
-                Safe.Log.LogInfo("Updates: the old version " + v.ToString(3) + " is gone");
+                Safe.Log.LogInfo("Updates: the old " + name + " " + v.ToString(3) + " is gone");
             }
         }
 
+        /// <summary>To try an update before it is on GitHub: a folder "test" beside the mod, with an update.txt and the files. Then only that folder is read.</summary>
+        private static string TestPage()
+        {
+            string d = string.IsNullOrEmpty(Mine) ? "" : Path.Combine(Path.GetDirectoryName(Mine), "test");
+            return d != "" && File.Exists(Path.Combine(d, "update.txt")) ? new Uri(d + Path.DirectorySeparatorChar).AbsoluteUri : null;
+        }
+        private static string From => TestPage() ?? Home;
+        private static bool Failed(UnityWebRequest r) => r.isNetworkError || r.isHttpError;
+        private static string wrong;                             // null: the last file is where it belongs
+        private const string MapsDll = "DoggoMaps.dll";
+        private static ConfigEntry<bool> wantMaps;
+        private static string mapsStatus = "";
+        internal static bool MapsWanted() => wantMaps != null && wantMaps.Value;
+        internal static string MapsStatus() => mapsStatus != "" ? mapsStatus : Maps.Here ? "You have Doggo Maps " + Maps.Version + "." : "You can get it in the menu: Settings, Updates.";
+
+        // ---- the window: what is new, with a box to tick for each part ----
+
+        private static string[] list = new string[0];
+        private static readonly int[] at = new int[2];           // where each part begins in the list: the mod, the maps
+        private static readonly bool[] offered = new bool[2], ticked = new bool[2];
+        private static readonly long[] sizes = new long[2];
+        private static readonly string[] waiting = { "", "" };   // these versions are here already, for the next start
+        private static bool asks, busy, told;
+        private static string refused = "";                      // Not now: not asked for again before the next start
+        internal const string Page = "updates";
+
+        internal static bool Asks => asks;
+        internal static bool Offered(int i) => asks && offered[i];
+        internal static bool Ticked(int i) => ticked[i];
+        internal static string New(int i) => at[i] < list.Length ? list[at[i]] : "";
+        internal static string About(int i) => $"{Mathf.Max(1, Mathf.RoundToInt(sizes[i] / 1000000f))} MB. " + (i == 0 ? "You have " + ModInfo.Version + "." : Maps.Here ? "You have " + Maps.Version + "." : "The better maps. You don't have them yet.");
+        private static string Both => (offered[0] ? New(0) : "-") + " " + (offered[1] ? New(1) : "-");
+        /// <summary>The lines about what is new, as plain text.</summary>
+        internal static string News()
+        {
+            int n = Array.IndexOf(list, "news") + 1;
+            var b = new System.Text.StringBuilder();
+            for (int i = 0; n > 0 && i < 6 && n + i < list.Length && list[n + i].Trim() != ""; i++)
+            {
+                string t = list[n + i].Replace("<", "").Replace(">", "");
+                b.Append(i > 0 ? "\n" : "").Append("- ").Append(t.Length > 100 ? t.Substring(0, 100) : t);
+            }
+            return b.ToString();
+        }
+        internal static void Tick(int i, bool yes)
+        {
+            ticked[i] = yes;
+            if (!offered[0] || !offered[1] || !ticked[1] || ticked[0]) return;      // the maps are made for the mod they came out with
+            if (i == 1) ticked[0] = true; else ticked[1] = false;
+            Plugin.Say("The new Doggo Maps needs the new DoggoLeveling too", true);
+        }
+        internal static void NotNow() { if (!asks) return; asks = false; refused = Both; AoQMM.ModMenu.Close(); }
+        internal static void Get()
+        {
+            if (!asks) return;
+            if (!(offered[0] && ticked[0]) && !(offered[1] && ticked[1])) { Plugin.Say("Tick something first, or press Not now", true); return; }
+            if (offered[1]) wantMaps.Value = ticked[1];          // without the maps: then it does not ask for them alone again
+            asks = false;
+            Plugin.Say("It is loaded in the background. You can go on playing", true);
+            owner.StartCoroutine(Bring());
+        }
+        internal static void LookNow() { refused = ""; if (!asks && !busy) owner.StartCoroutine(Work()); }
+
+        /// <summary>Opens the page by itself, once for each thing that is new. Not while you play with others: then it waits until you have left, and only says so.</summary>
+        internal static void Show()
+        {
+            if (!asks || told) return;
+            if (Photon.Pun.PhotonNetwork.InRoom) { if (!said) { said = true; Plugin.Say("Something new is out. See the menu: Settings, Updates", true); } return; }
+            if (AoQMM.ModMenu.IsOpen || Camera.main == null) return;
+            told = true;
+            AoQMM.ModMenu.Open(ModInfo.Guid, Page);
+        }
+        private static bool said;
+
+        /// <summary>Reads the list, and says what of it is new.</summary>
         private static IEnumerator Work()
         {
+            busy = true;
             string[] l = null;
-            for (int k = 0; k < 2 && l == null; k++)         // first the one that is never old, then the page itself
-                using (var r = UnityWebRequest.Get(k == 0 ? Fresh : Home + "update.txt"))
+            for (int k = TestPage() != null ? 1 : 0; k < 2 && l == null; k++)             // first the one that is never old, then the page itself
+                using (var r = UnityWebRequest.Get(k == 0 ? Fresh : From + "update.txt"))
                 {
                     if (k == 0) r.SetRequestHeader("Accept", "application/vnd.github.raw");
                     r.timeout = 20;
                     yield return r.SendWebRequest();
-                    if (r.isNetworkError || r.isHttpError) continue;
+                    if (Failed(r)) continue;
                     l = r.downloadHandler.text.Replace("\r", "").Split('\n');
                 }
-            if (l == null) { status = "GitHub could not be reached."; yield break; }
-            // the version, the name of the file, its SHA-256, its size
-            if (l.Length < 4 || l[2].Length != 64 || l[1].IndexOfAny(new[] { '/', '\\', ':' }) >= 0 || !l[1].EndsWith(".zip", StringComparison.Ordinal) || !long.TryParse(l[3], out var size)) { status = "The list of versions could not be read."; yield break; }
-            if (!Newer(l[0], ModInfo.Version)) { status = "You have the newest version, " + ModInfo.Version + "."; yield break; }
-            string to = Path.Combine(BepInEx.Paths.PluginPath, "DoggoLeveling-" + l[0]), dll = Path.Combine(to, Dll), part = Path.Combine(BepInEx.Paths.CachePath, "DoggoLeveling-update.part");
-            if (File.Exists(dll)) { status = "Version " + l[0] + " is ready. Start the game again to use it."; ready = true; yield break; }
-            status = "Version " + l[0] + " is being loaded..";
-            Plugin.Say("DoggoLeveling " + l[0] + " is out. It is being loaded in the background");
-            using (var r = new UnityWebRequest(Home + l[1], "GET", new DownloadHandlerFile(part), null))
+            busy = false;
+            Judge(l);
+        }
+        private static void Judge(string[] l)
+        {
+            if (l == null) { status = "GitHub could not be reached."; return; }
+            // the version, the name of the file, its SHA-256, its size. Then "maps" and the same four lines for Doggo Maps, then "news" and what is new
+            if (!Good(l, 0, out long size)) { status = "The list of versions could not be read."; return; }
+            list = l;
+            at[0] = 0; sizes[0] = size;
+            offered[0] = Newer(l[0], waiting[0] != "" ? waiting[0] : ModInfo.Version);
+            int m = Array.IndexOf(l, "maps", 4) + 1;
+            offered[1] = m > 4 && Good(l, m, out size) && Newer(l[m], waiting[1] != "" ? waiting[1] : Maps.Here ? Maps.Version : "0.0.0");
+            if (m > 4) { at[1] = m; sizes[1] = size; }
+            ticked[0] = offered[0];
+            ticked[1] = offered[1] && (Maps.Here || MapsWanted());
+            if (!offered[0] && !ticked[1]) offered[1] = false;   // only the maps, and you did not want them
+            if (offered[0]) status = "Version " + l[0] + " is out."; else if (waiting[0] == "") status = "You have the newest version, " + ModInfo.Version + ".";
+            if (offered[1]) mapsStatus = Maps.Here ? "Doggo Maps " + l[m] + " is out." : "";
+            if (!offered[0] && !offered[1] || Both == refused) return;
+            asks = true;
+            told = said = false;
+        }
+
+        /// <summary>You said yes: what is ticked is loaded.</summary>
+        private static IEnumerator Bring()
+        {
+            busy = true;
+            string v = New(0), dll = Path.Combine(Path.Combine(BepInEx.Paths.PluginPath, "DoggoLeveling-" + v), Dll);
+            if (offered[0] && ticked[0])
+            {
+                wrong = null;
+                status = "Version " + v + " is being loaded..";
+                if (!File.Exists(dll)) yield return Fetch(list, at[0], sizes[0], dll, Dll);
+                if (wrong != null) { status = "Version " + v + " could not be used: " + wrong; Safe.Log.LogWarning("Updates: " + status); }
+                else { waiting[0] = v; status = "Version " + v + " is ready. Start the game again to use it."; Plugin.Show("DoggoLeveling " + v + " is ready. You get it the next time you start the game"); }
+            }
+            if (offered[1] && ticked[1])
+            {
+                wrong = null;
+                v = New(1);
+                dll = Path.Combine(Path.Combine(BepInEx.Paths.PluginPath, "DoggoMaps-" + v), MapsDll);
+                mapsStatus = "Doggo Maps " + v + " is being loaded..";
+                if (!File.Exists(dll)) yield return Fetch(list, at[1], sizes[1], dll, MapsDll);
+                if (wrong != null) { mapsStatus = "Doggo Maps could not be loaded: " + wrong; Safe.Log.LogWarning("Updates: " + mapsStatus); }
+                // a newer DoggoLeveling waits for the next start, or there are older maps already: then these are for the next start too
+                else if (!Maps.Here && waiting[0] == "" && Start(dll)) { mapsStatus = ""; Plugin.Show("Doggo Maps is ready"); }
+                else { waiting[1] = v; mapsStatus = "Doggo Maps " + v + " is ready. Start the game again to use it."; if (!(offered[0] && ticked[0])) Plugin.Show(mapsStatus); }
+            }
+            busy = false;
+        }
+
+        private static bool Good(string[] l, int at, out long size)
+        {
+            size = 0;
+            return l.Length >= at + 4 && System.Version.TryParse(l[at], out _) && l[at + 2].Length == 64 && l[at + 1].IndexOfAny(new[] { '/', '\\', ':' }) < 0 && l[at + 1].EndsWith(".zip", StringComparison.Ordinal) && long.TryParse(l[at + 3], out size) && size > 0;
+        }
+
+        /// <summary>Loads one of the files of the list and takes the mod out of it. wrong says how it went.</summary>
+        private static IEnumerator Fetch(string[] l, int at, long size, string to, string dll)
+        {
+            string part = Path.Combine(BepInEx.Paths.CachePath, dll + ".update.part");
+            using (var r = new UnityWebRequest(From + l[at + 1], "GET", new DownloadHandlerFile(part), null))
             {
                 yield return r.SendWebRequest();
-                if (r.isNetworkError || r.isHttpError) { status = "Version " + l[0] + " could not be loaded. The next start tries again."; yield break; }
+                if (Failed(r)) { wrong = "it could not be loaded, try again later"; yield break; }
             }
-            var put = Task.Run(() => Put(part, l[2], size, to, dll));
+            var put = Task.Run(() => Put(part, l[at + 2], size, Path.GetDirectoryName(to), to));
             while (!put.IsCompleted) yield return null;
-            string wrong = put.IsFaulted ? put.Exception.InnerException.Message : put.Result;
-            if (wrong != null) { status = "Version " + l[0] + " could not be used: " + wrong; Safe.Log.LogWarning("Updates: " + status); }
-            else { status = "Version " + l[0] + " is ready. Start the game again to use it."; ready = true; Plugin.Show("DoggoLeveling " + l[0] + " is ready. You get it the next time you start the game"); }
+            wrong = put.IsFaulted ? put.Exception.InnerException.Message : put.Result;
+        }
+
+        /// <summary>Starts Doggo Maps while the game runs, the first time it is fetched. Later BepInEx does it.</summary>
+        private static bool Start(string file)
+        {
+            try
+            {
+                var t = System.Reflection.Assembly.LoadFrom(file).GetType("DoggoLeveling.MapsPlugin");
+                return t != null && (bool)t.GetMethod("Begin").Invoke(null, null);
+            }
+            catch (Exception e) { Safe.Log.LogWarning("Updates: Doggo Maps waits for the next start: " + e); return false; }
+        }
+
+        /// <summary>Doggo Maps has started: older copies of it are not needed any more.</summary>
+        internal static void CleanMaps(string mine)
+        {
+            try { Clean(MapsDll, mine, new System.Version(Maps.Version)); } catch (Exception e) { Safe.Log.LogInfo("Updates: an old file stays for now: " + e.Message); }
         }
 
         /// <summary>Checks the file and takes the mod out of it. Null: all is well.</summary>
