@@ -202,7 +202,7 @@ namespace DoggoLeveling
             return b.ToString().Trim();
         }
 
-        internal static bool Reads(PunPlayer p) => p != null && p.CustomProperties != null && p.CustomProperties.ContainsKey(Link.Mine);
+        internal static bool Reads(PunPlayer p) => p != null && !p.IsLocal && Link.Has(p);
         internal static int Readers() { int n = 0; if (PhotonNetwork.InRoom) foreach (var p in PhotonNetwork.PlayerListOthers) if (Reads(p)) n++; return n; }
         internal static bool Muted(PunPlayer p) => muted.Contains(p.ActorNumber);
         internal static void Mute(PunPlayer p) { if (!muted.Remove(p.ActorNumber)) muted.Add(p.ActorNumber); }

@@ -98,8 +98,12 @@ namespace DoggoLeveling
 
         /// <summary>The host has changed its health, or something else that makes the time worthless.</summary>
         internal static void Spoil() { if (now < 0 || !counts) return; counts = false; if (Games.Host) Tell(); }
+        private static float byBoss = -100f;
+        /// <summary>The boss himself is about to kill me. Only such a death costs time: not titans, falls or anything else.</summary>
+        internal static void ByBoss() => byBoss = Time.time;
         internal static void Died()
         {
+            if (Time.time - byBoss > 3f) return;
             if (now < 0 || Time.time - lastDeath < 4f || Time.time - cameIn < 5f) return;      // the game reports one death twice at times
             lastDeath = Time.time;
             deaths++;

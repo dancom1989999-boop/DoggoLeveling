@@ -6,12 +6,22 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 > spears never count. Switch perks off in the Shop if you want your kills to count. See *Leaderboards* below.
 
 ## Download
-**[Download DoggoLeveling-1.84.1.zip](../../raw/main/DoggoLeveling-1.84.1.zip)** (version 1.84.1, test version)
+**[Download DoggoLeveling-1.85.0.zip](../../raw/main/DoggoLeveling-1.85.0.zip)** (version 1.85.0, test version)
 
 ## Install
 1. Install BepInEx 5 (x64) and start the game once.
 2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Play, Bosses, Maps, Shop, Me, Chat and Settings.
 3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. The better maps (*Doggo Maps*) come by themselves: the mod asks you when the game starts. Or put them there by hand: **[Download DoggoMaps-1.84.0.zip](../../raw/main/DoggoMaps-1.84.0.zip)**. Delete any older DoggoLeveling folder there, so there is only one copy.
+
+## New in 1.85.0
+* **The Beast Titan fights in a new way.** Every attack is new: he slams both fists down, sweeps an arm along the ground, snatches at you when you are high up, tears a boulder out of the ground and pitches it, or crushes it in his fist and throws the rubble.
+* **His arms and legs grow back**, slowly, with steam. After 14 seconds it starts, and 6 seconds later he can use them again.
+* **He throws his own limbs.** An arm or a leg you cut off stays where it fell. He goes there, picks it up and throws it at you.
+* **Better body:** his arms bend and his chest and shoulders move along, his joints are softer, and his moves go over into each other more smoothly.
+* **New boulder, rubble and torn up ground.** On Quest his rock could not be seen. Now it can.
+* **The clock for bosses:** time is only lost when the boss himself kills somebody. Titans, falls and leaving cost nothing.
+* **Hits of other players on bosses** did not count when their version number had not reached the host. Now everyone whose game talks to yours counts.
+* **Flares:** everyone can shoot the brown and the golden one, only the host's calls the boss.
 
 ## New in 1.84.1
 
@@ -126,7 +136,7 @@ The map, the shapes and the pictures are from Attack on Quest and belong to its 
 * **The mod can update itself.** When the game starts, it reads one small file on this GitHub page. If there is a newer version, it loads it in the background, checks that the file is exactly the right one (SHA-256), and puts it into BepInEx, folder plugins. You get it the next time you start the game. Nothing about you is sent. Switch it off under Settings > Get new versions by itself. You need to install this version by hand one last time.
 
 ## New in 1.73.0
-* **Five minutes for each boss.** The time runs on the handle of your sword, in the place where the game shows the time for its own bosses. Every death of a player with this mod takes 30 seconds away, and with the Beast Titan a whole minute. When the time is over, the boss escapes. The host decides about the time, so everybody sees the same. The clock in front of your eyes from 1.70 is gone. Your best times are still kept and shown on the page Bosses.
+* **Five minutes for each boss.** The time runs on the handle of your sword, in the place where the game shows the time for its own bosses. Every time the boss kills a player with this mod, 30 seconds go, and with the Beast Titan a whole minute. When the time is over, the boss escapes. The host decides about the time, so everybody sees the same. The clock in front of your eyes from 1.70 is gone. Your best times are still kept and shown on the page Bosses.
 * **Colours for the handle.** Choose one of nine colours for the timer and one for the kills, or leave them as in the game. Both are on the page Bosses, and only you see them.
 
 ## New in 1.72.0
@@ -181,10 +191,11 @@ The map, the shapes and the pictures are from Attack on Quest and belong to its 
 
 ## New in 1.65
 * **The real Beast Titan** of Attack on Quest, with its own model, textures, animations and voice. It is inside the mod, so there is nothing extra to install and every version of the game has it. PC and Quest players see the same fight.
-  * **Call him** with a **brown flare**: take out the flare gun, press **B** until its ring is brown, and shoot. He comes 3 seconds later. A **green flare** sends him away. Only the host's flares do this. You can also use the menu: *Bosses*, *Beast Titan*. While he is there, the host can tell him what to do: come here, slam, swing his arms, throw rocks.
+  * **Call him** with a **brown flare**: take out the flare gun, press **B** until its ring is brown, and shoot. He comes 3 seconds later. A **green flare** sends him away. Only the host's flares do this. You can also use the menu: *Bosses*, *Beast Titan*. While he is there, the host can tell him what to do: come here, slam, swing his arms, snatch upwards, throw something.
   * Every cut hurts him. A cut of 1,000 or more takes off an arm or a leg, and across his eyes it stops him for a while.
   * When his health is gone he falls down and calls four titans. When they are dead he gets up with all of his health. Now beat him for good.
-  * Close to him he slams the ground, high up he swings his arms, and from more than 50 metres away he throws rocks. One hit and you are dead.
+  * Close to him he slams the ground with both fists or sweeps an arm along it, high up he snatches at you. Further away he tears something out of the ground and throws it: a rock, a hand full of rubble, or one of his own arms or legs that was cut off. One hit and you are dead.
+  * What you cut off **grows back**, slowly: after 14 seconds it starts, and 6 seconds later he can use it again. With both legs off he lies there until one is back.
   * Players who do not have DoggoLeveling can't see him, and to them the brown flare is a white one.
 * **Titans find their way around the new buildings:** in Foxwood Camp and the Better Titan Forest they look for a real way around houses, walls and trees and do not get stuck in corners. Bosses do the same.
 

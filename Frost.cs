@@ -442,7 +442,7 @@ namespace DoggoLeveling
             return (1f + 0.75f * Mathf.Max(0, players - 1)) * (Hard ? 2f : 1f) * (rush >= 0 ? 0.4f : pair ? 0.7f : 1f);
         }
 
-        internal static bool Sees(PunPlayer p) => p != null && (p.IsLocal || (p.CustomProperties != null && p.CustomProperties.ContainsKey(Link.Mine)));
+        internal static bool Sees(PunPlayer p) => Link.Has(p);
 
         /// <summary>For the host: takes this much of everything that is left of its health.</summary>
         internal static void Weaken(int percent)
@@ -1241,6 +1241,7 @@ namespace DoggoLeveling
             if (Time.time < safeUntil || StaticVariables.killed || StaticVariables.grabbed || pm == null || Gym.Inside || !Here) return;
             safeUntil = Time.time + 8f;
             Plugin.Show(S.Got);
+            Records.ByBoss();
             if (pm.loadCurrentScene != null) pm.loadCurrentScene.ResetPlayer();
         }
 

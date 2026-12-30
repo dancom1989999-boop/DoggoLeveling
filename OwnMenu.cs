@@ -940,8 +940,9 @@ namespace DoggoLeveling
                 .Header("Tell him what to do").When(() => Ape.Here)
                 .Trigger("Come to me", () => Ape.Order(-1), "Come").Flags(host).When(() => Ape.Here)
                 .Trigger("Slam the ground", () => Ape.Order(Ape.Slam), "Slam").Flags(host).When(() => Ape.Here)
-                .Trigger("Swing his arms", () => Ape.Order(Ape.Grab), "Swing").Flags(host).When(() => Ape.Here)
-                .Trigger("Throw rocks", () => Ape.Order(Ape.Pick), "Throw").Flags(host).When(() => Ape.Here)
+                .Trigger("Swing his arms", () => Ape.Order(Ape.Sweep), "Swing").Flags(host).When(() => Ape.Here)
+                .Trigger("Snatch upwards", () => Ape.Order(Ape.Grab), "Snatch").Flags(host).When(() => Ape.Here)
+                .Trigger("Throw something", () => Ape.Order(Ape.Pick), "Throw").Flags(host).When(() => Ape.Here)
                 .Header("How to beat him")
                 .Text("He is 22 metres tall and has 7,000 health, and " + Paint("75% more for every other player", Gold) + " who has DoggoLeveling. Every cut hurts him, wherever it lands, and harder cuts do more damage, with no limit.")
                 .Text("<b>Arms and legs:</b> a " + Paint("cut of 1,000 or more", Gold) + " takes off an arm or a leg, and so do a few weaker ones on the same spot. Without his right arm he throws with his left. Without both legs he can't get up.")
@@ -1009,7 +1010,7 @@ namespace DoggoLeveling
             p.Text(() => Paint("HERE NOW", Green) + "   " + Frost.Status()).Id("BossNow").When(() => !none())
                 .Trigger("Take me to it", () => { if (Gym.Inside) Gym.Leave(); Frost.GoThere(); }, "Go").Id("BossGo").When(() => !none())
                 .Trigger("Send it away", () => { if (Frost.Rushing) Frost.BossRush(); else Frost.Dismiss(); }, "Send away").Flags(host).Id("BossAway").When(() => !none())
-                .Text(() => Small(!Photon.Pun.PhotonNetwork.InRoom ? "You are in no server. Host one first, it can be a private one." : Games.Host ? "Press Summon. You have 5 minutes, and every death costs 30 seconds." : "Only the host can summon a boss.")).Id("BossNone").When(none)
+                .Text(() => Small(!Photon.Pun.PhotonNetwork.InRoom ? "You are in no server. Host one first, it can be a private one." : Games.Host ? "Press Summon. You have 5 minutes, and every time the boss kills somebody costs 30 seconds." : "Only the host can summon a boss.")).Id("BossNone").When(none)
                 .Trigger("Hard version: off", () => Frost.SetHard(true), "Switch on").Flags(host).Id("HardOff").When(() => !Frost.Hard).Tip("Twice the health, faster, and less time between attacks. 5,000 coins and 7,000 XP instead of 2,000 and 3,000, and a golden trophy.")
                 .Trigger("Hard version: " + Paint("on", Orange), () => Frost.SetHard(false), "Switch off").Flags(host).Id("HardOn").When(() => Frost.Hard)
                 .SubPage("Boss rush and two at once", "bossrush").Pic("i_rush").Id("ToRush")
@@ -1072,7 +1073,7 @@ namespace DoggoLeveling
 
             p = menu.Page("trophies", "Trophies and best times");
             p.Header("The clock")
-                .Text("You have " + Paint("5 minutes", Gold) + " for each boss. The time runs on the handle of your sword, where the game shows its own. " + Paint("Every death costs 30 seconds", Orange) + ", with the Beast Titan 1 minute. When it is over the boss goes away.").Id("ClockRule")
+                .Text("You have " + Paint("5 minutes", Gold) + " for each boss. The time runs on the handle of your sword, where the game shows its own. " + Paint("Every time the boss kills somebody costs 30 seconds", Orange) + ", with the Beast Titan 1 minute. When it is over the boss goes away.").Id("ClockRule")
                 .Choice("Colour of the timer", Records.Colours, Records.TimerColour, Records.SetTimerColour).Id("TimerColour")
                 .Choice("Colour of the kills", Records.Colours, Records.KillsColour, Records.SetKillsColour).Id("KillsColour")
                 .Text(Small("Your best time for each boss is kept: alone, together, and on hard. A gold star = you did it without dying. It doesn't count in the boss rush, with two at once, or if you came later.")).Id("ClockInfo");

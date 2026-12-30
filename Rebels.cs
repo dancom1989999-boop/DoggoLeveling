@@ -806,6 +806,7 @@ namespace DoggoLeveling
             died = true;
             aliveSince = Time.time;
             Plugin.Show(how);
+            Records.ByBoss();
             if (pm.loadCurrentScene != null) pm.loadCurrentScene.ResetPlayer();
             return true;
         }

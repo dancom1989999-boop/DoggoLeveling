@@ -118,8 +118,15 @@ namespace DoggoLeveling
             if (Games.Host) Send(ReceiverGroup.Others, "say", text);
         }
 
+        // Whoever talks to us in our own words has the mod, also when his version did not get here.
+        private static readonly HashSet<int> spoke = new HashSet<int>();
+        private static float nextHi;
+        internal static bool Has(PunPlayer p) => p != null && (p.IsLocal || spoke.Contains(p.ActorNumber) || p.CustomProperties != null && p.CustomProperties.ContainsKey(Mine));
+
         private static void OnOwnEvent(PunPlayer from, object[] d)
         {
+            if (spoke.Add(from.ActorNumber) && (from.CustomProperties == null || !from.CustomProperties.ContainsKey(Mine))) Safe.Log?.LogInfo("player " + from.ActorNumber + " has DoggoLeveling, but his version did not get here");
+            if (d[0] as string == "hi") return;
             if (!(d[0] is string what))
             {
                 if (Is(See) && d.Length > 1 && d[0] is Vector3 p && d[1] is Vector3 dir && Ready(from, "throw", 1f)) Boomerang.Seen(from.ActorNumber, p, dir, d.Length > 2 && d[2] is float far ? far : 45f);
@@ -222,7 +229,7 @@ namespace DoggoLeveling
             lockCount = n;
             nextLock = Time.unscaledTime + 0.25f;
             PunPlayer without = null;
-            if (n > 0) foreach (var p in PhotonNetwork.PlayerList) if (!p.IsLocal && (p.CustomProperties == null || !p.CustomProperties.ContainsKey(Mine))) { without = p; break; }
+            if (n > 0) foreach (var p in PhotonNetwork.PlayerList) if (!Has(p)) { without = p; break; }
             if (without != null && !Locked) lockedSince = Time.unscaledTime;
             Locked = without != null;
             if (Locked) LockedBy = Plugin.Clean(without.NickName);
@@ -271,7 +278,8 @@ namespace DoggoLeveling
                 hooked = client;
             }
             if (Time.time > polesUntil) foreach (var p in poles) if (p != null) p.SetActive(false);
-            if (!PhotonNetwork.InRoom) return;
+            if (!PhotonNetwork.InRoom) { spoke.Clear(); return; }
+            if (Time.unscaledTime > nextHi) { nextHi = Time.unscaledTime + 6f; SendOwn("hi", ModInfo.Version); }
             Publish(Tidy.DeviceKey, "PC");
             Publish(Mine, ModInfo.Version);
             if (ExtrasHere) return;

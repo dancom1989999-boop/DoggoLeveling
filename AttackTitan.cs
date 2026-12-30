@@ -534,6 +534,7 @@ namespace DoggoLeveling
             safeUntil = Time.time + 8f;
             Say(VKill);
             Plugin.Show("The Attack Titan got you");
+            Records.ByBoss();
             if (pm.loadCurrentScene != null) pm.loadCurrentScene.ResetPlayer();
         }
 

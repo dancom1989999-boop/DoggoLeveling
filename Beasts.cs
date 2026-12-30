@@ -347,6 +347,7 @@ namespace DoggoLeveling
             if (Time.time < safeUntil || !on) return;
             safeUntil = Time.time + 8f;
             Plugin.Show(K.Got);
+            Records.ByBoss();
             if (pm.loadCurrentScene != null) pm.loadCurrentScene.ResetPlayer();
         }
 
