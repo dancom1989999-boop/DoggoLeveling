@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <AssemblyName>DoggoLeveling</AssemblyName>
-    <Version>1.80.0</Version>
+    <Version>1.81.0</Version>
     <ModGuid>doggo.aoq.leveling</ModGuid>
     <ModName>DoggoLeveling</ModName>
   </PropertyGroup>
@@ -16,6 +16,6 @@
   </ItemGroup>
   <!-- The picture handle, the menu pictures and the pets, inside the DLL -->
   <ItemGroup>
-    <EmbeddedResource Exclude="art\shig_wall_n.jpg" Include="art\fox_both*.jpg;art\philosopher*.jpg;art\menu.pak;art\pets.txt;art\gym.txt;art\paint.txt;art\frost.txt;art\frost.mesh;art\mountain.txt;art\flags.txt;art\beasts.txt;art\beasthits.txt;art\colosseum.txt;art\fort.txt;art\village.txt;art\dungeon.txt;art\zombies.txt;art\castle.txt;art\hall.txt;art\parkour.txt;art\lobby.txt;art\moves.txt;art\sounds.pak;art\wear.txt;art\wear.pak;art\blades.bin;art\forest.pak;art\camp.pak;art\utgard.pak;art\shig_wall.pak;art\shig_map.pak;art\shig_*.jpg;art\old_map.pak;art\old_*.jpg;art\cave_crystals.pak;art\cave_*.jpg;art\camp_grass.jpg;art\forest_bark.jpg;art\forest_leaves.png;art\forest_atlas.jpg;art\forest_ground.jpg;art\forest_sheet.png;art\forest_path.png;art\utgard_*.jpg;art\rebels.txt;art\ape.pak;art\ape_*.jpg;art\boss.pak;art\boss_*.jpg" LogicalName="%(Filename)%(Extension)" />
+    <EmbeddedResource Exclude="art\shig_wall_n.jpg" Include="art\fox_both*.jpg;art\philosopher*.jpg;art\menu.pak;art\pets.txt;art\gym.txt;art\paint.txt;art\frost.txt;art\frost.mesh;art\mountain.txt;art\flags.txt;art\beasts.txt;art\beasthits.txt;art\colosseum.txt;art\fort.txt;art\village.txt;art\dungeon.txt;art\zombies.txt;art\castle.txt;art\hall.txt;art\parkour.txt;art\lobby.txt;art\moves.txt;art\sounds.pak;art\wear.txt;art\wear.pak;art\blades.bin;art\cloaks.bin;art\cloaks.txt;art\forest.pak;art\camp.pak;art\utgard.pak;art\shig_wall.pak;art\shig_map.pak;art\shig_*.jpg;art\old_map.pak;art\old_*.jpg;art\cave_crystals.pak;art\cave_*.jpg;art\camp_grass.jpg;art\forest_bark.jpg;art\forest_leaves.png;art\forest_atlas.jpg;art\forest_ground.jpg;art\forest_sheet.png;art\forest_path.png;art\utgard_*.jpg;art\rebels.txt;art\ape.pak;art\ape_*.jpg;art\boss.pak;art\boss_*.jpg" LogicalName="%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

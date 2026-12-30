@@ -6,12 +6,19 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 > spears never count. Switch perks off in the Shop if you want your kills to count. See *Leaderboards* below.
 
 ## Download
-**[Download DoggoLeveling-1.80.0.zip](../../raw/main/DoggoLeveling-1.80.0.zip)** (version 1.80.0, test version)
+**[Download DoggoLeveling-1.81.0.zip](../../raw/main/DoggoLeveling-1.81.0.zip)** (version 1.81.0, test version)
 
 ## Install
 1. Install BepInEx 5 (x64) and start the game once.
 2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Play, Bosses, Maps, Shop, Me, Chat and Settings.
 3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. Delete any older DoggoLeveling folder there, so there is only one copy.
+
+## New in 1.81.0
+
+- **Cloak shapes.** Eleven to buy: long, short, half, two tails, a royal robe with fur, the Count with a high collar, a knight with shoulder plates, a traveller with a hood, a torn one, a warlord with spikes, and wings. 400 to 3,000 coins. **First pick a shape, then a design:** every design fits on every shape, also the game's own capes. Shop, Cloak shapes.
+- **Ten new blades,** each with its own shape: bone, emerald, damascus steel, neon, pixel, branch, reaper, chainsaw, feather and bamboo. 500 to 3,000 coins.
+- **The Play page is new.** All games on one page with their own start button, by kind, and what is on right now at the top.
+- **The Bosses page is new.** Every boss with its own button, in groups: titans, giants, beasts, and those that live on one map. Under it how to beat it and your record. The options have a page of their own.
 
 ## New in 1.80.0
 
@@ -761,7 +768,7 @@ In the Shop, 250 coins each: 3 grips, 5 handle patterns and 15 named handles fro
 The custom handles show for players with DoggoLeveling; others see a plain handle in that colour, or your normal grip.
 
 ## Blades and capes
-In the Shop: 14 custom blades (ice, fire, lava, thunder, shadow, galaxy and more, with flames, mist or sparks) for 800 to 3,000 coins and 26 custom capes for
+In the Shop: 24 custom blades (ice, fire, lava, thunder, shadow, galaxy and more, with flames, mist or sparks) for 500 to 3,000 coins, 11 cloak shapes for 400 to 3,000, and 26 designs to put on them for
 500 to 2,000. They are only for looks. Players with DoggoLeveling 1.26 or newer see each other's; everyone else sees your normal blades and cape.
 
 ## Sounds

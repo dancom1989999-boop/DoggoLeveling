@@ -47,6 +47,7 @@ namespace DoggoLeveling
             }
             Blades = blades.ToArray();
             Capes = capes.ToArray();
+            Cloaks.Init();
         }
 
         private static float F(string s) => float.Parse(s, CultureInfo.InvariantCulture);
@@ -107,7 +108,8 @@ namespace DoggoLeveling
         private static global::Blades own;
         private static float next;
 
-        internal static void Clear() { before.Clear(); rig = null; own = null; next = 0f; }
+        internal static void Soon() => next = 0f;
+        internal static void Clear() { Cloaks.Clear(); before.Clear(); rig = null; own = null; next = 0f; }
 
         internal static void Tick()
         {
@@ -126,6 +128,7 @@ namespace DoggoLeveling
             if (!PhotonNetwork.InRoom) return;
             Link.Publish(BladeKey, Progress.Get(Slot(false)) > 0 && blade != null ? Array.IndexOf(Blades, blade) + 1 : 0);
             Link.Publish(CapeKey, cape != null ? Array.IndexOf(Capes, cape) + 1 : 0);
+            Link.Publish(Cloaks.RoomKey, Cloaks.Worn);
             foreach (var nc in Object.FindObjectsOfType<NetworkCosmetics>())
             {
                 var pv = nc.photonView;
@@ -139,6 +142,7 @@ namespace DoggoLeveling
                     Blade(Safe.Get<GameObject>(nc, fRight), b, mats, !pv.IsMine);
                 }
                 Cape(nc, see ? Theirs(pv.Owner, CapeKey, Capes) : null);
+                Cloaks.Dress(Safe.Get<SkinnedMeshRenderer>(nc, fMesh), see && pv.Owner.CustomProperties.TryGetValue(Cloaks.RoomKey, out object sh) && sh is int shape ? shape : 0);
             }
         }
 

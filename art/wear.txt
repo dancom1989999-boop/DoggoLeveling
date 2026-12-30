@@ -42,3 +42,13 @@ cape|heart|Heart cape|500|B84069|0.2|0.45|none|000000|000000
 cape|camo|Camouflage cape|500|596239|0.08|0.45|none|000000|000000
 cape|night|Mountain night cape|1000|303A64|0.35|0.45|none|000000|000000
 cape|abb|ABB cape|0|D9A83A|0.3|0.45|none|000000|000000
+blade|bone|Bone blades|1200|FFF1D0|0.15|0.6|none|000000|000000
+blade|emerald|Emerald blades|1800|5CF0A0|0.55|0.45|stars|FFFFFF|5CF0A0
+blade|steel|Damascus blades|1000|DCE6F0|0.1|0.8|none|000000|000000
+blade|neon|Neon blades|2500|FF4AE0|1|0.2|spark|00F0FF|FF2AD0
+blade|pixel|Pixel blades|1200|6CF0E4|0.35|0.6|none|000000|000000
+blade|branch|Branch blades|500|8A6A40|0.08|0.7|none|000000|000000
+blade|reaper|Reaper blades|3000|FF1A2E|1|0.35|smoke|5A0A14|120206
+blade|chainsaw|Chainsaw blades|2500|FF9A2A|0.25|0.6|spark|FFD27A|FF8A1A
+blade|feather|Feather blades|1000|BFE0FF|0.2|0.7|none|000000|000000
+blade|bamboo|Bamboo blades|600|9CC83C|0.1|0.7|none|000000|000000

@@ -83,7 +83,7 @@ namespace DoggoLeveling
 
         internal static string Status()
         {
-            if (seenPhase == 2 && !on) return "The dungeon is closed. Start it in the menu: Games, Dungeon.";
+            if (seenPhase == 2 && !on) return "The dungeon is closed. Start it in the menu: Play.";
             if (Mode == 1) return $"Zombies, wave {ShownRoom}. {seenLeft} left. The team has {seenHearts} heart{(seenHearts == 1 ? "" : "s")}. Your health: {myHealth} of {MostHealth}. Your points: {Cash:N0}";
             if (Mode == 2) return $"Protect the castle, wave {ShownRoom} of {LastWave}. {seenLeft} monsters left. The crystal: {seenHearts} of {MostGem}. Your health: {myHealth} of {MostHealth}";
             if (seenPhase == 3) return $"The shop. Room {ShownRoom + 1} comes next. The team has {seenHearts} heart{(seenHearts == 1 ? "" : "s")}";

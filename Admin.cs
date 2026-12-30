@@ -49,6 +49,7 @@ namespace DoggoLeveling
                 foreach (var p in Pets.All) l.Add(new Item { Key = "own_pet_" + p.Id, Name = p.Name, Kind = "Pets" });
                 foreach (var s in Skins.All) l.Add(new Item { Key = "own_" + s.Id, Name = s.Name, Kind = s.Grip ? "Grips" : "Handles" });
                 foreach (var b in Wear.Blades) l.Add(new Item { Key = b.Key, Name = b.Name, Kind = "Blades" });
+                foreach (var k in Cloaks.All) l.Add(new Item { Key = k.Key, Name = k.Name, Kind = "Cloak shapes" });
                 foreach (var c in Wear.Capes) l.Add(new Item { Key = c.Key, Name = c.Name, Kind = "Capes" });
                 return items = l;
             }

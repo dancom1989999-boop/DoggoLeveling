@@ -547,7 +547,7 @@ namespace DoggoLeveling
             if (now != toldNow) { toldNow = now; tellNow = Time.time + 6f; return; }
             if (tellNow <= 0f || Time.time < tellNow) return;
             tellNow = 0f;
-            if (now.Length > 0 && (Sided || GymGame(now)) && !SidesNow().ContainsKey(PhotonNetwork.LocalPlayer.ActorNumber)) Plugin.Show($"{now} is on. To join it: menu, Games, Join a game");
+            if (now.Length > 0 && (Sided || GymGame(now)) && !SidesNow().ContainsKey(PhotonNetwork.LocalPlayer.ActorNumber)) Plugin.Show($"{now} is on. To join it: menu, Play, Go in");
         }
 
         internal static string TeamsText()

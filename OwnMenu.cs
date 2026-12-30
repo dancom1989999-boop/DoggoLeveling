@@ -253,14 +253,16 @@ namespace DoggoLeveling
                 .SubPage("Weapons: boomerang and thunder spears", "weapons").Pic("i_boomerang").Id("ToWeapons")
                 .SubPage("Perks", "perks").Pic("i_perks0").Id("ToPerks")
                 .SubPage($"Blades  {Small(Wear.Blades.Length + ", each with its own shape")}", "blades").Pic("b_ice").Id("To_blades")
-                .SubPage($"Capes  {Small(Array.FindAll(Wear.Capes, c => c.Price > 0 || Wear.Have(c)).Length.ToString())}", "capes").Pic("c_fire").Id("To_capes")
+                .SubPage($"Cloak shapes  {Small(Cloaks.All.Length + ": wings, a hood, a high collar")}", "cloaks").Pic("c_royal").Id("To_cloaks")
+                .SubPage($"Cloak designs  {Small(Array.FindAll(Wear.Capes, c => c.Price > 0 || Wear.Have(c)).Length.ToString())}", "capes").Pic("c_fire").Id("To_capes")
                 .SubPage("Pets", "pets").Pic("pet_" + Pets.All[0].Id).Id("ShopPets")
                 .SubPage("Handles and grips", "handles").Pic("i_picture").Id("ShopHandles")
                 .SubPage("Hats, trails, kill effects and titles", "style").Pic("i_custom").Id("ShopStyle")
                 .SubPage("Paint guns", "guns").Pic("i_paint").Id("ShopGuns")
                 .SubPage("Dungeon weapons, spells and gear", "arms").Pic("i_blade").Id("ShopArms");
             WearPage(menu.Page("blades", "Blades"), Wear.Blades);
-            WearPage(menu.Page("capes", "Capes"), Wear.Capes);
+            WearPage(menu.Page("capes", "Cloak designs"), Wear.Capes);
+            CloakPage(menu.Page("cloaks", "Cloak shapes"));
 
             p = menu.Page("weapons", "Weapons");
             ForSale(p, "Boomerang", "i_boomerang", "Throw a blade that cuts napes on the way out and back.", Boomerang.Cost, Boomerang.Use, () => Boomerang.Owned, Boomerang.Buy);
@@ -354,9 +356,28 @@ namespace DoggoLeveling
             }
         }
 
+        private static void CloakPage(PageBuilder p)
+        {
+            p.Text("<b>1.</b> Pick the shape here.  <b>2.</b> Then pick what is on it.")
+                .Text(() => "Shape: " + Paint(Cloaks.WornName, Gold) + "     Design: " + Paint(Wear.Worn(true)?.Name ?? "the game's own", Gold)).Id("CloakNow")
+                .SubPage("Next: pick a design", "capes").Pic("c_fire").Id("CloakNext")
+                .Trigger("The game's own shape", () => Cloaks.Use(null), "Use").Id("CloakNone").When(() => Cloaks.Worn > 0);
+            for (int i = 0; i < Cloaks.All.Length; i++)
+            {
+                int n = i + 1;
+                var k = Cloaks.All[i];
+                p.Trigger("<b>" + k.Name + "</b>", () => Cloaks.Buy(k), $"{k.Price:N0} coins").Id("BuyCloak_" + k.Id).When(() => !Cloaks.Have(k)).EnabledWhen(() => Progress.Get("coins") >= k.Price, "Not enough coins yet")
+                    .Trigger("<b>" + k.Name + "</b>", () => Cloaks.Use(k), "Use").Id("UseCloak_" + k.Id).When(() => Cloaks.Have(k) && Cloaks.Worn != n)
+                    .Trigger("<b>" + k.Name + "</b>  " + Paint("on", Green), () => Cloaks.Use(null), "Take off").Id("OffCloak_" + k.Id).When(() => Cloaks.Worn == n)
+                    .Text(Small(k.Text)).Id("AboutCloak_" + k.Id);
+            }
+            p.Text(Small("Every design fits on every shape, also the game's own capes. Your cloak is on your back, so others with this mod see it, not you."));
+        }
+
         private static void WearPage(PageBuilder p, Look[] list)
         {
             bool cape = list.Length > 0 && list[0].Cape;
+            if (cape) p.Text(() => "Shape: " + Paint(Cloaks.WornName, Gold) + "     Design: " + Paint(Wear.Worn(true)?.Name ?? "the game's own", Gold)).Id("CapeNow").SubPage("Pick a shape: long, wings, a hood..", "cloaks").Pic("c_royal").Id("CapeShape");
             p.Text(Small(cape ? "Your cape is on your back, so others see it, not you. Some capes can't be bought: they are a reward from the maker of the mod." : "Every blade has its own shape, with flames, mist, sparks and more. They are as long as your normal ones and cut the same."));
             if (!cape && Wear.Effects != null) p.Toggle("Flames, mist and sparks", Wear.Effects).Tip("Switch it off if the game gets slow.");
             foreach (var look in list)
@@ -537,32 +558,56 @@ namespace DoggoLeveling
             if (Sky.Mode != null) p.Choice("Day and night", Sky.Modes, () => Sky.Mine, Sky.Choose).Flags(EntryFlags.MasterOnly).Id(id + "Day").Tip("A whole day takes 14 minutes. It is the same time on all better maps.").Text(Sky.Status).Id(id + "DayText");
         }
 
+        // Every game on one page, each with its own start button. Pick a kind to see only those.
+        private static readonly string[] kindNames = { "All games", "Together against monsters", "Against each other", "Shooting", "Sports", "Titans" };
+        private static readonly string[][] kinds =
+        {
+            new string[0], new[] { "Dungeon", "Zombies", "Protect the castle" },
+            new[] { "Tag", "Hide and seek", "Battle royale", "Blade fight", "Team blade fight", "King of the hill", "Hot potato", "Kill race", "Floor is lava" },
+            new[] { "Paintball", "Gun game", "Prop hunt", "Capture the flag" }, new[] { "Dodgeball", "Football", "Volleyball", "Bowling", "Parkour race" }, new[] { "Wave survival", "Horde", "Size rounds", "Boss rush", "Titan rain" }
+        };
+        private static readonly string[] kindColours = { Gold, "#7CE38B", "#FF7A6B", "#FFB03A", "#6BC5FF", "#C58AFF" };
+
+        /// <summary>The page with the rules and the settings of a game, if it has one.</summary>
+        private static string RulesOf(string game) =>
+            game == "Dungeon" ? "dungeon" : game == "Zombies" ? "zombies" : game == "Protect the castle" ? "castle" : game == "King of the hill" ? "colosseum" : game == "Paintball" ? "paint" : game == "Capture the flag" ? "flags"
+            : game == "Dodgeball" ? "gym" : game == "Football" ? "hall" : game == "Parkour race" ? "parkour" : game == "Wave survival" ? "titans" : game == "Tag" ? "party" : game == "Battle royale" ? "pvp" : null;
+
         private static void GamesPage(PageBuilder p)
         {
+            const EntryFlags host = EntryFlags.MasterOnly | EntryFlags.InRoomOnly;
+            Func<int> show = () => Mathf.Clamp(Progress.Get("set_gamekind"), 0, kinds.Length - 1);
             Banner(p, "play");
-            p.SubPage("Join a game: teams and places", "join").Id("HubJoin");
-            QuickGame(p, "Hub");
-            p.Text(Small("Only the host of a server can start a game. Open one below to read how it works."))
-                .Header("Together against monsters")
-                .SubPage("Dungeon", "dungeon")
-                .SubPage("Zombies", "zombies")
-                .SubPage("Protect the castle", "castle")
-                .Header("Against each other")
-                .SubPage("Paintball", "paint").Pic("i_paint")
-                .SubPage("Capture the flag", "flags").Pic("i_flags")
-                .SubPage("Colosseum: king of the hill", "colosseum")
-                .SubPage("Battle royale, gun game and prop hunt", "pvp")
-                .SubPage("Tag, hide and seek, blade fights and more", "party")
-                .Header("Sports and races")
-                .SubPage("Gym: basketball and dodgeball", "gym").Pic("i_gym")
-                .SubPage("Sports hall: football, volleyball and bowling", "hall")
-                .SubPage("Parkour", "parkour")
-                .SubPage("Races and rings", "races").Pic("i_race")
-                .Header("Titan games")
-                .SubPage("Waves, boss rush, titan rain, horde and size rounds", "titans")
-                .Header("More")
-                .SubPage("Lobby: shooting range and trophies", "lobby")
-                .SubPage("Game settings: minutes, health, points to win", "gameset").Id("HubSet");
+            // what is on now, and how to get in: only there while something is on
+            p.Text(() => Paint("ON NOW", Green) + "   " + Games.TeamsText()).Id("NowText").When(() => Games.Running)
+                .Text(Games.Status).Id("NowStatus").When(() => Games.Running && Games.Host)
+                .Trigger("Stop the game", () => Games.Stop("Game stopped"), "Stop").Flags(host).Id("NowStop").When(() => Games.Running)
+                .Trigger("Go to where it is", () => Gym.Enter(), "Go in").Id("NowIn").When(() => Gym.Here && !Gym.Inside)
+                .Trigger("Go back to the map", () => Gym.Leave(), "Go back").Id("NowOut").When(() => Gym.Here && Gym.Inside)
+                .Trigger("Bring everyone in", () => Gym.BringAll(), "Bring all").Flags(host).Id("NowBring").When(() => Gym.Here)
+                .Text(() => Small(!Photon.Pun.PhotonNetwork.InRoom ? "You are in no server. Host one first, it can be a private one." : Games.Host ? "No game is on. Press Start." : "No game is on. Only the host can start one.")).Id("NowNone").When(() => !Games.Running)
+                .SubPage("Teams and places", "join").Id("HubJoin")
+                .SubPage("Game settings: minutes, health, points to win", "gameset").Id("HubSet")
+                .SubPage("Races with your own checkpoints, and rings", "races").Pic("i_race").Id("HubRaces")
+                .SubPage("Lobby: shooting range and trophies", "lobby").Id("HubLobby")
+                .Choice("Show", kindNames, show, i => Progress.Put("set_gamekind", i)).Inputs(ChoiceInput.Cycle | ChoiceInput.Dropdown).Id("HubKind");
+            for (int k = 1; k < kinds.Length; k++)
+            {
+                int kind = k;
+                Func<bool> there = () => show() == 0 || show() == kind;
+                p.Header(Paint(kindNames[k], kindColours[k])).Id("Kind" + k).When(there);
+                foreach (string game in kinds[k])
+                {
+                    int i = Array.IndexOf(Games.Names, game);
+                    if (i < 0) continue;
+                    bool alone = k == 1 || k == 5 || k == 4 && game != "Dodgeball";
+                    p.Trigger($"<b>{game}</b>  {Small(alone ? "also alone" : "2 players or more")}", () => { Progress.Put("set_lastgame", i); Games.Pick = i; Games.Start(); }, "Start").Flags(host).Id("Go" + i).When(there)
+                        .Text(Small(Games.AboutOf(i))).Id("GoAbout" + i).When(there);
+                    string rules = RulesOf(game);
+                    if (rules != null) p.SubPage(Small("     Rules, map and settings"), rules).Id("GoRules" + i).When(there);
+                }
+            }
+            p.Text(Small("Titan games work for everyone in the server. For all the others every player needs DoggoLeveling."));
         }
 
         /// <summary>For everybody: what is on, my team, and the way to where it is.</summary>
@@ -924,28 +969,57 @@ namespace DoggoLeveling
             var beasts = new string[Beasts.Count - 2];       // the Wall Ripper and the Giant Lumberjack come alone
             for (int i = 0; i < beasts.Length; i++) beasts[i] = Beasts.Name(i);
             Banner(p, "frost");
-            QuickBoss(p, "Hub");
-            p.Trigger("Hard bosses: off", () => Frost.SetHard(true), "Switch on").Flags(host).Id("HardOff").When(() => !Frost.Hard).Tip("Twice the health, faster, and less time between attacks. 5,000 coins and 7,000 XP instead of 2,000 and 3,000, and a golden trophy.")
-                .Trigger("Hard bosses: " + Paint("on", Orange), () => Frost.SetHard(false), "Switch off").Flags(host).Id("HardOn").When(() => Frost.Hard)
-                .Text(Small("Only the host of a server can summon a boss. Its own page tells how to beat it, and lets you choose where it comes."))
+            // who is here now: only there while a boss is
+            Func<bool> none = () => !Frost.Here && !Frost.Rushing;
+            p.Text(() => Paint("HERE NOW", Green) + "   " + Frost.Status()).Id("BossNow").When(() => !none())
+                .Trigger("Take me to it", () => { if (Gym.Inside) Gym.Leave(); Frost.GoThere(); }, "Go").Id("BossGo").When(() => !none())
+                .Trigger("Send it away", () => { if (Frost.Rushing) Frost.BossRush(); else Frost.Dismiss(); }, "Send away").Flags(host).Id("BossAway").When(() => !none())
+                .Text(() => Small(!Photon.Pun.PhotonNetwork.InRoom ? "You are in no server. Host one first, it can be a private one." : Games.Host ? "Press Summon. You have 5 minutes, and every death costs 30 seconds." : "Only the host can summon a boss.")).Id("BossNone").When(none)
+                .Trigger("Hard version: off", () => Frost.SetHard(true), "Switch on").Flags(host).Id("HardOff").When(() => !Frost.Hard).Tip("Twice the health, faster, and less time between attacks. 5,000 coins and 7,000 XP instead of 2,000 and 3,000, and a golden trophy.")
+                .Trigger("Hard version: " + Paint("on", Orange), () => Frost.SetHard(false), "Switch off").Flags(host).Id("HardOn").When(() => Frost.Hard)
                 .SubPage("Boss rush and two at once", "bossrush").Pic("i_rush").Id("ToRush")
                 .SubPage("Trophies, best times and the clock", "trophies").Pic("i_stats").Id("ToTrophies")
-                .SubPage("Better bosses: a new look for the game's own", "betterbosses").Pic("i_custom").Id("ToLooks")
-                .Header("How to beat them")
-                .SubPage("Frost Titan", "frost").Pic("i_frost")
-                .SubPage("Mountain Titan", "mountain").Pic("i_mountain")
-                .SubPage("Monkey King", "monkey")
-                .SubPage("Storm Roc", "roc")
-                .SubPage("Sand Wyrm", "wyrm")
-                .SubPage("Widow Queen", "widow")
-                .SubPage("Kraken", "kraken")
-                .SubPage("Ember Dragon", "ember")
-                .SubPage("Stone Golem", "golem")
-                .SubPage("Ghost Samurai", "samurai")
-                .SubPage("Wall Ripper  " + Small("only in Shiganshina"), "ripper")
-                .SubPage("Giant Lumberjack  " + Small("only in the Better Titan Forest"), "jack")
-                .SubPage("Captain Rusk  " + Small("only in Training"), "rusk")
-                .SubPage("Beast Titan  " + Small("the real one of the game"), "ape");
+                .SubPage("Better bosses: a new look for the game's own", "betterbosses").Pic("i_custom").Id("ToLooks");
+            var lines = new[]
+            {
+                "Break its 7 ice plates, then cut the glowing core in its nape.",
+                "60 metres tall, with a forest on its back. Cut the 4 knots of roots on its elbows and knees, then its nape. Let go of it when the sap lights up!",
+                "He swings through nine jungle trees and throws bananas. Cut the 4 golden rings on his wrists and ankles, then the red jewel in his crown.",
+                "A giant bird. It dives, shoots feathers and calls lightning. Cut both wings, its tail and its crest, then the storm stone on its back.",
+                "It swims under the ground: watch the dust. Cut its 4 glowing rings when it is out, then the purple stone on its tail.",
+                "A giant spider. Her webs make you slow, then she jumps on you. Cut her 4 legs with the red bands, then the red mark on her back.",
+                "Your blades do nothing to it. It spits barrels of powder: hit one, and it flies back into its mouth. The harder, the better.",
+                "It burns, so nothing can cut it. Stand behind a pillar of ice: it crashes into it and its fire goes out. Then cut the stone on it.",
+                "A memory game: its five runes light up one after the other. When it is on its knees, cut them in the same order.",
+                "A duel: blades go through him. Stay close when he lifts his sword, and swing hard when it says NOW! Then you can cut him.",
+                "It tears the back wall in two and waits outside. First cut the glowing napes of its titans, then tear its slabs off with your hooks.",
+                "He sleeps in the giant house. Cut the glowing notch in both his boots, then pull a burning tree down on him.",
+                "She points at one of you, and all her soldiers come. Your flare gun is a pistol. Dodge her lunge, or shoot the three buckles off her coat.",
+                "The real one of the game. Cut off his arms and legs, and stay away when he throws. Or shoot a brown flare to call him."
+            };
+            var pages = new[] { "frost", "mountain", "monkey", "roc", "wyrm", "widow", "kraken", "ember", "golem", "samurai", "ripper", "jack", "rusk", "ape" };
+            var groups = new[] { new[] { 0, 1, 13 }, new[] { 2, 8, 9 }, new[] { 3, 4, 5, 6, 7 }, new[] { 10, 11, 12 } };
+            var titles = new[] { "Titans", "Giants", "Beasts", "Only on one map" };
+            var where = new Dictionary<int, string> { { 10, "Shiganshina" }, { 11, "Better Titan Forest" }, { 12, "Training" } };
+            for (int g = 0; g < groups.Length; g++)
+            {
+                p.Header(Paint(titles[g], kindColours[g == 0 ? 5 : g == 1 ? 3 : g == 2 ? 2 : 1])).Id("BossKind" + g);
+                foreach (int b in groups[g])
+                {
+                    int k = b;
+                    string name = where.TryGetValue(k, out var map) ? $"<b>{BossName(k)}</b>  {Small(map)}" : $"<b>{BossName(k)}</b>";
+                    p.Trigger(name, () => { Progress.Put("set_lastboss", k); Frost.Summon(k); }, "Summon").Flags(host).Id("Call" + k).When(none);
+                    if (k < 2) p.Pic(k == 0 ? "i_frost" : "i_mountain");
+                    p.Text(() =>
+                    {
+                        int n = Progress.Get(BossStat(k)), hard = Progress.Get("hard_" + BossStat(k));
+                        string time = Records.Line(k);
+                        return (n == 0 ? "" : Paint($"Beaten {n:N0}x", Gold) + (hard > 0 ? Paint($", {hard:N0}x on hard", Orange) : "") + (time.Length > 0 ? "   " + time : "") + "\n") + Small(lines[k]);
+                    }).Id("CallAbout" + k)
+                        .SubPage(Small("     Its attacks and how to beat it"), pages[k]).Id("CallHow" + k);
+                }
+            }
+            p.Text(Warning("One hit and you are dead. Every player needs DoggoLeveling."));
 
             var q = menu.Page("bossrush", "Boss rush and two at once");
             q.Text(Frost.Status).Id("RushStatus")
