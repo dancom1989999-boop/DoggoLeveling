@@ -1,14 +1,14 @@
-1.86.0
-DoggoLeveling-1.86.0.zip
-c14ca308f01f17eec6a899d3650da2dfc42f92317ec4c4e55ea86bceedf6c87e
-45039869
+1.87.0
+DoggoLeveling-1.87.0.zip
+43f984655d8e20fa693e0782ac9273c1417c6ef1da841f70740a411805bc4f12
+45039880
 maps
 1.84.0
 DoggoMaps-1.84.0.zip
 c7c0020a0a0d547dcc9acee1c0893bc4aa8a49274f46611944573b5e17decd49
 61386433
 news
-The Attack Titan is new: first he boxes, then he burns
-Knock him off his feet, then only his nape counts. When he burns, wait until he is too hot and cut his glowing back
-The Beast Titan guards his nape with a hand when he is down. Cut it off first
-Lost limbs disappear when the new ones have grown
+Fixed: nobody saw a boss that a Quest player called
+Fixed: hits, boomerangs, spears, pets and flares of Quest players did not reach the others
+Everyone on Quest needs this version
+Quest: the Beast Titan has his sounds and effects again

@@ -6,12 +6,16 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 > spears never count. Switch perks off in the Shop if you want your kills to count. See *Leaderboards* below.
 
 ## Download
-**[Download DoggoLeveling-1.86.0.zip](../../raw/main/DoggoLeveling-1.86.0.zip)** (version 1.86.0, test version)
+**[Download DoggoLeveling-1.87.0.zip](../../raw/main/DoggoLeveling-1.87.0.zip)** (version 1.87.0, test version)
 
 ## Install
 1. Install BepInEx 5 (x64) and start the game once.
 2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Play, Bosses, Maps, Shop, Me, Chat and Settings.
 3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. The better maps (*Doggo Maps*) come by themselves: the mod asks you when the game starts. Or put them there by hand: **[Download DoggoMaps-1.84.0.zip](../../raw/main/DoggoMaps-1.84.0.zip)**. Delete any older DoggoLeveling folder there, so there is only one copy.
+
+## New in 1.87.0
+* **Quest players could never send anything to the others. Fixed.** The game threw away every message this mod sent from a Quest: a boss a Quest player called was seen by nobody else, and hits, boomerangs, spears, pets and flares of Quest players did not reach anybody. **Everyone on Quest needs 1.87.0 for this.**
+* **Quest: the Beast Titan has his sounds, lightning, blood and dust again.** They could not be loaded.
 
 ## New in 1.86.0
 * **The Attack Titan is a new boss, in two parts.** Stronger body, new skin, and new moves: jab, cross and hook, haymaker, uppercut, shoulder charge, both fists into the ground, kicks, and steps back and to the side when you cut him.
