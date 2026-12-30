@@ -132,6 +132,7 @@ namespace DoggoLeveling
                 Spears.Remove(from.ActorNumber);
                 if (Is(See) && d.Length > 2 && d[1] is Vector3 at && d[2] is float size && booms.Count < 30 && Ready(from, "spearhit", 0.5f)) Boom(at, Mathf.Clamp(size, 1f, 30f));
             }
+            else if (what == "chat") Chat.Heard(from, d);
             else if (Admin.Message(from, what, d) || Gym.Message(from, what, d)) return;
             else if (Dodge.Message(from, what, d) || Ctf.Message(from, what, d) || Paintball.Message(from, what, d) || Frost.Message(from, what, d) || Mountain.Message(from, what, d) || Titans.Message(from, what, d)) return;
             else if (Beasts.Message(from, what, d) || Rebels.Message(from, what, d) || Ape.Message(from, what, d) || Dungeon.Message(from, what, d) || Games.Message(from, what, d) || Extra.Message(from, what, d) || NewGames.Message(from, what, d)) return;

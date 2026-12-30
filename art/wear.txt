@@ -29,3 +29,15 @@ cape|candy|Candy cape|500|FB97B2|0.12|0.45|none|000000|000000
 cape|rainbow|Rainbow cape|800|97BFE4|0.35|0.45|none|000000|000000
 cape|tm|TM cape|0|D9A83A|0.35|0.45|none|000000|000000
 cape|scout|SCOUT cape|0|00E02A|0.12|0.45|none|000000|000000
+cape|paw|Doggo paw cape|600|9E6E43|0.12|0.45|none|000000|000000
+cape|toxic|Toxic cape|1000|345930|0.7|0.45|none|000000|000000
+cape|crystal|Crystal cape|1200|643889|0.4|0.45|none|000000|000000
+cape|rose|Rose cape|800|623030|0.15|0.45|none|000000|000000
+cape|angel|Angel cape|2000|E9EBE8|0.2|0.45|none|000000|000000
+cape|skull|Skull cape|1200|303031|0.2|0.45|none|000000|000000
+cape|web|Spider web cape|1000|303030|0.3|0.45|none|000000|000000
+cape|forest|Forest cape|600|598775|0.12|0.45|none|000000|000000
+cape|racing|Racing cape|800|CF3038|0.12|0.45|none|000000|000000
+cape|heart|Heart cape|500|B84069|0.2|0.45|none|000000|000000
+cape|camo|Camouflage cape|500|596239|0.08|0.45|none|000000|000000
+cape|night|Mountain night cape|1000|303A64|0.35|0.45|none|000000|000000

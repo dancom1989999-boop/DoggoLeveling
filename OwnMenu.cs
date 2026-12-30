@@ -35,6 +35,7 @@ namespace DoggoLeveling
             var menu = ModMenu.Menu(ModInfo.Guid, ModInfo.Name).Description("Level up by killing titans.").HideAutoConfig()
                 .Status(() => $"Level {Progress.Level}   {Progress.Get("coins"):N0} coins");       // always in view at the top
             Home(menu, menu.Page("home", "Home"));
+            ChatPage(menu.Page("chat", "Chat"));
             GamesPage(menu.Page("games", "Games"));
             JoinPage(menu.Page("join", "Join a game"));
             BossesPage(menu.Page("bosses", "Bosses"));
@@ -1322,10 +1323,27 @@ namespace DoggoLeveling
                 .Choice("While holding", Buttons.Names, use.Hold).Inputs(ChoiceInput.Cycle | ChoiceInput.Dropdown).Id("Hold_" + name).Tip("None = just the button.")
                 .KeyBindName("Keyboard key", use.Key).Id("Key_" + name);
 
+        private static void ChatPage(PageBuilder p)
+        {
+            p.Text(Chat.History).Id("ChatText")
+                .Text(() => Small(!Photon.Pun.PhotonNetwork.InRoom ? "You are in no server." : $"{Chat.Readers()} other player(s) here can read this. Only players with DoggoLeveling can.")).Id("ChatWho")
+                .Separator()
+                .TextField("Your message", () => Chat.Draft, s => Chat.Draft = s ?? "").MaxLength(Chat.Longest).Id("ChatDraft").When(() => Chat.On.Value)
+                .Trigger("Send your message", () => Chat.Write(Chat.Draft), "Send").When(() => Chat.On.Value).EnabledWhen(() => Chat.Draft.Trim() != "", "Write something first");
+            p.Header("Quick messages").When(() => Chat.On.Value);
+            foreach (var q in Chat.Quick) { string s = q; p.Trigger(s, () => Chat.Write(s), "Send").Id("Quick_" + s).When(() => Chat.On.Value); }
+            p.Header("Settings")
+                .Toggle("Chat", Chat.On).Id("ChatOn").Tip("Off = you see no messages and send none.")
+                .Text(Small("Messages are written by other players. Never tell anyone your real name, address, school or passwords. Mute whoever annoys you: pick them below."));
+            p.List("Players", () => Photon.Pun.PhotonNetwork.InRoom ? Array.FindAll(Photon.Pun.PhotonNetwork.PlayerListOthers, Chat.Reads) : new Photon.Realtime.Player[0], x => Chat.Plain(Plugin.Clean(x.NickName), 20) + (Chat.Muted(x) ? "  (muted)" : ""))
+                .Action("Mute", Chat.Mute, EntryFlags.None, x => !Chat.Muted(x)).Action("Hear again", Chat.Mute, EntryFlags.None, Chat.Muted).End().Id("ChatPlayers");
+        }
+
         private static void Settings(PageBuilder p)
         {
             Banner(p, "settings");
             p.Toggle("Pop-up messages", Progress.Messages).Tip("Level-ups, challenges and awards on your screen while you play.")
+                .Toggle("Small messages too", Notice.All).Tip("The number of every hit, what you switched on or off, and so on.")
                 .Float("Loudness of this mod's sounds", Sfx.Volume, 0f, 1f, 0.1f, "0.0").Tip("Bosses, paintball, flags and the shop. 0 = silent.");
             p.Header("Updates")
                 .Toggle("Get new versions by itself", Updater.Wanted, Updater.Set).Id("AutoUpdate").Tip("When the game starts it looks on the GitHub page of this mod. A newer version is loaded in the background and used the next time you start the game. Nothing about you is sent.")

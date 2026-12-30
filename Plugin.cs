@@ -196,6 +196,7 @@ namespace DoggoLeveling
             try { NewGames.Tick(); Arms.StopBuzz(); } catch (Exception e) { Safe.WarnOnce("party", "new games: " + e); }
             try { Extra.Tick(); } catch (Exception e) { Safe.WarnOnce("extra", "quests and looks: " + e); }
             try { Pets.Tick(); } catch (Exception e) { Safe.WarnOnce("pets", "pets: " + e); }
+            try { Notice.Tick(); } catch (Exception e) { Safe.WarnOnce("notice", "messages: " + e); }
             if (Time.unscaledTime < nextSlow) return;
             nextSlow = Time.unscaledTime + 0.5f;
             try { FairPlay.SlowTick(); } catch (Exception e) { Safe.WarnOnce("fairplay-slow", "leaderboard: " + e); }
@@ -206,6 +207,7 @@ namespace DoggoLeveling
             try { Skins.Tick(); } catch (Exception e) { Safe.WarnOnce("skins", "grips and handles: " + e); }
             try { Wear.Tick(); } catch (Exception e) { Safe.WarnOnce("wear", "blades and capes: " + e); }
             try { Tidy.SlowTick(); } catch (Exception e) { Safe.WarnOnce("tidy", "names and swords: " + e); }
+            try { Chat.SlowTick(); } catch (Exception e) { Safe.WarnOnce("chat", "chat: " + e); }
             try { Admin.SlowTick(); } catch (Exception e) { Safe.WarnOnce("admin", "admin: " + e); }
             try { Spawner.SlowTick(); Games.SlowTick(); } catch (Exception e) { Safe.WarnOnce("games", "games: " + e); }
         }
@@ -235,16 +237,16 @@ namespace DoggoLeveling
         internal static void Say(string msg, bool warn = false)
         {
             Safe.Log?.LogInfo(msg);
+            if (!warn && Notice.All != null && !Notice.All.Value && Notice.Small(msg)) return;       // the menu shows it already
             AoQMM.ModMenu.Toast(msg, warn ? AoQMM.ToastKind.Warning : AoQMM.ToastKind.Success);
         }
 
         /// <summary>In your view while you play, or in the menu while that is open.</summary>
         internal static void Show(string msg)
         {
+            if (Notice.All != null && !Notice.All.Value && Notice.Small(msg)) return;
             if (AoQMM.ModMenu.IsOpen) { AoQMM.ModMenu.Toast(msg); return; }
-            var pm = PlayerManager.instance;
-            var sp = pm != null && pm.scorePopup != null ? pm.scorePopup.GetComponent<ScorePopup>() : null;
-            if (sp != null) sp.DisplayMessage(msg);
+            Notice.Add(msg);
         }
 
         private static readonly System.Text.RegularExpressions.Regex Tags = new System.Text.RegularExpressions.Regex("<[^>]*>");

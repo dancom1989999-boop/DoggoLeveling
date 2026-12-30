@@ -61,6 +61,7 @@ namespace DoggoLeveling
                 if (PerkLevels == 0) return;
                 if (UsePerks.Value) Plugin.Say(FairPlay.PerkWarning, true); else Plugin.Say(ScoreGuard.Engaged ? "Perks are off" : "Perks are off. Kills count for the leaderboard in 30 seconds");
             };
+            Notice.Init();
             Messages = Plugin.Cfg.Bind("Progress", "ShowMessages", true, "Show levels, finished challenges and achievements while you play.");
             fAbnormal = Safe.Field(typeof(TitanAI), "abnormal");
             fAbnormalMulti = Safe.Field(typeof(TitanAI_Multi), "abnormal");

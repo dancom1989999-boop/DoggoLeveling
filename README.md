@@ -13,6 +13,13 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Games, Bosses, Shop, Pets, Awards and Settings.
 3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. Delete any older DoggoLeveling folder there, so there is only one copy.
 
+## New in 1.79.0
+
+- **Chat.** Write to everyone in your server who has DoggoLeveling, on PC and Quest. Menu: Chat. There is a keyboard to type with, and twelve quick messages for when you have no time. New messages show at the lower left while you play. You can switch the chat off, and mute one player until you leave the server. Messages are sent through the game's own server, only to players in it, and nothing is saved. They are written by other players, so never tell anyone your real name, address or passwords.
+- **Twelve new capes in the shop:** Doggo paw, Toxic, Crystal, Rose, Angel, Skull, Spider web, Forest, Racing, Heart, Camouflage and Mountain night. 500 to 2,000 coins.
+- **Messages are easier to read.** A dark card with large letters a little above the middle of your view. Gold is for coins, levels and wins, red means careful, blue is the rest. At most three at once, and nothing hides them.
+- **Fewer messages.** The number of every hit, what you just switched on or off, checkpoints, who knocked out somebody else and so on are gone. If you want them back: Small messages too, in the settings (Quest: Chat, Quick messages).
+
 ## New in 1.78.1
 
 - **The Beast Titan has no health bar over his head anymore.** How much health he has left is still in the menu, under Bosses.
@@ -745,7 +752,7 @@ In the Shop, 250 coins each: 3 grips, 5 handle patterns and 15 named handles fro
 The custom handles show for players with DoggoLeveling; others see a plain handle in that colour, or your normal grip.
 
 ## Blades and capes
-In the Shop: 14 custom blades (ice, fire, lava, thunder, shadow, galaxy and more, with flames, mist or sparks) for 800 to 3,000 coins and 14 custom capes for
+In the Shop: 14 custom blades (ice, fire, lava, thunder, shadow, galaxy and more, with flames, mist or sparks) for 800 to 3,000 coins and 26 custom capes for
 500 to 2,000. They are only for looks. Players with DoggoLeveling 1.26 or newer see each other's; everyone else sees your normal blades and cape.
 
 ## Sounds
