@@ -18,33 +18,40 @@ namespace DoggoLeveling
     internal static class Eren
     {
         internal const string Name = "Attack Titan", Stat = "eren", Credit = "Attack Titan: model, textures, animations and sounds by the makers of Attack on Quest, used with their permission.";
-        internal const int Rest = 0, Guard = 1, Walk = 2, Run = 3, Limp = 4, Hook = 5, Heel = 6, Spin = 7, Jump = 8, Stomp = 9, Sweep = 10, Roar = 11, Downed = 12, Killed = 13;
+        internal const int Rest = 0, Guard = 1, Walk = 2, Run = 3, Limp = 4, Hook = 5, Heel = 6, Spin = 7, Jump = 8, Stomp = 9, Sweep = 10, Roar = 11, Downed = 12, Killed = 13,
+            Combo = 14, Upper = 15, Charge = 16, Hammer = 17, Overheat = 18, Rapid = 19, Back = 20, SideL = 21, SideR = 22;
         private const int Off = 0, Coming = 1, One = 2, Angry = 3, Two = 4, Over = 5;
         private const int VRoar = 0, VHurt = 1, VKill = 2, VBreak = 3;
-        private const int Limps = 1, Runs = 2;                       // what else the host says about how he goes
+        private const int Runs = 2;                       // what else the host says about how he goes
 
         // ---- the numbers, the same as in eren.c ----
-        private const float Health = 12000f, AngryAt = 0.5f, CoversAt = 0.25f, CutsOff = 1000f, Adds = 2500f, LegsRest = 10f, Cooldown = 3.2f, CooldownAngry = 2.2f, SeesFar = 120f, Forgets = 250f, NearStop = 9f;
-        private const float Stays = 3.6f, StaysFor = 2.5f, ShockAt = 1f, ShockWide = 9f, BlowWide = 0.9f;
-        private static readonly float[] Lasts = { 0f, 0f, 0f, 0f, 0f, 1.5f, 1.9f, 1.7f, 3f, 2.2f, 3.6f, 4f, 8.5f, 1e9f };
-        private static readonly float[] Into = { 0.4f, 0.3f, 0.35f, 0.35f, 0.5f, 0.15f, 0.15f, 0.15f, 0.2f, 0.2f, 0.15f, 0.4f, 0.25f, 0.3f };
+        private const float Health = 4500f /* the first fight: what his nape can take */, FireHealth = 9000f /* the second one: what his back can take */;
+        private const float Balance = 3500f /* so much in cuts anywhere, and he falls */, LegTimes = 1.6f, UpRest = 6f, NapeFrom = 2.3f, NapeTo = 9f, BackFrom = 1f, BackTo = 7.2f, GetsUp = 8.6f;
+        private const float HeatMost = 2f /* so many great blows */, HeatCuts = 3000f /* this much in cuts is one of them */, Cooldown = 2.6f, CooldownFire = 1.5f, SeesFar = 120f, Forgets = 250f, NearStop = 9f;
+        private const float ShockAt = 1f, ShockWide = 9f, HammerAt = 1.12f, HammerWide = 5.5f, WaveWide = 17f, WaveFire = 28f, Ignites = 1.05f, BlowWide = 0.9f;
+        private static readonly Vector3 backAt = new Vector3(0.1f, 0.26f, -2f);      // between his shoulder blades
+        private static readonly float[] Lasts = { 0f, 0f, 0f, 0f, 0f, 1.75f, 1.9f, 1.7f, 3f, 2.2f, 3.6f, 4f, 11.4f, 1e9f, 2.25f, 1.75f, 2.2f, 2.6f, 8.4f, 3.7f, 0.95f, 0.95f, 0.95f };
+        private static readonly float[] Into = { 0.45f, 0.35f, 0.4f, 0.35f, 0.5f, 0.18f, 0.18f, 0.18f, 0.2f, 0.22f, 0.18f, 0.35f, 0.2f, 0.3f, 0.15f, 0.18f, 0.2f, 0.22f, 0.2f, 0.15f, 0.12f, 0.12f, 0.12f };
         private static readonly float[] Speed = { 0f, 0f, 9.85f, 28f, 8.5f };
         private static float Rate(int m) => m == Run ? 0.757f : 1f;
         private struct Blow { internal int Move, A, B; internal float From, To; internal Blow(int m, int a, int b, float f, float t) { Move = m; A = a; B = b; From = f; To = t; } }
         // what of him hits you in each blow (numbers of the touch shapes), from when to when
         private static readonly Blow[] Blows =
         {
-            new Blow(Hook, 7, 8, 0.33f, 0.85f), new Blow(Heel, 3, 4, 0.75f, 1.25f), new Blow(Spin, 3, 4, 0.5f, 1.1f), new Blow(Jump, 3, 4, 1.45f, 2.05f), new Blow(Jump, 0, 1, 1.45f, 2.05f),
+            new Blow(Hook, 10, 11, 0.55f, 1f), new Blow(Combo, 7, 8, 0.26f, 0.46f), new Blow(Combo, 10, 11, 0.74f, 1f), new Blow(Combo, 7, 8, 1.22f, 1.52f), new Blow(Upper, 10, 11, 0.54f, 0.92f),
+            new Blow(Charge, 9, 13, 0.55f, 1.45f), new Blow(Charge, 12, 4, 0.55f, 1.45f), new Blow(Hammer, 8, 11, 0.98f, 1.25f), new Blow(Rapid, 7, 8, 0.32f, 0.5f), new Blow(Rapid, 10, 11, 0.62f, 0.78f), new Blow(Rapid, 7, 8, 0.9f, 1.06f),
+            new Blow(Rapid, 10, 11, 1.18f, 1.34f), new Blow(Rapid, 7, 8, 1.46f, 1.62f), new Blow(Rapid, 10, 11, 2.3f, 2.78f),
+            new Blow(Heel, 3, 4, 0.75f, 1.25f), new Blow(Spin, 3, 4, 0.5f, 1.1f), new Blow(Jump, 3, 4, 1.45f, 2.05f), new Blow(Jump, 0, 1, 1.45f, 2.05f),
             new Blow(Stomp, 3, 4, 0.8f, 1.1f), new Blow(Sweep, 0, 1, 0.35f, 1.85f)
         };
         private static readonly string[] Files = { "erenroar", "erenroar", "erenroar", "erenbreak" };
         private static readonly float[] Pitch = { 1f, 1.3f, 1.12f, 1f }, Loud = { 1f, 0.6f, 0.8f, 1f };
 
         // ---- what is in the pack ----
-        private sealed class Move { internal int Frames; internal float Ends; internal bool Loop; internal Vector3[] Hip; internal float[] Goes; internal Quaternion[] Turn; }
+        private sealed class Move { internal int Frames; internal float Ends; internal bool Loop; internal Vector3[] Hip; internal Vector2[] Goes; internal Quaternion[] Turn; }
         private sealed class Cap { internal int Bone, Limb; internal Vector3 A, B; internal float R; }
         private const int Parts = 3;                                 // his body, his face, his hair
-        private const int Hips = 0, Head = 1, LHand = 6, LLeg = 10, RLeg = 11, LFoot = 12, RFoot = 13, Chest = 14, Neck = 15;
+        private const int Hips = 0, Head = 1, LFore = 4, RFore = 5, LHand = 6, RHand = 7, LUpLeg = 8, RUpLeg = 9, LLeg = 10, RLeg = 11, LFoot = 12, RFoot = 13, Chest = 14, Neck = 15;
         private static int bones; private static int[] parent, key; private static Vector3[] restAt; private static Quaternion[] restTurn;
         private static Cap[] caps; private static Vector3 napeAt; private static Move[] moves; private static float fps; private static Mesh mesh;
         private static bool read, broken;
@@ -72,11 +79,11 @@ namespace DoggoLeveling
                 for (int m = 0; m < moves.Length; m++)
                 {
                     var o = moves[m] = new Move { Frames = r.ReadInt32(), Ends = r.ReadSingle(), Loop = r.ReadInt32() != 0 };
-                    o.Hip = new Vector3[o.Frames]; o.Goes = new float[o.Frames]; o.Turn = new Quaternion[o.Frames * bones];
+                    o.Hip = new Vector3[o.Frames]; o.Goes = new Vector2[o.Frames]; o.Turn = new Quaternion[o.Frames * bones];
                     for (int f = 0; f < o.Frames; f++)
                     {
-                        o.Hip[f] = V3(r); r.ReadSingle();
-                        o.Goes[f] = r.ReadSingle();                  // how far this move has carried him by now
+                        o.Hip[f] = V3(r);
+                        o.Goes[f] = new Vector2(r.ReadSingle(), r.ReadSingle());                  // how far this move has carried him by now
                         for (int i = 0; i < bones; i++) o.Turn[f * bones + i] = new Quaternion(r.ReadInt16() / 32767f, r.ReadInt16() / 32767f, r.ReadInt16() / 32767f, r.ReadInt16() / 32767f);
                     }
                 }
@@ -97,12 +104,12 @@ namespace DoggoLeveling
             return read = true;
         }
 
-        private static readonly Material[] looks = new Material[Parts];
-        private static readonly string[] Pictures = { "eren_body.jpg", "eren_face.jpg", "eren_hair.jpg" }, Bumps = { "eren_body_n.jpg", "eren_face_n.jpg", null };
+        private static readonly Material[] looks = new Material[Parts + 2];
+        private static readonly string[] Pictures = { "eren_body.jpg", "eren_face.jpg", "eren_hair.jpg", "eren_body_fire.jpg", "eren_face_fire.jpg" }, Bumps = { "eren_body_n.jpg", "eren_face_n.jpg", null, "eren_body_n.jpg", "eren_face_n.jpg" };
         /// <summary>The same materials as the original: the game's lit shader with his picture and its bumps, so the light of the map falls on him like on the other titans.</summary>
         private static bool Painted()
         {
-            for (int i = 0; i < Parts; i++)
+            for (int i = 0; i < Parts + 2; i++)                      // the last two: his skin while he burns
             {
                 if (looks[i] != null) continue;
                 var t = Forest.Picture(Pictures[i]);
@@ -119,7 +126,9 @@ namespace DoggoLeveling
                 {
                     var b = Bumps[i] != null ? Forest.Picture(Bumps[i]) : null;
                     if (b != null && m.HasProperty("_BumpMap")) { m.SetTexture("_BumpMap", b); m.SetFloat("_BumpScale", 1f); m.EnableKeyword("_NORMALMAP"); }
-                    m.SetFloat("_Glossiness", i == 2 ? 0.15f : 0.4f); m.SetFloat("_Metallic", 0f);
+                    m.SetFloat("_Glossiness", i == 2 ? 0.15f : i > 2 ? 0.3f : 0.42f); m.SetFloat("_Metallic", 0f);
+                    var g = i > 2 ? Forest.Picture(i == 3 ? "eren_body_glow.jpg" : "eren_face_glow.jpg") : null;      // the fire in his skin shines by itself
+                    if (g != null && m.HasProperty("_EmissionMap")) { m.SetTexture("_EmissionMap", g); m.SetColor("_EmissionColor", Color.white); m.EnableKeyword("_EMISSION"); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive; }
                 }
                 looks[i] = m;
             }
@@ -131,7 +140,10 @@ namespace DoggoLeveling
         private static float phaseAt, actAt, health, most, part01, yaw, heard, nextSend, nextFull, quiet, nextAttack, nextTarget, nextWay, lastHurt, legsSafe, nextGrunt;
         private static Vector3 pos, home, way;                       // what the host says
         private static bool walking, hunting, leads, soon;
-        private static readonly float[] worn = new float[2];
+        private static float worn, heat, nextDodge, angryUntil;
+        private static int lastBlow = -1, chain = -1, angryAt; private static bool roared;      // angryAt: whom he is after because that one hurt him
+        private static float burn, nextFlame, shoveAgain, toldOnly; private static bool burning; private static int flameTurn;
+        private static Vector3 shoved; private static SkinnedMeshRenderer skin;
         // what I see
         private static GameObject root; private static Transform[] bone; private static AudioSource mouthpiece, voice;
         private static Vector3 shown, hipWas, hipNow; private static float syaw, moveTime, blendAt, blendFor, oldTime, headWeight, safeUntil, nextThrown, nextSteam;
@@ -143,16 +155,19 @@ namespace DoggoLeveling
         internal static bool Is(Collider c) => root != null && c != null && c.transform.IsChildOf(root.transform);
         private static int Me => PhotonNetwork.InRoom ? PhotonNetwork.LocalPlayer.ActorNumber : 1;
         private static bool Fights => phase == One || phase == Two;
-        private static bool IsDown => act == Downed;
-        private static float Quick => (Frost.Hard ? 1.2f : 1f) * (phase == Two ? 1.15f : 1f);
+        private static bool IsDown => act == Downed || act == Overheat;
+        private static float ActTime => Time.time - actAt;
+        private static bool NapeOpen => phase == One && act == Downed && ActTime > NapeFrom && ActTime < NapeTo;
+        private static bool BackOpen => phase == Two && act == Overheat && ActTime > BackFrom && ActTime < BackTo;
+        private static float Quick => (Frost.Hard ? 1.2f : 1f) * (phase == Two ? 1.2f : 1f);
         private static float YawOf(Vector3 v) => Mathf.Atan2(v.x, v.z) * Mathf.Rad2Deg;
         private static Vector3 Ahead(float y) => Quaternion.Euler(0f, y, 0f) * Vector3.forward;
         private static float Flat(Vector3 a, Vector3 b) => new Vector2(a.x - b.x, a.z - b.z).magnitude;
         private static Vector3 Nape => bone[key[Neck]].TransformPoint(napeAt);
-        /// <summary>Where a move is after this long: when he is down he stays there for a while.</summary>
-        private static float ClockOf(int m, float t) => m != Downed ? t * Rate(m) : t < Stays ? t : t < Stays + StaysFor ? Stays : t - StaysFor;
+        private static Vector3 BackPoint => bone[key[Chest]].TransformPoint(backAt);
+        private static float ClockOf(int m, float t) => t * Rate(m);
 
-        internal static void Clear() { phase = Off; act = playing = voiceNow = -1; flags = 0; root = null; bone = null; leads = hunting = walking = false; }      // a new level: the objects are gone
+        internal static void Clear() { phase = Off; act = playing = voiceNow = -1; flags = 0; root = null; bone = null; leads = hunting = walking = burning = false; burn = 0f; shoved = Vector3.zero; skin = null; }      // a new level: the objects are gone
         private static void Remove()
         {
             if (root != null) Object.Destroy(root);
@@ -164,9 +179,11 @@ namespace DoggoLeveling
         internal static string Status()
         {
             if (phase == Coming) return "The Attack Titan is coming!";
-            if (phase == Angry) return "The Attack Titan is angry now!";
+            if (phase == Angry) return "The Attack Titan gets up again. He is on fire!";
             if (!Fights) return "He is not here.";
-            return $"Attack Titan: {Mathf.CeilToInt(100f * part01)}% health left. " + (IsDown ? "He is down! Cut his nape!" : (flags & Limps) != 0 ? "He covers his nape. Cut his legs!" : "Cut his legs until he falls.");
+            int h = Mathf.CeilToInt(100f * part01);
+            return phase == One ? $"Attack Titan: his nape {h}%. " + (NapeOpen ? "He is down! Cut his nape!" : "Cut him until he loses his balance.")
+                : $"Attack Titan, burning: {h}% health left. " + (BackOpen ? "He is too hot! Cut his glowing back!" : "His great blows make him too hot.");
         }
 
         // ---- the menu ----
@@ -185,7 +202,7 @@ namespace DoggoLeveling
             Ways.Mine = Is; Ways.Clear();
             most = health = Health * Frost.Size();
             part01 = 1f; target = -1; lastHurt = -100f; nextWay = legsSafe = 0f;
-            worn[0] = worn[1] = 0f;
+            worn = heat = angryUntil = 0f; lastBlow = chain = -1; roared = false;
             nextAttack = Time.time + 6f;
             Next(Coming);
             Do(Roar);
@@ -222,13 +239,18 @@ namespace DoggoLeveling
             if (what < 0) { Say(VRoar); Plugin.Say("He is coming for you"); soon = true; return; }
             if (act >= 0) { Plugin.Say("Wait until he is done", true); return; }
             nextAttack = Time.time + Cooldown + 2f;
+            chain = -1;
             Do(what);
         }
 
         // ---- the host ----
 
         private static void Next(int to) { phase = to; phaseAt = Time.time; soon = true; }
-        private static void Do(int what) { act = what; actAt = Time.time; cues = 0; soon = true; }
+        private static void Do(int what)
+        {
+            if (phase == Two && (what == Hammer || what == Charge || what == Rapid || what == Jump)) heat += what == Rapid ? 1.5f : 1f;      // great blows heat him
+            act = what; actAt = Time.time; cues = 0; soon = true;
+        }
         private static void Say(int what) { Link.SendOwn("eren", 3, what); Speaks(what); }
         private static void Tell(bool sure)
         {
@@ -236,7 +258,7 @@ namespace DoggoLeveling
             soon = false;
             nextSend = t + 0.125f;
             heard = t;
-            var f = new[] { phase, pos.x, pos.y, pos.z, yaw, act, act >= 0 ? t - actAt : 0f, part01, flags, hunting ? target : -1, walking ? 1f : 0f, 0f, t - phaseAt, most };
+            var f = new[] { phase, pos.x, pos.y, pos.z, yaw, act, act >= 0 ? t - actAt : 0f, part01, flags, hunting ? target : -1, walking ? 1f : 0f, phase == Two ? Mathf.Clamp01(heat / HeatMost) : Mathf.Clamp01(worn / (Balance * Frost.Size())), t - phaseAt, most };
             if (sure) Link.SendOwn("eren", 0, f); else Link.SendFast("eren", 0, f);
         }
 
@@ -245,9 +267,20 @@ namespace DoggoLeveling
             float t = Time.time;
             if (!leads) { leads = true; health = part01 * most; home = pos; nextAttack = t + 3f; legsSafe = 0f; Ways.Mine = Is; Ways.Clear(); }      // the old host has left: I go on from what I have seen
             if (act >= 0) Carry(dt);
-            if (act >= 0 && t - actAt > Lasts[act]) { if (act == Downed) { legsSafe = t + LegsRest; nextAttack = t + 1.5f; } act = -1; soon = true; }
+            if (act >= 0 && t - actAt > Lasts[act])
+            {
+                int done = act;
+                act = -1; soon = true;
+                if (done == Downed || done == Overheat) { legsSafe = t + UpRest; worn = heat = 0f; nextAttack = t + 1.2f; }
+                else if (phase == Two && heat >= HeatMost) { heat = 0f; chain = -1; walking = false; Do(Overheat); Say(VBreak); Link.Announce("He is too hot! Cut his glowing back!"); }
+            }
             if (phase == Coming) { if (t - phaseAt > 4.2f) Next(One); }
-            else if (phase == Angry) { walking = false; if (act < 0) { Next(Two); nextAttack = t + 1f; } }
+            else if (phase == Angry)                                 // he gets up, roars, and burns
+            {
+                walking = false;
+                if (act < 0 && !roared) { roared = true; Do(Roar); }
+                else if (act < 0) { most = health = FireHealth * Frost.Size(); part01 = 1f; heat = 0f; Next(Two); nextAttack = t + 0.6f; }
+            }
             else if (Fights) Hunt(t, dt);
             pos.y = Mathf.MoveTowards(pos.y, Frost.Ground(pos, pos.y), 12f * dt);
             if (t > nextFull) { nextFull = t + 3f; Tell(true); }
@@ -257,26 +290,55 @@ namespace DoggoLeveling
         /// <summary>A blow takes him along.</summary>
         private static void Carry(float dt)
         {
-            float b = Time.time - actAt, a = Mathf.Max(0f, b - dt), d = Gone(act, ClockOf(act, b)) - Gone(act, ClockOf(act, a));
-            if (d > 1e-4f) pos = Ways.Step(pos, pos + Ahead(yaw) * d);
+            float b = Time.time - actAt, a = Mathf.Max(0f, b - dt);
+            var d = Gone(act, ClockOf(act, b)) - Gone(act, ClockOf(act, a));
+            if (d.sqrMagnitude > 1e-8f) pos = Ways.Step(pos, pos + Quaternion.Euler(0f, yaw, 0f) * new Vector3(d.x, 0f, d.y));
         }
-        private static float Gone(int m, float time)
+        /// <summary>How far this move has carried him by now: x to his side, y ahead.</summary>
+        private static Vector2 Gone(int m, float time)
         {
             var o = moves[m];
             float f = Mathf.Clamp(time * fps, 0f, o.Frames - 1.001f);
             int a = (int)f;
-            return Mathf.Lerp(o.Goes[a], o.Goes[a + 1], f - a);
+            return Vector2.Lerp(o.Goes[a], o.Goes[a + 1], f - a);
         }
         private static int Rolls(int n) => UnityEngine.Random.Range(0, n);
 
-        /// <summary>Which blow is right for somebody there. -1 = none, he has to come closer.</summary>
+        private static readonly List<int> maybe = new List<int>();
+        private static void May(int m, int times) { for (int i = 0; i < times; i++) maybe.Add(m); }
+        /// <summary>Which blow is right for somebody there. -1 = none, he has to come closer. Not the same one twice in a row, if he has a choice.</summary>
         private static int BlowFor(float far, float high, float side)
         {
-            if (far < 8f && high < 7f) return Mathf.Abs(side) < 60f && Rolls(3) != 0 ? Stomp : Sweep;
-            if (Mathf.Abs(side) > 40f) return far < 11f && high < 6f ? Sweep : -1;
-            if (far < 17f) return high < 6f ? (Rolls(2) != 0 ? Stomp : Sweep) : Rolls(3) == 0 ? Hook : Rolls(2) != 0 ? Heel : Spin;
-            if (far < 21f) return Rolls(2) != 0 ? Spin : Heel;
-            if (far < 34f && high < 28f && (flags & Limps) == 0) return Jump;
+            bool hot = phase == Two;
+            maybe.Clear();
+            if (Mathf.Abs(side) > 45f) { if (far < 11f && high < 7f) { May(Sweep, 2); May(Mathf.Abs(side) > 100f ? Back : side > 0f ? SideL : SideR, 1); } }
+            else if (high < 6f)
+            {
+                if (far < 8f) { May(Stomp, 2); May(Sweep, 1); May(Back, 1); }
+                else if (far < 17f) { May(Hammer, hot ? 3 : 2); May(Sweep, 1); May(Stomp, 1); }
+                else if (far < 36f) { May(Charge, hot ? 3 : 1); May(Jump, 1); if (hot && far < 24f) May(Hammer, 2); }
+            }
+            else if (high < 28f)
+            {
+                if (far < 17f) { May(Combo, hot ? 1 : 2); May(Hook, 1); if (high > 13f) May(Upper, 2); May(Heel, 1); May(Spin, 1); if (hot) May(Rapid, 3); }
+                else if (far < 23f) { May(Hook, 1); May(Heel, 1); May(Combo, 1); if (hot) May(Rapid, 2); }
+                else if (far < 36f) { May(Charge, hot ? 3 : 1); May(Jump, 2); }
+            }
+            if (maybe.Count == 0) return -1;
+            int b = maybe[Rolls(maybe.Count)];
+            for (int i = 0; i < 4 && b == lastBlow; i++) b = maybe[Rolls(maybe.Count)];
+            return b;
+        }
+        /// <summary>What he likes to do right after a blow that he has just done. -1 = nothing.</summary>
+        private static int FollowUp(int b, float far, float high)
+        {
+            if (Rolls(100) >= (phase == Two ? 55 : 35)) return -1;
+            if (b == Hook && high > 6f && far < 17f) return Rolls(2) != 0 ? Upper : Combo;
+            if (b == Charge && far < 22f) return high < 6f ? Hammer : phase == Two ? Rapid : Hook;
+            if (b == Stomp && far < 17f) return high < 6f ? Sweep : Upper;
+            if (b == Upper && far < 18f && high > 6f) return Spin;
+            if ((b == SideL || b == SideR) && far < 20f) return high < 6f ? Hammer : Hook;
+            if (b == Back && far < 36f) return Charge;
             return -1;
         }
 
@@ -286,35 +348,46 @@ namespace DoggoLeveling
             if (t > nextTarget)
             {
                 nextTarget = t + 1f;
-                float whole = Health * Frost.Size();
+                float whole = (phase == Two ? FireHealth : Health) * Frost.Size();
                 if (health > 0f && Mathf.Abs(whole - most) > 1f) { health = Mathf.Max(1f, health * whole / most); most = whole; soon = true; }      // someone came or left
                 target = -1;
                 float near = 1e9f;
                 foreach (var kv in Games.Places())
                 {
                     if (!Frost.Sees(PhotonNetwork.CurrentRoom.GetPlayer(kv.Key)) || Gym.Contains(kv.Value) || kv.Key == Me && StaticVariables.killed) continue;
-                    if (Flat(kv.Value, pos) < near) { near = Flat(kv.Value, pos); target = kv.Key; }
+                    float d = Flat(kv.Value, pos) - (kv.Key == angryAt && t < angryUntil ? 45f : 0f);      // the nearest one, but whoever hurts him counts as close
+                    if (d < near) { near = d; target = kv.Key; }
                 }
             }
             var head = Vector3.zero; Vector3 to;
             bool have = target >= 0 && Place(target, out head), around = false;
             int had = flags;
-            float far = have ? Flat(head, pos) : 1e9f, turn = Titans.BossTurn * (phase == Two ? 1.6f : 1.3f), side = have ? Mathf.DeltaAngle(yaw, YawOf(head - pos)) : 0f;
+            float far = have ? Flat(head, pos) : 1e9f, turn = Titans.BossTurn * (phase == Two ? 1.7f : 1.35f), side = have ? Mathf.DeltaAngle(yaw, YawOf(head - pos)) : 0f;
             if (hunting) { if (far > Forgets && t > lastHurt + 10f) hunting = false; }
             else if (have && (far < SeesFar && (t - phaseAt < 6f || Mathf.Abs(side) < 90f) || t < lastHurt + 3f)) { hunting = true; nextAttack = Mathf.Max(nextAttack, t + 1.5f); }
             if (IsDown) return;
-            flags = phase == Two && part01 < CoversAt ? Limps : 0;
+            flags = 0;
             if (hunting && have)
             {
                 to = head;
-                bool aims = act < 0 || (act == Hook || act == Heel || act == Spin) && t - actAt < 0.35f || act == Jump && t - actAt < 1.2f || act == Stomp && t - actAt < 0.5f;
+                bool aims = act < 0 || (act == Hook || act == Heel || act == Spin || act == Combo || act == Upper || act == Charge) && t - actAt < 0.42f || act == Rapid && t - actAt < 2.1f || act == Hammer && t - actAt < 0.8f || act == Jump && t - actAt < 1.2f || act == Stomp && t - actAt < 0.5f;
                 if (aims && far > 3f) yaw = Mathf.MoveTowardsAngle(yaw, act < 0 && far > 34f ? Ways.Steer(pos, Ways.Corner(0, pos, head), out around) : YawOf(head - pos), turn * dt);
                 if (act < 0 && t > nextAttack)
                 {
-                    int b = BlowFor(far, head.y - 1.6f - pos.y, side);
-                    if (b >= 0) { nextAttack = t + Lasts[b] + (phase == Two ? CooldownAngry : Cooldown) / Quick; Do(b); return; }
+                    float high = head.y - 1.6f - pos.y;
+                    bool linked = chain >= 0;
+                    int b = linked ? chain : BlowFor(far, high, side);
+                    chain = -1;
+                    if (b >= 0)
+                    {
+                        lastBlow = b;
+                        nextAttack = t + Lasts[b] + (phase == Two ? CooldownFire : Cooldown) * UnityEngine.Random.Range(0.7f, 1.3f) / Quick;
+                        if (!linked && (chain = FollowUp(b, far, high)) >= 0) nextAttack = t + Lasts[b];
+                        Do(b);
+                        return;
+                    }
                 }
-                if ((flags & Limps) == 0 && (far > 40f || (had & Runs) != 0 && far > 24f)) flags |= Runs;
+                if (far > 40f || (had & Runs) != 0 && far > 24f) flags |= Runs;
             }
             else
             {
@@ -329,39 +402,48 @@ namespace DoggoLeveling
             pos = Forest.Around(Ways.Step(pos, pos + Ahead(yaw) * step), to, 3.5f, step);          // not through walls, and around the new trees and houses
         }
 
-        /// <summary>How much a cut into his nape counts now.</summary>
-        private static int NapeTimes => IsDown ? 3 : (flags & Limps) != 0 ? 1 : 2;
-
-        /// <summary>Somebody hit him. limb: 0 1 his legs, 2 his nape, -1 the rest. As much as you can do: there is no limit.</summary>
-        private static void Damage(int limb, float amount)
+        /// <summary>Somebody hit him. limb: 0 1 his legs, 2 his nape, 3 his back, -1 the rest. As much as you can do: there is no limit.</summary>
+        private static void Damage(int limb, float amount, int who)
         {
             float t = Time.time;
-            if (!Fights || !(amount > 0f) || limb > 2) return;
+            if (!Fights || !(amount > 0f) || limb > 3) return;
             lastHurt = t;
-            health -= limb == 2 ? amount * NapeTimes : amount;
-            part01 = Mathf.Max(0f, health / most);
+            angryAt = who; angryUntil = t + 6f;
             soon = true;
-            if (health <= 0f)
+            if (phase == One ? limb == 2 && NapeOpen : limb == 3 && BackOpen)
             {
-                Next(Over);
-                Do(Killed);
+                health -= amount;
+                part01 = Mathf.Max(0f, health / most);
+                if (health > 0f) { if (t > nextGrunt) { nextGrunt = t + 3f; Say(VHurt); } return; }
+                if (phase == Two)
+                {
+                    Next(Over);
+                    Do(Killed);
+                    Tell(true);
+                    Link.Announce("The Attack Titan is beaten!");
+                    Won();
+                    return;
+                }
+                Next(Angry);                                         // his nape is open, but he does not stay down: he gets up, and now he burns
+                roared = false; worn = 0f; chain = -1;
+                actAt = t - GetsUp;
+                cues |= 0xffff;
                 Tell(true);
-                Link.Announce("The Attack Titan is beaten!");
-                Won();
+                Say(VHurt);
+                Link.Announce("His nape is cut open. But he gets up again...");
                 return;
             }
-            if (phase == One && part01 < AngryAt)
+            if (IsDown) return;                                      // nothing else counts now
+            if (phase == Two) heat += amount / HeatCuts / Frost.Size();
+            else if (t > legsSafe)
             {
-                walking = false; worn[0] = worn[1] = 0f;
-                Next(Angry);
-                Do(Roar);
-                Link.Announce("The Attack Titan is angry! He is faster now");
-                return;
+                worn += amount * (limb == 0 || limb == 1 ? LegTimes : 1f);
+                if (worn >= Balance * Frost.Size()) { worn = 0f; chain = -1; walking = false; Do(Downed); Say(VBreak); Link.Announce("He loses his balance! Cut his nape when he is down!"); return; }
             }
-            if (limb >= 0 && limb < 2 && !IsDown && t > legsSafe)
+            if (act < 0 && t > nextDodge && hunting)                 // sometimes he steps out of the way
             {
-                worn[limb] += amount;
-                if (amount >= CutsOff || worn[limb] >= Adds) { worn[0] = worn[1] = 0f; walking = false; Do(Downed); Say(VBreak); return; }
+                nextDodge = t + 7f;
+                if (Rolls(100) < (phase == Two ? 60 : 40)) { int b = Rolls(3); Do(b == 0 ? Back : b == 1 ? SideL : SideR); lastBlow = act; chain = Rolls(2) != 0 ? FollowUp(act, 15f, 12f) : -1; nextAttack = t + 1f; }
             }
             if (t > nextGrunt) { nextGrunt = t + 6f; Say(VHurt); }
         }
@@ -389,18 +471,18 @@ namespace DoggoLeveling
                 if (!who.IsMasterClient || Games.Host || Time.time < quiet || !(d[2] is float[] f) || f.Length < 14) return true;
                 foreach (float x in f) if (!(x > -1e9f && x < 1e9f)) return true;
                 int p = (int)f[0], a = (int)f[5];
-                if (p <= Off || p > Over || a < -1 || a >= 0 && a < Hook || a > Killed || p == Over && phase == Off) return true;
+                if (p <= Off || p > Over || a < -1 || a >= 0 && a < Hook || a >= Lasts.Length || p == Over && phase == Off) return true;
                 if (!Read()) return true;
                 bool dies = p == Over && phase != Over;
                 pos = new Vector3(f[1], f[2], f[3]); yaw = f[4] % 360f;
                 if (phase == Off) { Clear(); shown = pos; syaw = yaw; }
                 float at = Time.time - Mathf.Max(0f, f[6]);
                 if (a != act || a >= 0 && Mathf.Abs(at - actAt) > 0.6f) { act = a; actAt = at; cues = 0; }
-                part01 = Mathf.Clamp01(f[7]); flags = (int)f[8] & 3; target = (int)f[9]; hunting = target >= 0; walking = f[10] > 0f; phaseAt = Time.time - f[12]; most = Mathf.Max(1f, f[13]);
+                part01 = Mathf.Clamp01(f[7]); flags = (int)f[8] & 3; worn = Mathf.Clamp01(f[11]); target = (int)f[9]; hunting = target >= 0; walking = f[10] > 0f; phaseAt = Time.time - f[12]; most = Mathf.Max(1f, f[13]);
                 phase = p; heard = Time.time; leads = false;
                 if (dies) Won();
             }
-            else if (op == 1) { if (Games.Host && d.Length > 4 && d[2] is int limb && d[3] is float amount && d[4] is Vector3 at && Frost.Sees(who) && Fine(at) && Link.Few(who, "erenhit", 4, 0.3f)) Damage(limb, amount); }
+            else if (op == 1) { if (Games.Host && d.Length > 4 && d[2] is int limb && d[3] is float amount && d[4] is Vector3 at && Frost.Sees(who) && Fine(at) && Link.Few(who, "erenhit", 6, 0.3f)) Damage(limb, amount, who.ActorNumber); }
             else if (op == 2) { if (who.IsMasterClient && !Games.Host && phase > Off) Escapes(); }
             else if (op == 3) { if (d[2] is int v && v >= 0 && v < Files.Length && phase > Off && (v == VKill || who.IsMasterClient) && Link.Ready(who, "erenvoice" + v, 1f)) Speaks(v); }
             return true;
@@ -453,7 +535,8 @@ namespace DoggoLeveling
             var s = new GameObject("skin");
             s.transform.SetParent(root.transform, false);
             var r = s.AddComponent<SkinnedMeshRenderer>();
-            r.bones = bone; r.rootBone = bone[key[Hips]]; r.sharedMesh = mesh; r.sharedMaterials = looks;
+            r.bones = bone; r.rootBone = bone[key[Hips]]; r.sharedMesh = mesh; r.sharedMaterials = new[] { looks[0], looks[1], looks[2] };
+            skin = r; burning = false;
             r.localBounds = new Bounds(Vector3.zero, Vector3.one * 34f);
             r.updateWhenOffscreen = false; r.quality = SkinQuality.Bone4;
             foreach (var c in caps)
@@ -469,7 +552,7 @@ namespace DoggoLeveling
             return true;
         }
 
-        private static int Gait() => !walking ? hunting ? Guard : Rest : (flags & Limps) != 0 ? Limp : (flags & Runs) != 0 ? Run : Walk;
+        private static int Gait() => !walking ? hunting ? Guard : Rest : (flags & Runs) != 0 ? Run : Walk;
 
         private static void Sample(int m, float time, Quaternion[] to, out Vector3 hip)
         {
@@ -492,14 +575,14 @@ namespace DoggoLeveling
                     bool still = Time.time - blendAt < blendFor;     // it had not taken over yet: from how he stands right now
                     Array.Copy(now, was, bones); hipWas = hipNow;
                     before = still || playing >= Hook ? -1 : playing; oldTime = moveTime;
-                    blendFor = playing == Downed && m < Hook ? 0.6f : Into[m];
+                    blendFor = (playing == Downed || playing == Overheat || playing == Roar) && m < Hook ? 0.6f : Into[m];
                     blendAt = Time.time;
                 }
                 playing = m;
                 moveTime = 0f; stepped = 0;
             }
             var o = moves[m];
-            float last = moveTime, mix = Mathf.Clamp01((Time.time - blendAt) / Mathf.Max(0.01f, blendFor));
+            float last = moveTime, mix = Mathf.SmoothStep(0f, 1f, (Time.time - blendAt) / Mathf.Max(0.01f, blendFor));
             moveTime = act >= 0 ? Mathf.Min(ClockOf(m, Time.time - actAt), o.Ends) : moveTime + dt * Rate(m) * (walking ? Quick : 1f);
             if (o.Loop) { moveTime %= o.Ends; if (moveTime < last) stepped = 0; }
             if (mix < 1f && before >= 0) { oldTime = (oldTime + dt * Rate(before)) % moves[before].Ends; Sample(before, oldTime, was, out hipWas); }
@@ -554,6 +637,9 @@ namespace DoggoLeveling
             return best;
         }
 
+        /// <summary>The wind of a blow, or the wave in the ground: it throws you back.</summary>
+        private static void ThrowBack(Vector3 me, Vector3 from, float how) { var away = me - from; away.y = 0f; shoved = away.normalized * how + Vector3.up * how * 0.28f; }
+
         private static void Catches(Vector3 me)
         {
             float t = Time.time - actAt;
@@ -561,8 +647,19 @@ namespace DoggoLeveling
             if (phase == Coming && Time.time - phaseAt < 3f && Flat(me, shown) < 8f && me.y < shown.y + 24f) { GotMe(); return; }      // the lightning he comes with
             if (!Fights || act < Hook) return;
             foreach (var b in Blows)
-                if (b.Move == act && t > b.From && t < b.To && (FromCap(caps[b.A], me, feet, out _) < BlowWide || FromCap(caps[b.B], me, feet, out _) < BlowWide)) { GotMe(); return; }
+                if (b.Move == act && t > b.From && t < b.To)
+                {
+                    float d = Mathf.Min(FromCap(caps[b.A], me, feet, out _), FromCap(caps[b.B], me, feet, out _));
+                    if (d < BlowWide + (phase == Two ? 0.3f : 0f)) { GotMe(); return; }
+                    if (d < 3.6f && Time.time > shoveAgain) { shoveAgain = Time.time + 0.6f; ThrowBack(me, Vector3.Lerp(shown, bone[key[act == Heel || act == Spin || act == Sweep ? RFoot : RHand]].position, 0.5f), phase == Two ? 20f : 14f); }      // that was close
+                }
             if (act == Stomp && t > ShockAt && t < ShockAt + 0.25f && Flat(me, bone[key[RFoot]].position) < ShockWide && feet.y < shown.y + 3f) GotMe();      // the ground shakes
+            if (act == Hammer && t > HammerAt && t < HammerAt + 0.22f && feet.y < shown.y + 4f)
+            {
+                var p = (bone[key[LHand]].position + bone[key[RHand]].position) / 2f;
+                if (Flat(me, p) < HammerWide) { GotMe(); return; }
+                if (Flat(me, p) < (phase == Two ? WaveFire : WaveWide) && Time.time > shoveAgain) { shoveAgain = Time.time + 1f; ThrowBack(me, p, phase == Two ? 30f : 20f); Plugin.Show("The ground shakes!"); }
+            }
         }
 
         /// <summary>What of him is closest to this line: which limb (2 = his nape), how far away (0 = it touches) and where.</summary>
@@ -573,15 +670,19 @@ namespace DoggoLeveling
             at = a;
             if (bone == null) return -1;
             foreach (var c in caps) { float d = FromCap(c, a, b, out var p) - (c.Limb >= 0 ? 0.25f : 0f); if (d < off) { off = d; found = c.Limb; at = p; } }
-            if (off < 1.2f) { var e = Nape; for (int i = 0; i <= 4; i++) if (Vector3.Distance(Vector3.Lerp(a, b, i * 0.25f), e) < 1.3f) { off = 0f; at = e; return 2; } }
+            if (off < 1.2f) { var e = Nape; for (int i = 0; i <= 4; i++) if (Vector3.Distance(Vector3.Lerp(a, b, i * 0.25f), e) < 1.4f) { off = 0f; at = e; return 2; } }
+            if (phase == Two && off < 1.6f) { var e = BackPoint; for (int i = 0; i <= 4; i++) if (Vector3.Distance(Vector3.Lerp(a, b, i * 0.25f), e) < 2.4f) { off = 0f; at = e; return 3; } }
             return found;
         }
 
         private static void Hurt(int limb, float amount, Vector3 at, bool blade = false)
         {
             Ape.Blood(at, 5);
-            if (limb == 2 && NapeTimes > 1) Plugin.Show($"His nape! {amount:0} x {NapeTimes}"); else if (!blade) Plugin.Show($"{amount:0}");
-            if (Games.Host) Damage(limb, amount); else Link.SendOwn("eren", 1, limb, amount, at);
+            if (limb == 2 && NapeOpen) { Plugin.Show($"His nape! {amount:0}"); Ape.Blood(at, 14); Arms.Buzz(true, 1f, 0.2f); Arms.Buzz(false, 1f, 0.2f); }
+            else if (limb == 3 && BackOpen) { Plugin.Show($"His back! {amount:0}"); for (int i = 0; i < 8; i++) Beasts.AddBit("fireball", at, UnityEngine.Random.insideUnitSphere * 7f + Vector3.up * 4f, 0.6f, 0.7f, 0.1f, false); }
+            else if (IsDown) { if (Time.time > toldOnly) { toldOnly = Time.time + 2f; Plugin.Show(phase == Two ? "Only his glowing back counts now" : "Only his nape counts now"); } }
+            else if (!blade) Plugin.Show($"{amount:0}");
+            if (Games.Host) Damage(limb, amount, Me); else Link.SendOwn("eren", 1, limb, amount, at);
         }
 
         private static void Blades(PlayerManager pm)
@@ -592,7 +693,7 @@ namespace DoggoLeveling
                 int limb = Closest(edge[0], edge[4], out float off, out var at);
                 if (off > 0.35f || !Cuts.In(Cuts.Who.Ape, h)) continue;
                 int force = Cuts.Force(h);
-                Cuts.Done(pm, h, force, limb == 2 ? Cuts.Weak : Cuts.Armour);
+                Cuts.Done(pm, h, force, limb >= 2 ? Cuts.Weak : Cuts.Armour);
                 Hurt(limb, force, at, true);
             }
         }
@@ -615,12 +716,53 @@ namespace DoggoLeveling
             bool any = false;
             foreach (int k in new[] { Neck, Chest, LLeg, RLeg })
             {
-                Vector3 p = k == Neck ? Nape : bone[key[k]].position, w = p - start;
+                Vector3 p = k == Neck ? Nape : k == Chest && phase == Two ? BackPoint : bone[key[k]].position, w = p - start;
                 if (w.magnitude > far || Vector3.Dot(w.normalized, dir) < least) continue;
                 least = Vector3.Dot(w.normalized, dir);
                 found = p; any = true;
             }
             return any;
+        }
+
+        // when a fist or a foot flies. A: which cue, B: what of him, To: 1 = a great blow
+        private static readonly Blow[] Swings =
+        {
+            new Blow(Hook, 2, RHand, 0.5f, 1f), new Blow(Heel, 2, RFoot, 0.75f, 0f), new Blow(Spin, 2, RFoot, 0.5f, 0f), new Blow(Sweep, 2, LFoot, 0.35f, 0f), new Blow(Jump, 3, RFoot, 1.4f, 1f),
+            new Blow(Combo, 2, LHand, 0.25f, 0f), new Blow(Combo, 3, RHand, 0.74f, 0f), new Blow(Combo, 5, LHand, 1.2f, 1f), new Blow(Upper, 2, RHand, 0.5f, 1f), new Blow(Charge, 2, Chest, 0.5f, 1f), new Blow(Hammer, 2, RHand, 0.95f, 1f),
+            new Blow(Rapid, 2, LHand, 0.3f, 0f), new Blow(Rapid, 3, RHand, 0.6f, 0f), new Blow(Rapid, 5, LHand, 0.88f, 0f), new Blow(Rapid, 6, RHand, 1.16f, 0f), new Blow(Rapid, 7, LHand, 1.44f, 0f), new Blow(Rapid, 8, RHand, 2.3f, 1f)
+        };
+        private static readonly int[] FlameFrom = { LHand, RHand, Chest, RHand, LHand, Head, LFore, RFore, LUpLeg, RUpLeg };
+
+        /// <summary>His skin, or the burning one. It glows like coals, more and less.</summary>
+        private static void Dress()
+        {
+            bool want = burn > 0.5f;
+            if (skin == null) return;
+            if (want != burning)
+            {
+                burning = want;
+                skin.sharedMaterials = new[] { looks[want ? 3 : 0], looks[want ? 4 : 1], looks[2] };
+                looks[2].color = want ? new Color(1.5f, 0.7f, 0.45f) : Color.white;
+            }
+            if (!burning) return;
+            float g = 1.25f + 0.25f * Mathf.Sin(Time.time * 5f) + (act == Overheat ? 0.45f : 0f) + (act == Roar ? 0.4f : 0f);
+            for (int i = 3; i < 5; i++) if (looks[i].HasProperty("_EmissionColor")) looks[i].SetColor("_EmissionColor", new Color(1.3f * g, 0.95f * g, 0.7f * g));
+        }
+
+        /// <summary>Fire on his fists and out of his skin, and out of his back when that is open.</summary>
+        private static void Flames()
+        {
+            if (burn < 0.5f || Time.time < nextFlame) return;
+            nextFlame = Time.time + 0.045f;
+            int w = FlameFrom[flameTurn++ % FlameFrom.Length];
+            bool fist = w == LHand || w == RHand;
+            Vector3 Ball(float r) => UnityEngine.Random.insideUnitSphere * r;
+            Beasts.AddBit("fireball", bone[key[w]].position + Ball(fist ? 0.8f : 1.8f), Ball(1.5f) + Vector3.up * UnityEngine.Random.Range(3f, 7f), fist ? 0.55f : 0.7f, fist ? UnityEngine.Random.Range(0.9f, 1.6f) : UnityEngine.Random.Range(0.6f, 1.3f), 0.15f, false);
+            if (flameTurn % 3 == 0) Beasts.AddBit("bspark", bone[key[Chest]].position + Ball(4f), Ball(4f) + Vector3.up * 6f, 1.1f, 0.35f, 0.05f, false);
+            if (!BackOpen) return;
+            var b = BackPoint;
+            Beasts.AddBit("fireball", b + Ball(0.7f), Ball(2f) + Vector3.up * 9f, 0.6f, UnityEngine.Random.Range(1.2f, 2f), 0.2f, false);
+            Beasts.AddBit("lightball", b, Vector3.up, 0.16f, 2.4f + 0.5f * Mathf.Sin(Time.time * 9f), 0.5f, false);
         }
 
         // ---- every frame ----
@@ -641,6 +783,9 @@ namespace DoggoLeveling
             syaw = Mathf.LerpAngle(syaw, yaw, k);
             root.transform.SetPositionAndRotation(shown, Quaternion.Euler(0f, syaw, 0f));
             Pose(dt);
+            burn = Mathf.MoveTowards(burn, phase == Two || phase == Over || phase == Angry && act == Roar && ActTime > Ignites ? 1f : 0f, dt * 3f);
+            Dress();
+            if (shoved.magnitude > 0.5f && have && !Gym.Inside) { Beasts.Push(shoved * dt); shoved *= Mathf.Exp(-3.2f * dt); } else shoved = Vector3.zero;
             if (act == Roar && Cue(0, 0f))                           // he comes with lightning around him, and gets angry with it
             {
                 mouthpiece.minDistance = 100f;
@@ -649,17 +794,36 @@ namespace DoggoLeveling
                 if (Ape.Fx("Lightning", shown + Vector3.up * 0.03f, 4f, 8f) == null) Beasts.AddBit("bolt", shown, Vector3.zero, 0.4f, 3.5f, 0.1f, false);
             }
             if (act == Roar && Cue(1, 0.9f)) Speaks(VRoar);
+            var chest = bone[key[Chest]].position;
+            if (act == Roar && phase == Angry && Cue(4, Ignites))    // he catches fire
+            {
+                Sfx.Play("ignite", chest, 1f, 200f, 0.6f); Sfx.Play("flame", chest, 1f, 200f, 0.6f); Sfx.Play("blast", shown, 1f, 200f, 0.8f);
+                BigDust(shown);
+                for (int i = 0; i < 46; i++) Beasts.AddBit(i % 3 != 0 ? "fireball" : "bspark", chest + UnityEngine.Random.insideUnitSphere * 4f, UnityEngine.Random.insideUnitSphere * 22f + Vector3.up * 6f, 1.2f, UnityEngine.Random.Range(0.6f, 1.8f), 0.4f, false);
+                if (have && Flat(pm.centerEyeAnchor.transform.position, shown) < 24f) ThrowBack(pm.centerEyeAnchor.transform.position, shown, 24f);
+            }
             if (act != Roar && mouthpiece.minDistance > 50f) mouthpiece.minDistance = 10f;
             Vector3 foot = bone[key[RFoot]].position;
             if (act == Stomp && Cue(2, ShockAt)) { Sound(Ape.FallClip, "slam", 1f, 0.9f); BigDust(foot); }
             if (act == Jump && Cue(2, 2.15f)) { Sound(Ape.FallClip, "slam", 1f, 0.8f); BigDust(shown); }
-            if (act == Hook && Cue(2, 0.33f) || act == Heel && Cue(2, 0.75f) || act == Spin && Cue(2, 0.5f) || act == Sweep && Cue(2, 0.35f) || act == Jump && Cue(3, 1.4f)) Sfx.Play("throw", act == Hook ? bone[key[LHand]].position : foot, 1f, 40f, 0.6f);
-            if (act == Downed && Cue(2, 1.05f)) { Sound(Ape.FallClip, "slam", 1f, 0.7f); BigDust(shown); }
+            foreach (var w in Swings) if (act == w.Move && Cue(w.A, w.From)) { var p = bone[key[w.B]].position; Sfx.Play("throw", p, 1f, 50f, w.To > 0f ? 0.5f : 0.7f); if (phase == Two) Sfx.Play("flame", p, 0.7f, 50f, 1.3f); }
+            if (act == Hammer && Cue(9, HammerAt))
+            {
+                var p = (bone[key[LHand]].position + bone[key[RHand]].position) / 2f; p.y = shown.y;
+                Sound(Ape.FallClip, "slam", 1f, 0.75f); Sfx.Play("quake", p, 1f, 90f, 0.9f); BigDust(p); Ape.Torn(p, 0.9f);
+                for (int i = 0; i < 14; i++) Beasts.AddBit("brock", p + Vector3.up * 0.4f, UnityEngine.Random.insideUnitSphere * 9f + Vector3.up * 10f, 1.6f, UnityEngine.Random.Range(0.3f, 0.9f), 0.05f, true);
+                if (phase == Two) for (int i = 0; i < 26; i++) { var d = Ahead(UnityEngine.Random.Range(0f, 360f)); Beasts.AddBit("fireball", p + d * 2f + Vector3.up * 0.8f, d * UnityEngine.Random.Range(14f, 26f) + Vector3.up * 2f, 0.9f, UnityEngine.Random.Range(0.8f, 1.7f), 0.3f, false); }
+            }
+            if (act == Rapid && Cue(9, 2.6f) || act == Charge && Cue(9, 1.45f)) { Sound(Ape.FallClip, "slam", 0.9f, 0.95f); BigDust(act == Rapid ? bone[key[RHand]].position : foot); }
+            if (act == Overheat && Cue(9, 1.15f)) { Sound(Ape.FallClip, "slam", 0.9f, 0.8f); BigDust(shown); Sfx.Play("sizzle", BackPoint, 1f, 120f, 0.5f); }
+            if (act == Downed && Cue(3, 1.6f)) { Sound(Ape.FallClip, "slam", 0.7f, 1f); BigDust(shown); }
+            Flames();
+            if (act == Downed && Cue(2, 2.4f)) { Sound(Ape.FallClip, "slam", 1f, 0.7f); BigDust(shown); }
             if (act == Killed && Cue(2, 2.5f)) { Sound(Ape.FallClip, "slam", 1f, 0.6f); BigDust(bone[key[Hips]].position); }
             if (Time.time > nextSteam && (phase == Over || IsDown || act == Roar || phase == Two))      // steam: all over him when he is beaten, out of his nape when it is open
             {
                 nextSteam = Time.time + (phase == Over ? 0.12f : IsDown ? 0.15f : act == Roar ? 0.1f : 0.5f);
-                Beasts.AddBit("bfluff", (IsDown ? Nape : bone[key[phase == Over && Rolls(2) == 0 ? Hips : Chest]].position) + UnityEngine.Random.insideUnitSphere * (IsDown ? 0.6f : 4f), Vector3.up * 5f, 2f, 1.6f, 3.5f, false);
+                Beasts.AddBit("bfluff", (act == Overheat ? BackPoint : IsDown ? Nape : bone[key[phase == Over && Rolls(2) == 0 ? Hips : Chest]].position) + UnityEngine.Random.insideUnitSphere * (IsDown ? 0.6f : 4f), Vector3.up * 5f, 2f, 1.6f, 3.5f, false);
             }
             if (voiceNow >= 0) Sfx.Follow(voice, Files[voiceNow], bone[key[voiceNow == VBreak ? LLeg : Head]].position);
             if (!Here || !have || Gym.Inside) return;

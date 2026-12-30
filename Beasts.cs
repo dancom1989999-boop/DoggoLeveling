@@ -907,7 +907,7 @@ namespace DoggoLeveling
             Hazard(Zone, model, p, p, Time.time, strikes, strikes + lasts, r, h, scale, mark, 0);
         }
 
-        private static void Push(Vector3 by)
+        internal static void Push(Vector3 by)
         {
             var pm = PlayerManager.instance;
             if (pm == null || pm.player == null) return;

@@ -18,20 +18,20 @@ namespace DoggoLeveling
     internal static class Ape
     {
         internal const string Name = "Beast Titan", Stat = "ape", Credit = "Beast Titan: model, textures, animations and voice by the makers of Attack on Quest, used with their permission.";
-        internal const int Idle = 0, Stand = 1, Walk = 2, LegR = 3, LegL = 4, ArmR = 5, ArmL = 6, Slam = 7, Grab = 8, Pick = 9, PickL = 10, Pitch = 11, PitchL = 12, Fall = 13, GetUp = 14, Eyes = 15, Killed = 16, Sweep = 17, SweepL = 18, GrabL = 19;
+        internal const int Idle = 0, Stand = 1, Walk = 2, LegR = 3, LegL = 4, ArmR = 5, ArmL = 6, Slam = 7, Grab = 8, Pick = 9, PickL = 10, Pitch = 11, PitchL = 12, Fall = 13, GetUp = 14, Eyes = 15, Killed = 16, Sweep = 17, SweepL = 18, GrabL = 19, Hold = 20, CoverR = 21, CoverL = 22;
         private const int Off = 0, Coming = 1, One = 2, Down = 3, Two = 4, Over = 5;
 
         // ---- the numbers, the same as in ape.c ----
-        private const float Health = 7000f, CutsOff = 1000f, Adds = 2500f, Cooldown = 5f, SlamAt = 1.45f, SweepFrom = 1.2f, SweepTo = 1.75f, GrabFrom = 0.95f, GrabTo = 1.4f, ThrowAt = 1.6f, CrushAt = 2.05f, RockAt = 1.1f /* his hand is in the ground */, FallsAt = 0.93f, YellAt = 3f, RockSpeed = 250f, RockWide = 1.5f, HandWide = 1.5f;
+        private const float Health = 7000f, CutsOff = 1000f, Adds = 2500f, Cooldown = 5f, SlamAt = 1.45f, SweepFrom = 1.2f, SweepTo = 1.75f, GrabFrom = 0.95f, GrabTo = 1.4f, ThrowAt = 1.6f, CrushAt = 2.05f, RockAt = 1.1f /* his hand is in the ground */, FallsAt = 1.12f, NapeFrom = 2.4f /* he lies there: his nape can be cut, if no hand is on it */, YellAt = 3f, RockSpeed = 250f, RockWide = 1.5f, HandWide = 1.5f;
         private const float SlamWide = 7.5f, SlamHand = 5f, NearStop = 10f, SeesFar = 100f, Forgets = 250f, WaitsMost = 120f;
         private const int Titans4 = 4, Gravel = 11;
         private const float RegrowWait = 14f, RegrowFor = 6f;      // after so long an arm or a leg starts to grow back, and this is how long it takes
         private const float LimbNear = 16f, LimbFar = 70f /* he walks this far to fetch one */, LimbSpeed = 130f, LimbWide = 2.4f, GravelSpeed = 170f, GravelWide = 1.1f;
         // how long each one lasts, how fast it plays, and how long the change into it takes: from the game's own list of moves
-        private static readonly float[] Lasts = { 0f, 2.53f, 0f, 0f, 0f, 0f, 0f, 3.2f, 2.7f, 2.6f, 2.6f, 3.3f, 3.3f, 1e9f, 4.97f, 7.47f, 1e9f, 3.1f, 3.1f, 2.7f };
-        private static readonly float[] Rate = { 1f, 0.4f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f };
-        private static readonly float[] Into = { 0.5f, 0.05f, 0.5f, 0.75f, 0.75f, 0.75f, 0.75f, 0.35f, 0.3f, 0.35f, 0.35f, 0.15f, 0.15f, 0.5f, 0.5f, 0.5f, 0.25f, 0.35f, 0.35f, 0.3f };      // from anything else into this one
-        private static readonly float[] Out = { 0f, 1f, 0f, 0f, 0f, 0f, 0f, 0.5f, 0.5f, 0.4f, 0.4f, 0.5f, 0.5f, 0.5f, 0.25f, 1f, 0f, 0.5f, 0.5f, 0.5f };                              // from one of his attacks back to standing or walking
+        private static readonly float[] Lasts = { 0f, 2.53f, 0f, 0f, 0f, 0f, 0f, 3.2f, 2.7f, 2.6f, 2.6f, 3.3f, 3.3f, 1e9f, 4.85f, 7.47f, 1e9f, 3.1f, 3.1f, 2.7f, 0f, 0f, 0f };
+        private static readonly float[] Rate = { 1f, 0.4f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f };
+        private static readonly float[] Into = { 0.5f, 0.05f, 0.5f, 0.75f, 0.75f, 0.75f, 0.75f, 0.35f, 0.3f, 0.35f, 0.35f, 0.15f, 0.15f, 0.3f, 0.4f, 0.5f, 0.25f, 0.35f, 0.35f, 0.3f, 0.45f, 0.4f, 0.4f };      // from anything else into this one
+        private static readonly float[] Out = { 0f, 1f, 0f, 0f, 0f, 0f, 0f, 0.5f, 0.5f, 0.4f, 0.4f, 0.5f, 0.5f, 0.5f, 0.4f, 1f, 0f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f };                              // from one of his attacks back to standing or walking
         private static readonly float[] Pace = { 0f, 0f, 10.66f, 8.66f, 8.66f, 10.2f, 10.2f };
         private static readonly string[] Voices = { "beastintro", "beastyell", "beasthurt", "beastworry", "beastkill1", "beastkill2", "beastkill3", "beastkill4" };
 
@@ -48,7 +48,7 @@ namespace DoggoLeveling
         private const int Boulder = 0, Crushed = 1, Shard = 2, TornUp = 6;
         private static readonly Mesh[] meshes = new Mesh[5]; private static readonly int[][] uses = new int[5][];
         private static bool read, broken;
-        private const int Hips = 0, Head = 1, LArm = 2, RArm = 3, LFore = 4, RFore = 5, LHand = 6, RHand = 7, LLeg = 10, RLeg = 11, LFoot = 12, RFoot = 13, Chest = 14;
+        private const int Hips = 0, Head = 1, LArm = 2, RArm = 3, LFore = 4, RFore = 5, LHand = 6, RHand = 7, LLeg = 10, RLeg = 11, LFoot = 12, RFoot = 13, Chest = 14, Neck = 15;
 
         private static Vector3 V3(BinaryReader r) => new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
         private static bool Read()
@@ -225,6 +225,7 @@ namespace DoggoLeveling
         private static Vector3 pos, home, way;           // what the host says
         private static bool walking, hunting, leads, soon;
         private static readonly float[] worn = new float[5];     // what each limb took already, and his eyes
+        private static int cover = -1;                  // which hand is on his nape: 0 left, 1 right, -1 none
         private static int carries;                       // what he throws next: 0 a rock, 1 a hand full of rubble, 2 and more one of his own limbs that were cut off
         private static readonly float[] cutAt = new float[4], grow = new float[4], grewTo = new float[4];      // grow: 0 to 1, how far each limb has grown back
         private static readonly List<GameObject> called = new List<GameObject>();
@@ -245,6 +246,8 @@ namespace DoggoLeveling
         private static bool Fights => phase == One || phase == Two;
         private static bool Cut(int limb) => (limbs >> limb & 1) != 0;
         private static bool Lying => phase == Down || Cut(0) && Cut(1);
+        private static bool Hurts => Fights || phase == Down && act == Fall && Time.time - actAt > NapeFrom;
+        private static Vector3 Nape => bone[key[Neck]].TransformPoint(new Vector3(0.221f, -0.578f, -1.821f));
         private static bool Limps => (limbs & 15) != 0;              // without an arm or a leg he never stands still
         private static float Quick => Frost.Hard ? 1.2f : 1f;
         private static float YawOf(Vector3 v) => Mathf.Atan2(v.x, v.z) * Mathf.Rad2Deg;
@@ -254,7 +257,7 @@ namespace DoggoLeveling
 
         internal static void Clear()                     // a new level: the objects are gone
         {
-            phase = Off; act = playing = -1; limbs = shownLimbs = carries = 0; Array.Clear(grow, 0, 4); Array.Clear(grewTo, 0, 4);
+            phase = Off; act = playing = -1; limbs = shownLimbs = carries = 0; cover = -1; Array.Clear(grow, 0, 4); Array.Clear(grewTo, 0, 4);
             root = rock = null; bone = null; flying.Clear(); called.Clear(); talkNow = -1; leads = false; comesAt = 0f;
         }
 
@@ -271,8 +274,8 @@ namespace DoggoLeveling
         {
             string h = Mathf.CeilToInt(100f * part01) + "% health left";
             if (phase == Coming) return "The Beast Titan is coming!";
-            if (phase == One) return $"Beast Titan: {h}. " + (Lying ? "Both his legs are off!" : "A strong cut takes off an arm or a leg.");
-            if (phase == Down) return $"The Beast Titan is down and has called titans. {left} left, then he gets up again!";
+            if (phase == One) return $"Beast Titan: {h}. " + (Lying ? cover >= 0 ? "He is down! Cut the hand off his nape!" : "He is down, and his nape is open!" : "A strong cut takes off an arm or a leg.");
+            if (phase == Down) return $"The Beast Titan is down and has called titans. {left} left, then he gets up again! " + (cover >= 0 ? "Cut the hand off his nape." : "His nape is open: what you cut now he won't have later.");
             if (phase == Two) return $"Beast Titan, second round: {h}.";
             return "He is not here.";
         }
@@ -343,7 +346,7 @@ namespace DoggoLeveling
 
         private static readonly Dictionary<int, Vector3> foes = new Dictionary<int, Vector3>();
         private static void Next(int to) { phase = to; phaseAt = Time.time; soon = true; }
-        private static void Do(int what) { act = what; actAt = Time.time; cues = 0; soon = true; }
+        private static void Do(int what) { if (what == Fall && act != Fall) cover = !Cut(3) ? 1 : !Cut(2) ? 0 : -1; act = what; actAt = Time.time; cues = 0; soon = true; }
         private static void Say(int what) { Link.SendOwn("ape", 4, what); Speaks(what); }
 
         private static void Lead(float dt)
@@ -508,8 +511,9 @@ namespace DoggoLeveling
             if (called.Count == 0) alive = left;         // the old host called them: I can only wait
             if (alive != left) { left = alive; soon = true; }
             if (left > 0 && t - calledAt < (called.Count == 0 ? 30f : WaitsMost)) return;
-            most = health = Health * Frost.Size();       // whoever has joined by now counts too
-            part01 = 1f; limbs = 0; left = 0;
+            most = Health * Frost.Size();                // whoever has joined by now counts too
+            part01 = Mathf.Max(0.25f, part01); health = most * part01;      // cuts into his nape while he was down count
+            limbs = 0; left = 0; cover = -1;
             Array.Clear(worn, 0, 5);
             hunting = true;
             nextAttack = t + 7f;
@@ -518,26 +522,47 @@ namespace DoggoLeveling
             Link.Announce("The Beast Titan gets up again. Now finish him!");
         }
 
-        /// <summary>Somebody hit him. limb: 0 1 his legs, 2 3 his arms, 4 his eyes, -1 the rest. As much as you can do: there is no limit.</summary>
+        /// <summary>Somebody hit him. limb: 0 1 his legs, 2 3 his arms, 4 his eyes, 5 his nape, -1 the rest. As much as you can do: there is no limit.</summary>
         private static void Damage(int limb, float amount, Vector3 at)
         {
-            if (!Fights || !(amount > 0f) || limb > 4 || limb >= 0 && limb < 4 && Cut(limb)) return;
+            if (!Hurts || !(amount > 0f) || limb > 5 || limb >= 0 && limb < 4 && Cut(limb)) return;
             lastHurt = Time.time;
-            health -= amount;
-            part01 = Mathf.Max(0f, health / most);
             soon = true;
-            if (limb >= 0)
+            if (Lying)                                   // he is down: only his nape counts, and the hand on it can be cut off
             {
-                worn[limb] += amount;
-                if (amount >= CutsOff || worn[limb] >= Adds)
+                if (cover >= 0 && limb == 2 + cover)
                 {
+                    worn[limb] += amount;
+                    if (amount < CutsOff && worn[limb] < Adds) return;
                     worn[limb] = 0f;
-                    if (limb < 4) { limbs |= 1 << limb; cutAt[limb] = lastHurt; grow[limb] = 0f; if (health > 0f) Say(2); if (act == Pick || act == PickL || act == Pitch || act == PitchL) if (limb > 1) act = -1; }
-                    else if (health > 0f && !Lying && act != Eyes) { Do(Eyes); Say(3); }
+                    limbs |= 1 << limb; cutAt[limb] = lastHurt; grow[limb] = 0f; cover = -1;
+                    Say(2);
+                    Link.Announce("His hand is off! His nape is open!");
+                    return;
+                }
+                if (limb != 5 || cover >= 0) return;
+                health -= amount;
+                if (phase == Down) health = Mathf.Max(health, 0.25f * most);
+                part01 = Mathf.Max(0f, health / most);
+            }
+            else
+            {
+                if (limb == 5) limb = -1;
+                health -= amount;
+                part01 = Mathf.Max(0f, health / most);
+                if (limb >= 0)
+                {
+                    worn[limb] += amount;
+                    if (amount >= CutsOff || worn[limb] >= Adds)
+                    {
+                        worn[limb] = 0f;
+                        if (limb < 4) { limbs |= 1 << limb; cutAt[limb] = lastHurt; grow[limb] = 0f; if (health > 0f) Say(2); if (limb > 1 && (act == Pick || act == PickL || act == Pitch || act == PitchL)) act = -1; }
+                        else if (health > 0f && !Lying && act != Eyes) { Do(Eyes); Say(3); }
+                    }
                 }
             }
-            if (health > 0f) return;
-            if (phase == One) { calledAt = 0f; left = Titans4; Next(Down); Do(Fall); Tell(true); return; }
+            if (health > 0f || phase == Down) return;
+            if (phase == One) { health = most; part01 = 1f; calledAt = 0f; left = Titans4; Next(Down); if (act != Fall) Do(Fall); Tell(true); return; }
             Next(Over);
             Do(Killed);
             Tell(true);
@@ -561,7 +586,7 @@ namespace DoggoLeveling
             soon = false;
             nextSend = t + 0.125f;
             heard = t;
-            var f = new[] { phase, pos.x, pos.y, pos.z, yaw, act, act >= 0 ? t - actAt : 0f, part01, limbs, hunting ? target : -1, walking ? 1f : 0f, left, t - phaseAt, most, carries, grow[0], grow[1], grow[2], grow[3] };
+            var f = new[] { phase, pos.x, pos.y, pos.z, yaw, act, act >= 0 ? t - actAt : 0f, part01, limbs, hunting ? target : -1, walking ? 1f : 0f, left, t - phaseAt, most, carries, grow[0], grow[1], grow[2], grow[3], cover };
             if (sure) Link.SendOwn("ape", 0, f); else Link.SendFast("ape", 0, f);
         }
 
@@ -587,7 +612,7 @@ namespace DoggoLeveling
                 if (a != act || a >= 0 && Mathf.Abs(at - actAt) > 0.6f) { bool same = a == act && a == Fall; act = a; if (!same) { actAt = at; cues = 0; } }
                 part01 = Mathf.Clamp01(f[7]); limbs = (int)f[8] & 15; target = (int)f[9]; hunting = target >= 0; walking = f[10] > 0f; left = (int)f[11]; phaseAt = Time.time - f[12]; most = Mathf.Max(1f, f[13]);
                 phase = p; heard = Time.time; leads = false;
-                if (f.Length >= 19) { carries = Mathf.Clamp((int)f[14], 0, 5); for (int i = 0; i < 4; i++) grow[i] = Mathf.Clamp01(f[15 + i]); }
+                if (f.Length >= 20) { cover = Mathf.Clamp(Mathf.RoundToInt(f[19]), -1, 1); carries = Mathf.Clamp((int)f[14], 0, 5); for (int i = 0; i < 4; i++) grow[i] = Mathf.Clamp01(f[15 + i]); }
                 if (dies) Won();
             }
             else if (op == 1) { if (Games.Host && d.Length > 4 && d[2] is int limb && d[3] is float amount && d[4] is Vector3 at && Frost.Sees(who) && Fine(at) && Link.Few(who, "apehit", 6, 0.3f)) { if (Link.Ready(who, "apetold", 10f)) Safe.Log?.LogInfo($"Beast Titan: player {who.ActorNumber} hit him for {amount:0}"); Damage(limb, amount, at); } }
@@ -721,6 +746,7 @@ namespace DoggoLeveling
         private static void Pose(float dt)
         {
             int m = act >= 0 ? act : Gait(walking);
+            if (act == Fall && Time.time - actAt > moves[Fall].Ends) m = cover == 1 ? CoverR : cover == 0 ? CoverL : Hold;      // he lies there and breathes hard
             if (m != playing)                            // the old move goes on while the new one takes over, as in the game
             {
                 if (playing < 0) { before = -1; blendAt = -9f; blendFor = 0.01f; }
@@ -737,7 +763,7 @@ namespace DoggoLeveling
             }
             var o = moves[m];
             float last = moveTime, mix = Ease((Time.time - blendAt) / Mathf.Max(0.01f, blendFor));
-            moveTime = act >= 0 ? Mathf.Min((Time.time - actAt) * Rate[m], o.Ends) : moveTime + dt * (walking ? Quick : 1f);
+            moveTime = act >= 0 && m < Hold ? Mathf.Min((Time.time - actAt) * Rate[m], o.Ends) : moveTime + dt * (walking ? Quick : 1f);
             if (o.Loop) { moveTime %= o.Ends; if (moveTime < last) stepped = 0; }
             if (mix < 1f && before >= 0)
             {
@@ -840,6 +866,14 @@ namespace DoggoLeveling
                 }
                 r.enabled = !gone;
                 r.SetPropertyBlock(null);
+                if (!gone)                               // the new one is there: the old one that lies around goes up in steam
+                    foreach (var f in flying)
+                        if (f.Go != null && f.Limb == i + 1 && !f.Held && f.Kind == 0)
+                        {
+                            for (int k = 0; k < 9; k++) Beasts.AddBit("bfluff", f.At + UnityEngine.Random.insideUnitSphere * 1.5f, new Vector3(UnityEngine.Random.Range(-1f, 1f), UnityEngine.Random.Range(3f, 6f), UnityEngine.Random.Range(-1f, 1f)), 1.6f, UnityEngine.Random.Range(1f, 2f), 2f, false);
+                            Sfx.Play("sizzle", f.At, 0.8f, 40f, 0.6f);
+                            f.Ends = 0f;
+                        }
                 for (int k = 0; k < caps.Length; k++) if (caps[k].Limb == i && touch[k] != null) touch[k].SetActive(!gone);
             }
             shownLimbs = limbs;
@@ -891,8 +925,10 @@ namespace DoggoLeveling
 
         private static bool rockIs;
         /// <summary>The ground he has torn up stays like that for a while.</summary>
-        private static void Torn(Vector3 p, float size)
+        internal static void Torn(Vector3 p, float size)
         {
+            Painted();
+            if (!Read()) return;
             if (looks[4] == null || stones[TornUp] == null) return;
             var g = Shape("DoggoLeveling_ApeGround", stones[TornUp], new[] { looks[4] }, p, Quaternion.Euler(0f, UnityEngine.Random.Range(0f, 360f), 0f));
             g.transform.localScale = Vector3.one * size;
@@ -1085,6 +1121,11 @@ namespace DoggoLeveling
                 }
             }
             if (found == null) return null;
+            if (Lying && act == Fall && Time.time - actAt > 1.5f)      // his nape, or the hand on it
+            {
+                var n = Nape;
+                for (int i = 0; i <= 4; i++) if (Vector3.Distance(Vector3.Lerp(a, b, i * 0.25f), n) < 2f) { off = 0f; at = n; return new Cap { Bone = found.Bone, Limb = cover >= 0 ? 2 + cover : 5 }; }
+            }
             // his eyes are in his head: a cut across his face is one of them
             if (off < 0.9f)
             {
@@ -1095,22 +1136,25 @@ namespace DoggoLeveling
             return found;
         }
 
+        private static float onlyNape;
         private static void Hurt(int limb, float amount, Vector3 at, bool blade = false)
         {
             Blood(at, 5);
-            if (!blade) Plugin.Show($"{(limb == 4 ? "In his eyes! " : "")}{amount:0}"); else if (limb == 4) Plugin.Show("In his eyes!");
+            if (Lying && limb == 5) { Plugin.Show($"His nape! {amount:0}"); Blood(at, 12); Arms.Buzz(true, 1f, 0.2f); Arms.Buzz(false, 1f, 0.2f); }
+            else if (Lying && !(cover >= 0 && limb == 2 + cover)) { if (Time.time > onlyNape) { onlyNape = Time.time + 2.5f; Plugin.Show(cover >= 0 ? "Only his nape counts now: cut the hand off it!" : "Only his nape counts now!"); } }
+            else if (!blade) Plugin.Show($"{(limb == 4 ? "In his eyes! " : "")}{amount:0}"); else if (limb == 4) Plugin.Show("In his eyes!");
             if (Games.Host) Damage(limb, amount, at); else Link.SendOwn("ape", 1, limb, amount, at);
         }
 
         private static void Blades(PlayerManager pm)
         {
-            for (int h = 0; h < 2 && Fights; h++)
+            for (int h = 0; h < 2 && Hurts; h++)
             {
                 if (!Cuts.Edge(pm, h, out var edge)) continue;
                 var hit = Closest(edge[0], edge[4], out float off, out var at);
                 if (hit == null || off > 0.35f || !Cuts.In(Cuts.Who.Ape, h)) continue;
                 int force = Cuts.Force(h);
-                Cuts.Done(pm, h, force, hit.Limb == 4 ? Cuts.Weak : Cuts.Armour);
+                Cuts.Done(pm, h, force, hit.Limb >= 4 ? Cuts.Weak : Cuts.Armour);
                 Hurt(hit.Limb, force, at, true);
             }
         }
@@ -1118,7 +1162,7 @@ namespace DoggoLeveling
         /// <summary>My boomerang or thunder spear came by here.</summary>
         internal static void Thrown(Vector3 p, float reach, int amount)
         {
-            if (!Fights || Time.time < nextThrown) return;
+            if (!Hurts || Time.time < nextThrown) return;
             var hit = Closest(p, p, out float off, out var at);
             if (hit == null || off > reach) return;
             nextThrown = Time.time + 0.4f;
@@ -1128,8 +1172,9 @@ namespace DoggoLeveling
         internal static bool AimFor(Vector3 start, Vector3 dir, float far, out Vector3 found)
         {
             found = Vector3.zero;
-            if (!Fights || bone == null) return false;
+            if (!Hurts || bone == null) return false;
             float least = 0.8f;
+            if (Lying) { found = Nape; return (found - start).magnitude < far && Vector3.Dot((found - start).normalized, dir) > least; }
             foreach (int k in new[] { Head, Chest, LFore, RFore, 10, 11 })
             {
                 if (k == LFore && Cut(2) || k == RFore && Cut(3) || k == 10 && Cut(0) || k == 11 && Cut(1)) continue;
@@ -1250,6 +1295,7 @@ namespace DoggoLeveling
         {
             float dt = Mathf.Min(Time.deltaTime, 0.1f);
             if (PhotonNetwork.InRoom) { FlareTick(); Smoke(); }
+            if (phase == Off && dt > 0f && flying.Count > 0) Fly(dt, false, Vector3.zero);      // the torn up ground of the Attack Titan
             if (phase == Off || dt <= 0f) return;
             if (!PhotonNetwork.InRoom) { Remove(); return; }
             if (Games.Host && Here) Lead(dt); else if (Here && Time.time - heard > 12f) { Remove(); return; }

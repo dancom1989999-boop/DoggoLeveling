@@ -6,12 +6,20 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 > spears never count. Switch perks off in the Shop if you want your kills to count. See *Leaderboards* below.
 
 ## Download
-**[Download DoggoLeveling-1.85.0.zip](../../raw/main/DoggoLeveling-1.85.0.zip)** (version 1.85.0, test version)
+**[Download DoggoLeveling-1.86.0.zip](../../raw/main/DoggoLeveling-1.86.0.zip)** (version 1.86.0, test version)
 
 ## Install
 1. Install BepInEx 5 (x64) and start the game once.
 2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Play, Bosses, Maps, Shop, Me, Chat and Settings.
 3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. The better maps (*Doggo Maps*) come by themselves: the mod asks you when the game starts. Or put them there by hand: **[Download DoggoMaps-1.84.0.zip](../../raw/main/DoggoMaps-1.84.0.zip)**. Delete any older DoggoLeveling folder there, so there is only one copy.
+
+## New in 1.86.0
+* **The Attack Titan is a new boss, in two parts.** Stronger body, new skin, and new moves: jab, cross and hook, haymaker, uppercut, shoulder charge, both fists into the ground, kicks, and steps back and to the side when you cut him.
+  * **First he boxes.** Cuts take his balance, most of all on his legs. Then he staggers and falls on his face, and **only his nape counts**. If you are too slow he gets up again.
+  * **Then he burns.** Faster, fire on his skin, five punches in a row, and a wave of fire along the ground. His great blows make him too hot: he breaks down and **only his glowing back counts**.
+* **The Beast Titan guards his nape.** When both legs are gone, only his nape counts, and he holds a hand over it. Cut the hand off first.
+* **A limb he lost disappears** when the new one has grown.
+* Everyone in a fight with these two needs 1.86.
 
 ## New in 1.85.0
 * **The Beast Titan fights in a new way.** Every attack is new: he slams both fists down, sweeps an arm along the ground, snatches at you when you are high up, tears a boulder out of the ground and pitches it, or crushes it in his fist and throws the rubble.
