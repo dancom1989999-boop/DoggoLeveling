@@ -9,8 +9,8 @@ namespace DoggoLeveling
     internal static class Cuts
     {
         internal const int Armour = 2, Weak = 6;
-        internal enum Who { Frost, Beast, Mountain, Rusk, Ape }
-        private static readonly float[] touched = new float[10];
+        internal enum Who { Frost, Beast, Mountain, Rusk, Ape, Eren, Jaw, Colossal, Past }      // Past: a place of one of them where nothing counts
+        private static readonly float[] touched = new float[20];
         private static readonly Vector3[] edge = new Vector3[5];
 
         /// <summary>Five points along my blade, from the handle to the tip. False: there is no blade that can cut.</summary>

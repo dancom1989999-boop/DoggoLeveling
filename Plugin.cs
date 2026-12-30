@@ -195,6 +195,7 @@ namespace DoggoLeveling
             try { QuestMenu.Tick(); } catch (Exception e) { Safe.WarnOnce("questmenu", "the Quest menu: " + e); }
             try { Updater.Show(); } catch (Exception e) { Safe.WarnOnce("updates", "updates: " + e); }
             try { Flares.Tick(); } catch (Exception e) { Safe.WarnOnce("flares", "flares: " + e); }
+            try { Kit.Tick(); } catch (Exception e) { Safe.WarnOnce("kit", "a boss on his way: " + e); }
             try { Ape.Tick(); } catch (Exception e) { Safe.WarnOnce("ape", "Beast Titan: " + e); }
             try { Eren.Tick(); } catch (Exception e) { Safe.WarnOnce("eren", "Attack Titan: " + e); }
             try { Jaw.Tick(); } catch (Exception e) { Safe.WarnOnce("jaw", "Jaw Titan: " + e); }

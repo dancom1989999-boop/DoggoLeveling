@@ -255,9 +255,10 @@ namespace DoggoLeveling
         private static float Flat(Vector3 a, Vector3 b) => new Vector2(a.x - b.x, a.z - b.z).magnitude;
         private static void Away(GameObject g) { if (g != null) Object.Destroy(g); }
 
+        private static readonly Kit.Passage passage = new Kit.Passage(0);
         internal static void Clear()                     // a new level: the objects are gone
         {
-            phase = Off; act = playing = -1; limbs = shownLimbs = carries = 0; cover = -1; Array.Clear(grow, 0, 4); Array.Clear(grewTo, 0, 4);
+            passage.Clear(); phase = Off; act = playing = -1; limbs = shownLimbs = carries = 0; cover = -1; Array.Clear(grow, 0, 4); Array.Clear(grewTo, 0, 4);
             root = rock = null; bone = null; flying.Clear(); called.Clear(); talkNow = -1; leads = false;
         }
 
@@ -295,7 +296,7 @@ namespace DoggoLeveling
             home = pos = shown = where;
             var stand = pm.bossSpawn != null ? pm.bossSpawn : pm.armouredSpawn;
             yaw = syaw = stand != null ? stand.eulerAngles.y : 180f;                                       // the way the game's own bosses face here, whoever called him
-            Ways.Mine = Is; Ways.Clear();
+            Ways.Who = 0; Ways.Clear();
             most = health = Health * Frost.Size();
             part01 = 1f; limbs = 0; left = Titans4; hunting = walking = false; target = -1; lastHurt = 0f;
             Array.Clear(worn, 0, 5);
@@ -315,9 +316,9 @@ namespace DoggoLeveling
 
         private static void Escapes()
         {
-            Thunder(shown);
-            if (phase > Off && phase < Over) Plugin.Show("The Beast Titan is escaping!");
-            Remove();
+            if (!Here || root == null) { Remove(); return; }
+            Plugin.Show("The Beast Titan is escaping!");
+            phase = Over; phaseAt = Time.time; act = -1; walking = leads = false; passage.Go(shown);
         }
 
         internal static void Weaken(int percent)
@@ -354,6 +355,7 @@ namespace DoggoLeveling
         private static void Lead(float dt)
         {
             float t = Time.time;
+            Ways.Who = 0; pos = Kit.Apart(0, pos, dt);
             if (!leads)                                  // the old host has left: I go on from what I have seen
             {
                 leads = true;
@@ -602,7 +604,7 @@ namespace DoggoLeveling
             if (d.Length < 3 || !(d[1] is int op)) return true;
             if (op == 0)
             {
-                if (!who.IsMasterClient || Games.Host || Time.time < quiet || !(d[2] is float[] f) || f.Length < 14) return true;
+                if (!who.IsMasterClient || Games.Host || Time.time < quiet || passage.Going || !(d[2] is float[] f) || f.Length < 14) return true;
                 foreach (float x in f) if (!(x > -1e9f && x < 1e9f)) return true;
                 int p = (int)f[0], a = (int)f[5];
                 if (p <= Off || p > Over || a < -1 || a >= Lasts.Length || p == Over && phase == Off) return true;
@@ -830,6 +832,16 @@ namespace DoggoLeveling
                 }
         }
 
+        /// <summary>A stone with the picture of rock, this many metres wide. which: 0 a boulder, 1 to 4 broken pieces. null: not ready.</summary>
+        internal static GameObject Stone(int which, Vector3 at, float wide)
+        {
+            if (stones[0] == null && !Read() || looks[4] == null && !Painted()) return null;
+            var m = stones[which == 0 ? Boulder : Shard + (which - 1) % 4];
+            var o = Shape("DoggoLeveling_Stone", m, new[] { looks[4] }, at, UnityEngine.Random.rotation);
+            var s = m.bounds.size; o.transform.localScale = Vector3.one * (wide / Mathf.Max(0.01f, Mathf.Max(s.x, Mathf.Max(s.y, s.z))));
+            return o;
+        }
+
         private static GameObject Shape(string name, Mesh mesh, Material[] with, Vector3 at, Quaternion turn)
         {
             var o = new GameObject(name);
@@ -889,7 +901,8 @@ namespace DoggoLeveling
             {
                 nextBlood = Time.time + 0.1f;
                 var a = g.GetComponentInChildren<AudioSource>(true);
-                if (a != null) { a.gameObject.SetActive(true); a.Play(); }
+                if (a != null) a.Stop();                              // always the same one: the sound of a cut is in Kit.Cut
+                foreach (var s in g.GetComponentsInChildren<AudioSource>(true)) s.enabled = false;
                 return;
             }
             for (int i = 0; i < n; i++) Beasts.AddBit("blood", at, UnityEngine.Random.insideUnitSphere * 7f + Vector3.up * 4f, 0.8f, UnityEngine.Random.Range(0.25f, 0.6f), 0.05f, true);
@@ -1074,9 +1087,7 @@ namespace DoggoLeveling
             if (pm == null || Gym.Inside || StaticVariables.killed || StaticVariables.grabbed || Time.time < safeUntil || !Here) return;
             safeUntil = Time.time + 8f;
             Say(UnityEngine.Random.Range(4, 8));
-            Plugin.Show("The Beast Titan got you");
-            Records.ByBoss();
-            if (pm.loadCurrentScene != null) pm.loadCurrentScene.ResetPlayer();
+            Kit.Kills("The Beast Titan got you", Frost.BeastTitan);
         }
 
         private static void Catches(Vector3 me)
@@ -1141,20 +1152,24 @@ namespace DoggoLeveling
         private static float onlyNape;
         private static void Hurt(int limb, float amount, Vector3 at, bool blade = false)
         {
-            Blood(at, 5);
-            if (Lying && limb == 5) { Plugin.Show($"His nape! {amount:0}"); Blood(at, 12); Arms.Buzz(true, 1f, 0.2f); Arms.Buzz(false, 1f, 0.2f); }
-            else if (Lying && !(cover >= 0 && limb == 2 + cover)) { if (Time.time > onlyNape) { onlyNape = Time.time + 2.5f; Plugin.Show(cover >= 0 ? "Only his nape counts now: cut the hand off it!" : "Only his nape counts now!"); } }
+            Kit.Cut(at, amount);
+            if (Lying && limb == 5) { Plugin.Show($"His nape! {amount:0}"); Arms.Buzz(true, 1f, 0.2f); Arms.Buzz(false, 1f, 0.2f); }
             else if (!blade) Plugin.Show($"{(limb == 4 ? "In his eyes! " : "")}{amount:0}"); else if (limb == 4) Plugin.Show("In his eyes!");
             if (Games.Host) Damage(limb, amount, at); else Link.SendOwn("ape", 1, limb, amount, at);
         }
 
+        /// <summary>While he lies there only his nape counts, or the hand that is on it.</summary>
+        private static bool Counts(int limb) => !Lying || limb == 5 || cover >= 0 && limb == 2 + cover;
+        private static void Past(Vector3 at) { Kit.Dull(at); if (Time.time > onlyNape) { onlyNape = Time.time + 4f; Plugin.Show(cover >= 0 ? "Only his nape counts now: cut the hand off it!" : "Only his nape counts now!"); } }
         private static void Blades(PlayerManager pm)
         {
             for (int h = 0; h < 2 && Hurts; h++)
             {
                 if (!Cuts.Edge(pm, h, out var edge)) continue;
                 var hit = Closest(edge[0], edge[4], out float off, out var at);
-                if (hit == null || off > 0.35f || !Cuts.In(Cuts.Who.Ape, h)) continue;
+                if (hit == null || off > 0.25f) continue;
+                if (!Counts(hit.Limb)) { if (Cuts.In(Cuts.Who.Past, h)) Past(at); continue; }
+                if (!Cuts.In(Cuts.Who.Ape, h)) continue;
                 int force = Cuts.Force(h);
                 Cuts.Done(pm, h, force, hit.Limb >= 4 ? Cuts.Weak : Cuts.Armour);
                 Hurt(hit.Limb, force, at, true);
@@ -1168,6 +1183,7 @@ namespace DoggoLeveling
             var hit = Closest(p, p, out float off, out var at);
             if (hit == null || off > reach) return;
             nextThrown = Time.time + 0.4f;
+            if (!Counts(hit.Limb)) { Past(at); return; }
             Hurt(hit.Limb, amount, at);
         }
 
@@ -1197,7 +1213,7 @@ namespace DoggoLeveling
             if (phase == Off || dt <= 0f) return;
             if (!PhotonNetwork.InRoom) { Remove(); return; }
             if (Games.Host && Here) Lead(dt); else if (Here && Time.time - heard > 12f) { Remove(); return; }
-            if (phase == Over && Time.time - phaseAt > 10f) { Remove(); return; }
+            if (phase == Over && (passage.Going ? passage.Gone : Time.time - phaseAt > 10f)) { Remove(); return; }
             if (!Build()) return;
             if (better != BossLooks.On && (better || BossLooks.BeastReady())) { better = !better; for (int i = 0; i < 5; i++) Dress(i, better); }
             var pm = PlayerManager.instance;
@@ -1207,7 +1223,11 @@ namespace DoggoLeveling
             if (Vector3.Distance(shown, pos) > 60f) shown = pos;
             shown = Vector3.Lerp(shown, pos, k);
             syaw = Mathf.LerpAngle(syaw, yaw, k);
-            root.transform.SetPositionAndRotation(shown, Quaternion.Euler(0f, syaw, 0f));
+            if (phase == Coming && passage.New) { if (Time.time - phaseAt < 1.5f) passage.Come(shown); }
+            float over = phase == Over && !passage.Going ? Time.time - phaseAt : -1f;
+            root.transform.SetPositionAndRotation(shown + Vector3.down * passage.Sinks(over, 10f), Quaternion.Euler(0f, syaw, 0f));
+            root.transform.localScale = Vector3.one * passage.Size(over, 10f);
+            passage.Steam(bone, shown, over, 10f);
             Limbs();
             Pose(dt);
             Growing(dt);
@@ -1219,7 +1239,7 @@ namespace DoggoLeveling
                 mouthpiece.minDistance = 100f;
                 Sound(thunder, "rumble", 1f, 0.7f);
                 Sound(bolts, "blast", 1f, 0.6f);
-                if (Effect(hammer, "Lightning", shown + Vector3.up * 0.03f, 4f, 8f) == null) Beasts.AddBit("bolt", shown, Vector3.zero, 0.4f, 3.5f, 0.1f, false);
+                // the bolt itself: Kit.Burst
             }
             if (phase != Coming && mouthpiece.minDistance > 50f) mouthpiece.minDistance = 10f;
             if (act == Slam && Cue(1, SlamAt))

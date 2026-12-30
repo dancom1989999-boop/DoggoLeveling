@@ -232,8 +232,8 @@ namespace DoggoLeveling
             p.Text(Frost.Status).Id("QuickBossStatus" + tag).When(() => Frost.Here)
                 .Trigger("Go to the boss", () => { if (Gym.Inside) Gym.Leave(); Frost.GoThere(); }, "Go").Id("QuickBossGo" + tag).When(() => Frost.Here)
                 .Trigger("Send the boss away", () => Frost.Dismiss(), "Send away").Flags(host).Id("QuickBossAway" + tag).When(() => Frost.Here && !Frost.Rushing)
-                .Choice("Boss", Frost.Names, pick, i => Progress.Put("set_lastboss", i)).Inputs(ChoiceInput.Cycle | ChoiceInput.Dropdown).Id("QuickBossPick" + tag).When(() => !Frost.Here)
-                .Trigger("Summon this boss", () => Frost.Summon(pick()), "Summon").Flags(host).Id("QuickBossCall" + tag).When(() => !Frost.Here);
+                .Choice("Boss", Frost.Names, pick, i => Progress.Put("set_lastboss", i)).Inputs(ChoiceInput.Cycle | ChoiceInput.Dropdown).Id("QuickBossPick" + tag).When(() => !Frost.Alone)
+                .Trigger("Summon this boss", () => Frost.Summon(pick()), "Summon").Flags(host).Id("QuickBossCall" + tag).When(() => !Frost.Taken(pick()));
         }
 
         private static Award next;
@@ -945,8 +945,8 @@ namespace DoggoLeveling
         {
             const EntryFlags host = EntryFlags.MasterOnly | EntryFlags.InRoomOnly;
             p.Text(Frost.Status).Id("BossStatus")
-                .Trigger("Summon the Beast Titan", () => Frost.Summon(Frost.BeastTitan), "Summon").Flags(host).When(() => !Frost.Here).Tip("On every normal map, in every version of the game. PC and Quest players see the same fight.")
-                .Trigger("Send him away", () => Frost.Dismiss(), "Send away").Flags(host).When(() => Frost.Here)
+                .Trigger("Summon the Beast Titan", () => Frost.Summon(Frost.BeastTitan), "Summon").Flags(host).When(() => !Frost.Taken(Frost.BeastTitan)).Tip("On every normal map, in every version of the game. PC and Quest players see the same fight.")
+                .Trigger("Send him away", () => Frost.DismissOne(Frost.BeastTitan), "Send away").Flags(host).When(() => Kit.Is(Frost.BeastTitan - Frost.BeastTitan))
                 .Trigger("Take me there", () => Frost.GoThere(), "Go").When(() => Ape.Here)
                 .Text("Or with a flare: press B with the flare gun in your hand until its ring is " + Paint("brown", Orange) + ", and shoot. He comes 3 seconds later. A " + Paint("green", Green) + " flare sends him away. Only the host's flares do this.")
                 .Header("Tell him what to do").When(() => Ape.Here)
@@ -979,8 +979,8 @@ namespace DoggoLeveling
         {
             const EntryFlags host = EntryFlags.MasterOnly | EntryFlags.InRoomOnly;
             p.Text(Frost.Status).Id("BossStatus")
-                .Trigger("Summon the Attack Titan", () => Frost.Summon(Frost.AttackTitan), "Summon").Flags(host).When(() => !Frost.Here).Tip("On every normal map, in every version of the game. PC and Quest players see the same fight.")
-                .Trigger("Send him away", () => Frost.Dismiss(), "Send away").Flags(host).When(() => Frost.Here)
+                .Trigger("Summon the Attack Titan", () => Frost.Summon(Frost.AttackTitan), "Summon").Flags(host).When(() => !Frost.Taken(Frost.AttackTitan)).Tip("On every normal map, in every version of the game. PC and Quest players see the same fight.")
+                .Trigger("Send him away", () => Frost.DismissOne(Frost.AttackTitan), "Send away").Flags(host).When(() => Kit.Is(Frost.AttackTitan - Frost.BeastTitan))
                 .Trigger("Take me there", () => Frost.GoThere(), "Go").When(() => Eren.Here)
                 .Text("Or with a flare: press B with the flare gun in your hand until its ring is " + Paint("gold", Gold) + ", and shoot. He comes 3 seconds later. A " + Paint("green", Green) + " flare sends him away. Only the host's flares do this.")
                 .Header("Tell him what to do").When(() => Eren.Here)
@@ -995,8 +995,8 @@ namespace DoggoLeveling
                 .Header("How to beat him")
                 .Text("He is 22 metres tall, and it is three fights in one. You have " + Paint("7 minutes", Gold) + ". Every player more makes it a bit longer.")
                 .Text("<b>1. His legs.</b> Cut his legs " + Paint("5 times", Gold) + " and he falls.")
-                .Text("<b>2. Crystal.</b> He gets up with hard crystal on his legs and his nape. Hit one leg 3 times with " + Paint("1,100 or more", Gold) + ": come fast, or use a thunder spear. Weaker hits do nothing. Then the leg is bare: cut it " + Paint("5 to 10 times in 25 seconds", Orange) + ", or it gets hard again. Then the other leg. He falls, and " + Paint("1,100 damage on his nape", Orange) + " break the last crystal.")
-                .Text("<b>3. Berserk.</b> He burns, is faster and hits several times in a row. His great blows make him too hot, and your cuts do too. When it is too much he breaks down, and " + Paint("his back glows", Orange) + ": only that counts, for 6 seconds. It can take 9,000.")
+                .Text("<b>2. Crystal.</b> He gets up with hard crystal on his legs and his nape. Hit one leg 3 times with " + Paint("1,100 or more", Gold) + ": come fast, or use a thunder spear. Weaker hits do nothing. Then the leg is bare: cut it " + Paint("5 to 10 times in 25 seconds", Orange) + ", or it gets hard again. Then the other leg. He falls, and " + Paint("one hit of 1,100 or more on his nape", Orange) + " breaks the last crystal. A weaker one does not: he stands up and his legs heal slowly. Until they are hard again, cut a leg 3 times and he falls again, or hit his nape while he stands.")
+                .Text("<b>3. Berserk.</b> When the nape breaks, a blast throws everyone away. Then he burns, is much faster and hits several times in a row. His great blows make him too hot, and your cuts do too. When it is too much he breaks down, and " + Paint("his back glows", Orange) + ": only that counts, for 6 seconds. It can take 9,000.")
                 .Header("His attacks")
                 .Text("<b>On the ground near him:</b> he stomps, sweeps a leg around, and brings both fists down. The wave throws you back. Go up.")
                 .Text("<b>In front of him in the air:</b> jab, cross and hook, a haymaker, an uppercut, a heel kick and a spinning kick. Get behind him. Even a near miss throws you back.")
@@ -1015,17 +1015,17 @@ namespace DoggoLeveling
         {
             const EntryFlags host = EntryFlags.MasterOnly | EntryFlags.InRoomOnly;
             p.Text(Frost.Status).Id("BossStatus")
-                .Trigger("Summon the Colossal Titan", () => Frost.Summon(Frost.ColossalTitan), "Summon").Flags(host).When(() => !Frost.Here).Tip("On every normal map. Keep away: he comes with an explosion.")
-                .Trigger("Send him away", () => Frost.Dismiss(), "Send away").Flags(host).When(() => Frost.Here)
+                .Trigger("Summon the Colossal Titan", () => Frost.Summon(Frost.ColossalTitan), "Summon").Flags(host).When(() => !Frost.Taken(Frost.ColossalTitan)).Tip("On every normal map. Keep away: he comes with an explosion.")
+                .Trigger("Send him away", () => Frost.DismissOne(Frost.ColossalTitan), "Send away").Flags(host).When(() => Kit.Is(Frost.ColossalTitan - Frost.BeastTitan))
                 .Trigger("Take me there", () => Frost.GoThere(), "Go").When(() => Colossal.Here)
                 .Text("Or with a flare: press B with the flare gun in your hand until its ring is " + Paint("pink", "#FF5CA8") + ", and shoot. He comes 3 seconds later. A " + Paint("green", Green) + " flare sends him away. Only the host's flares do this.")
                 .Header("How to beat him")
-                .Text("He is " + Paint("60 metres tall", Gold) + ". Hook on to him, climb up his back, and " + Paint("cut his nape", Gold) + ". Or cut his ankles until he falls on his knees: then it is only half as high, and he keeps still.")
-                .Text("After a while he lets out " + Paint("hot steam", Orange) + ". Get off him, or you burn. At half of his health he gets faster, and " + Paint("he explodes", Orange) + ": you have 5 seconds to get 45 metres away.")
+                .Text("He is " + Paint("84 metres tall", Gold) + ". Hook on to him, climb up his back, and " + Paint("cut his nape", Gold) + ". Or cut his ankles until he falls on his knees: then it is only half as high, he keeps still, and your cuts do " + Paint("twice as much", Gold) + ". Nothing else of him can be hurt.")
+                .Text("After a while he lets out " + Paint("hot steam", Orange) + ". Get off him, or you burn. Later he gets faster, and " + Paint("he explodes twice", Orange) + ": you have 5 seconds to get 46 metres away. Further out it doesn't kill, but it throws you far.")
                 .Header("What he does")
                 .Text("He is slow. Wide sweeps low over the ground, kicks through houses, the back of his hand for those who fly, and burning rubble for those who are far away. He can't move while he steams, and every time " + Paint("he gets thinner and takes more damage", Gold) + ".")
                 .Header("Health")
-                .Text("The nape can take 10,000, and more with more players. You have 7 minutes. <b>If he gets you, you are dead.</b>")
+                .Text("The nape can take 30,000, and more with more players. You have 12 minutes. <b>If he gets you, you are dead.</b>")
                 .Header("Reward")
                 .Text(BossPay(Frost.ColossalTitan, ""))
                 .Header("Credit")
@@ -1041,8 +1041,8 @@ namespace DoggoLeveling
                 .Text(() => "Who comes: " + Paint(Jaw.Who[Jaw.Picked], Gold)).Id("JawWho")
                 .Trigger("Porco", () => Jaw.Picked = Jaw.Porco, "Choose").When(() => Jaw.Picked != Jaw.Porco).Tip("Runs on all fours, climbs, leaps and bites.")
                 .Trigger("Falco", () => Jaw.Picked = Jaw.Falco, "Choose").When(() => Jaw.Picked != Jaw.Falco).Tip("Flies, dives with his claws, blows you away.")
-                .Trigger("Summon the Jaw Titan", () => Frost.Summon(Frost.JawTitan), "Summon").Flags(host).When(() => !Frost.Here).Tip("On every normal map. PC and Quest players see the same fight.")
-                .Trigger("Send him away", () => Frost.Dismiss(), "Send away").Flags(host).When(() => Frost.Here)
+                .Trigger("Summon the Jaw Titan", () => Frost.Summon(Frost.JawTitan), "Summon").Flags(host).When(() => !Frost.Taken(Frost.JawTitan)).Tip("On every normal map. PC and Quest players see the same fight.")
+                .Trigger("Send him away", () => Frost.DismissOne(Frost.JawTitan), "Send away").Flags(host).When(() => Kit.Is(Frost.JawTitan - Frost.BeastTitan))
                 .Trigger("Take me there", () => Frost.GoThere(), "Go").When(() => Jaw.Here)
                 .Text("Or with a flare: press B with the flare gun in your hand until its ring is " + Paint("blue", "#3C96FF") + ", and shoot. The one you chose comes 3 seconds later. A " + Paint("green", Green) + " flare sends him away. Only the host's flares do this.")
                 .Header("Porco")
@@ -1101,7 +1101,7 @@ namespace DoggoLeveling
                 "The real one of the game. Cut off his arms and legs, and stay away when he throws. Or shoot a brown flare to call him.",
                 "A boxer in three parts: cut his legs, break his crystal with hits of 1,100, then he goes berserk. Or shoot a golden flare to call him.",
                 "Small and fast, and you choose who comes: Porco climbs, leaps and bites, Falco flies and dives. Or shoot a blue flare to call him.",
-                "60 metres tall. Climb him and cut his nape, and get off him when he steams. Or shoot a pink flare to call him."
+                "84 metres tall. Climb him and cut his nape, and get off him when he steams. Or shoot a pink flare to call him."
             };
             var pages = new[] { "frost", "mountain", "monkey", "roc", "wyrm", "widow", "kraken", "ember", "golem", "samurai", "ripper", "jack", "rusk", "ape", "eren", "jaw", "colossal" };
             var groups = new[] { new[] { 0, 1, 13, 14, 15, 16 }, new[] { 2, 8, 9 }, new[] { 3, 4, 5, 6, 7 }, new[] { 10, 11, 12 } };
@@ -1114,7 +1114,7 @@ namespace DoggoLeveling
                 {
                     int k = b;
                     string name = where.TryGetValue(k, out var map) ? $"<b>{BossName(k)}</b>  {Small(map)}" : $"<b>{BossName(k)}</b>";
-                    p.Trigger(name, () => { Progress.Put("set_lastboss", k); Frost.Summon(k); }, "Summon").Flags(host).Id("Call" + k).When(none);
+                    p.Trigger(name, () => { Progress.Put("set_lastboss", k); Frost.Summon(k); }, "Summon").Flags(host).Id("Call" + k).When(() => !Frost.Taken(k) && !Frost.Rushing);
                     if (k < 2) p.Pic(k == 0 ? "i_frost" : "i_mountain");
                     p.Text(() =>
                     {

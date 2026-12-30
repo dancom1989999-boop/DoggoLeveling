@@ -65,6 +65,9 @@ namespace DoggoLeveling
                 Safe.Log?.LogInfo("Female Titan: the host left, she goes on with me");
                 return;
             }
+            // Her legs were cut: she falls, lies there and gets up, for up to 6.5 seconds. The game makes her her own target for that long and says so with this. Hands off:
+            // sent on her way before she stands, she slid over the ground on her knees
+            if (Of<bool>(c, "fleeTransition")) { her.Self = 0f; her.At = c.transform.position; her.Since = t; return; }
             var target = Of<Transform>(c, "target");
             if (target == null)                                                                            // the player she was after has left, and with him the loop that moves her has ended
             {

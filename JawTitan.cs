@@ -42,8 +42,8 @@ namespace DoggoLeveling
             new Blow(0, Flurry, Head, 1.76f, 1.92f, 1.8f), new Blow(0, Pounce, LHand, 0.24f, 0.42f, 1.8f), new Blow(0, Pounce, RHand, 0.24f, 0.42f, 1.8f), new Blow(0, Pounce, Head, 0.76f, 0.92f, 1.8f),
             new Blow(1, Claw, RHand, 0.37f, 0.55f, 1.8f), new Blow(1, Claw, LHand, 0.86f, 1.04f, 1.8f), new Blow(1, FBite, Head, 0.36f, 0.56f, 2.2f)
         };
-        private static readonly string[] Files = { "erenroar", "beasthurt", "beastyell", "growl" };
-        private static readonly float[] Pitch = { 1.45f, 1.5f, 1.4f, 1.1f }, Loud = { 1f, 0.7f, 0.9f, 1f };
+        private static readonly Kit.Voice[] voices = { new Kit.Voice("porroar|porhurt1,porhurt2,porhurt3|porkill|porgrowl1,porgrowl2", new[] { 1f, 0.85f, 0.95f, 1f }, new[] { 1f, 1f, 1f, 1f }), new Kit.Voice("falroar|falhurt1,falhurt2,falhurt3|falkill|falcall1,falcall2", new[] { 1f, 0.85f, 0.95f, 0.9f }, new[] { 1f, 1f, 1f, 1f }) };
+        private static Kit.Voice says => voices[kind];
 
         // ---- what is in the packs ----
         private sealed class Move { internal int Frames; internal float Ends; internal bool Loop; internal Vector3[] Hip; internal Vector2[] Goes; internal Quaternion[] Turn; }
@@ -143,9 +143,9 @@ namespace DoggoLeveling
         private static bool hunting, leads, soon; private static int angryAt; private static float angryUntil;
         private const int Walks = 1, Runs = 2, Wild = 4, Hovers = 8;
         // what I see
-        private static GameObject root; private static Transform[] bone; private static AudioSource voice;
+        private static GameObject root; private static Transform[] bone;
         private static Vector3 shown, hipWas, hipNow, shoved; private static float syaw, moveTime, blendAt, blendFor, oldTime, safeUntil, nextThrown, shoveAgain, toldOnly, nextStep, nextWind;
-        private static int playing = -1, before = -1, voiceNow = -1;
+        private static int playing = -1, before = -1;
         private static Quaternion[] was, now;
 
         internal static bool Here => phase > Off && phase < Over;
@@ -166,11 +166,13 @@ namespace DoggoLeveling
         private static float Along => Mathf.Clamp01((Time.time - wayAt) / Mathf.Max(0.05f, wayFor));
         private static string He => "The Jaw Titan";
 
-        internal static void Clear() { phase = Off; act = playing = voiceNow = -1; flags = mode = 0; root = null; bone = null; leads = hunting = false; shoved = Vector3.zero; }
+        private static readonly Kit.Passage passage = new Kit.Passage(2);
+        private static readonly Kit.Life life = new Kit.Life();
+        internal static void Clear() { life.Clear(); passage.Clear(); phase = Off; act = playing = -1; flags = mode = 0; root = null; bone = null; leads = hunting = false; shoved = Vector3.zero; }
         private static void Remove()
         {
             if (root != null) Object.Destroy(root);
-            if (voiceNow >= 0) Sfx.Stop(voice, Files[voiceNow]);
+            says.Stop();
             Clear();
             quiet = Time.time + 2f;
         }
@@ -182,7 +184,7 @@ namespace DoggoLeveling
             string h = $"Jaw Titan ({Who[kind]}): his nape {Mathf.CeilToInt(100f * part01)}%. ";
             if (IsDown) return h + "He is down! Cut his nape!";
             if (kind == Porco) return h + (mode == Ground ? "Cut his arms and legs. His mask is too hard." : "Cut him now, and he falls!");
-            return h + (mode == Ground ? "He is on the ground. Cut him!" : "Cut his wings, and he crashes.");
+            return h + (mode == Ground ? "He is on the ground. Cut his wings and legs!" : "Cut his wings, and he crashes.");
         }
 
         // ---- the menu ----
@@ -198,7 +200,7 @@ namespace DoggoLeveling
             home = pos = shown = where;
             var stand = pm.bossSpawn != null ? pm.bossSpawn : pm.armouredSpawn;
             yaw = syaw = stand != null ? stand.eulerAngles.y : 180f;
-            Ways.Mine = Is; Ways.Clear();
+            Ways.Who = 5; Ways.Clear();
             most = health = Health * Frost.Size();
             part01 = 1f; worn = 0f; target = -1; lastHurt = -100f; nextWay = safeFrom = 0f; attacks = 0; angryUntil = 0f;
             nextAttack = nextTrick = Time.time + 5f;
@@ -208,7 +210,7 @@ namespace DoggoLeveling
             Link.Announce($"Lightning! The Jaw Titan is here: {Who[kind]}!");
         }
         internal static void Dismiss() { if (!Games.Host || phase == Off) return; Link.SendOwn("jaw", 2, 0); Escapes(); }
-        private static void Escapes() { Ape.Thunder(shown); if (Here) Plugin.Show("The Jaw Titan is leaving!"); Remove(); }
+        private static void Escapes() { if (!Here || root == null) { Remove(); return; } Plugin.Show("The Jaw Titan is leaving!"); if (mode == Path) { mode = Ground; pos = shown; pos.y = Frost.Ground(pos, pos.y); } phase = Over; phaseAt = Time.time; act = -1; flags = 0; leads = false; passage.Go(shown); }
         internal static void Weaken(int percent)
         {
             if (!Games.Host || phase != Fight) { Plugin.Say("Not now: he can't be hurt", true); return; }
@@ -280,7 +282,8 @@ namespace DoggoLeveling
         private static void Lead(float dt)
         {
             float t = Time.time;
-            if (!leads) { leads = true; health = part01 * most; home = pos; nextAttack = nextTrick = t + 3f; hangsTo = t + 1f; landsAt = t + 8f; safeFrom = 0f; Ways.Mine = Is; Ways.Clear(); }
+            Ways.Who = 5; if (mode == Ground) pos = Kit.Apart(2, pos, dt);
+            if (!leads) { leads = true; health = part01 * most; home = pos; nextAttack = nextTrick = t + 3f; hangsTo = t + 1f; landsAt = t + 8f; safeFrom = 0f; Ways.Who = 5; Ways.Clear(); }
             if (act >= 0 && t - actAt > Lasts[kind][act])
             {
                 int done = act;
@@ -380,7 +383,7 @@ namespace DoggoLeveling
         }
         private static void Runs_(Vector3 to, float far, float speed, float stop, float dt)
         {
-            float want = far > 25f ? Ways.Steer(pos, Ways.Corner(0, pos, to), out _) : YawOf(to - pos);
+            float want = far > 25f ? Ways.Steer(pos, Ways.Corner(5, pos, to), out _) : YawOf(to - pos);
             yaw = Mathf.MoveTowardsAngle(yaw, want, 230f * dt);
             if (far < stop || Mathf.Abs(Mathf.DeltaAngle(yaw, want)) > 70f) return;
             flags |= Walks | (speed > 12f && far > 12f ? Runs : 0);
@@ -453,19 +456,20 @@ namespace DoggoLeveling
             {
                 bool calm = !Mad;
                 health -= amount; part01 = Mathf.Max(0f, health / most);
-                if (health > 0f) { if (calm && Mad) { Say(VRoar); Link.Announce("The Jaw Titan is furious!"); } else if (t > nextGrunt) { nextGrunt = t + 2f; Say(VHurt); } return; }
+                if (health > 0f) { if (calm && Mad) { Say(VRoar); Link.Announce("The Jaw Titan is furious!"); } else if (t > nextGrunt) { nextGrunt = t + UnityEngine.Random.Range(4f, 7f); Say(VHurt); } return; }
                 Next(Over); Do(Killed); Tell(true);
                 Link.Announce("The Jaw Titan is beaten!");
                 Won();
                 return;
             }
-            if (IsDown || t < safeFrom || limb == 5 || mode == Path && way == PFall) return;
+            if (IsDown || t < safeFrom || limb == 2 || limb == 5 || limb < 0 || mode == Path && way == PFall) return;
             if (kind == Porco && mode != Ground && amount >= Knock) { Falls(); return; }
             worn += amount * (kind == Porco ? limb == 0 || limb == 1 ? 1.5f : 1f : limb == 3 || limb == 4 ? 1.5f : 0.8f) / ((kind == Porco ? WornPorco : WornFalco) * Frost.Size());
             if (worn >= 1f) { Falls(); return; }
-            if (t > nextGrunt) { nextGrunt = t + 4f; Say(VHurt); }
+            if (t > nextGrunt) { nextGrunt = t + UnityEngine.Random.Range(7f, 12f); Say(VHurt); }
         }
 
+        private static Vector3 Eyes_() => hunting && target >= 0 && Place(target, out var h) ? h : shown + Ahead(syaw) * 60f + Vector3.up * (bone[key[Head]].position.y - shown.y);
         private static bool Place(int actor, out Vector3 head)
         {
             var pm = PlayerManager.instance;
@@ -485,7 +489,7 @@ namespace DoggoLeveling
             if (d.Length < 3 || !(d[1] is int op)) return true;
             if (op == 0)
             {
-                if (!who.IsMasterClient || Games.Host || Time.time < quiet || !(d[2] is float[] f) || f.Length < 27) return true;
+                if (!who.IsMasterClient || Games.Host || Time.time < quiet || passage.Going || !(d[2] is float[] f) || f.Length < 27) return true;
                 foreach (float x in f) if (!(x > -1e9f && x < 1e9f)) return true;
                 int k = (int)f[0], p = (int)f[1], a = (int)f[6], mo = (int)f[11];
                 if (k < 0 || k > 1 || p <= Off || p > Over || a < -1 || a >= Moves_ || p == Over && phase == Off || mo < 0 || mo > Flies) return true;
@@ -507,7 +511,7 @@ namespace DoggoLeveling
             }
             else if (op == 1) { if (Games.Host && d.Length > 4 && d[2] is int limb && d[3] is float amount && d[4] is Vector3 at && Frost.Sees(who) && at.sqrMagnitude < 1e10f && Link.Few(who, "jawhit", 6, 0.3f)) Damage(limb, amount, who.ActorNumber); }
             else if (op == 2) { if (who.IsMasterClient && !Games.Host && phase > Off) Escapes(); }
-            else if (op == 3) { if (d[2] is int v && v >= 0 && v < Files.Length && phase > Off && (v == VKill || who.IsMasterClient) && Link.Ready(who, "jawvoice" + v, 0.8f)) Speaks(v); }
+            else if (op == 3) { if (d[2] is int v && v >= 0 && v < says.Count && phase > Off && (v == VKill || who.IsMasterClient) && Link.Ready(who, "jawvoice" + v, 0.8f)) Speaks(v); }
             return true;
         }
 
@@ -516,9 +520,7 @@ namespace DoggoLeveling
         private static void Speaks(int what)
         {
             if (bone == null) return;
-            if (voiceNow >= 0) Sfx.Stop(voice, Files[voiceNow]);
-            voiceNow = what;
-            voice = Sfx.Play(Files[what], bone[key[Head]].position, Loud[what], what == VRoar ? 70f : 35f, Pitch[what] * (kind == Falco ? 1.2f : 1f));
+            says.Say(what, bone[key[Head]].position, what == VRoar ? 70f : 35f, what == VRoar ? 2.4f : 1f);
         }
         private static void Dust(Vector3 p, float wide, int n) { n = Detail.Much(n); for (int i = 0; i < n; i++) Beasts.AddBit("bdust", p + Ahead(i * 360f / n) * wide * 0.3f + Vector3.up * 0.5f, Ahead(i * 360f / n) * wide + Vector3.up, 1.1f, 1.2f, wide * 0.3f, false); }
         private static bool Cue(int n, float when) { if (ActTime < when || (cues & 1 << n) != 0) return false; cues |= 1 << n; return ActTime < when + 1f; }
@@ -624,9 +626,7 @@ namespace DoggoLeveling
             if (pm == null || Gym.Inside || StaticVariables.killed || StaticVariables.grabbed || Time.time < safeUntil || !Here) return;
             safeUntil = Time.time + 8f;
             Say(VKill);
-            Plugin.Show($"The Jaw Titan got you");
-            Records.ByBoss();
-            if (pm.loadCurrentScene != null) pm.loadCurrentScene.ResetPlayer();
+            Kit.Kills("The Jaw Titan got you", Frost.JawTitan);
         }
         /// <summary>How far this line is from one of his touch shapes. 0 = it touches.</summary>
         private static float FromCap(Cap c, Vector3 a, Vector3 b, out Vector3 at)
@@ -646,6 +646,13 @@ namespace DoggoLeveling
 
         private static void ThrowBack(Vector3 me, Vector3 from, float how) { var away = me - from; away.y = 0f; shoved = away.normalized * how + Vector3.up * how * 0.25f; }
         private static float ToLine(Vector3 p, Vector3 a, Vector3 b) { var l = b - a; return Vector3.Distance(p, a + l * Mathf.Clamp01(Vector3.Dot(p - a, l) / Mathf.Max(1e-6f, l.sqrMagnitude))); }
+        /// <summary>How far I am from his head, or from this arm of his below the elbow.</summary>
+        private static float Near(int part, Vector3 me, Vector3 feet)
+        {
+            float d = ToLine(bone[key[part]].position, me, feet);
+            if (part == LHand || part == RHand) foreach (var c in caps) { int b = c.Bone; while (b > key[part - 2]) b = parent[b]; if (b == key[part - 2]) d = Mathf.Min(d, FromCap(c, me, feet, out _) + 1f); }
+            return d;
+        }
         private static void Catches(Vector3 me)
         {
             var feet = me + Vector3.down * 1.4f;
@@ -660,7 +667,7 @@ namespace DoggoLeveling
             }
             if (act < 0) return;
             float t = ActTime;
-            foreach (var b in Blows) if (b.Kind == kind && b.Move == act && t > b.From && t < b.To && ToLine(bone[key[b.With]].position, me, feet) < b.Wide) { GotMe(); return; }
+            foreach (var b in Blows) if (b.Kind == kind && b.Move == act && t > b.From && t < b.To && Near(b.With, me, feet) < b.Wide) { GotMe(); return; }
             if (kind == Falco && act == Gust && Time.time > shoveAgain)
                 foreach (float w in GustAt) if (t > w && t < w + 0.25f && Vector3.Distance(me, shown) < 55f && Vector3.Angle(Ahead(syaw), new Vector3(me.x - shown.x, 0f, me.z - shown.z)) < 55f) { shoveAgain = Time.time + 0.5f; ThrowBack(me, shown, 26f); Plugin.Show("His wings blow you away!"); }
         }
@@ -674,32 +681,51 @@ namespace DoggoLeveling
             if (off < 1f) { var e = Nape; for (int i = 0; i <= 4; i++) if (Vector3.Distance(Vector3.Lerp(a, b, i * 0.25f), e) < 1.1f) { off = 0f; at = e; return 2; } }
             return found;
         }
+        /// <summary>This part of him can be hurt just now. 0 1 his legs, 2 his nape, 3 4 his arms or wings, 5 his mask.</summary>
+        private static bool Counts(int limb) => limb == 2 ? NapeOpen : phase == Fight && !IsDown && !(mode == Path && way == PFall) && (limb == 3 || limb == 4 || (limb == 0 || limb == 1) && (kind == Porco || mode == Ground));
+        private static string Where() => IsDown ? "Only his nape counts now" : kind == Porco ? "Only his arms and legs count" : mode == Ground ? "Only his wings and legs count" : "Only his wings count";
         private static void Hurt(int limb, float amount, Vector3 at, bool blade = false)
         {
-            if (limb == 5) { Sfx.Play("swordclang", at, 1f, 12f, 1.2f); for (int i = 0; i < 4; i++) Beasts.AddBit("bspark", at, UnityEngine.Random.insideUnitSphere * 6f, 0.4f, 0.2f, 0.02f, true); if (Time.time > toldOnly) { toldOnly = Time.time + 3f; Plugin.Show("His mask is too hard"); } }
-            else Ape.Blood(at, limb == 2 && NapeOpen ? 12 : 4);
-            if (limb == 2 && NapeOpen) { Plugin.Show($"His nape! {amount:0}"); Arms.Buzz(true, 1f, 0.2f); Arms.Buzz(false, 1f, 0.2f); }
-            else if (IsDown) { if (Time.time > toldOnly) { toldOnly = Time.time + 2f; Plugin.Show("Only his nape counts now"); } }
+            Kit.Cut(at, amount);
+            life.Struck(root.transform, at, limb == 2 ? 26f : 16f);
+            if (limb == 2) { Plugin.Show($"His nape! {amount:0}"); Arms.Buzz(true, 1f, 0.2f); Arms.Buzz(false, 1f, 0.2f); }
             else if (!blade) Plugin.Show($"{amount:0}");
             if (Games.Host) Damage(limb, amount, Me); else Link.SendOwn("jaw", 1, limb, amount, at);
         }
+        /// <summary>What of him this line cuts, of all that can be hurt just now. -1: nothing. past: it goes into another part of him, and that does nothing.</summary>
+        private static int Hit(Vector3 a, Vector3 b, float reach, out Vector3 at, out bool past)
+        {
+            int found = -1; float best = reach; at = a; past = false;
+            if (bone == null) return -1;
+            foreach (var c in caps)
+            {
+                float d = FromCap(c, a, b, out var p);
+                if (d < 0.05f) { if (!past) at = p; past = true; }
+                if (c.Limb != 2 && Counts(c.Limb) && d < best) { best = d; found = c.Limb; at = p; }
+            }
+            if (Counts(2)) { var e = Nape; for (int i = 0; i <= 4; i++) { var s = Vector3.Lerp(a, b, i * 0.25f); float d = Vector3.Distance(s, e) - 1.1f; if (d < (found == 2 || d <= 0f ? best : Mathf.Min(best, reach))) { best = d; found = 2; at = s; } } }
+            if (found >= 0) past = false;
+            return found;
+        }
+        private static void Past(Vector3 at) { Kit.Dull(at); if (Time.time < toldOnly) return; toldOnly = Time.time + 5f; Plugin.Show(Where()); }
         private static void Blades(PlayerManager pm)
         {
             for (int h = 0; h < 2 && phase == Fight; h++)
             {
                 if (!Cuts.Edge(pm, h, out var edge)) continue;
-                int limb = Closest(edge[0], edge[4], out float off, out var at);
-                if (off > 0.35f || !Cuts.In(Cuts.Who.Ape, h)) continue;
+                int limb = Hit(edge[0], edge[4], 0.2f, out var at, out bool past);
+                if (limb < 0) { if (past && Cuts.In(Cuts.Who.Past, h)) Past(at); continue; }
+                if (!Cuts.In(Cuts.Who.Jaw, h)) continue;
                 int force = Cuts.Force(h);
-                Cuts.Done(pm, h, force, limb == 2 ? Cuts.Weak : Cuts.Armour);
+                Cuts.Done(pm, h, force, limb == 2 || limb == 3 && false ? Cuts.Weak : Cuts.Armour);
                 Hurt(limb, force, at, true);
             }
         }
         internal static void Thrown(Vector3 p, float reach, int amount)
         {
-            if (phase != Fight || Time.time < nextThrown) return;
-            int limb = Closest(p, p, out float off, out var at);
-            if (off > reach) return;
+            if (!(phase == Fight) || Time.time < nextThrown) return;
+            int limb = Hit(p, p, Mathf.Min(reach, 1.6f), out var at, out bool past);
+            if (limb < 0) { if (past || Closest(p, p, out float off, out at) >= -1 && off <= reach) { nextThrown = Time.time + 0.4f; Past(at); } return; }
             nextThrown = Time.time + 0.4f;
             Hurt(limb, amount, at);
         }
@@ -725,7 +751,7 @@ namespace DoggoLeveling
             if (phase == Off || dt <= 0f) return;
             if (!PhotonNetwork.InRoom) { Remove(); return; }
             if (Games.Host && Here) Lead(dt); else if (Here && Time.time - heard > 12f) { Remove(); return; }
-            if (phase == Over && Time.time - phaseAt > 8f) { Remove(); return; }
+            if (phase == Over && (passage.Going ? passage.Gone : Time.time - phaseAt > 8f)) { Remove(); return; }
             if (phase == Off || !Build()) return;
             var pm = PlayerManager.instance;
             bool have = pm != null && pm.centerEyeAnchor != null;
@@ -734,10 +760,15 @@ namespace DoggoLeveling
             if (Vector3.Distance(shown, to) > 60f) shown = to;
             shown = Vector3.Lerp(shown, to, k);
             syaw = Mathf.LerpAngle(syaw, yaw, 1f - Mathf.Exp(-9f * dt));
-            root.transform.SetPositionAndRotation(shown, Quaternion.Euler(0f, syaw, 0f));
+            if (phase == Coming && passage.New) { if (Time.time - phaseAt < 1.5f) passage.Come(shown); }
+            float over = phase == Over && !passage.Going ? Time.time - phaseAt : -1f;
+            root.transform.SetPositionAndRotation(shown + Vector3.down * passage.Sinks(over, 8f), Quaternion.Euler(0f, syaw, 0f));
+            root.transform.localScale = Vector3.one * passage.Size(over, 8f);
+            passage.Steam(bone, shown, over, 8f);
             Pose(dt);
+            life.Move(root.transform, bone, parent, restTurn, key[Chest], key[Neck], key[Head], Eyes_(), mode == Hangs || mode == Flies && (flags & Hovers) != 0 || mode == Ground && act < 0 ? 1f : 0f, mode == Ground && act < 0 ? 1f : mode == Flies ? 0.6f : 0f, 0.6f, dt);
             if (shoved.magnitude > 0.5f && have && !Gym.Inside) { Beasts.Push(shoved * dt); shoved *= Mathf.Exp(-3.2f * dt); } else shoved = Vector3.zero;
-            if (phase == Coming && Cue(0, 0f)) { if (Ape.Fx("Lightning", shown + Vector3.up * 0.03f, 3f, 8f) == null) Beasts.AddBit("bolt", shown, Vector3.zero, 0.4f, 3f, 0.1f, false); Sfx.Play("rumble", shown, 1f, 120f, 0.9f); Sfx.Play("blast", shown, 1f, 120f, 0.8f); }
+            if (phase == Coming && Cue(0, 0f)) {  Sfx.Play("rumble", shown, 1f, 120f, 0.9f); Sfx.Play("blast", shown, 1f, 120f, 0.8f); }
             if (phase == Coming && Cue(1, 0.8f)) Speaks(VRoar);
             if (act == Down && Cue(2, kind == Porco ? 0.9f : 0.3f)) { Sfx.Play("slam", shown, 1f, 60f, 1.1f); Dust(shown, 8f, 10); }
             if (act == Killed && Cue(2, kind == Porco ? 1.8f : 2.05f)) { Sfx.Play("slam", shown, 1f, 60f, 1f); Dust(shown, 8f, 10); }
@@ -747,7 +778,7 @@ namespace DoggoLeveling
             if (kind == Falco && (mode == Flies || mode == Path && way != PFall) && Time.time > nextWind) { nextWind = Time.time + (playing == Fly || playing == Hover || playing == TakeOff ? 0.75f : 2.4f); Sfx.Play("wings", shown + Vector3.up * 6f, 0.7f, 30f, 0.7f); }
             if (mode == Ground && (flags & Walks) != 0 && Time.time > nextStep) { nextStep = Time.time + ((flags & Runs) != 0 ? 0.24f : 0.5f); Sfx.Play("step", shown, 0.8f, 25f, 1.15f); }
             if (IsDown && Rolls(8) == 0) Beasts.AddBit("bfluff", Nape + UnityEngine.Random.insideUnitSphere * 0.4f, Vector3.up * 4f, 1.4f, 0.9f, 2f, false);
-            if (voiceNow >= 0) Sfx.Follow(voice, Files[voiceNow], bone[key[Head]].position);
+            says.Follow(bone[key[Head]].position);
             if (!Here || !have || Gym.Inside) return;
             Catches(pm.centerEyeAnchor.transform.position);
             if (root != null) Blades(pm);

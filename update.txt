@@ -1,15 +1,15 @@
-1.91.0
-DoggoLeveling-1.91.0.zip
-914b0ec0a22ea0fd078771cef92853bab0b9de96cdef9b1461151e97afbc5b78
-68291447
+1.92.0
+DoggoLeveling-1.92.0.zip
+232f1f27c11533c6be32feb75593157b615c690404a4fc34b608a2a8cd5f46bb
+69910014
 maps
 1.84.0
 DoggoMaps-1.84.0.zip
 c7c0020a0a0d547dcc9acee1c0893bc4aa8a49274f46611944573b5e17decd49
 61386433
 news
-Two new bosses for the host: the Jaw Titan (blue flare) and the Colossal Titan (pink flare)
-Choose Porco or Falco under Bosses. The Colossal Titan is 60 metres tall: climb him
-The Attack Titan hardens his legs and nape: break the crystal with cuts of 1,100
-Sharper Quest menu, and you choose in the settings which of our flares are in your gun
+Flare bosses can come together, with better moves, own sounds and exact hit boxes
+Colossal Titan: 84 metres, much harder, and his explosion throws you far
+Attack Titan: his nape needs ONE hit of 1,100. Then a blast, and he goes berserk
+Fixed: the Female Titan no longer slides when she falls
 Everyone in the fight needs this version

@@ -313,7 +313,7 @@ namespace DoggoLeveling
             Add(which, 1);
             Add("all_bosses", 1);
             if (hard) Add("hard_" + which, 1);
-            int i = Array.IndexOf(DoggoLeveling.Records.Stats, which), pay = Worth.Tens(Worth.BossOf(i) * (hard ? 2 : 1) * DoggoLeveling.Records.Share);
+            int i = Array.IndexOf(DoggoLeveling.Records.Stats, which), pay = Worth.Tens(Worth.BossOf(i) * (hard ? 2 : 1) * DoggoLeveling.Records.ShareOf(i));
             if (Games.Host) Frost.Won();
             Plugin.Show($"{name} beaten{(hard ? " on hard" : "")}! {Give(More(pay, "bounty"))}");
         }
@@ -321,7 +321,7 @@ namespace DoggoLeveling
         /// <summary>The time was over and this boss got away with so much of his health. Up to half of the reward for what you did to him.</summary>
         internal static void LostBoss(int boss, float left)
         {
-            int pay = Worth.Tens(Worth.BossOf(boss) * (Frost.Hard ? 2 : 1) * DoggoLeveling.Records.Share * 0.5f * (1f - Mathf.Clamp01(left)));
+            int pay = Worth.Tens(Worth.BossOf(boss) * (Frost.Hard ? 2 : 1) * DoggoLeveling.Records.ShareOf(boss) * 0.5f * (1f - Mathf.Clamp01(left)));
             if (pay >= 20) Plugin.Show($"You took {100 - Mathf.CeilToInt(left * 100f)}% of his health. {Give(More(pay, "bounty"))}");
         }
 

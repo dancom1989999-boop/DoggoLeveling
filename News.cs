@@ -164,6 +164,18 @@ namespace DoggoLeveling
                 Sfx.Me("beep", 0.3f);
             }
 
+            /// <summary>The menu of the game is open from the first second in the level the game starts with. Only one that you have opened yourself is in the way: it was shut before.</summary>
+            private static object level;
+            private static bool wasShut;
+            private static Vector3 stood;
+            private static bool OwnGameMenu()
+            {
+                var pc = Walker();                                            // another level has another one
+                if (!ReferenceEquals(pc, level)) { level = pc; wasShut = false; }
+                if (!GameMenu) { wasShut = true; return false; }
+                return wasShut;
+            }
+
             internal static void Tick(float now, bool tap)
             {
                 var kind = Kind;
@@ -172,7 +184,7 @@ namespace DoggoLeveling
                 if (!Updater.Asks) back = false;
                 bool asks = Updater.Waits || back, wants = asks || done && !wasReady && !seenReady;
                 if (!shown && !wants) { calm = 0f; return; }
-                bool busy = StaticVariables.killed || StaticVariables.grabbed || Games.Running || Games.On != null || BossHere || Races.Racing || Menus.Pc || GameMenu;
+                bool busy = StaticVariables.killed || StaticVariables.grabbed || Games.Running || Games.On != null || BossHere || Races.Racing || Menus.Pc || OwnGameMenu();
                 if (shown)
                 {
                     if (!window.There || busy || open || kind == Is.Nothing) { back = Updater.Asks && !open; Away(); return; }      // another level, or a fight
@@ -196,9 +208,8 @@ namespace DoggoLeveling
                 }
                 var pm = PlayerManager.instance;
                 if (open || busy || pm == null || pm.player == null) { calm = 0f; return; }
-                Walker();                                                     // so that GameMenu knows about the menu of the game
-                var body = pm.player.GetComponent<CharacterController>();
-                if (calm <= 0f || body != null && !body.isGrounded) calm = now;      // not while you fly
+                var place = pm.player.transform.position;                     // not while you fly or run. Whether you are on the ground can't be asked: in the levels for one player the game does not know it
+                if (calm <= 0f || Vector3.Distance(place, stood) > 1.2f) { calm = now; stood = place; }
                 if (now - calm < 2f) return;
                 calm = 0f;
                 if (asks) Updater.Told(); else wasReady = seenReady = true;

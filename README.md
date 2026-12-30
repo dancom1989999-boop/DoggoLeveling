@@ -6,12 +6,31 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 > spears never count. Switch perks off in the Shop if you want your kills to count. See *Leaderboards* below.
 
 ## Download
-**[Download DoggoLeveling-1.91.0.zip](../../raw/main/DoggoLeveling-1.91.0.zip)** (version 1.91.0, test version)
+**[Download DoggoLeveling-1.92.0.zip](../../raw/main/DoggoLeveling-1.92.0.zip)** (version 1.92.0, test version)
 
 ## Install
 1. Install BepInEx 5 (x64) and start the game once.
 2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Play, Bosses, Maps, Shop, Me, Chat and Settings. Or use the menu of the Quest version: *Settings*, **Use the Quest menu**, then hold **X**.
 3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. The better maps (*Doggo Maps*) come by themselves: the mod asks you when the game starts. Or put them there by hand: **[Download DoggoMaps-1.84.0.zip](../../raw/main/DoggoMaps-1.84.0.zip)**. Delete any older DoggoLeveling folder there, so there is only one copy.
+
+## New in 1.92.0
+**The bosses that come with a flare (Beast, Attack, Jaw and Colossal Titan) are much better.**
+* **They can be here together.** Shoot another flare, and the next one comes too. Normal titans stay visible.
+* **They hurt you, and you hurt them, like the game's own bosses.** Only the right spots count: a cut in the chest does nothing when it has to be the legs.
+* **Every boss has his own sounds,** and they are not the same with each hit.
+* **Better moves** for the Attack, Jaw and Colossal Titan.
+* **They come and go in a better way:** first signs and lightning, then a flash and steam.
+
+**The Colossal Titan** is 84 metres tall instead of 60, and much harder. You have 12 minutes. He throws big rocks that break apart.
+* **When he glows, get 46 metres away.** Closer than that his explosion kills. Further out you live, but it throws you far.
+
+**The Attack Titan** burns out of his neck with a real fire.
+* **The crystal on his nape needs one hit of 1,100 or more.** Weak hits no longer add up. If it holds, he stands up and his legs heal slowly. Until they are hard again you can cut one leg 3 times, and he falls again, or hit his nape while he stands. Thanks to Adam Smasher for telling us.
+* **When the nape breaks, a blast throws everyone away** and he goes berserk: he hardly rests between his blows.
+
+* **Fixed: the Female Titan slid over the ground** while she fell and got up. That was a mistake of this mod.
+* **Fixed: the window with the updates** also opens where the game starts.
+* **Everyone in the fight needs 1.92 or newer.**
 
 ## New in 1.91.0
 **A new boss, the Jaw Titan, and he is two titans.** On the page *Bosses* the host chooses who comes: **Porco** or **Falco**. Each has his own body, his own moves and his own fight.

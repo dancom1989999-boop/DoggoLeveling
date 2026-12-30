@@ -11,10 +11,11 @@ namespace DoggoLeveling
     {
         private const float Look = 14f, Body = 2.2f;
         private static readonly RaycastHit[] hits = new RaycastHit[32];
-        private static float held, next, nextTry;
-        private static int side = 1;
-        private static bool loose;
-        internal static Func<Collider, bool> Mine = c => false;
+        // each of those who walk this way has his own: 0 the Beast Titan, 4 the Attack Titan, 5 the Jaw Titan, 6 the Colossal Titan. 1 and 2 are for the other bosses, who only ask for the corners
+        internal static int Who;
+        private static readonly float[] held_ = new float[Slots], next_ = new float[Slots];
+        private static readonly int[] side_ = { 1, 1, 1, 1, 1, 1, 1, 1 };
+        private static readonly bool[] loose_ = new bool[Slots];
 
         private static Vector3 Ahead(float yaw) => Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
         private static bool Solid(Vector3 from, Vector3 way, float far)
@@ -23,7 +24,7 @@ namespace DoggoLeveling
             for (int i = 0; i < n; i++)
             {
                 var c = hits[i].collider;
-                if (c == null || c is CharacterController || c.attachedRigidbody != null || hits[i].normal.y > 0.55f || Mine(c) || c.GetComponentInParent<Photon.Pun.PhotonView>() != null) continue;
+                if (c == null || c is CharacterController || c.attachedRigidbody != null || hits[i].normal.y > 0.55f || Kit.Part(c) || c.GetComponentInParent<Photon.Pun.PhotonView>() != null) continue;
                 return true;
             }
             return false;
@@ -44,7 +45,7 @@ namespace DoggoLeveling
         }
 
         // ---- the game's own way there ----
-        private const int Slots = 4;
+        private const int Slots = 8;
         private static readonly NavMeshPath[] plan = new NavMeshPath[Slots];
         private static readonly Vector3[] corners = new Vector3[48], corner = new Vector3[Slots], goal = new Vector3[Slots];
         private static readonly float[] again = new float[Slots];
@@ -74,30 +75,33 @@ namespace DoggoLeveling
             return Near(corner[slot], from) > 4f;
         }
 
-        internal static void Clear() { next = nextTry = 0f; loose = false; }
+        internal static void Clear() { next_[Who] = 0f; loose_[Who] = false; }
+
+        /// <summary>Titans can walk here.</summary>
+        internal static bool Ground(Vector3 p) => NavMesh.SamplePosition(p, out var on, 6f, NavMesh.AllAreas) && Near(on.position, p) < 3f;
 
         /// <summary>Which way to turn to get there. around: it is not the straight one.</summary>
         internal static float Steer(Vector3 p, Vector3 to, out bool around)
         {
             var line = new Vector3(to.x - p.x, 0f, to.z - p.z);
             float want = Mathf.Atan2(line.x, line.z) * Mathf.Rad2Deg, far = Mathf.Clamp(line.magnitude, 5f, Look);
-            if (Time.time < next) { around = Mathf.Abs(Mathf.DeltaAngle(held, want)) > 12f; return held; }
-            next = Time.time + 0.2f;
-            loose = false;
+            if (Time.time < next_[Who]) { around = Mathf.Abs(Mathf.DeltaAngle(held_[Who], want)) > 12f; return held_[Who]; }
+            next_[Who] = Time.time + 0.2f;
+            loose_[Who] = false;
             for (int w = 0; w < 2; w++)
                 for (int k = 0; k < 9; k++)
                     for (int s = 0; s < (k == 0 || k == 9 ? 1 : 2); s++)
                     {
-                        int to1 = s == 0 ? side : -side;
+                        int to1 = s == 0 ? side_[Who] : -side_[Who];
                         float a = want + to1 * k * 20f;
                         if (!Free(p, a, w == 0 ? far : 5f, w == 0 ? 3.2f : 1.2f)) continue;
-                        if (k > 0) side = to1;               // stay on this side of it
-                        held = a;
+                        if (k > 0) side_[Who] = to1;               // stay on this side of it
+                        held_[Who] = a;
                         around = k > 0;
                         return a;
                     }
-            loose = true;                                    // he stands in something already: out of it, whatever the way
-            held = want;
+            loose_[Who] = true;                                    // he stands in something already: out of it, whatever the way
+            held_[Who] = want;
             around = false;
             return want;
         }
@@ -107,7 +111,7 @@ namespace DoggoLeveling
         {
             var line = new Vector3(to.x - from.x, 0f, to.z - from.z);
             float far = line.magnitude;
-            if (far < 1e-4f || loose) return to;
+            if (far < 1e-4f || loose_[Who]) return to;
             float yaw = Mathf.Atan2(line.x, line.z) * Mathf.Rad2Deg;
             if (Free(from, yaw, far + Body, 0f)) return to;
             foreach (float a in new[] { 35f, -35f, 65f, -65f })                                             // along the wall

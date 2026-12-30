@@ -84,7 +84,7 @@ namespace DoggoLeveling
                 colour = now;
                 if (now >= Brown && now <= Pink) { var ring = Safe.Get<Material>(gun, fRing); if (ring != null) ring.color = rings[now]; Plugin.Show(now == Pink ? "Pink flare: the Colossal Titan" : now == Blue ? "Blue flare: the Jaw Titan, " + Jaw.Who[Jaw.Picked] : now == Gold ? "Golden flare: the Attack Titan" : "Brown flare: the Beast Titan"); }
             }
-            if (comesAt > 0f && t > comesAt) { comesAt = 0f; if (Games.Host && !Frost.Here) Frost.Summon(comes); }
+            if (comesAt > 0f && t > comesAt) { comesAt = 0f; if (Games.Host && !Frost.Taken(comes)) Frost.Summon(comes); }
         }
 
         /// <summary>A brown or a golden flare of mine is about to be made: the word for it goes along with it.</summary>
@@ -108,10 +108,10 @@ namespace DoggoLeveling
                     Safe.Log?.LogInfo("a " + called[kind] + " flare");
                     if (kind < 3) Link.SendOwn("ape", 5, kind);                // for older versions, which don't look at the flare itself
                     if (!Games.Host) Plugin.Show($"Only the host's {called[kind]} flare calls the {comer[kind]}");
-                    else if (!Frost.Here) { comes = Frost.BeastTitan + kind - 1; if (comesAt <= 0f) comesAt = Time.time + 3f; }
-                    else if (Frost.Which() != Frost.BeastTitan + kind - 1) Plugin.Show("There is a boss here already");
+                    else if (!Frost.Taken(Frost.BeastTitan + kind - 1)) { if (comesAt > 0f && comes != Frost.BeastTitan + kind - 1) Frost.Summon(comes); comes = Frost.BeastTitan + kind - 1; if (comesAt <= 0f) comesAt = Time.time + 0.8f; }
+                    else Plugin.Show(Frost.Alone ? "There is a boss here who wants to be alone" : "He is here already");
                 }
-                else if (colour == Green && Games.Host && (Ape.Here || Eren.Here || Jaw.Here || Colossal.Here) && __0.StartsWith("GreenFlare", StringComparison.Ordinal)) Frost.Dismiss();
+                else if (colour == Green && Games.Host && (Kit.Many > 0 || Kit.AnyComes) && __0.StartsWith("GreenFlare", StringComparison.Ordinal)) Frost.Dismiss();
             }
             catch (Exception e) { Safe.WarnOnce("flare2", "flare: " + e); }
         }
