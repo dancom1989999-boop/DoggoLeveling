@@ -1,0 +1,806 @@
+// The pages of the Quest menu on the PC. Each one says what is on it, in order; where it goes and how it looks is up to QuestMenu.cs. The same as pages.inc of the Quest version,
+// with what only the PC has added to it.
+using System;
+using BepInEx.Configuration;
+using Photon.Pun;
+using UnityEngine;
+
+namespace DoggoLeveling
+{
+    internal static partial class QuestMenu
+    {
+        private struct Page { internal string Name; internal Action Fill; }
+        private struct Group { internal string Name; internal int Pic, First; }
+        private const int HomeAt = 0, PlayAt = 1, JoinAt = 2, BossAt = 7, MapsAt = 11, ForestAt = 12, TrainingAt = 13, UtgardAt = 14, TownAt = 15, CavernAt = 16, ShopAt = 17, CapesAt = 23, MeAt = 29, SettingsAt = 33, UpdatesAt = 34, ChatAt = 35;
+        private static Page Pg(string name, Action fill) => new Page { Name = name, Fill = fill };
+        // Left and right walk through all of them. The numbers above are places in this list.
+        private static readonly Page[] pages =
+        {
+            Pg("Home", HomePage), Pg("All games", PlayPage), Pg("Join a game", JoinPage), Pg("Rules", RulesPage), Pg("Dungeon", DungeonPage), Pg("Places", PlacesPage), Pg("Races", RacePage),
+            Pg("All bosses", BossPage), Pg("Options", BossMorePage), Pg("Trophies", TrophyPage), Pg("Better bosses", LooksPage),
+            Pg("All maps", MapsPage), Pg("Titan Forest", ForestPage), Pg("Training", TrainingPage), Pg("Utgard", UtgardPage), Pg("Shiganshina", TownPage), Pg("Crystal Caverns", CavernPage),
+            Pg("Weapons", WeaponPage), Pg("Fight perks", () => PerkPage(true)), Pg("Reward perks", () => PerkPage(false)), Pg("Pets", PetPage), Pg("Blades", () => WearPage(false)), Pg("Cloak shapes", CloakPage), Pg("Cloak designs", () => WearPage(true)),
+            Pg("Handles", () => SkinPage(false)), Pg("Grips", () => SkinPage(true)), Pg("Style", StylePage), Pg("Paint guns", GunPage), Pg("Dungeon gear", GearPage),
+            Pg("Quests and skills", QuestPage), Pg("Awards", AwardPage), Pg("Stats", StatPage), Pg("Clan and gifts", FriendPage),
+            Pg("Settings", SettingsPage), Pg("Updates", UpdatesPage), Pg("Chat", ChatPage), Pg("Quick messages", QuickPage)
+        };
+        private static Group Gr(string name, int pic, int first) => new Group { Name = name, Pic = pic, First = first };
+        private static readonly Group[] groups =
+        {
+            Gr("Home", P.I_HOME, HomeAt), Gr("Play", P.I_PLAY, PlayAt), Gr("Bosses", P.I_BOSS, BossAt), Gr("Maps", P.I_MAPS, MapsAt), Gr("Shop", P.I_SHOP, ShopAt), Gr("Me", P.I_ME, MeAt), Gr("Settings", P.I_SETTINGS, SettingsAt), Gr("Chat", P.I_CHAT, ChatAt)
+        };
+
+        private static bool Decide => !PhotonNetwork.InRoom || PhotonNetwork.IsMasterClient;
+        private static void Flip(ConfigEntry<bool> e) => e.Value = !e.Value;
+        /// <summary>The next of these numbers, or the first again.</summary>
+        private static void Next(ConfigEntry<int> e, params int[] steps) { foreach (int s in steps) if (s > e.Value) { e.Value = s; return; } e.Value = steps[0]; }
+        private const string NextChoice = "Press for the next choice";
+        private static string In(string colour, string text) => "<color=" + colour + ">" + text + "</color>";
+        private static int Pic(string kind, string id, int none = -1) { int p = Board.Named(kind + "_" + id); return p >= 0 ? p : none; }
+
+        // ---- the games ----
+
+        private static readonly uint[] kindTints = { Green_, Red_, Blue_, Orange, Purple };      // together, against each other, shooting, sports, titans
+        private struct Game { internal string Name, Where; internal int Pic, Kind; }
+        private static Game Gm(string name, int pic, int kind, string where = "on the normal map") => new Game { Name = name, Pic = pic, Kind = kind, Where = where };
+        private static readonly Game[] games =
+        {
+            Gm("Dungeon", P.I_DUNGEON, 0, "in the dungeon"), Gm("Zombies", P.I_GHOST, 0, "on the graveyard"), Gm("Protect the castle", P.I_CASTLE, 0, "in the castle"),
+            Gm("Wave survival", P.I_SHIELD, 4), Gm("Horde", P.I_CROWD, 4), Gm("Size rounds", P.I_SIZES, 4), Gm("Boss rush", P.I_WATCH, 4), Gm("Titan rain", P.I_BOSS, 4),
+            Gm("Tag", P.I_RUN, 1), Gm("Hide and seek", P.I_HIDE, 1), Gm("Battle royale", P.I_CHUTE, 1), Gm("Blade fight", P.I_BLADE, 1), Gm("Team blade fight", P.I_PEOPLE, 1), Gm("King of the hill", P.I_CROWN, 1, "in the colosseum"),
+            Gm("Hot potato", P.I_BOMB, 1), Gm("Kill race", P.I_SKULL2, 1), Gm("Floor is lava", P.I_VOLCANO, 1),
+            Gm("Paintball", P.I_SPLAT, 2, null), Gm("Gun game", P.I_GUN, 2, "on the paintball field"), Gm("Prop hunt", P.I_BOX, 2, "in the village"), Gm("Capture the flag", P.I_FLAG, 2, "in the flag arena"),
+            Gm("Dodgeball", P.I_BALL, 3, "in the gym"), Gm("Football", P.I_FOOTBALL, 3, "in the sports hall"), Gm("Volleyball", P.I_VOLLEY, 3, "in the sports hall"), Gm("Bowling", P.I_BOWLING, 3, "in the sports hall"), Gm("Parkour race", P.I_STAIRS, 3, "on the parkour")
+        };
+        private static int LastGame { get { int g = Progress.Get("set_lastgame"); string n = g >= 0 && g < Games.Names.Length ? Games.Names[g] : ""; return Mathf.Max(0, Array.FindIndex(games, x => x.Name == n)); } }
+        private static int LastBoss => Mathf.Clamp(Progress.Get("set_lastboss"), 0, Bosses - 1);
+        private static void Start(string game) { int i = Array.IndexOf(Games.Names, game); if (i < 0) return; Progress.Put("set_lastgame", i); Games.Pick = i; Games.Start(); }
+        private static void Keep(Game g) => Progress.Put("set_lastgame", Array.IndexOf(Games.Names, g.Name));
+        private static string GameTip(Game g)
+        {
+            bool alone = g.Kind == 0 || g.Kind == 4 || g.Kind == 3 && g.Name != "Dodgeball";
+            string where = g.Where ?? (Games.PaintFort != null && Games.PaintFort.Value ? "in the paintball fort" : "on the paintball field");
+            return Games.AboutOf(Array.IndexOf(Games.Names, g.Name)) + "\n\n" + In(Blue, (alone ? "Alone or with others" : "2 players or more") + ", " + where + ".") + "\n\n" + (g.Kind == 4 ? "Works for everyone in the server, also without the mod." : "Everyone who plays needs DoggoLeveling.");
+        }
+
+        /// <summary>What is going on right now, and the way in and out: on every page of the games.</summary>
+        private static void NowThere()
+        {
+            if (Games.Running || Games.On != null)
+            {
+                Words(In(Green, "<b>On now</b>") + "  " + (Games.Host ? Games.Status() : Games.TeamsText()));
+                if (Decide) To("Stop the game", () => Games.Stop("Game stopped")).Face(P.I_STOP).Painted(Red_).Doing("Press to stop it for everyone");
+            }
+            if (Gym.Inside) To("Go back to the map", Gym.Leave).Face(P.I_LEAVE).Doing("Press to go back");
+            else if (Gym.Here) To("Go to the place that is open", Gym.Enter).Face(P.I_ENTER).Doing("Press to go there");
+        }
+        private static bool BossHere => Frost.Here || Frost.Rushing;
+        private static void GoBoss() { if (Gym.Inside) Gym.Leave(); Frost.GoThere(); }
+        private static void SendAway() { if (Frost.Rushing) Frost.BossRush(); else Frost.Dismiss(); }
+        private static void BossThere()
+        {
+            if (!BossHere) return;
+            Words(In(Green, "<b>Here now</b>") + "  " + Frost.Status());
+            Tiles(2, 74f);
+            To("Take me to it", GoBoss).Face(P.I_HERE).Doing("Press to go there");
+            if (Decide) To("Send it away", SendAway).Face(P.I_STOP).Painted(Red_).Doing("Press to end the fight");
+            Tiles(1);
+        }
+
+        // ---- Home ----
+
+        private static void HomePage()
+        {
+            if (Admin.Asking || Admin.Active)
+            {
+                Words(In(Gold, Admin.Asking ? Admin.AskText() : Admin.ActiveText()));
+                Tiles(2, 74f);
+                if (Admin.Asking) { To("Yes, allow it", Admin.Allow).Face(P.I_CHECK); To("No", Admin.Deny).Face(P.I_CLOSE); } else if (Admin.CanStop) To("Stop that", Admin.Stop).Face(P.I_STOP);
+                Tiles(1);
+            }
+            NowThere();
+            BossThere();
+            if (!Decide) To("My team, and where to go", () => ToPage(JoinAt)).Face(P.I_PEOPLE).Tells("The host of this server starts the games and calls the bosses. Here you pick your team, and go to where something is on.").Doing("Press to open the page");
+            else if (!Games.Running && !BossHere)
+            {
+                int g = LastGame, b = LastBoss;
+                Title("Start something");
+                Tiles(2, 214f);
+                To(games[g].Name, () => Start(games[g].Name)).Face(games[g].Pic).Painted(kindTints[games[g].Kind]).Shows("start this game").Tells(GameTip(games[g])).Doing("Press to start it");
+                To(OwnMenu.BossName(b), () => Frost.Summon(b)).Face(P.BOSS_FROST + b).Shows("call this boss").Tells(bossTexts[b]).Doing("Press to call it");
+                Tiles(2, 74f);
+                To("Another game", () => Keep(games[(g + 1) % games.Length])).Face(P.I_AGAIN).Doing("Press for the next one");
+                To("Another boss", () => Progress.Put("set_lastboss", (b + 1) % Bosses)).Face(P.I_AGAIN).Doing("Press for the next one");
+                Tiles(1);
+            }
+            Title("Challenges of today");
+            for (int i = 0; i < 3; i++) Fact(Progress.TaskText(i), Progress.TaskCount(i).Replace(" / ", " of ").Replace("Done", "done")).Filled(Progress.TaskPart(i));
+            To("Three new ones now", Progress.Refresh).Face(P.I_AGAIN).Price(Progress.RefreshCost).Tells($"Each challenge gives {Progress.TaskXp} XP and {Progress.TaskCoins} coins. New ones come by themselves in {Progress.TimeLeft()}.").Doing("Press to swap them");
+            About(P.I_ME, "You", "");
+            if (Titans.Come == null) return;
+            Title("Titans");
+            To("New titans come", () => Theirs(Titans.Come)).Face(P.I_BOSS).Turned(Titans.ComeNow)
+                .Tells("Off: the game makes no new titans. Those that are there stay until they are killed.\n\n" + (Decide ? "It counts in the servers you host, and when you play alone." : "The host decides about it here."));
+            To("Super abnormals among them", () => Theirs(Titans.Mad)).Face(P.I_FACE).Turned(Titans.MadNow)
+                .Tells("Titans that act weird: they dance, crawl backwards and run at you in circles.\n\nOff: no new titan is one of them." + (Decide ? "" : "\n\nThe host decides about it here."));
+        }
+        private static void Theirs(ConfigEntry<bool> e) { if (Decide) Flip(e); else Note("The host decides about it here"); }
+
+        private static readonly string[][] mine = { new[] { "Titans killed", "kills" }, new[] { "Bosses beaten", "all_bosses" }, new[] { "Most kills in one life", "best_life" }, new[] { "Best force", "best_force" } };
+        /// <summary>The right side of Home: you.</summary>
+        private static float HomeSide(float x, float y, float w)
+        {
+            if (Extra.Prestige > 0) { Board.Picture(P.I_STAR, x, y + 2f, 26f, 26f, Purple); Board.Text(x + 38f, y + 26f, 30f, Board.Bold, Purple, "Prestige " + Extra.Prestige); y += 46f; }
+            if (Extra.Clan.Length > 0) { Board.Text(x, y + 26f, 30f, Board.Bold, Blue_, "Clan [" + Extra.Clan + "]"); y += 46f; }
+            foreach (var m in mine) { Board.Text(x, y + 28f, 29f, Board.Text_, Quiet, m[0]); Board.Right(x + w, y + 28f, 30f, Board.Bold, Paper, N(Progress.Get(m[1]))); y += 44f; }
+            Board.Text(x, y + 28f, 29f, Board.Text_, Quiet, "Awards");
+            Board.Right(x + w, y + 28f, 30f, Board.Bold, Paper, Progress.AwardsGot + " of " + Progress.awards.Count);
+            return y + 66f;
+        }
+
+        // ---- Play ----
+
+        private static void PlayPage()
+        {
+            NowThere();
+            if (!Games.Running && !Games.Host) Words(!PhotonNetwork.InRoom ? "Games are played in a server. Host one first, it can be a private one." : "Only the host can start a game.");
+            Tiles(5, 184f);
+            foreach (var game in games) { var g = game; To(g.Name, () => Start(g.Name)).Face(g.Pic).Painted(kindTints[g.Kind]).Tells(GameTip(g)).Doing("Press to start it"); }
+            About(P.I_PLAY, "Games", "Point at a game to see what it is, and pull the trigger to start it for everyone in your server.\n\n- " + In(Green, "Together") + "\n- " + In(Red, "Against each other") + "\n- " + In(Blue, "Shooting") + "\n- " + In("#F0A650", "Sports") + "\n- " + In("#C39BEE", "Titans"));
+        }
+
+        private struct Spot { internal string Kind, Name, Text; internal int Pic; }
+        private static Spot Sp(string kind, string name, int pic, string text) => new Spot { Kind = kind, Name = name, Pic = pic, Text = text };
+        private static readonly Spot[] spots =
+        {
+            Sp("gym", "Gym", P.I_BALL, "Basketball. Hold a grip button near a ball to take it, let go to throw it."),
+            Sp("paint", "Paintball field", P.I_SPLAT, "The trigger shoots, the grip reloads. A hit knocks the other player out for 3 seconds."),
+            Sp("fort", "Paintball fort", P.I_SHIELD, "A second paintball map, with walls and towers."),
+            Sp("village", "Prop hunt village", P.I_VILLAGE, "Houses, a barn, a tower and a maze, to walk around in."),
+            Sp("flags", "Flag arena", P.I_FLAG, "Where capture the flag is played."),
+            Sp("colosseum", "Colosseum", P.I_ARENA, "A round arena with a hill in the middle, for blade fights."),
+            Sp("parkour", "Parkour", P.I_STAIRS, "Three courses to run alone. The parkour race uses them too."),
+            Sp("lobby", "Lobby", P.I_TARGET, "A shooting range, and your trophies on the wall.")
+        };
+        private static void PlaceTiles()
+        {
+            Tiles(4, 150f);
+            foreach (var one in spots)
+            {
+                var s = one;
+                bool here = Gym.Here && Gym.Kind == s.Kind, inside = here && Gym.Inside;
+                var t = To(s.Name, inside ? Gym.Leave : here ? Gym.Enter : (Action)(() => Gym.Open(s.Kind))).Face(s.Pic).Tells(s.Text + (here ? "" : "\n\nIt floats high above the map. In a server the host opens it.")).Doing(inside ? "Press to go back to the map" : here ? "Press to go in" : "Press to open it");
+                if (here) t.Is(S.On).Shows(inside ? "you are in it" : "open");
+            }
+            Tiles(1);
+        }
+        private static void JoinPage()
+        {
+            NowThere();
+            if (Decide || Games.On == null) Words(Games.TeamsText());
+            Title("My team");
+            Tiles(3, 74f);
+            for (int i = 0; i < 3; i++)
+            {
+                int side = i - 1;
+                var t = To(i == 0 ? "Any team" : i == 1 ? "Red" : "Blue", () => Games.Choose(side)).Painted(i == 0 ? Quiet : i == 1 ? 0xF0695EFF : 0x6BA8FFFF).Tells("Now, and in every new game with teams. You are brought to your side. A team that has more players already is full.").Doing("Press to join");
+                if (Games.MyPick == side) t.Is(S.On).Shows(" ");
+            }
+            Tiles(1);
+            Title("Places");
+            if (Frost.Here) To("Go to the boss", GoBoss).Face(P.I_HERE).Doing("Press to go there");
+            if (!Decide) Words("The host opens the places and starts the games.");
+            else { if (Gym.Here && PhotonNetwork.InRoom) To("Bring everyone in", Gym.BringAll).Face(P.I_BRING).Doing("Press to bring them"); PlaceTiles(); }
+            About(P.I_PEOPLE, "Join a game", "Pick your team here, and go to where the game is." + (Decide ? "" : "\n\nThe host of this server starts the games."));
+        }
+        private static void PlacesPage()
+        {
+            Words(Gym.Status());
+            if (Gym.Here)
+            {
+                Tiles(PhotonNetwork.InRoom && Decide ? 3 : 2, 74f);
+                if (Gym.Inside) To("Back to the map", Gym.Leave).Face(P.I_LEAVE); else To("Go in", Gym.Enter).Face(P.I_ENTER);
+                if (PhotonNetwork.InRoom && Decide) To("Bring all in", Gym.BringAll).Face(P.I_BRING);
+                To("Close it", Gym.Close).Face(P.I_CLOSE).Painted(Red_);
+                Tiles(1);
+            }
+            PlaceTiles();
+            if (Gym.Here && Gym.Kind == "gym" && Decide)
+            {
+                Title("Basketball");
+                Tiles(2, 74f);
+                To("Score back to 0", Gym.ResetScore).Face(P.I_AGAIN);
+                To("Balls to the middle", Gym.ResetBalls).Face(P.I_BALL);
+                Tiles(1);
+            }
+            About(P.I_ARENA, "Places", $"They float high above the map, and everyone with the mod can go in. The sports hall, the graveyard and the castle open with their games.\n\nYour best on the shooting range: {NewGames.BestRange}." + (Gym.Here && Gym.Paints ? "\n\n" + Paintball.Best() : ""));
+        }
+
+        private static readonly string[] courses = { "Another one each time", "Easy", "Medium", "Hard" };
+        private static void RulesPage()
+        {
+            Title("All games");
+            To("Length of a game", () => Next(Games.Minutes, 3, 5, 10, 15, 20, 30)).Face(P.I_CLOCK).Shows(Games.Minutes.Value + " minutes").Doing(NextChoice);
+            To("Tag and hide: also without the mod", () => Flip(Games.Everyone)).Face(P.I_PEOPLE).Turned(Games.Everyone.Value).Tells("On: players without the mod play along. They don't see any messages, so tell them.");
+            Title("Against each other");
+            To("Blade fights: health", () => Next(Games.FightHealth, 1, 2, 3, 4, 5, 8, 10, 15, 20)).Face(P.I_HEART).Shows(Games.FightHealth.Value.ToString()).Tells("Also in king of the hill and battle royale.").Doing(NextChoice);
+            To("King of the hill: points to win", () => Next(Games.HillPoints, 20, 40, 60, 80, 100, 120, 200)).Face(P.I_CROWN).Shows(Games.HillPoints.Value.ToString()).Doing(NextChoice);
+            To("Kill race: kills to win", () => Next(Games.KillGoal, 5, 10, 15, 20, 30, 40, 50)).Face(P.I_SKULL2).Shows(Games.KillGoal.Value.ToString()).Doing(NextChoice);
+            if (Paintball.Points != null && Ctf.Points != null)
+            {
+                Title("Shooting");
+                To("Paintball map", () => Flip(Games.PaintFort)).Face(P.I_SPLAT).Shows(Games.PaintFort.Value ? "The fort" : "The field").Doing("Press for the other one");
+                To("Paintball: hits to win", () => Next(Paintball.Points, 5, 10, 15, 20, 30, 50, 100)).Face(P.I_TARGET).Shows(Paintball.Points.Value.ToString()).Doing(NextChoice);
+                To("Everyone uses the Marker", () => Flip(Paintball.PlainGuns)).Face(P.I_GUN).Turned(Paintball.PlainGuns.Value).Tells("On: nobody uses the paint guns from the shop, so everyone has the same.");
+                To("Flags to win", () => Next(Ctf.Points, 1, 2, 3, 5, 10)).Face(P.I_FLAG).Shows(Ctf.Points.Value.ToString()).Doing(NextChoice);
+                To("Paint guns in capture the flag", () => Flip(Ctf.Guns)).Face(P.I_FLAG).Turned(Ctf.Guns.Value).Tells("On: you can knock the others out with paint, not only by touching them.");
+            }
+            Title("Sports");
+            To("Dodgeball: lives", () => Next(Games.DodgeLives, 1, 2, 3, 4, 5)).Face(P.I_BALL).Shows(Games.DodgeLives.Value.ToString()).Doing(NextChoice);
+            To("Dodgeball: rounds to win", () => Next(Games.DodgeRounds, 1, 2, 3, 5, 7, 9)).Face(P.I_BALL).Shows(Games.DodgeRounds.Value.ToString()).Doing(NextChoice);
+            if (Gym.Points != null) To("Basketball: points to win", () => Next(Gym.Points, 5, 11, 15, 21, 31, 51, 99)).Face(P.I_BALL).Shows(Gym.Points.Value.ToString()).Doing(NextChoice);
+            To("Parkour race: which course", () => Games.ParkCourse.Value = (Games.ParkCourse.Value + 1) % 4).Face(P.I_STAIRS).Shows(courses[Games.ParkCourse.Value & 3]).Tells($"Your times: easy {NewGames.BestTime(1)}, medium {NewGames.BestTime(2)}, hard {NewGames.BestTime(3)}.").Doing(NextChoice);
+            Title("Titans");
+            To("Horde and rain: titans at once", () => Next(Games.HordeSize, 10, 15, 20, 30, 40, 60, 80)).Face(P.I_CROWD).Shows(Games.HordeSize.Value.ToString()).Tells("If it gets slow, choose fewer of them.").Doing(NextChoice);
+            To("Waves until a boss", () => Next(Games.WaveBoss, 1, 2, 3, 5, 10, 20)).Face(P.I_SHIELD).Shows(Games.WaveBoss.Value.ToString()).Doing(NextChoice);
+            To("A random event every 4 minutes", () => Flip(Games.Events)).Face(P.I_DICE).Turned(Games.Events.Value).Tells("While you host: titans fall from the sky, or only small ones come, and more like that.");
+            To("A random event now", Games.Event).Face(P.I_DICE).Doing("Press for one");
+            About(P.I_SETTINGS, "Rules", "For the games you host.\n\nPaint guns: the trigger shoots, the grip reloads. Pick or buy yours in the shop.");
+        }
+
+        private static readonly string[] nextRoom = { "Easy", "Normal", "Nightmare" };
+        private static void DungeonPage()
+        {
+            Words(Dungeon.Status());
+            NowThere();
+            if (!Dungeon.On) To("Start the dungeon", () => Start("Dungeon")).Face(P.I_DUNGEON).Loud().Doing("Press to start it");
+            To("Difficulty", () => Dungeon.NextHard = (Dungeon.NextHard + 1) % 3).Face(P.I_SKULL2).Shows(Dungeon.HardNames[Dungeon.NextHard]).Tells("Easy: weaker monsters and more hearts, but fewer coins. Nightmare: the other way round, and traps hurt twice as much.").Doing(NextChoice);
+            To("My class", () => Arms.Class = (Arms.Class + 1) % Arms.Classes.Length).Face(P.I_ID).Shows(Arms.Classes[Arms.Class]).Tells(Arms.ClassAbout[Arms.Class]).Doing("Press for the next one");
+            Title("Your best");
+            for (int i = 0; i < 3; i++) Fact(nextRoom[i], "room " + Progress.Get(Progress.Records[i]));
+            Fact("Zombies", "wave " + Progress.Get("zombie_best"));
+            Fact("Protect the castle", "wave " + Progress.Get("castle_best"));
+            About(P.CHEST, "Dungeon", "30 rooms, with a dragon at the end. Every third room has a boss, and then the merchant comes.\n\n- Touch a chest to open it: everyone finds their own things\n- Watch out for spikes, swinging axes, cracked floors and pools\n- <b>Left trigger</b>: potion, bomb or knife. Hold the <b>left grip</b> to take it, let go to throw\n- Hold a potion to your mouth to drink it");
+        }
+
+        private static void RacePage()
+        {
+            Words(Races.Status());
+            if (Races.Racing) To("Leave the race", Races.Leave).Face(P.I_LEAVE);
+            if (Races.CanEnd) To("End the race for everyone", Races.EndForAll).Face(P.I_STOP).Painted(Red_);
+            Tiles(2, 74f);
+            To("Race alone", () => Races.StartRace(false)).Face(P.I_RUN).Loud().Doing("Press to start");
+            To("Race with everyone", () => Races.StartRace(true)).Face(P.I_FINISH).Loud().Doing("Press to start");
+            Tiles(1);
+            Title("Your course on this map");
+            Fact("Checkpoints", Races.Course());
+            Tiles(2, 74f);
+            To("Add one where I stand", Races.AddPoint).Face(P.I_PLUS).Doing("Press to add it");
+            To("Remove the last one", Races.RemovePoint).Face(P.I_MINUS).Doing("Press to remove it");
+            To("Rings in the air", Races.Rings).Face(P.I_RING).Tells("A new course for your hooks, made for you: rings between the trees and houses.").Doing("Press to make one");
+            To(Races.Shown ? "Hide my checkpoints" : "Show my checkpoints", () => Races.Shown = !Races.Shown).Face(Races.Shown ? P.I_HIDE : P.I_EYE);
+            Tiles(1);
+            To("Size of a checkpoint", () => { float s = Races.Size.Value; Races.Size.Value = s >= 20f ? 4f : s >= 10f ? s + 5f : s + 2f; }).Face(P.I_SIZES).Shows(Mathf.RoundToInt(Races.Size.Value) + " m").Doing(NextChoice);
+            To("Delete the course", Races.DeleteCourse).Face(P.I_TRASH).Painted(Red_).Asks("Press again to delete it");
+            About(P.I_FINISH, "Races", "Make a course of checkpoints, and race it alone or with everyone who has DoggoLeveling. They see each other's checkpoints and times.\n\nGreen is the next one.");
+        }
+
+        // ---- Bosses ----
+
+        private const int Bosses = 15;
+        private static readonly string[] bossTexts =
+        {
+            "Break its 7 ice plates, then cut the glowing core in its nape.",
+            "One of the game's own titans, 60 metres tall, with a forest on its back.\n\nCut the 4 knots of roots on its elbows and knees, then its nape. Let go of it when the sap lights up!",
+            "He slams the ground and nine jungle trees shoot up. He swings through them and throws bananas.\n\nCut the 4 golden rings on his wrists and ankles, then the red jewel in his crown. Be in the air when he lands or beats his chest.",
+            "A giant bird. It dives, shoots feathers, calls lightning and blows you away.\n\nCut both wings, its tail and its crest, then the storm stone on its back.",
+            "It swims under the ground: watch the dust. It bursts out under you and makes sinkholes.\n\nCut its 4 glowing rings when it is out, then the purple stone on its tail.",
+            "A giant spider. Her webs make you slow, then she jumps on you.\n\nCut her 4 legs with the red bands, then the red mark on her back.",
+            "Your blades do nothing to it. It spits barrels of powder with a burning fuse: hit a barrel, and it flies back into its mouth. The harder you hit, the more it hurts.\n\nBe quick, or the barrel blows up where it lies.",
+            "It burns, so nothing can cut it. Stand behind one of the pillars of ice: it dives at you, crashes into the ice and its fire goes out.\n\nThen cut the stone on its back while it lies on the ground.",
+            "A memory game: its five runes light up one after the other. When it goes down on its knees, cut them in the same order.\n\nThree times: first 3 runes, then 4, then 5. A wrong one and it starts over.",
+            "A duel: blades go through him. Stay close when he lifts his sword, and swing hard when it says NOW! Then you can cut him.\n\nLater there are four of him: only the real one has a shadow. Cut that one.",
+            In(Blue, "Only in Shiganshina.") + " It tears the back wall in two and waits outside: first cut the glowing napes of its titans. Then it comes in.\n\nONE hook into a slab on it, the OTHER into a tower of rubble, and hold on: the slab tears off. Cut the wound under it before it is covered again.",
+            In(Blue, "Only in the Better Titan Forest.") + " He sleeps in the giant house. Press Take me to it.\n\n- Axe: cut the glowing notch in both his boots, then BOTH hooks into him and pull him over\n- Chainsaw: cut open his three red cans of fuel, then hit the saw: sparks set him on fire\n- If he gets up again: pull the trees with a glowing ring down on him, with both hooks",
+            In(Blue, "Only on Training, in Foxwood Camp.") + " She gives a speech, points at one of you, and all her soldiers come. One cut or one bullet each: your flare gun is a pistol now.\n\nThen she fights herself: jump away from her lunge, or shoot the three buckles off her coat. Hit her while she staggers.",
+            "The real one of the game. Or shoot a <color=#C08A55>brown flare</color> (B changes the colour): he comes 3 seconds later, and a green flare sends him away.\n\nA cut of 1,000 takes off an arm or a leg. When his health is gone he calls four titans: kill them, then beat him once more. What you cut off grows back. With both legs off he is down: only his nape counts, and first you must cut off the hand he holds over it.\n\n<color=#8C94A6>Model, animations and voice by the makers of Attack on Quest, used with their permission.</color>",
+            "A boxer, 22 metres tall. Or shoot a <color=#FFC83C>golden flare</color> (B changes the colour): he comes 3 seconds later, and a green one sends him away.\n\n<b>First</b> every cut takes his balance, his legs most of all. When he falls only his nape counts. <b>Then he burns:</b> his great blows and your cuts make him too hot. He breaks down, and only his glowing back counts.\n\n<color=#8C94A6>Model, animations and sounds by the makers of Attack on Quest, used with their permission.</color>"
+        };
+        private static void Tell(string name, Action<int> order, int what) => To(name, () => order(what));
+        private static void BossPage()
+        {
+            BossThere();
+            if (Ape.Here && Decide) { Title("Tell him"); Tiles(3, 74f); Tell("Come to me", Ape.Order, -1); Tell("Slam the ground", Ape.Order, Ape.Slam); Tell("Swing your arms", Ape.Order, Ape.Sweep); Tell("Snatch upwards", Ape.Order, Ape.Grab); Tell("Throw something", Ape.Order, Ape.Pick); Tiles(1); }
+            if (Eren.Here && Decide)
+            {
+                Title("Tell him");
+                Tiles(3, 74f);
+                Tell("Come to me", Eren.Order, -1); Tell("Punch", Eren.Order, Eren.Hook); Tell("Jab, cross and hook", Eren.Order, Eren.Combo); Tell("Shoulder charge", Eren.Order, Eren.Charge);
+                Tell("Both fists down", Eren.Order, Eren.Hammer); Tell("Spinning kick", Eren.Order, Eren.Spin); Tell("Flying kick", Eren.Order, Eren.Jump); Tell("Stomp", Eren.Order, Eren.Stomp);
+                Tiles(1);
+            }
+            if (!BossHere && !Games.Host) Words(!PhotonNetwork.InRoom ? "Bosses come in a server. Host one first, it can be a private one." : "Only the host can call a boss.");
+            Tiles(5, 226f);
+            for (int i = 0; i < Bosses; i++)
+            {
+                int k = i, n = Progress.Get(OwnMenu.BossStat(k)), hard = Progress.Get("hard_" + OwnMenu.BossStat(k));
+                string time = n > 0 ? Records.Line(k) : "";
+                To(OwnMenu.BossName(k), () => { Progress.Put("set_lastboss", k); Frost.Summon(k); }).Face(P.BOSS_FROST + k).Shows(n == 0 ? "not beaten yet" : hard > 0 ? In("#C39BEE", "beaten on hard") : In(Gold, "beaten " + n + " x"))
+                    .Tells(bossTexts[k] + "\n\n" + (time.Length > 0 ? In(Gold, "Your best: ") + time + "\n\n" : "") + "Reward for everyone with the mod: " + (Frost.Hard ? "5,000 coins, 7,000 XP and a purple trophy" : "2,000 coins and 3,000 XP") + ". You have 5 minutes, and each death costs " + (k == Frost.BeastTitan ? "1 minute." : "30 seconds."))
+                    .Doing("Press to call it");
+            }
+            Tiles(1);
+            To("Hard version", () => Frost.SetHard(!Frost.Hard)).Face(P.I_FIRE).Turned(Frost.Hard).Tells("Twice the health, and faster. For it you get 5,000 coins, 7,000 XP and a purple trophy.");
+            About(P.I_BOSS, "Bosses", "Point at one to see how to beat it, and pull the trigger to call it.\n\nThey come on a normal map. Three of them live on one map only.");
+        }
+
+        private static readonly string[] inks = { "#F2E8D0", "#FFFFFF", "#FF5A4A", "#FF9A3C", "#FFE14A", "#7CE36A", "#5FE3E3", "#6FA8FF", "#B98CFF", "#FF8AD0" };
+        private static void BossMorePage()
+        {
+            int best = Progress.Get("rush_best"), last = LastBoss;
+            Title("More than one");
+            To("The Frost Titan and one more", () => { if (last < 2) Note("Pick another one: the second is the Frost Titan"); else Frost.SummonPair(last); }).Face(P.I_PEOPLE)
+                .Tells($"Two at once: the Frost Titan, and the one you called last ({OwnMenu.BossName(last)}). Both have a bit less health, and you get the reward for both.").Doing("Press to call them");
+            var rush = To(Frost.Rushing ? "Stop the boss rush" : "Boss rush", Frost.BossRush).Face(P.I_WATCH).Tells("Nine bosses against the clock.").Doing(Frost.Rushing ? "Press to stop it" : "Press to start it");
+            if (best > 0) rush.Shows($"best {best / 60}:{best % 60:00}");
+            Title("Where they come");
+            Tiles(2, 74f);
+            To("Here, where I stand", () => Frost.SetPlace(true)).Face(P.I_HERE).Tells("On this map, for all bosses. It is saved. The host's place counts.");
+            To("The game's own place", () => Frost.SetPlace(false)).Face(P.I_AGAIN);
+            To("Show me the place", Frost.Mark).Face(P.I_EYE).Tells("A light in the sky for ten seconds.").Doing("Press to see it");
+            To("Take me there", Frost.GoThere).Face(P.I_ENTER).Tells(Frost.Where()).Doing("Press to go there");
+            Tiles(1);
+            Title("The lumberjack");
+            To("His third phase", () => Beasts.Third = (Beasts.Third + 1) % Beasts.ThirdModes.Length).Face(P.I_TREE).Shows(Beasts.ThirdModes[Mathf.Clamp(Beasts.Third, 0, Beasts.ThirdModes.Length - 1)]).Tells("In it he gets up once more with both weapons, and you must pull trees down on him.").Doing(NextChoice);
+            Title("The clock on your handle");
+            Tiles(2, 74f);
+            int a = Records.TimerColour(), b = Records.KillsColour();
+            To("Timer", () => Records.SetTimerColour((a + 1) % Records.Colours.Length)).Face(P.I_CLOCK).Shows(In(inks[a], Records.Colours[a])).Doing("Press for the next colour");
+            To("Kills", () => Records.SetKillsColour((b + 1) % Records.Colours.Length)).Face(P.I_SKULL2).Shows(In(inks[b], Records.Colours[b])).Doing("Press for the next colour");
+            Tiles(1);
+            About(P.I_SETTINGS, "Options", "How and where the bosses come, and the colours of the clock on your handle.");
+        }
+        private static void TrophyPage()
+        {
+            Tiles(5, 226f);
+            for (int i = 0; i < Bosses; i++)
+            {
+                int n = Progress.Get(OwnMenu.BossStat(i)), hard = Progress.Get("hard_" + OwnMenu.BossStat(i));
+                string time = Records.Line(i);
+                To(OwnMenu.BossName(i), null).Still().Face(P.BOSS_FROST + i).Shows(n == 0 ? "not yet" : hard > 0 ? In("#C39BEE", n + " x, " + hard + " hard") : In(Gold, n + " x"))
+                    .Tells(n == 0 ? "Not beaten yet." : $"Beaten {n} times, {hard} of them on hard.\n\n{In(Gold, "Best times")}\n\n{(time.Length > 0 ? time : "none yet")}");
+            }
+            About(P.TROPHY, "Trophies", "Your best time for each boss.\n\nA gold star: without dying. Purple: on hard.\n\nThere is no time in the boss rush, with two at once, or if you came later.");
+        }
+        private static void LooksPage()
+        {
+            To("For everyone in my server", () => BossLooks.SetAll(!BossLooks.ForAll())).Face(P.I_PEOPLE).Turned(BossLooks.ForAll()).Tells("Everyone with the mod sees them." + (Decide ? "" : "\n\nThe host decides about this one."));
+            To("Only for me", () => BossLooks.SetMine(!BossLooks.ForMe())).Face(P.I_EYE).Turned(BossLooks.ForMe()).Tells("Only you see them, on every server.");
+            Words(BossLooks.Status());
+            About(P.BOSS_BEAST, "Better bosses", "The bosses of the game with rounder and richer bodies and new pictures. The Warhammer Titan has a new hammer, spear, sword and whip.\n\nOnly how they look changes: they are just as strong and as fast.\n\n<color=#8C94A6>Made from the models of Attack on Quest, with the permission of its makers.</color>");
+        }
+
+        // ---- Maps ----
+
+        private const string OnlyLook = "Changes just how things look, and only you see it. It works on every server, also when the host does not have the mod.";
+        private static string Who => Forest.Mine ? "You decide here. In a server everyone with the mod sees what you switch on." : "Only the host of this server can switch it.";
+        private static void MapsPage()
+        {
+            if (!Maps.Here) Words("Doggo Maps is not here yet. You can get it in Settings, Updates.");
+            Tiles(2, 250f);
+            void One(int to, string name, int pic, string s, string text) => To(name, () => ToPage(to)).Face(pic).Shows(s).Tells(text).Doing("Press to open its page");
+            One(ForestAt, "Titan Forest", P.MAP_FOREST, Forest.Whole ? "On" : Forest.Wanted() ? "On, go to that map" : Forest.LookOnly() ? "Better look" : "Off", "The forest goes on far behind its old edge: villages, mills, towers, ruins and one giant house.");
+            One(TrainingAt, "Training: Foxwood Camp", P.MAP_CAMP, Forest.Camp.Up ? "On" : Forest.Camp.Choice() > 0 ? "On, go to that map" : Forest.Camp.LookOnly() ? "Better look" : "Off", "A camp in the woods around the field: barracks, stables, a smithy, and frames to swing through.");
+            One(UtgardAt, "Utgard", P.MAP_UTGARD, Forest.Utgard.Choice() > 0 ? Forest.Utgard.Sizes[Mathf.Clamp(Forest.Utgard.Choice(), 0, 2)] : Forest.Utgard.LookOnly() ? "Better look" : "Off", "The old keep with new stone, or Greywatch: a much bigger fortress in its place.");
+            One(TownAt, "Shiganshina", P.MAP_TOWN, TownMap.Wanted ? "The new one" : TownMap.OldWanted ? "The old one" : Town.Look() ? "Better look" : "Off", "New houses, gates, churches, towers and bridges. Or the old map of AoQ 0.3.");
+            One(CavernAt, "Crystal Caverns", P.MAP_CAVE, Town.CaveLook() ? "On" : "Off", "236 new crystals, and dark rock with fine blue veins.");
+            Tiles(1);
+            About(P.I_MAPS, "Maps", "Maps of the game, made better.\n\nOnly the host of a server can switch a whole map, and everyone with the mod sees it. The better look you can always use for yourself.");
+        }
+        private static string Some(string s) => string.IsNullOrEmpty(s) ? null : s;
+        private static void Day()
+        {
+            if (Sky.Mode == null) return;
+            string s = Sky.Status();
+            To("Day and night", () => Sky.Choose((Sky.Mine + 1) % Sky.Modes.Length)).Face(P.I_NIGHT).Shows(Sky.Modes[Sky.Mine]).Tells("A day takes 14 minutes. At night there are lamps and fireflies." + (s.Length > 0 ? "\n\n" + s : "")).Doing(NextChoice);
+        }
+        private static void Nature()
+        {
+            if (Sky.Birds == null) return;
+            Tiles(2, 74f);
+            To("Birds", () => Flip(Sky.Birds)).Face(P.I_BIRD).Turned(Sky.Birds.Value);
+            To("Grasshoppers", () => Flip(Sky.Hoppers)).Face(P.I_BUG).Turned(Sky.Hoppers.Value);
+            Tiles(1);
+        }
+        private static void ForestPage()
+        {
+            To("Better Titan Forest", () => Forest.Set(!Forest.Wanted())).Face(P.I_TREE).Turned(Forest.Wanted()).Under(Some(Forest.Status())).Tells(Who);
+            To("Only the better look, for me", () => Forest.SetLook(!Forest.LookOnly())).Face(P.I_EYE).Turned(Forest.LookOnly()).Under(Some(Forest.LookStatus())).Tells("The trees, the leaves and the floor.\n\n" + OnlyLook);
+            if (Forest.Limit != null) To("Titans at once", () => { if (Forest.Mine) Next(Forest.Limit, 12, 16, 20, 24, 30, 40); else Note("The host decides"); }).Face(P.I_BOSS).Shows(Forest.Mine ? Forest.Limit.Value.ToString() : "the host decides").Tells("If it gets slow, choose fewer of them. Titans walk around in all of the forest.").Doing(NextChoice);
+            Day();
+            Nature();
+            About(P.MAP_FOREST, "Titan Forest", "The forest goes on far behind its old edge: villages, mills, towers, ruins, one giant house, refill stations, birds, crickets, and nights with lamps and fireflies.\n\n" + Who);
+        }
+        private static void TrainingPage()
+        {
+            int c = Mathf.Clamp(Forest.Camp.Choice(), 0, 2);
+            To("Foxwood Camp", () => Forest.Camp.Choose((c + 1) % 3)).Face(P.I_CAMP).Shows(Forest.Camp.Sizes[c]).Under(Some(Forest.Camp.Status())).Tells("It comes in two sizes. If the whole one gets slow, take the small one.\n\n" + Who).Doing(NextChoice);
+            To("Only the better look, for me", () => Forest.Camp.SetLook(!Forest.Camp.LookOnly())).Face(P.I_EYE).Turned(Forest.Camp.LookOnly()).Under(Some(Forest.Camp.LookStatus())).Tells("The trees and the meadow.\n\n" + OnlyLook);
+            Day();
+            Nature();
+            About(P.MAP_CAMP, "Foxwood Camp", "A camp in the woods around the field: barracks, a mess hall, stables, a smithy, frames to swing through and a course of beams, walls and nets.\n\n" + Who);
+        }
+        private static void UtgardPage()
+        {
+            int c = Mathf.Clamp(Forest.Utgard.Choice(), 0, 2);
+            To("The map", () => Forest.Utgard.Choose((c + 1) % 3)).Face(P.I_CASTLE).Shows(Forest.Utgard.Sizes[c]).Under(Some(Forest.Utgard.Status())).Tells("- The old keep: the castle you know, with new stone, furniture and a wild moor around it\n- Greywatch: a much bigger fortress in its place, with walls, halls and towers to swing through\n\nWhen the map changes under your feet, you are brought to the start.\n\n" + Who).Doing(NextChoice);
+            To("Only the better look, for me", () => Forest.Utgard.SetLook(!Forest.Utgard.LookOnly())).Face(P.I_EYE).Turned(Forest.Utgard.LookOnly()).Under(Some(Forest.Utgard.LookStatus())).Tells("The stone and the ground.\n\n" + OnlyLook);
+            Day();
+            Nature();
+            About(P.MAP_UTGARD, "Utgard", "The old keep with a wild moor around it, or Greywatch, a fortress to swing through.\n\n" + Who);
+        }
+        private static void TownPage()
+        {
+            To("The new Shiganshina", () => TownMap.Set(!TownMap.Wanted)).Face(P.I_TOWN).Turned(TownMap.Wanted).Under(Some(TownMap.Status())).Tells("Tall gates with a crowned sun, the headquarters with its clock tower, six churches, watch towers, stone bridges, boats, 14 houses to walk into, stalls, carts, lamps and trees.\n\nWhile the Wall Ripper is here it sinks into the ground.\n\n" + Who);
+            To("The old Shiganshina", () => TownMap.SetOld(!TownMap.OldWanted)).Face(P.MAP_OLDTOWN).Turned(TownMap.OldWanted).Under(Some(TownMap.OldStatus())).Tells("The map as it was in AoQ 0.3: 190 houses, the castle, the river and a wall of 135 m. Everybody is brought to where that map begins.");
+            To("Only old titans", () => TownMap.SetOldTitans(!TownMap.OldTitansWanted)).Face(P.I_BOSS).Turned(TownMap.OldTitansWanted).Under(Some(TownMap.OldTitansStatus())).Tells("On the old map: only the titans that game had.");
+            To("Only the new look, for me", () => Town.SetLook(!Town.Look())).Face(P.I_EYE).Turned(Town.Look()).Under(Some(Town.Status())).Tells("Beams, windows, doors, tiles and stone for all 1,277 houses, the wall, the gates and the bridges, and new streets. Every shape stays the game's own.\n\n" + OnlyLook);
+            About(P.MAP_TOWN, "Shiganshina", Who);
+        }
+        private static void CavernPage()
+        {
+            To("The new crystals", () => Town.SetCaveLook(!Town.CaveLook())).Face(P.I_GEM).Turned(Town.CaveLook()).Under(Some(Town.CaveStatus()));
+            About(P.MAP_CAVE, "Crystal Caverns", "236 crystals with smaller ones growing around them, and dark rock with fine blue veins.\n\nYou hook and hit the same pillars as always. The small crystals are only there to look at.\n\nOnly for you, on every server.");
+        }
+
+        // ---- Shop ----
+
+        private static void LockWord() { if (Link.Locked) Words(In(Red, "<b>Locked.</b> " + Link.LockText + ".")); }
+        private static string After(string b) => Buttons.Names[(Array.IndexOf(Buttons.Names, b) + 1) % Buttons.Names.Length];
+        private static void ButtonsOf(Buttons b)
+        {
+            Tiles(2, 74f);
+            To("Press", () => b.Press.Value = After(b.Press.Value)).Face(P.I_HAND).Shows(b.Press.Value).Tells("The button that fires it.").Doing("Press for the next button");
+            To("Hold", () => b.Hold.Value = After(b.Hold.Value)).Face(P.I_FIST).Shows(b.Hold.Value).Tells("The button you hold meanwhile, so that it never goes off by accident.").Doing("Press for the next button");
+            Tiles(1);
+        }
+        private static void Weapon(string name, int pic, string text, int cost, bool have, Action buy, ConfigEntry<bool> use, Buttons b)
+        {
+            Title(name);
+            const string board_ = "\n\n<color=#F0A650>Kills with it don't count for the leaderboard.</color>";
+            if (have) To("Use it", () => Flip(use)).Face(pic).Called(name).Turned(use.Value).Tells(text + board_); else To("Buy it", buy).Face(pic).Called(name).Price(cost).Tells(text + board_);
+            ButtonsOf(b);
+        }
+        private static void WeaponPage()
+        {
+            LockWord();
+            Weapon("Boomerang", P.I_BOOMERANG, "Flies out, cuts napes on the way and comes back to your hand.", Boomerang.Cost, Boomerang.Owned, Boomerang.Buy, Boomerang.On, Boomerang.Use);
+            Weapon("Thunder spears", P.I_ROCKET, "Explode when they hit a titan and kill every titan close by. They also hurt the Armoured and the Warhammer Titan.", Spears.Cost, Spears.Owned, Spears.Buy, Spears.On, Spears.Use);
+            About(P.I_ROCKET, "Weapons", "For the fight against titans. Buy them once, and they are yours for good.\n\n<color=#F0A650>Kills with these don't count for the leaderboard.</color>");
+        }
+
+        private static int PerkPic(string id)
+        {
+            switch (id)
+            {
+                case "run": return P.I_RUN; case "jump": return P.I_JUMP; case "rush": return P.I_BOLT; case "reel": return P.I_HOOK; case "range": return P.I_RULER; case "dash": return P.I_WIND; case "gas": return P.I_GAS; case "killgas": return P.I_HEART;
+                case "blade": return P.I_BLADE; case "killblade": return P.I_SPARK; case "boomwait": return P.I_HAND; case "boomfar": return P.I_ARROW; case "boomwide": return P.I_SWAP; case "xp": return P.I_GRAD; case "coins": return P.I_SACK;
+                case "lucky": return P.I_CLOVER; case "bounty": return P.I_BOSS; case "tasks": return P.I_TASKS; case "cheap": return P.I_TAGS; default: return P.I_WATCH;
+            }
+        }
+        private static void PerkPage(bool fight)
+        {
+            LockWord();
+            foreach (var perk in Perks.All)
+            {
+                if (perk.Group == Perks.Groups[2] == fight) continue;
+                string id = perk.Id;
+                int have = Progress.Owned(id);
+                bool all = have >= Progress.MaxPerk;
+                var t = To(perk.Name, () => { if (perk.NeedsBoomerang && !Boomerang.Owned) Note("You need the boomerang first"); else Progress.Buy(id); }).Face(PerkPic(id)).Under(perk.Text).Filled(have / (float)Progress.MaxPerk)
+                    .Tells($"{perk.Text}.\n\nYou have level {have} of {Progress.MaxPerk}." + (perk.NeedsBoomerang && !Boomerang.Owned ? "\n\n" + In(Red, "You need the boomerang first.") : "")).Doing(all ? "You have all of it" : have > 0 ? "Press for level " + (have + 1) : "Press to buy it");
+                if (all) t.Is(S.Mine).Shows("all of it"); else t.Price(Progress.Cost(have + 1));
+            }
+            To("Give all perks back", Progress.RemoveAll).Face(P.I_AGAIN).Painted(Red_).Tells("You get all their coins back.").Asks("Press again to give them back");
+            About(fight ? P.I_FIST : P.I_SACK, fight ? "Fight perks" : "Reward perks", fight ? "They make you faster and stronger.\n\n<color=#F0A650>While these are on, your kills don't count for the leaderboard.</color> You can switch them off in Settings." : "More coins and XP.\n\n<color=#F0A650>While your perks are on, your kills don't count for the leaderboard.</color> You can switch them off in Settings.");
+        }
+
+        private static void PetPage()
+        {
+            if (Pets.Show != null)
+            {
+                Tiles(2, 74f);
+                To("Place", () => Pets.Angle.Value = (Pets.Around + 45) / 45 * 45 % 360).Face(P.I_HERE).Shows(Pets.Side(Pets.Around)).Doing("Press for the next place");
+                To("Size", () => { float s = Pets.Size.Value; Pets.Size.Value = s >= 1.95f ? 0.5f : Mathf.Floor(s * 4f + 1.01f) / 4f; }).Face(P.I_SIZES).Shows(Mathf.RoundToInt(Pets.Size.Value * 100f) + "%").Doing("Press for the next size");
+            }
+            Tiles(5, 190f);
+            foreach (var one in Pets.All)
+            {
+                var pet = one;
+                bool with = Pets.Mine == pet && (Pets.Show == null || Pets.Show.Value), have = Pets.Have(pet);
+                var t = To(pet.Name, () => { if (with) Pets.SendHome(); else if (have) Pets.Call(pet); else if (pet.Need > 0) Note($"You get it for {pet.Need} awards. You have {Progress.AwardsGot}"); else Pets.Buy(pet); }).Face(Pic("pet", pet.Id, P.I_PAW));
+                if (with) t.Is(S.On).Shows("with you").Doing("Press to send it home"); else if (have) t.Is(S.Mine).Doing("Press to call it"); else if (pet.Need > 0) t.Is(S.Not).Shows(pet.Need + " awards").Doing($"You get it for {pet.Need} awards"); else t.Price(pet.Price);
+            }
+            About(Pets.Mine != null ? Pic("pet", Pets.Mine.Id, P.I_PAW) : P.I_PAW, "Pets", "They follow you, and everyone with this mod sees your pet where you see it.\n\nThey only look nice: they don't fight.");
+        }
+        private static void SkinPage(bool grips)
+        {
+            Tiles(5, 160f);
+            foreach (var one in Skins.All)
+            {
+                var s = one;
+                if (s.Grip != grips) continue;
+                bool worn = Skins.Wears(s), have = Skins.Have(s);
+                var t = To(s.Name, () => { if (worn) Skins.TakeOff(s); else if (have) Skins.Wear(s); else Skins.Buy(s); });
+                int p = Pic("skin", s.Id);
+                var c = (Color32)s.Main;
+                if (p >= 0) t.Face(p); else if (c.r + c.g + c.b > 0) t.Painted((uint)c.r << 24 | (uint)c.g << 16 | (uint)c.b << 8 | 255);
+                if (worn) t.Is(S.On); else if (have) t.Is(S.Mine); else t.Price(Skins.Cost);
+            }
+            About(P.I_GRIP, grips ? "Grips" : "Handles", grips ? "For the grip of your blades. Handles with a name on them cover the grip too." : "For the handles of your blades, 250 coins each. The last one that you chose is on them.");
+        }
+        private static void CloakPage()
+        {
+            To("Pick a design for it", () => ToPage(CapesAt)).Face(P.I_PALETTE).Shows(Wear.Worn(true)?.Name ?? "the game's own").Doing("Press for the designs");
+            Tiles(4, 190f);
+            To("The game's own", () => Cloaks.Use(null)).Face(P.I_CAPE).Is(Cloaks.Worn == 0 ? S.On : S.Mine).Doing("Press to wear it");
+            for (int i = 0; i < Cloaks.All.Length; i++)
+            {
+                var k = Cloaks.All[i];
+                bool worn = Cloaks.Worn == i + 1, have = Cloaks.Have(k);
+                var t = To(k.Name, () => { if (worn) Cloaks.Use(null); else if (have) Cloaks.Use(k); else Cloaks.Buy(k); }).Face(Pic("cloak", k.Id, P.I_CAPE)).Tells(k.Text);
+                if (worn) t.Is(S.On); else if (have) t.Is(S.Mine); else t.Price(k.Price);
+            }
+            About(P.I_CAPE, "Cloak shapes", "First pick a shape, then a design. Every design fits on every shape.\n\nIt is on your back: others with this mod see it, you don't.");
+        }
+        private static void WearPage(bool capes)
+        {
+            int with = -1;
+            if (!capes && Wear.Effects != null) To("Flames, mist and sparks", () => Flip(Wear.Effects)).Face(P.I_FIRE).Turned(Wear.Effects.Value).Tells("Switch it off if the game gets slow.");
+            Tiles(5, 176f);
+            foreach (var one in capes ? Wear.Capes : Wear.Blades)
+            {
+                var l = one;
+                bool worn = Wear.Worn(capes) == l, have = Wear.Have(l);
+                if (l.Price <= 0 && !have) continue;             // a reward that you don't have
+                int p = Pic(capes ? "cape" : "blade", l.Id);
+                var t = To(l.Name, () => { if (worn) Wear.TakeOff(l); else if (have) Wear.Use(l); else Wear.Buy(l); }).Face(p);
+                if (worn) { t.Is(S.On); with = p; } else if (have) t.Is(S.Mine); else t.Price(l.Price);
+            }
+            About(with >= 0 ? with : capes ? P.I_PALETTE : P.I_BLADE, capes ? "Cloak designs" : "Blades", capes ? "They go on every cloak shape. Players with this mod see each other's.\n\nSome can't be bought: they are a reward from the maker of the mod." : "For your blades, and the spare ones at your hips. Players with this mod see them.\n\nThey are as long as your normal ones and cut the same.");
+        }
+
+        private static readonly int[] stylePics = { P.I_HAT, P.I_WIND, P.I_SPARK, P.I_MEDAL };
+        private static readonly string[] styleTexts = { "Others see it on your head.", "It follows you while you fly.", "It bursts out of a titan that you kill.", "It stands above your name." };
+        private static void StylePage()
+        {
+            for (int k = 0; k < Extra.Kinds.Length; k++)
+            {
+                int kind = k;
+                Title(Extra.Kinds[k]);
+                Tiles(k == Extra.Title ? 2 : 5, k == Extra.Title ? 74f : 160f);
+                for (int i = 1; i < Extra.Looks[k].Length; i++)
+                {
+                    int at = i;
+                    var l = Extra.Looks[k][i];
+                    var t = To(l.Name, () => Extra.Use(kind, at)).Face(k == Extra.Hat ? Pic("hat", l.Id, stylePics[k]) : stylePics[k]).Tells(styleTexts[k]);
+                    if (Extra.Worn(k) == i) t.Is(S.On); else if (Extra.Have(k, i)) t.Is(S.Mine);
+                    else if (l.Stat != null) { int v = Progress.Get(l.Stat); t.Is(S.Not).Shows(N(v) + " of " + N(l.Goal)).Filled(l.Goal > 0 ? v / (float)l.Goal : 0f).Doing("You earn it"); }
+                    else t.Price(l.Price);
+                }
+                Tiles(1);
+            }
+            About(P.HAT_CROWN, "Style", "Hats, trails, kill effects and titles. Players with DoggoLeveling see them.\n\nTitles cost nothing: you earn them.");
+        }
+
+        private static readonly int[] gunPics = { P.GUN_MARKER, P.GUN_PISTOL, P.GUN_SHOTGUN, P.GUN_RIFLE, P.GUN_SNIPER };
+        private static void GunPage()
+        {
+            Tiles(3, 220f);
+            for (int i = 0; i < Paintball.Weapons.Length; i++)
+            {
+                int w = i;
+                var gun = Paintball.Weapons[i];
+                var t = To(gun.Name, () => Paintball.Use(w)).Face(gunPics[i % gunPics.Length]).Tells(gun.About);
+                if (Paintball.Owns(i) && Paintball.Chosen == i) t.Is(S.On).Shows("in your hand").Doing("You use this one"); else if (Paintball.Owns(i)) t.Is(S.Mine); else t.Price(gun.Price);
+            }
+            Tiles(1);
+            if (Paintball.LeftHanded != null) To("The gun in my left hand", () => Flip(Paintball.LeftHanded)).Face(P.I_HAND).Turned(Paintball.LeftHanded.Value);
+            About(P.GUN_MARKER, "Paint guns", "Your gun on the paintball maps. Others see which one you hold.\n\nThe trigger shoots, the grip reloads. The host of a game can decide that everyone uses the Marker.");
+        }
+        private static readonly int[] armPics = { P.I_BLADE, P.ARM_SWORD, P.ARM_HAMMER, P.ARM_BOW, P.ARM_FIRE, P.ARM_ICE, P.ARM_STORM, P.ARM_HEAL }, itemPics = { P.ITEM_POTION, P.ITEM_BOMB, P.ITEM_KNIFE };
+        private static void GearPage()
+        {
+            int m = Arms.Mine;
+            Title("Weapons");
+            Tiles(4, 196f);
+            for (int i = 0; i < Arms.All.Length; i++)
+            {
+                int w = i;
+                var t = To(Arms.All[i].Name, () => Arms.Use(w)).Face(armPics[i % armPics.Length]).Tells(Arms.All[i].About);
+                if (m == i) t.Is(S.On).Shows("in your hand").Doing("You fight with it"); else if (Arms.Owns(i)) t.Is(S.Mine); else t.Price(Arms.All[i].Price);
+            }
+            Tiles(1);
+            var up = To(Arms.Ups[m].Name, () => Arms.BuyUp(m)).Face(P.I_HAMMER).Under("The upgrade for the " + (m > 0 ? Arms.All[m].Name : "blades")).Tells(Arms.Ups[m].About + "\n\nTake another weapon to see its upgrade.");
+            if (Arms.Better(m)) up.Is(S.Mine).Doing("You have it"); else up.Price(Arms.Ups[m].Price);
+            Title("To protect you");
+            Tiles(2, 98f);
+            var shield = To("Shield", Arms.UseShield).Face(P.ARM_SHIELD).Tells("On your other arm, with the sword, the hammer or a staff. Hold it towards a hit to block it.");
+            if (Arms.WantsShield) shield.Is(S.On).Shows("on your arm"); else if (Arms.HasShield) shield.Is(S.Mine); else shield.Price(Arms.ShieldPrice);
+            var armour = To("Armour " + Arms.Armour + " of 3", Arms.BuyArmour).Face(P.I_SHIELD).Tells("1 more health in the dungeon for each. You start with 3.");
+            if (Arms.Armour < 3) armour.Price(Arms.ArmourPrice); else armour.Is(S.Mine).Shows("all of it").Doing("You have all of it");
+            Title("To use up");
+            Tiles(3, 176f);
+            for (int i = 0; i < Arms.Items.Length; i++) { int k = i; var it = Arms.Items[i]; To($"{it.Name}: {Arms.Count(i)} of {it.Most}", () => Arms.BuyItem(k)).Face(itemPics[i % itemPics.Length]).Tells(it.About + $"\n\nYou get {it.N} for this price.").Price(it.Price); }
+            Tiles(1);
+            About(P.ARM_SWORD, "Dungeon gear", "What you fight with in the dungeon. The boomerang and the thunder spears work there too.");
+        }
+
+        // ---- Me ----
+
+        private static readonly int[] treePics = { P.I_FIST, P.I_HEART, P.I_SACK }, awardPics = { P.I_BOSS, P.I_BUG, P.I_CROWN, P.I_AIM, P.I_PEOPLE, P.I_STAR, P.I_TASKS, P.I_SACK, P.I_PALETTE, P.I_CALENDAR };
+        private static void QuestPage()
+        {
+            int points = Mathf.Max(0, Extra.Points);
+            Title("Quests of today");
+            for (int i = 0; i < Extra.Quests; i++)
+            {
+                if (i == 3) Title("Quest of this week");
+                int have = Extra.QuestHave(i), goal = Extra.QuestGoal(i);
+                Fact(Extra.QuestText(i), Extra.QuestDone(i) ? "done" : $"{N(have)} of {N(goal)},  {N(Extra.QuestCoins(i))} coins").Filled(goal > 0 ? have / (float)goal : 0f);
+            }
+            Title("Skills");
+            for (int i = 0; i < Extra.Trees.Length; i++)
+            {
+                int k = i, n = Extra.Skill(i);
+                string text = Extra.NodeTexts[i][Mathf.Min(n, Extra.Nodes - 1)];
+                var t = To(Extra.Trees[i], () => Extra.SkillBuy(k)).Face(treePics[i % 3]).Filled(n / (float)Extra.Nodes).Under(text).Tells($"Step {n} of {Extra.Nodes}. The next one: {text}.\n\nYou have {In(Gold, points + " points")} to spend: one for every 2 levels, and 25 for each prestige.").Doing(n < Extra.Nodes ? "Press to learn it" : "You have all of it");
+                if (n < Extra.Nodes) t.Shows(n + 1 + (n > 0 ? " points" : " point")); else t.Is(S.Mine).Shows("all of it");
+            }
+            To("Take all skill points back", Extra.SkillReset).Face(P.I_AGAIN).Asks("Press again to take them back");
+            Title("Prestige");
+            var up = To("Start again at level 1", Extra.PrestigeUp).Face(P.I_STAR).Painted(Purple).Shows($"{Extra.Prestige} of {Extra.PrestigeMost} stars")
+                .Tells($"From level {Extra.PrestigeLevel} on: your level starts at 1 again, and you get 10% more coins and XP for ever, 10,000 coins, 25 skill points and a star that others see. You keep everything else.");
+            if (Progress.Level >= Extra.PrestigeLevel) up.Asks("Press again to go back to level 1"); else up.Doing("You need level " + Extra.PrestigeLevel);
+            About(P.I_TASKS, "Quests and skills", $"Quests give coins. New ones come every day, and one every week.\n\nSkills help you in the dungeon. You have {In(Gold, points + " points")} to spend.");
+        }
+        private static void AwardPage()
+        {
+            string group = null;
+            foreach (var a in Progress.awards)
+            {
+                if (a.Group != group) { Tiles(1); group = a.Group; Title(group); Tiles(2, 98f); }
+                bool got = a.Got;
+                int v = Mathf.Min(a.Value(), a.Goal);
+                var t = To(a.Name, null).Still().Face(awardPics[Mathf.Max(0, Array.IndexOf(Goals.Groups, group)) % awardPics.Length]).Under(a.How);
+                if (got) t.Is(S.On).Shows(" ").Tells($"{a.How}.\n\n{In(Green, "Done.")} It gave you {N(a.Coins)} coins.");
+                else { t.Shows("+" + N(a.Coins)).Tells($"{a.How}.\n\nYou are at {N(v)} of {N(a.Goal)}. It gives {N(a.Coins)} coins."); if (a.Goal > 1) t.Filled(v / (float)a.Goal); }
+            }
+            Tiles(1);
+            About(P.TROPHY, "Awards", $"You have {In(Gold, Progress.AwardsGot + " of " + Progress.awards.Count)}.\n\nThey give coins, and some pets come only with them.");
+        }
+        private static readonly string[][] stats =
+        {
+            new[] { "Titans killed", "kills" }, new[] { "Normal titans", "normals" }, new[] { "Abnormals", "abnormals" }, new[] { "Crawlers", "crawlers" }, new[] { "Bosses", "bosses" }, new[] { "Solo kills", "solo" }, new[] { "Multiplayer kills", "online" }, new[] { "Best force", "best_force" },
+            new[] { "Most kills in one life", "best_life" }, new[] { "Best combo", "best_combo" }, new[] { "Most kills in 2 minutes", "best_rush" }, new[] { "Most kills in one day", "best_day" }, new[] { "Challenges done", "challenges" }, new[] { "Coins earned", "earned" }, new[] { "Coins spent", "spent" }
+        };
+        private static void StatPage()
+        {
+            foreach (var s in stats) Fact(s[0], N(Progress.Get(s[1])));
+            About(P.CHEST, "Where coins come from", $"- A titan {Progress.KillCoins}, a crawler 12, an abnormal 15\n- A hard cut {Progress.HardCoins} more, and 1 more for each kill in a row, up to {Progress.ComboCoins}\n- A boss: {N(Frost.WinCoins)} for every player in the server\n- The dungeon: {Progress.RoomCoins(1)} to {Progress.RoomCoins(20)} a room for everyone in it, three times that with a mini boss\n- Winning a game {Progress.WinCoins}, a new level {Progress.LevelCoins}, awards 100 to 5,000");
+        }
+        private static void FriendPage()
+        {
+            bool clan = Extra.Clan.Length > 0;
+            int people = 0, sum = clan ? Extra.ClanKills(out people) : 0;
+            Title("My clan");
+            Tiles(4, 96f);
+            for (int i = 0; i < 4; i++) { int k = i; To(Extra.Letters[Extra.Letter(i)], () => Extra.Letter(k, (Extra.Letter(k) + 1) % 27)).AsKey().Called("Letter " + (i + 1)).Tells("Choose 2 to 4 letters. Everyone with the same letters is in one clan.").Doing("Press for the next letter"); }
+            Tiles(1);
+            if (clan)
+            {
+                Fact("Titans killed together this week", N(sum)).Filled(sum / (float)Extra.ClanGoals[2]);
+                for (int i = 0; i < 3; i++) Fact(N(Extra.ClanGoals[i]) + " titans", Extra.ClanGot(i) ? In(Green, N(Extra.ClanCoins[i]) + " coins") : N(Extra.ClanCoins[i]) + " coins");
+                To("Leave the clan", Extra.LeaveClan).Face(P.I_LEAVE).Painted(Red_).Asks("Press again to leave it");
+            }
+            Title("Give coins");
+            Tiles(2, 74f);
+            To("To", Extra.NextFriend).Face(P.I_ME).Shows(Extra.FriendName()).Doing("Press for the next player");
+            To("How much", () => Extra.GiftCoins = (Extra.GiftCoins + 1) % Extra.GiftNames.Length).Face(P.COIN).Shows(Extra.GiftNames[Mathf.Clamp(Extra.GiftCoins, 0, Extra.GiftNames.Length - 1)]).Doing("Press for more");
+            Tiles(1);
+            To("Give them", Extra.Gift).Face(P.I_GIFT).Loud().Asks("Press again to give them");
+            About(P.I_PEOPLE, "Clan and gifts", (clan ? people <= 1 ? "You are the only one of your clan so far.\n\n" : "You hear how much the others did when you are in the same server.\n\n" : "") + "Choose 2 to 4 letters. Everyone with the same letters is one clan, and what you kill in a week counts together.");
+        }
+
+        // ---- Settings ----
+
+        private static void SettingsPage()
+        {
+            Title("This menu");
+            if (AoQMM.ModMenu.HostPresent) To("Use the Quest menu", () => Set(!Wanted)).Face(P.I_VR).Turned(Wanted).Tells("Off: this mod is in the Mods menu of the game again, with its own pages. There you can switch this one on again: Settings.");
+            To("It opens with", () => Way = (Way + 1) % Ways.Length).Face(P.I_HAND).Shows(Ways[Way]).Doing(NextChoice);
+            if (AoQMM.ModMenu.HostPresent) To("Open the PC menu once", () => ToPc("home")).Face(P.I_PC).Tells("It has a few things more: each boss and game explained on its own page, a keyboard for the chat, and pictures of a map.").Doing("Press to open it");
+            Title("While you play");
+            To("Messages", () => Flip(Progress.Messages)).Face(P.I_BELL).Turned(Progress.Messages.Value).Tells("The cards in front of you: levels, awards, bosses, who joins.");
+            To("Use my perks", () => Flip(Progress.UsePerks)).Face(P.I_FIST).Turned(Progress.UsePerks.Value).Under(Progress.UsePerks.Value && Link.Locked ? "On, but locked now" : null).Tells("Off: you play as if you had none, and your kills count for the leaderboard.");
+            To("Graphics", () => Detail.Set((Detail.Level + 1) % Detail.Names.Length)).Face(P.I_SCREEN).Shows(Detail.Names[Detail.Level]).Tells(Detail.About[Detail.Level]).Doing(NextChoice);
+            To("Also the game's own graphics", () => Flip(Detail.GameToo)).Face(P.I_SCREEN).Turned(Detail.GameToo.Value).Tells("Shadows, sharpness and distance of the whole game go along. Good = the game's own settings.");
+            To("Loudness of this mod", () => { float v = Sfx.Volume.Value; Sfx.Volume.Value = v >= 0.95f ? 0f : Mathf.Floor(v * 5f + 1.01f) / 5f; }).Face(P.I_BELL).Shows(Mathf.RoundToInt(Sfx.Volume.Value * 100f) + "%").Tells("Bosses, paintball, flags and the shop.").Doing(NextChoice);
+            Title("The boomerang fires with");
+            ButtonsOf(Boomerang.Use);
+            Title("The thunder spears fire with");
+            ButtonsOf(Spears.Use);
+            Title("The mod");
+            To("Updates and Doggo Maps", () => ToPage(UpdatesAt)).Face(P.I_GET).Shows(Updater.Asks ? In(Green, "something new") : ModInfo.Version).Doing("Press to open the page");
+            To("Look for new versions by itself", () => Updater.Set(!Updater.Wanted())).Face(P.I_AGAIN).Turned(Updater.Wanted()).Tells("It looks when you start the game and every quarter of an hour. Nothing is loaded before you say yes.");
+            To("Reset everything", Progress.Reset).Face(P.I_TRASH).Painted(Red_).Asks("Press again to lose everything").Tells("Your level, coins, awards and everything you bought. It can't be undone.");
+            About(P.I_SETTINGS, "Settings", "Leaderboard: " + FairPlay.Status() + "\n\nYour save is in BepInEx, config, DoggoLeveling. The Quest version uses the same.\n\n<color=#8C94A6>DoggoLeveling " + ModInfo.Version + ". Letters: Fira Sans and Grenze. Icons: Font Awesome.</color>");
+        }
+
+        private static readonly string[] parts = { "DoggoLeveling", "Doggo Maps" };
+        private static void UpdatesPage()
+        {
+            Title("What you have");
+            for (int i = 0; i < 2; i++) { var t = Fact(parts[i], ""); int p = Updater.Percent(i); t.Value = p >= 0 ? p + "%" : Updater.Ready(i) ? In(Green, Updater.New(i) + " is ready") : i == 0 ? ModInfo.Version : Maps.Here ? Maps.Version : "not here"; if (p >= 0) t.Filled(p / 100f); }
+            Words(Updater.Status() + " " + Updater.MapsStatus());
+            if (Updater.Asks)
+            {
+                Title("Something new is out");
+                for (int i = 0; i < 2; i++) if (Updater.Offered(i)) { int k = i; To(parts[i] + " " + Updater.New(i), () => Updater.Tick(k, !Updater.Ticked(k))).Face(i > 0 ? P.I_MAPS : P.I_PAW).Turned(Updater.Ticked(i)).Under(Updater.Mb(i) + " MB").Doing("Press to take or leave it"); }
+                To("Update now", Updater.Get).Face(P.I_GET).Loud().Doing("Press to load what is on");
+                To("What is new", () => News.Show(true)).Face(P.I_BOOK).Doing("Press to read it");
+                To("Not now", Updater.NotNow).Face(P.I_CLOSE);
+            }
+            else To("Look for something new", Updater.LookNow).Face(P.I_AGAIN).Doing("Press to look now");
+            About(P.I_GET, "Updates", "The mod looks by itself, and a window opens when something new is out. It is loaded while you play, and you get it the next time you start the game.\n\nDoggo Maps are the better Titan Forest, Foxwood Camp, Utgard, Greywatch, the new and the old Shiganshina and Crystal Caverns. The rest of the mod works without them.");
+        }
+
+        // ---- Chat ----
+
+        private static readonly string[] keyRows = { "1234567890", "QWERTYUIOP", "ASDFGHJKL'", "ZXCVBNM,.?" };
+        private static void Type(char c)
+        {
+            string s = Chat.Draft;
+            if (s.Length >= Chat.Longest) { Note("That is as long as it can be"); return; }
+            bool first = s.Length == 0 || s.Length > 1 && s[s.Length - 1] == ' ' && (s[s.Length - 2] == '.' || s[s.Length - 2] == '?');
+            Chat.Draft = s + (first ? c : char.ToLowerInvariant(c));      // a capital only at the start of a sentence
+        }
+        private static void ChatPage()
+        {
+            string draft = Chat.Draft;
+            Chat.Last(5, (who, text, me) => Words($"<b><color={(me ? Green : Blue)}>{who}</color></b>  <color=#F2E8D0>{text}</color>"));
+            var send = To((draft.Length > 52 ? draft.Substring(draft.Length - 50) : draft) + "_", () => Chat.Write(Chat.Draft)).Face(P.I_SEND).Shows("Send").Doing("Press to send it");
+            if (draft.Length > 0) send.Loud();
+            Tiles(10, 80f);
+            foreach (string r in keyRows) foreach (char one in r) { char c = one; To(c.ToString(), () => Type(c)).AsKey().Doing("Press for this letter"); }
+            Tiles(3, 80f);
+            To("Space", () => Type(' ')).AsKey().Doing("Press for a space");
+            To("Delete", () => { if (Chat.Draft.Length > 0) Chat.Draft = Chat.Draft.Substring(0, Chat.Draft.Length - 1); }).AsKey().Doing("Press to take the last letter away");
+            To("Clear", () => Chat.Draft = "").AsKey().Doing("Press to take all of it away");
+            Tiles(1);
+            int n = Chat.Readers();
+            About(P.I_CHAT, "Chat", (PhotonNetwork.InRoom ? "" : "You are in no server.\n\n") + n + (n == 1 ? " other player here can read this." : " other players here can read this.") + " Only players with DoggoLeveling can.\n\nNever tell anyone your real name, address, school or passwords. You can mute people on the page Quick messages.");
+        }
+        private static void QuickPage()
+        {
+            Tiles(2, 74f);
+            foreach (string one in Chat.Quick) { string s = one; To(s, () => Chat.Write(s)).Face(P.I_MESSAGE).Doing("Press to say it"); }
+            Tiles(1);
+            Title("What you see");
+            To("Chat", () => Flip(Chat.On)).Face(P.I_CHAT).Turned(Chat.On.Value);
+            To("Small messages too", () => Flip(Notice.All)).Face(P.I_BELL).Turned(Notice.All.Value).Tells("Off: the ones that most people don't need are left out.");
+            bool any = false;
+            if (PhotonNetwork.InRoom)
+                foreach (var one in PhotonNetwork.PlayerListOthers)
+                {
+                    var p = one;
+                    if (!Chat.Reads(p)) continue;
+                    if (!any) Title("Who you hear");
+                    any = true;
+                    bool muted = Chat.Muted(p);
+                    To(Chat.Plain(Plugin.Clean(p.NickName), 20) + " ", () => Chat.Mute(p)).Face(muted ? P.I_MUTE : P.I_ME).Turned(!muted).Doing(muted ? "Press to hear them again" : "Press to mute them");
+                }
+            About(P.I_MESSAGE, "Quick messages", "Say something without typing it.\n\nNever tell anyone your real name, address, school or passwords. Mute whoever annoys you.");
+        }
+    }
+}

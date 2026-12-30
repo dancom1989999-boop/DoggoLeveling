@@ -1,5 +1,5 @@
 // Keeps the mod up to date. When the game starts it reads one small file from this mod's own GitHub page: the newest version of the mod and of Doggo Maps, what these files must look like
-// (SHA-256), and a few lines about what is new. If there is something new, the page Updates of the menu opens: you tick what you want, or press Not now. Nothing is loaded before that.
+// (SHA-256), and a few lines about what is new. If there is something new, a window opens (News.cs): you tick what you want, or press Not now. Nothing is loaded before that.
 // Then it comes in the background and is put into BepInEx, folder plugins, next to the old one. BepInEx always takes the newest, so it is there the next time the game starts, and then the
 // old one is removed. Only Doggo Maps, if they were not there at all, are started at once. Nothing about you is sent, and a file that does not look exactly as it must is thrown away.
 // The looking can be switched off in the menu.
@@ -91,15 +91,30 @@ namespace DoggoLeveling
         private static readonly bool[] offered = new bool[2], ticked = new bool[2];
         private static readonly long[] sizes = new long[2];
         private static readonly string[] waiting = { "", "" };   // these versions are here already, for the next start
-        private static bool asks, busy, told;
-        private static string refused = "";                      // Not now: not asked for again before the next start
+        private static readonly int[] percent = { -1, -1 };      // how much of it is loaded, -1: it is not being loaded
+        private static bool asks, busy, told, mapsCame;
+        private static string refused = "", trouble = "";        // Not now: not asked for again before the next start. trouble: why the last one could not be loaded
         internal const string Page = "updates";
 
         internal static bool Asks => asks;
         internal static bool Offered(int i) => asks && offered[i];
         internal static bool Ticked(int i) => ticked[i];
-        internal static string New(int i) => at[i] < list.Length ? list[at[i]] : "";
-        internal static string About(int i) => $"{Mathf.Max(1, Mathf.RoundToInt(sizes[i] / 1000000f))} MB. " + (i == 0 ? "You have " + ModInfo.Version + "." : Maps.Here ? "You have " + Maps.Version + "." : "The better maps. You don't have them yet.");
+        internal static string New(int i) => waiting[i] != "" && !Offered(i) ? waiting[i] : at[i] < list.Length ? list[at[i]] : "";
+        internal static int Mb(int i) => Mathf.Max(1, Mathf.RoundToInt(sizes[i] / 1000000f));
+        internal static int Percent(int i) => percent[i];
+        /// <summary>It is here, for the next start.</summary>
+        internal static bool Ready(int i) => waiting[i] != "";
+        /// <summary>It is loaded after the other one.</summary>
+        internal static bool Comes(int i) => busy && offered[i] && ticked[i] && percent[i] < 0 && waiting[i] == "";
+        /// <summary>The maps were fetched for the first time, and they have started already.</summary>
+        internal static bool MapsCame => mapsCame;
+        internal static string Trouble => trouble;
+        /// <summary>There is something new, and the window about it (News.cs) has not been open yet.</summary>
+        internal static bool Waits => asks && !told;
+        internal static void Told() => told = true;
+        /// <summary>The window said that it is here, or that it went wrong, and was closed.</summary>
+        internal static void Seen() { mapsCame = false; trouble = ""; }
+        internal static string About(int i) => $"{Mb(i)} MB. " + (i == 0 ? "You have " + ModInfo.Version + "." : Maps.Here ? "You have " + Maps.Version + "." : "The better maps. You don't have them yet.");
         private static string Both => (offered[0] ? New(0) : "-") + " " + (offered[1] ? New(1) : "-");
         /// <summary>The lines about what is new, as plain text.</summary>
         internal static string News()
@@ -120,22 +135,23 @@ namespace DoggoLeveling
             if (i == 1) ticked[0] = true; else ticked[1] = false;
             Plugin.Say("The new Doggo Maps needs the new DoggoLeveling too", true);
         }
-        internal static void NotNow() { if (!asks) return; asks = false; refused = Both; AoQMM.ModMenu.Close(); }
+        internal static void NotNow() { if (!asks) return; asks = false; refused = Both; }
         internal static void Get()
         {
             if (!asks) return;
             if (!(offered[0] && ticked[0]) && !(offered[1] && ticked[1])) { Plugin.Say("Tick something first, or press Not now", true); return; }
             if (offered[1]) wantMaps.Value = ticked[1];          // without the maps: then it does not ask for them alone again
             asks = false;
-            Plugin.Say("It is loaded in the background. You can go on playing", true);
+            trouble = "";
+            if (!QuestMenu.News.Shown) Plugin.Say("It is loaded in the background. You can go on playing", true);
             owner.StartCoroutine(Bring());
         }
         internal static void LookNow() { refused = ""; if (!asks && !busy) owner.StartCoroutine(Work()); }
 
-        /// <summary>Opens the page by itself, once for each thing that is new. Not while you play with others: then it waits until you have left, and only says so.</summary>
+        /// <summary>Only if the window about it (News.cs) can't be drawn: the page of the menu opens by itself, once for each thing that is new. Not while you play with others.</summary>
         internal static void Show()
         {
-            if (!asks || told) return;
+            if (!asks || told || Board.Ready) return;
             if (Photon.Pun.PhotonNetwork.InRoom) { if (!said) { said = true; Plugin.Say("Something new is out. See the menu: Settings, Updates", true); } return; }
             if (AoQMM.ModMenu.IsOpen || Camera.main == null) return;
             told = true;
@@ -190,9 +206,9 @@ namespace DoggoLeveling
             {
                 wrong = null;
                 status = "Version " + v + " is being loaded..";
-                if (!File.Exists(dll)) yield return Fetch(list, at[0], sizes[0], dll, Dll);
-                if (wrong != null) { status = "Version " + v + " could not be used: " + wrong; Safe.Log.LogWarning("Updates: " + status); }
-                else { waiting[0] = v; status = "Version " + v + " is ready. Start the game again to use it."; Plugin.Show("DoggoLeveling " + v + " is ready. You get it the next time you start the game"); }
+                if (!File.Exists(dll)) yield return Fetch(list, 0, dll, Dll);
+                if (wrong != null) { trouble = status = "Version " + v + " could not be loaded: " + wrong + "."; Safe.Log.LogWarning("Updates: " + status); }
+                else { waiting[0] = v; status = "Version " + v + " is ready. Start the game again to use it."; }
             }
             if (offered[1] && ticked[1])
             {
@@ -200,12 +216,13 @@ namespace DoggoLeveling
                 v = New(1);
                 dll = Path.Combine(Path.Combine(BepInEx.Paths.PluginPath, "DoggoMaps-" + v), MapsDll);
                 mapsStatus = "Doggo Maps " + v + " is being loaded..";
-                if (!File.Exists(dll)) yield return Fetch(list, at[1], sizes[1], dll, MapsDll);
-                if (wrong != null) { mapsStatus = "Doggo Maps could not be loaded: " + wrong; Safe.Log.LogWarning("Updates: " + mapsStatus); }
+                if (!File.Exists(dll)) yield return Fetch(list, 1, dll, MapsDll);
+                if (wrong != null) { mapsStatus = "Doggo Maps could not be loaded: " + wrong + "."; trouble += (trouble != "" ? " " : "") + mapsStatus; Safe.Log.LogWarning("Updates: " + mapsStatus); }
                 // a newer DoggoLeveling waits for the next start, or there are older maps already: then these are for the next start too
-                else if (!Maps.Here && waiting[0] == "" && Start(dll)) { mapsStatus = ""; Plugin.Show("Doggo Maps is ready"); }
-                else { waiting[1] = v; mapsStatus = "Doggo Maps " + v + " is ready. Start the game again to use it."; if (!(offered[0] && ticked[0])) Plugin.Show(mapsStatus); }
+                else if (!Maps.Here && waiting[0] == "" && Start(dll)) { mapsStatus = ""; mapsCame = true; }
+                else { waiting[1] = v; mapsStatus = "Doggo Maps " + v + " is ready. Start the game again to use it."; }
             }
+            percent[0] = percent[1] = -1;
             busy = false;
         }
 
@@ -215,18 +232,24 @@ namespace DoggoLeveling
             return l.Length >= at + 4 && System.Version.TryParse(l[at], out _) && l[at + 2].Length == 64 && l[at + 1].IndexOfAny(new[] { '/', '\\', ':' }) < 0 && l[at + 1].EndsWith(".zip", StringComparison.Ordinal) && long.TryParse(l[at + 3], out size) && size > 0;
         }
 
-        /// <summary>Loads one of the files of the list and takes the mod out of it. wrong says how it went.</summary>
-        private static IEnumerator Fetch(string[] l, int at, long size, string to, string dll)
+        /// <summary>Loads one of the files of the list (0 = the mod, 1 = the maps) and takes the mod out of it. wrong says how it went.</summary>
+        private static IEnumerator Fetch(string[] l, int which, string to, string dll)
         {
+            int from = at[which];
+            long size = sizes[which];
             string part = Path.Combine(BepInEx.Paths.CachePath, dll + ".update.part");
-            using (var r = new UnityWebRequest(From + l[at + 1], "GET", new DownloadHandlerFile(part), null))
+            percent[which] = 0;
+            using (var r = new UnityWebRequest(From + l[from + 1], "GET", new DownloadHandlerFile(part), null))
             {
-                yield return r.SendWebRequest();
-                if (Failed(r)) { wrong = "it could not be loaded, try again later"; yield break; }
+                var go = r.SendWebRequest();
+                while (!go.isDone) { percent[which] = Mathf.Clamp((int)(r.downloadedBytes * 100 / (ulong)size), 0, 99); yield return null; }
+                if (Failed(r)) { wrong = "GitHub could not be reached"; percent[which] = -1; yield break; }
             }
-            var put = Task.Run(() => Put(part, l[at + 2], size, Path.GetDirectoryName(to), to));
+            percent[which] = 99;
+            var put = Task.Run(() => Put(part, l[from + 2], size, Path.GetDirectoryName(to), to));
             while (!put.IsCompleted) yield return null;
             wrong = put.IsFaulted ? put.Exception.InnerException.Message : put.Result;
+            percent[which] = -1;
         }
 
         /// <summary>Starts Doggo Maps while the game runs, the first time it is fetched. Later BepInEx does it.</summary>

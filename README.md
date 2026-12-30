@@ -6,12 +6,22 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 > spears never count. Switch perks off in the Shop if you want your kills to count. See *Leaderboards* below.
 
 ## Download
-**[Download DoggoLeveling-1.88.0.zip](../../raw/main/DoggoLeveling-1.88.0.zip)** (version 1.88.0, test version)
+**[Download DoggoLeveling-1.89.0.zip](../../raw/main/DoggoLeveling-1.89.0.zip)** (version 1.89.0, test version)
 
 ## Install
 1. Install BepInEx 5 (x64) and start the game once.
-2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Play, Bosses, Maps, Shop, Me, Chat and Settings.
+2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Play, Bosses, Maps, Shop, Me, Chat and Settings. Or use the menu of the Quest version: *Settings*, **Use the Quest menu**, then hold **X**.
 3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. The better maps (*Doggo Maps*) come by themselves: the mod asks you when the game starts. Or put them there by hand: **[Download DoggoMaps-1.84.0.zip](../../raw/main/DoggoMaps-1.84.0.zip)**. Delete any older DoggoLeveling folder there, so there is only one copy.
+
+## New in 1.89.0
+* **You can use the menu of the Quest version.** *Settings*, **Use the Quest menu**: a large board in front of you, with pictures. The groups are on the left, their pages at the top, and on the right it says what the thing you point at is, what it costs and what a press does.
+  * **Hold X** opens and closes it, or press both sticks in, or pick another way in the settings, also a key on your keyboard. Point with a hand and pull the trigger. Without a headset the mouse points.
+  * In its own Settings you switch back to the pages in AoQ Mod Manager, or open them once.
+  * Without AoQ Mod Manager it is there by itself, so the mod always has a menu.
+* **When the host leaves, everything he had going ends** for everyone: bosses, games, races, the places that are open, and the titans that came with them. The next host starts with a fresh map. The better maps that are switched on stay, or the ground would change under your feet.
+* **A new window for updates.** It opens by itself when a new version is out, now also while you are in a server, but never in a fight or a game. It says what is new, how much is loaded and what happens then. While it is loaded you see how far it is, and it tells you when it is ready, or what went wrong.
+* **A press in the menu shoots nothing any more.** With the flare gun in your hand every press on a button also shot a flare.
+* **Players who are not the host** see on the first page what is on, which team they are in and where to go.
 
 ## New in 1.88.0
 * **Flares are the same for everyone.** The others saw your flare fly up to 7 metres beside where it really was, and brown and golden flares were white for whoever came in later. Now everybody sees the same path and the same colour. For the best result everyone needs 1.88.0.
@@ -852,7 +862,7 @@ Works with LeaderboardRedirector 1.0.0. With a version it doesn't know, or with 
 
 Your progress is saved in `BepInEx/config/DoggoLeveling/progress.txt`.
 
-Menu icons: Font Awesome Free (fontawesome.com), CC BY 4.0, recoloured.
+Menu icons: Font Awesome Free (fontawesome.com), CC BY 4.0, recoloured. Letters of the Quest menu: Fira Sans and Grenze, SIL Open Font License 1.1.
 
 ## Credits
-The Beast Titan and the Attack Titan (models, textures, animations, sounds) are by the makers of Attack on Quest and are used with their permission. The better bosses are made from the game's own models and textures, also with their permission.
+The Beast Titan and the Attack Titan (models, textures, animations, sounds) are by the makers of Attack on Quest and are used with their permission. The better bosses are made from the game's own models and textures, also with their permission. The pictures of the game's own handles in the menu are theirs too.

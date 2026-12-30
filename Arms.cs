@@ -432,7 +432,7 @@ namespace DoggoLeveling
             if (main == null || off == null || pm.centerEyeAnchor == null || StaticVariables.killed) { PutAway(); return; }
             int w = Mine, h = lefty ? 0 : 1;
             float now = Time.time;
-            bool menu = AoQMM.ModMenu.IsOpen;
+            bool menu = Menus.Open;
             bool pull = !menu && OVRInput.Get(lefty ? Raw.LIndexTrigger : Raw.RIndexTrigger), fresh = pull && !hadTrigger, letGo = !pull && hadTrigger && !menu;
             bool grip = !menu && OVRInput.Get(lefty ? Raw.LHandTrigger : Raw.RHandTrigger), grab = grip && !hadGrip;
             hadTrigger = pull;

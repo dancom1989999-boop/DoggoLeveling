@@ -34,6 +34,15 @@ namespace DoggoLeveling
             Key = c.Bind(section, "Key", None, "Keyboard key (a Unity KeyCode name).");
         }
 
+        private string keyWas;
+        private KeyCode key;
+        /// <summary>The key with this name. Looked up only when the name changes: that is slow work for every frame.</summary>
+        internal static KeyCode KeyOf(string name, ref string was, ref KeyCode key)
+        {
+            if (!ReferenceEquals(name, was)) { was = name; if (!Enum.TryParse(name, true, out key)) key = KeyCode.None; }
+            return key;
+        }
+
         private static bool Down(string name)
         {
             int i = Array.IndexOf(Names, name);
@@ -44,10 +53,10 @@ namespace DoggoLeveling
         internal bool Pressed()
         {
             bool now = Down(Press.Value) && (Hold.Value == None || Down(Hold.Value))
-                || Enum.TryParse(Key.Value, true, out KeyCode k) && k != KeyCode.None && Input.GetKey(k) && !Safe.Typing();
+                || KeyOf(Key.Value, ref keyWas, ref key) != KeyCode.None && Input.GetKey(key) && !Safe.Typing();
             bool pressed = now && !was;
             was = now;
-            return pressed && !AoQMM.ModMenu.IsOpen;
+            return pressed && !Menus.Open && !QuestMenu.Points;
         }
 
         public override string ToString() =>

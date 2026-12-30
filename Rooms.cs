@@ -289,7 +289,7 @@ namespace DoggoLeveling
             }
             Vector3 to = World(0f, 0f, 5f) - pm.centerEyeAnchor.transform.position;
             seller.transform.SetPositionAndRotation(World(0f, 0.03f * Mathf.Abs(Mathf.Sin(t * 2f)), 5f), Quaternion.Euler(t < nod ? 14f * Mathf.Sin((nod - t) * 9f) : 0f, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg, 0f));
-            var pull = new[] { !AoQMM.ModMenu.IsOpen && OVRInput.Get(Raw.LIndexTrigger), !AoQMM.ModMenu.IsOpen && OVRInput.Get(Raw.RIndexTrigger) };
+            var pull = new[] { !Menus.Open && OVRInput.Get(Raw.LIndexTrigger), !Menus.Open && OVRInput.Get(Raw.RIndexTrigger) };
             int close = -1;
             for (int i = 0; i < wares.Length; i++)
             {

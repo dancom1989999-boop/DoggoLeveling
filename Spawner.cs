@@ -221,7 +221,7 @@ namespace DoggoLeveling
 
         internal static void DismissBosses()
         {
-            foreach (var g in bosses.Keys) if (g != null) Dismiss(g);
+            foreach (var g in bosses.Keys) if (g != null) try { Dismiss(g); } catch (Exception e) { Safe.WarnOnce("dismiss", "sending a boss of the game away: " + e.Message); }      // one that can't go must not keep the game from ending
             bosses.Clear();
         }
 

@@ -56,6 +56,9 @@ namespace DoggoLeveling
             fRange = Safe.Field(typeof(GrapplingHook), "maxHookDistance");
             var update = Safe.Method(typeof(GrapplingHook), "Update");
             Safe.Patch(h, update, prefix: Safe.Hook(me, nameof(BeforeHooks)));
+            // The trigger that presses something on a board of this mod must not shoot as well.
+            Safe.Patch(h, update, prefix: Safe.Hook(me, nameof(NotForMenu)));
+            foreach (var gun in new[] { typeof(NetworkFlareGun), typeof(FireFlare) }) Safe.Patch(h, Safe.Method(gun, "Update"), prefix: Safe.Hook(me, nameof(NotForMenu)));
             Safe.Patch(h, update, transpiler: After(nameof(ReelCode)));
             foreach (var name in new[] { "LeftAirJump", "RightAirJump" })
             {
@@ -67,6 +70,8 @@ namespace DoggoLeveling
 
         // Last, so a mod that sets these speeds itself still works and the perk counts on top.
         private static HarmonyMethod After(string name) { var m = Safe.Hook(typeof(Perks), name); m.priority = Priority.Last; return m; }
+
+        private static bool NotForMenu() => !QuestMenu.Pulled();
 
         private static void BeforeHooks(GrapplingHook __instance)
         {

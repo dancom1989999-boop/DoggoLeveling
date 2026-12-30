@@ -301,25 +301,48 @@ namespace DoggoLeveling
 
         // ---- upkeep, twice a second ----
 
-        private static bool guest;                       // I was in this server, and somebody else was the host
+        // When the host leaves, everything he had going is over and closed, and the next one starts with a fresh map.
+        private static int lastHost;
+        private static string lastRoom = "";
 
-        /// <summary>The host has left in the middle of a game and I am the host now: nobody leads it any more, so it is over for everyone.</summary>
+        /// <summary>I am the host now. What the others see ends with these words of mine.</summary>
         private static void TakeOver()
         {
-            guest = false;
-            if (running != null || eventName != null || Link.ExtrasHere) return;
-            Dodge.End(); Paintball.End(); Ctf.End(); Dungeon.Left(); NewGames.SportEnd(); NewGames.RoyaleEnd();
-            if (Link.Room(Link.FightKey) is int f && f > 0 || Link.Room(KillsKey) is int k && k > 0 || Link.Room(LavaKey) is int l && l > 0) { Publish(); Link.Announce("The host has left. The game is over"); }
+            if (running != null || eventName != null) return;
+            bool boss = Frost.Here || Frost.Rushing, place = Gym.Asked, game = Link.Room(FairPlay.GameKey) is bool g && g || Link.Room(Link.FightKey) is int f && f > 0 || Link.Room(KillsKey) is int k && k > 0 || Link.Room(LavaKey) is int l && l > 0;
+            if (!Link.ExtrasHere) { Dodge.End(); Paintball.End(); Ctf.End(); Dungeon.Left(); NewGames.SportEnd(); NewGames.RoyaleEnd(); if (game) Publish(); }
+            Frost.Dismiss();
+            if (place) Gym.Close();
+            if (boss || game || place) Link.Announce("The host has left. What was going on is over, and the map is fresh for the new host");
+        }
+
+        /// <summary>Somebody without the mod is the host now, so nobody can end it with a word. The first of us takes the place down, and everyone's own game ends the rest by itself.</summary>
+        private static void NobodyLeads()
+        {
+            foreach (var p in PhotonNetwork.PlayerListOthers) if (Link.Playing(p) && p.ActorNumber < PhotonNetwork.LocalPlayer.ActorNumber) return;
+            PhotonNetwork.CurrentRoom.SetCustomProperties(new Hashtable { { Gym.PlaceKey, null }, { Gym.KindKey, null }, { FairPlay.GameKey, null }, { NowKey, null }, { SidesKey, null }, { Link.FightKey, null }, { KillsKey, null }, { LavaKey, null } });
+        }
+
+        /// <summary>Every half second: is it still the same host?</summary>
+        private static void HostLook()
+        {
+            var room = PhotonNetwork.InRoom ? PhotonNetwork.CurrentRoom : null;
+            var host = room != null ? PhotonNetwork.MasterClient : null;
+            string name = room != null ? room.Name ?? "" : "";
+            bool left = host != null && lastHost > 0 && host.ActorNumber != lastHost && name == lastRoom;
+            if (host != null || room == null) { lastHost = host != null ? host.ActorNumber : 0; lastRoom = name; }
+            if (!left) return;
+            Races.HostLeft();
+            if (Host) TakeOver(); else if (!Link.Playing(host)) NobodyLeads();
         }
 
         internal static void SlowTick()
         {
-            if (Host && guest) TakeOver();
+            HostLook();
             if (PhotonNetwork.InRoom) Link.Publish(TeamPick, MyPick);
             if (Host) TellOn(); else if (PhotonNetwork.InRoom) HearOn(); else toldNow = "";
             if (!Host)
             {
-                guest = PhotonNetwork.InRoom;
                 waiting = null;
                 if (running != null || eventName != null) { running = null; Reset(); }
                 return;

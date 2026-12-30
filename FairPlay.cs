@@ -30,7 +30,7 @@ namespace DoggoLeveling
     internal static class FairPlay
     {
         internal const string HeldKey = "lb_held";           // kills that must never be on the leaderboard
-        private const string GameKey = "dgGame";
+        internal const string GameKey = "dgGame";
         private const float After = 30f, AfterShot = 10f;    // seconds. What a perk gave you does not end the moment you switch it off
 
         private static BaseUnityPlugin owner;

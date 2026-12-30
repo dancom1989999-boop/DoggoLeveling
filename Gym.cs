@@ -20,7 +20,7 @@ namespace DoggoLeveling
 {
     internal static class Gym
     {
-        private const string PlaceKey = "dgGym", KindKey = "dgArena";
+        internal const string PlaceKey = "dgGym", KindKey = "dgArena";
         private const float High = 150f, HoopX = 16.625f, HoopY = 3.05f, HoopWide = 0.27f, ThreeFrom = 8.8f, BallSize = 0.13f, Reach = 2.2f;
         private const int Balls = 5;
 
@@ -118,6 +118,9 @@ namespace DoggoLeveling
         private static int Me => PhotonNetwork.InRoom ? PhotonNetwork.LocalPlayer.ActorNumber : 1;
 
         internal static string Status() => !Here ? "Nothing is open yet." : $"The {NameOf(Kind)} is open." + (Fights || Kind == "parkour" || Kind == "lobby" ? "" : $" Red {red} - Blue {blue}") + (Inside ? "" : ". Go in to play!");
+
+        /// <summary>The host has opened a place, whether it stands already or not.</summary>
+        internal static bool Asked => Wanted() != null;
 
         internal static void Open(string kind = "gym")
         {
@@ -546,7 +549,7 @@ namespace DoggoLeveling
                 if (hand == null) continue;
                 if (dt > 0f) handSpeed[h] = Vector3.Lerp(handSpeed[h], Vector3.ClampMagnitude((hand.position - handAt[h]) / dt, 12f), 0.4f);
                 handAt[h] = hand.position;
-                bool down = inside && !StaticVariables.killed && !AoQMM.ModMenu.IsOpen && OVRInput.Get(h == 0 ? Raw.LHandTrigger : Raw.RHandTrigger);
+                bool down = inside && !StaticVariables.killed && !Menus.Open && OVRInput.Get(h == 0 ? Raw.LHandTrigger : Raw.RHandTrigger);
                 if (down && !was[h]) Take(h, pm.player);
                 if (!down && was[h]) Throw(h);
                 was[h] = down;

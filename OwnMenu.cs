@@ -17,7 +17,7 @@ namespace DoggoLeveling
 
         private static string Paint(string text, string colour) => $"<color={colour}>{text}</color>";
 
-        private static string Title()
+        internal static string Title()
         {
             string t = Titles[0];
             for (int i = 0; i < Titles.Length; i++) if (Progress.Level >= TitleFrom[i]) t = Titles[i];
@@ -110,6 +110,7 @@ namespace DoggoLeveling
         private static void Home(MenuBuilder menu, PageBuilder p)
         {
             Banner(p, "home");
+            p.Trigger("Open the Quest menu", () => QuestMenu.Open(), "Open").Id("ToQuestMenu").When(() => QuestMenu.Wanted);
             p.Text(() => Paint(Admin.AskText(), Gold)).Id("AdminAsk").When(() => Admin.Asking)
                 .Trigger("Let them be your admin", () => Admin.Allow(), "Allow").When(() => Admin.Asking)
                 .Trigger("Don't let them", () => Admin.Deny(), "No").When(() => Admin.Asking)
@@ -1000,8 +1001,8 @@ namespace DoggoLeveling
         // ---- hard bosses, two at once, the boss rush, trophies ----
 
         private static int pairWith;
-        private static string BossName(int i) => i == Frost.AttackTitan ? Eren.Name : i == Frost.BeastTitan ? Ape.Name : i == Frost.Commander ? Rebels.Name : i < 2 ? Frost.Names[i] : Beasts.Name(i - 2);
-        private static string BossStat(int i) => i == Frost.AttackTitan ? Eren.Stat : i == Frost.BeastTitan ? Ape.Stat : i == Frost.Commander ? Rebels.Stat : i == 0 ? "frost" : i == 1 ? "mountain" : Beasts.Stat(i - 2);
+        internal static string BossName(int i) => i == Frost.AttackTitan ? Eren.Name : i == Frost.BeastTitan ? Ape.Name : i == Frost.Commander ? Rebels.Name : i < 2 ? Frost.Names[i] : Beasts.Name(i - 2);
+        internal static string BossStat(int i) => i == Frost.AttackTitan ? Eren.Stat : i == Frost.BeastTitan ? Ape.Stat : i == Frost.Commander ? Rebels.Stat : i == 0 ? "frost" : i == 1 ? "mountain" : Beasts.Stat(i - 2);
 
         private static void BossesPage(MenuBuilder menu, PageBuilder p)
         {
@@ -1518,6 +1519,11 @@ namespace DoggoLeveling
         private static void Settings(PageBuilder p)
         {
             Banner(p, "settings");
+            p.Header("Quest menu")
+                .Toggle("Use the Quest menu", () => QuestMenu.Wanted, QuestMenu.Set).Id("QuestMenu").Tip("The menu of the Quest version: a large board in front of you with pictures, instead of these pages. You can switch back in its Settings.")
+                .Choice("It opens with", QuestMenu.Ways, () => QuestMenu.Way, i => QuestMenu.Way = i).Id("QuestMenuOpens")
+                .KeyBindName("Or this key", QuestMenu.Key).Id("QuestMenuKey")
+                .Header("Messages");
             p.Toggle("Pop-up messages", Progress.Messages).Tip("Level-ups, challenges and awards on your screen while you play.")
                 .Toggle("Small messages too", Notice.All).Tip("The number of every hit, what you switched on or off, and so on.")
                 .Float("Loudness of this mod's sounds", Sfx.Volume, 0f, 1f, 0.1f, "0.0").Tip("Bosses, paintball, flags and the shop. 0 = silent.");

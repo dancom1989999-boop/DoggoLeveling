@@ -26,7 +26,7 @@ namespace DoggoLeveling
 
         private static void Hands(PlayerManager pm, float dt)
         {
-            bool menu = AoQMM.ModMenu.IsOpen;
+            bool menu = Menus.Open;
             for (int i = 0; i < 2; i++)
             {
                 hadGrip[i] = grips[i];

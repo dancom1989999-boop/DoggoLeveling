@@ -327,7 +327,7 @@ namespace DoggoLeveling
 
         private static void Fire()
         {
-            if (mine == null || AoQMM.ModMenu.IsOpen || StaticVariables.killed) return;
+            if (mine == null || Menus.Open || StaticVariables.killed) return;
             bool left = LeftHanded.Value;
             var gun = Weapons[mine.Kind];
             if (Time.time < reloaded) return;

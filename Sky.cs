@@ -126,7 +126,7 @@ namespace DoggoLeveling
                 FogBack(); FarTick();
                 return;
             }
-            var tint = new Color(0.02f + 0.16f * red, 0.035f + 0.045f * red, 0.10f - 0.06f * red, (AoQMM.ModMenu.IsOpen ? 0.35f : look.Veil) * night);      // less while you read the menu
+            var tint = new Color(0.02f + 0.16f * red, 0.035f + 0.045f * red, 0.10f - 0.06f * red, (Menus.Open ? 0.35f : look.Veil) * night);      // less while you read the menu
             if (look.Dark) tint = new Color(0.55f, 0.24f, 0.08f, 0.14f * red);
             var gain = new Color(1f + Gain.r * light, 1f + Gain.g * light, 1f + Gain.b * light);
             lifted = gain; dayNow = light;

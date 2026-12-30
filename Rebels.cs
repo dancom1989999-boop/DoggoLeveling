@@ -998,7 +998,7 @@ namespace DoggoLeveling
             bool left = (old.transform.position - pm.leftHandAnchor.position).sqrMagnitude < (old.transform.position - pm.rightHandAnchor.position).sqrMagnitude;
             var hand = left ? pm.leftHandAnchor : pm.rightHandAnchor;
             pistol.transform.SetPositionAndRotation(hand.position, hand.rotation);
-            if (AoQMM.ModMenu.IsOpen || StaticVariables.killed || StaticVariables.grabbed) return;
+            if (Menus.Open || StaticVariables.killed || StaticVariables.grabbed) return;
             if (ammo < Mag && hand.forward.y < -0.7f)    // held down: it is loaded again
             {
                 if (reload <= 0f) { reload = Time.time + ReloadTime; Sfx.Me("reload", 0.5f, 0.8f); }

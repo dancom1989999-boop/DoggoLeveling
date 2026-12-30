@@ -1,0 +1,209 @@
+// The window about a new version. It opens by itself as soon as there is one, when you stand still and no fight is on: what is new, what you can take, what happens then.
+// While it is loaded it shows how far it is, and at the end that the game must be started again. It is there with either menu. The same as news.inc of the Quest version.
+using System;
+using AoQShared;
+using UnityEngine;
+
+namespace DoggoLeveling
+{
+    internal static partial class QuestMenu
+    {
+        internal static class News
+        {
+            private const float W = 1260f;
+            private static readonly Board window = new Board();
+            private struct Hot { internal float X, Y, W, H; internal Action Press; internal int Part; }
+            private static readonly Hot[] hot = new Hot[6];
+            private static int hotN, at = -1;
+            private static bool shown, back, seenReady, wasReady;            // back: a fight or another level took it away, so it comes again
+            private static float size = 1f, high, next, calm;
+
+            private enum Is { Nothing, Asks, Loads, Ready, Trouble }
+            private static Is Kind => Updater.Asks ? Is.Asks : Updater.Percent(0) >= 0 || Updater.Percent(1) >= 0 ? Is.Loads : Updater.Trouble != "" ? Is.Trouble : Updater.Ready(0) || Updater.Ready(1) || Updater.MapsCame ? Is.Ready : Is.Nothing;
+            internal static bool Shown => shown;
+
+            internal static void Away()
+            {
+                if (shown) PointerAway();
+                shown = false;
+                window.Gone();
+            }
+            private static void Done() { Updater.Seen(); Away(); }
+            private static void Later() { Updater.NotNow(); Away(); }
+            private static void Take() { Updater.Get(); next = 0f; }
+
+            private static void Button(float x, float y, float w, float h, string text, int pic, bool strong, Action press)
+            {
+                bool lit = at == hotN;
+                if (hotN >= hot.Length) return;
+                hot[hotN++] = new Hot { X = x, Y = y, W = w, H = h, Press = press, Part = -1 };
+                Board.Box(x, y, w, h, 16f, lit ? Sheet : strong ? 0x4C8F3BFFu : 0x2F463BFFu);
+                float n = Board.Wide(text, 40f, Board.Bold) + 54f, l = x + (w - n) / 2f;
+                Board.Picture(pic, l, y + h / 2f - 19f, 38f, 38f, lit ? Ink : strong ? 0xFFFFFFFF : Brass);
+                Board.Text(l + 54f, y + h / 2f + 14f, 40f, Board.Bold, lit ? Ink : 0xFFFFFFFF, text);
+            }
+            /// <summary>One step of what happens next: its number, and what it is.</summary>
+            private static float Step(float x, float y, float w, int n, string text)
+            {
+                Board.Box(x, y, 42f, 42f, 21f, 0x3A5549FF);
+                Board.Middle(x + 21f, y + 31f, 28f, Board.Bold, Paper, n.ToString());
+                return y + Mathf.Max(Board.Words(x + 60f, y + 2f, w - 60f, 29f, 38f, Board.Text_, Paper, text) + 10f, 52f);
+            }
+
+            private static void Paint()
+            {
+                var kind = Kind;
+                bool both = Updater.Offered(0) && Updater.Offered(1);
+                for (int pass = 0; pass < 2; pass++)                          // first how high it is, then for real
+                {
+                    const float x = 56f, w = W - 112f;
+                    float y = 46f, h = high;
+                    hotN = 0;
+                    Board.Start();
+                    if (pass > 0)
+                    {
+                        Board.Shade(20f, 30f, W - 40f, h - 40f, 120f, 0x00000090);
+                        Board.Box(0f, 0f, W, h, 34f, 0x8A6532FF);
+                        Board.Box(6f, 6f, W - 12f, h - 12f, 29f, Cloth);
+                        Board.Box(6f, 6f, W - 12f, 132f, 29f, Deep);
+                        Board.Box(6f, 80f, W - 12f, 58f, 0f, Deep);
+                    }
+                    Board.Picture(kind == Is.Ready ? P.I_CHECK : kind == Is.Trouble ? P.I_WARN : P.I_GET, x, y, 58f, 58f, kind == Is.Ready ? Green_ : kind == Is.Trouble ? Red_ : Brass);
+                    Board.Text(x + 80f, y + 48f, 64f, Board.Head, Paper, kind == Is.Ready ? Updater.Ready(0) ? "The new version is here" : "The new maps are here" : kind == Is.Loads ? "It is on its way" : kind == Is.Trouble ? "It could not be loaded" : Updater.Offered(0) ? "A new version is out" : Maps.Here ? "New maps are out" : "The better maps are ready for you");
+                    y = 172f;
+                    if (kind == Is.Asks)
+                    {
+                        if (Updater.Offered(0))
+                        {
+                            float e = Board.Text(x, y + 34f, 34f, Board.Text_, Quiet, "You have " + ModInfo.Version) + 20f;
+                            Board.Picture(P.I_ARROW, e, y + 10f, 30f, 30f, Brass);
+                            Board.Text(e + 50f, y + 34f, 34f, Board.Bold, Green_, "you get " + Updater.New(0));
+                            y += 66f;
+                        }
+                        string news = Updater.News();
+                        if (news != "")
+                        {
+                            Board.Text(x, y + 36f, 46f, Board.Head, Paper, "What is new");
+                            y += 54f;
+                            foreach (string line in news.Split('\n')) y += Board.Words(x, y, w, 30f, 39f, Board.Text_, Paper, line) + 6f;
+                            y += 10f;
+                        }
+                        if (both || Updater.Offered(1) && !Maps.Here)
+                        {
+                            Board.Text(x, y + 36f, 46f, Board.Head, Paper, "What you want");
+                            y += 54f;
+                            for (int i = 0; i < 2; i++)
+                            {
+                                if (!Updater.Offered(i)) continue;
+                                bool lit = at == hotN;
+                                hot[hotN++] = new Hot { X = x, Y = y, W = w, H = 84f, Part = i };
+                                Board.Box(x, y, w, 84f, 14f, lit ? Sheet : Card);
+                                Board.Picture(i > 0 ? P.I_MAPS : P.I_PAW, x + 22f, y + 22f, 40f, 40f, lit ? Ink : Brass);
+                                float e = Board.Text(x + 84f, y + 54f, 35f, Board.Text_, lit ? Ink : Paper, parts[i] + " " + Updater.New(i));
+                                Board.Text(e + 22f, y + 53f, 28f, Board.Text_, lit ? Ink2 : Quiet, Updater.Mb(i) + (i > 0 && !Maps.Here ? " MB, five better maps" : " MB"));
+                                Switch(x + w - 22f, y + 42f, Updater.Ticked(i), lit);
+                                y += 94f;
+                            }
+                            y += 10f;
+                        }
+                        Board.Text(x, y + 36f, 46f, Board.Head, Paper, "What happens then");
+                        y += 58f;
+                        int mb = (Updater.Offered(0) && Updater.Ticked(0) ? Updater.Mb(0) : 0) + (Updater.Offered(1) && Updater.Ticked(1) ? Updater.Mb(1) : 0);
+                        bool atOnce = !Updater.Offered(0) && !Maps.Here;      // only the maps, for the first time: they start by themselves
+                        y = Step(x, y, w, 1, "It loads " + mb + " MB while you go on playing.");
+                        y = Step(x, y, w, 2, "A window like this one tells you when it is ready.");
+                        y = Step(x, y, w, 3, atOnce ? "The maps start by themselves. You switch them on in the menu, under Maps." : "Close the game and start it again: that is all. Your level, coins and settings stay.");
+                        y += 16f;
+                        Button(x, y, w * 0.58f, 100f, "Update now", P.I_GET, true, Take);
+                        Button(x + w * 0.58f + 16f, y, w * 0.42f - 16f, 100f, "Not now", P.I_CLOSE, false, Later);
+                        y += 116f;
+                        Board.Text(x, y + 26f, 26f, Board.Text_, Quiet, "Not now: it asks again the next time you start the game. You find it in Settings, Updates.");
+                        y += 50f;
+                    }
+                    else if (kind == Is.Loads)
+                    {
+                        for (int i = 0; i < 2; i++)
+                        {
+                            int p = Updater.Percent(i);
+                            bool done = Updater.Ready(i);
+                            if (p < 0 && !done && !(i == 1 && Updater.Comes(1))) continue;
+                            Board.Text(x, y + 36f, 36f, Board.Text_, Paper, parts[i]);
+                            Board.Right(x + w, y + 36f, 36f, Board.Bold, done ? Green_ : Brass, done ? "ready" : p < 0 ? "comes after it" : p + "%");
+                            Bar(x, y + 56f, w, 20f, done ? 1f : p / 100f, Card, done ? Green_ : Brass);
+                            y += 104f;
+                        }
+                        y += Board.Words(x, y, w, 30f, 39f, Board.Text_, Quiet, "You can close this window and go on playing. It opens again when everything is ready.") + 26f;
+                        Button(x, y, w, 96f, "Go on playing", P.I_CHECK, true, Away);
+                        y += 116f;
+                    }
+                    else
+                    {
+                        string s = kind == Is.Trouble ? Updater.Trouble + "\n\nLook if your internet works. In Settings, Updates you can try it again, and it asks again the next time you start the game."
+                            : Updater.Ready(0) ? "Close the game and start it again, and you have it. Until then everything goes on as it was." : Updater.MapsCame ? "You can use them right now: switch them on in the menu, under Maps." : "The new maps are there the next time you start the game.";
+                        y += Board.Words(x, y, w, 34f, 44f, Board.Text_, Paper, s) + 26f;
+                        Button(x, y, w, 96f, "All right", P.I_CHECK, true, Done);
+                        y += 116f;
+                    }
+                    high = y + 6f;
+                }
+                window.Show("DoggoLeveling_News", W, high, 510);
+            }
+
+            /// <summary>asked: from the menu. Otherwise it opens by itself.</summary>
+            internal static void Show(bool asked)
+            {
+                if (Kind == Is.Nothing || !Board.Ready || Eyes() == null) return;
+                if (open) Close();
+                if (asked) { Updater.Told(); ShutOthers(); }
+                at = -1;
+                Paint();
+                if (!Place(window, 0.02f, out size)) { window.Gone(); return; }
+                shown = true;
+                back = false;
+                next = 0f;
+                Sfx.Me("beep", 0.3f);
+            }
+
+            internal static void Tick(float now, bool tap)
+            {
+                var kind = Kind;
+                bool done = kind == Is.Ready || kind == Is.Trouble;
+                if (!done) wasReady = seenReady = false;
+                if (!Updater.Asks) back = false;
+                bool asks = Updater.Waits || back, wants = asks || done && !wasReady && !seenReady;
+                if (!shown && !wants) { calm = 0f; return; }
+                bool busy = StaticVariables.killed || StaticVariables.grabbed || Games.Running || Games.On != null || BossHere || Races.Racing || Menus.Pc || GameMenu;
+                if (shown)
+                {
+                    if (!window.There || busy || open || kind == Is.Nothing) { back = Updater.Asks && !open; Away(); return; }      // another level, or a fight
+                    int on_ = -1;
+                    if (Aim(window, size, out float x, out float y, out bool click))
+                    {
+                        for (int i = 0; i < hotN; i++) if (Inside(x, y, hot[i].X, hot[i].Y, hot[i].W, hot[i].H)) on_ = i;
+                        if (on_ != at) { at = on_; next = 0f; }
+                        if (click && on_ >= 0)
+                        {
+                            Sfx.Me("beep", 0.3f);
+                            var h = hot[on_];
+                            if (h.Press != null) h.Press(); else Updater.Tick(h.Part, !Updater.Ticked(h.Part));
+                            next = 0f;
+                            if (!shown) return;
+                        }
+                    }
+                    if (tap && done) { Done(); return; }
+                    if (now >= next) { Paint(); next = now + 0.5f; }
+                    return;
+                }
+                var pm = PlayerManager.instance;
+                if (open || busy || pm == null || pm.player == null) { calm = 0f; return; }
+                Walker();                                                     // so that GameMenu knows about the menu of the game
+                var body = pm.player.GetComponent<CharacterController>();
+                if (calm <= 0f || body != null && !body.isGrounded) calm = now;      // not while you fly
+                if (now - calm < 2f) return;
+                calm = 0f;
+                if (asks) Updater.Told(); else wasReady = seenReady = true;
+                Show(false);
+            }
+        }
+    }
+}

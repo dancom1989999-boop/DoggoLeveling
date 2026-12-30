@@ -199,6 +199,9 @@ namespace DoggoLeveling
             Draw();
         }
 
+        /// <summary>The host of the server has left: a race for everyone is over too.</summary>
+        internal static void HostLeft() { if (track == null || alone) return; Leave(); Plugin.Show("The host has left. The race is over"); }
+
         internal static void EndForAll()
         {
             if (!CanEnd) return;

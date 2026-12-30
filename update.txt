@@ -1,14 +1,15 @@
-1.88.0
-DoggoLeveling-1.88.0.zip
-08c9103a68739e73198dd5b3a90ded12e22dfc1656eb7f5f2c64dce0d0431884
-45045636
+1.89.0
+DoggoLeveling-1.89.0.zip
+c1f962e1aa83bdf504926ad8a97eecfa52b69bb0591178c9071cc76fb70810f6
+48027281
 maps
 1.84.0
 DoggoMaps-1.84.0.zip
 c7c0020a0a0d547dcc9acee1c0893bc4aa8a49274f46611944573b5e17decd49
 61386433
 news
-Flares look the same for everyone: same path, same colour, also when you join late
-You see what the others hold: sword or flare gun, also when you join late
-Fixed: a Quest host could not start Volleyball or Bowling first
-Runs smoother, most of all on Quest
+Quest: a new menu, a board with pictures that says what the thing you point at does
+PC: you can use that menu too. Menu, Settings, Use the Quest menu
+The window for updates is new: it opens by itself and says what happens next
+When the host leaves, every boss and game ends, so the next host starts fresh
+A press in the menu does not shoot the flare gun any more

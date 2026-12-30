@@ -62,6 +62,7 @@ namespace DoggoLeveling
             Try("what titans see", () => Titans.Init(h));
             Try("titans for games", () => Spawner.Init(h));
             Try("playing with others", () => { Link.Init(h); linked = true; });
+            Try("the Quest menu", QuestMenu.Init);
             Try("menu", OwnMenu.Build);
             UnityEngine.SceneManagement.SceneManager.sceneLoaded += (s, m) => 
             {
@@ -191,6 +192,7 @@ namespace DoggoLeveling
             try { Ctf.Tick(); } catch (Exception e) { Safe.WarnOnce("flags", "capture the flag: " + e); }
             try { Frost.Tick(); } catch (Exception e) { Safe.WarnOnce("frost", "frost titan: " + e); }
             try { Beasts.Tick(); } catch (Exception e) { Safe.WarnOnce("beasts", "bosses: " + e); }
+            try { QuestMenu.Tick(); } catch (Exception e) { Safe.WarnOnce("questmenu", "the Quest menu: " + e); }
             try { Updater.Show(); } catch (Exception e) { Safe.WarnOnce("updates", "updates: " + e); }
             try { Flares.Tick(); } catch (Exception e) { Safe.WarnOnce("flares", "flares: " + e); }
             try { Ape.Tick(); } catch (Exception e) { Safe.WarnOnce("ape", "Beast Titan: " + e); }
@@ -258,14 +260,14 @@ namespace DoggoLeveling
         {
             Safe.Log?.LogInfo(msg);
             if (!warn && Notice.All != null && !Notice.All.Value && Notice.Small(msg)) return;       // the menu shows it already
-            AoQMM.ModMenu.Toast(msg, warn ? AoQMM.ToastKind.Warning : AoQMM.ToastKind.Success);
+            Menus.Say(msg, warn);
         }
 
         /// <summary>In your view while you play, or in the menu while that is open.</summary>
         internal static void Show(string msg)
         {
             if (Notice.All != null && !Notice.All.Value && Notice.Small(msg)) return;
-            if (AoQMM.ModMenu.IsOpen) { AoQMM.ModMenu.Toast(msg); return; }
+            if (Menus.Open) { Menus.Say(msg); return; }
             Notice.Add(msg);
         }
 

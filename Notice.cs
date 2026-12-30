@@ -162,7 +162,7 @@ namespace DoggoLeveling
         {
             float now = Time.unscaledTime, left = 0f;
             lines.RemoveAll(l => l.Until <= now);
-            bool hidden = AoQMM.ModMenu.IsOpen || PlayerManager.instance == null;
+            bool hidden = Menus.Open || QuestMenu.News.Shown || PlayerManager.instance == null;
             build.Length = 0;
             if (!hidden) foreach (var l in lines) { if (build.Length > 0) build.Append("\n<size=30%> </size>\n"); build.Append(Card(l.Text)); left = Mathf.Max(left, l.Until - now); }
             cards.Put(build.ToString(), Mathf.Clamp01(left / 0.4f));
@@ -228,7 +228,14 @@ namespace DoggoLeveling
             if (s == "") return;
             string who = Plain(Plugin.Clean(from.NickName), 20);
             Keep(who == "" ? "Player " + from.ActorNumber : who, s);
-            if (AoQMM.ModMenu.IsOpen) AoQMM.ModMenu.Toast(who + ": " + s);
+            if (Menus.Open) Menus.Say(who + ": " + s);
+        }
+
+        /// <summary>The newest so many, for the pages of the Quest menu: who, what, and if it was you.</summary>
+        internal static void Last(int most, Action<string, string, bool> show)
+        {
+            if (all.Count == 0) show("", "No messages yet.", false);
+            for (int i = Mathf.Max(0, all.Count - most); i < all.Count; i++) show(all[i].Who, all[i].Text, all[i].Who == "You");
         }
 
         private static void Keep(string who, string s)
