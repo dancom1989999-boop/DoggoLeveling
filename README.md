@@ -6,12 +6,16 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 > spears never count. Switch perks off in the Shop if you want your kills to count. See *Leaderboards* below.
 
 ## Download
-**[Download DoggoLeveling-1.89.0.zip](../../raw/main/DoggoLeveling-1.89.0.zip)** (version 1.89.0, test version)
+**[Download DoggoLeveling-1.89.1.zip](../../raw/main/DoggoLeveling-1.89.1.zip)** (version 1.89.1, test version)
 
 ## Install
 1. Install BepInEx 5 (x64) and start the game once.
 2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Play, Bosses, Maps, Shop, Me, Chat and Settings. Or use the menu of the Quest version: *Settings*, **Use the Quest menu**, then hold **X**.
 3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. The better maps (*Doggo Maps*) come by themselves: the mod asks you when the game starts. Or put them there by hand: **[Download DoggoMaps-1.84.0.zip](../../raw/main/DoggoMaps-1.84.0.zip)**. Delete any older DoggoLeveling folder there, so there is only one copy.
+
+## New in 1.89.1
+* **Fixed: the Quest menu on PC came up as soon as you pressed *Mods*.** Now *Mods* shows the list of your mods again, and the Quest menu only comes when you pick **DoggoLeveling** there, or hold X.
+* Quest: nothing new, only the number, so that PC and Quest players still match.
 
 ## New in 1.89.0
 * **You can use the menu of the Quest version.** *Settings*, **Use the Quest menu**: a large board in front of you, with pictures. The groups are on the left, their pages at the top, and on the right it says what the thing you point at is, what it costs and what a press does.

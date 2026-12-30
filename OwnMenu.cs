@@ -93,7 +93,7 @@ namespace DoggoLeveling
 
             MenuBridge.Page(ModInfo.Name, ModInfo.Name)
                 .Label(() => $"Level {Progress.Level} {Title()}   Coins {Progress.Get("coins"):N0}")
-                .Button("Open DoggoLeveling", () => ModMenu.Open(ModInfo.Guid));
+                .Button("Open DoggoLeveling", () => { if (!QuestMenu.Wanted || !QuestMenu.Open()) ModMenu.Open(ModInfo.Guid); });
         }
 
         private static void Banner(PageBuilder p, string name)

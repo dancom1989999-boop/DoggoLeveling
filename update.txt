@@ -1,13 +1,14 @@
-1.89.0
-DoggoLeveling-1.89.0.zip
-c1f962e1aa83bdf504926ad8a97eecfa52b69bb0591178c9071cc76fb70810f6
-48027281
+1.89.1
+DoggoLeveling-1.89.1.zip
+9798d42125646a758bafe5191d84fcef92383beee9be09821115859f3cdbfae1
+48027286
 maps
 1.84.0
 DoggoMaps-1.84.0.zip
 c7c0020a0a0d547dcc9acee1c0893bc4aa8a49274f46611944573b5e17decd49
 61386433
 news
+PC: Mods shows the list of mods again. The Quest menu comes when you pick DoggoLeveling
 Quest: a new menu, a board with pictures that says what the thing you point at does
 PC: you can use that menu too. Menu, Settings, Use the Quest menu
 The window for updates is new: it opens by itself and says what happens next

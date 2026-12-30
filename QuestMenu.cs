@@ -104,14 +104,18 @@ namespace DoggoLeveling
         /// <summary>The PC menu and the menu of the game close, so that there is only one.</summary>
         private static void ShutOthers()
         {
-            if (AoQMM.ModMenu.IsOpen) AoQMM.ModMenu.Close();
+            if (AoQMM.ModMenu.IsOpen)
+            {
+                if (AoQMM.ModMenu.OpenMenuId == ModInfo.Guid) AoQMM.ModMenu.Open();      // it comes back to its last page: that should be the list of mods, not this mod
+                AoQMM.ModMenu.Close();
+            }
             Walker();
             if (!GameMenu) return;
             Safe.Set(walker, fToggle, true);
             walker.MenuToggle();
         }
         private static bool byHand;                              // the PC menu was asked for from here
-        internal static void ToPc(string to) { Close(); byHand = true; AoQMM.ModMenu.Open(ModInfo.Guid, to); }
+        internal static void ToPc(string to) { Close(); byHand = true; pcWas = oursWas = true; AoQMM.ModMenu.Open(ModInfo.Guid, to); }
 
         internal static void Close()
         {
@@ -762,7 +766,7 @@ namespace DoggoLeveling
 
         // ---- every frame ----
 
-        private static bool xWas, withStick, yWas, pcWas;
+        private static bool xWas, withStick, yWas, pcWas, oursWas;
         private static float held, was;
         internal static void Tick()
         {
@@ -789,10 +793,14 @@ namespace DoggoLeveling
             Pulled();                                            // it has to see when the trigger is let go
 
             // the pages of this mod in the PC menu: with the switch on this menu comes instead, unless you asked for them
-            bool pc = Menus.Pc && AoQMM.ModMenu.OpenMenuId == ModInfo.Guid;
-            if (pc && !pcWas && !byHand && !open && Wanted && Board.Ready) Open();
-            if (!Menus.Pc && pcWas) byHand = false;
-            pcWas = pc;
+            bool pc = Menus.Pc, ours = pc && AoQMM.ModMenu.OpenMenuId == ModInfo.Guid;
+            if (ours && !oursWas && !byHand && !open && Wanted && Board.Ready)
+            {
+                if (pcWas) Open();                               // you picked this mod in the list of mods
+                else AoQMM.ModMenu.Open();                       // you only pressed Mods, and the Mod Manager went back to where you were: then to its list of mods
+            }
+            if (!pc) byHand = false;
+            pcWas = pc; oursWas = ours;
 
             if (!open) return;
             if (!board.There || GameMenu) { Close(); return; }   // another level was loaded, or the menu of the game was opened
