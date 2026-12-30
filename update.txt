@@ -1,13 +1,13 @@
-1.84.0
-DoggoLeveling-1.84.0.zip
-445bec11d36a0f519dac8dc2fa8b842ddf16434fcbbf550e3c22416888caac25
-41178611
+1.84.1
+DoggoLeveling-1.84.1.zip
+7445b54c9685914edcfe3cee38c324eeb5c978fb65fcbb1ce9ab178910e26b64
+41179990
 maps
 1.84.0
 DoggoMaps-1.84.0.zip
 c7c0020a0a0d547dcc9acee1c0893bc4aa8a49274f46611944573b5e17decd49
 61386433
 news
-The mod is now two parts: DoggoLeveling and Doggo Maps
-Updates are much smaller: the maps only come again when they change
-This window: tick what you want, nothing is loaded before that
+PC: Doggo Maps could not be unpacked after loading. That is fixed
+Then the window asks for the maps once more: say yes again
+Quest: the same version number, nothing else is new

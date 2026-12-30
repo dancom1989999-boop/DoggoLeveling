@@ -254,7 +254,7 @@ namespace DoggoLeveling
                 var b = File.ReadAllBytes(zip);
                 if (b.Length != size) return "it has the wrong size";
                 using (var h = SHA256.Create()) if (!string.Equals(BitConverter.ToString(h.ComputeHash(b)).Replace("-", ""), sha, StringComparison.OrdinalIgnoreCase)) return "it is not the file it should be";
-                var d = FromZip(b, Dll);
+                var d = FromZip(b, Path.GetFileName(dll));
                 if (d == null) return "the mod is not in it";
                 Directory.CreateDirectory(folder);
                 File.WriteAllBytes(dll + ".part", d);
