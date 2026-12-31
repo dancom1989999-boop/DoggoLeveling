@@ -6,12 +6,18 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 > spears never count. Switch perks off in the Shop if you want your kills to count. See *Leaderboards* below.
 
 ## Download
-**[Download DoggoLeveling-1.95.0.zip](../../raw/main/DoggoLeveling-1.95.0.zip)** (version 1.95.0, test version)
+**[Download DoggoLeveling-1.95.1.zip](../../raw/main/DoggoLeveling-1.95.1.zip)** (version 1.95.1, test version)
 
 ## Install
 1. Install BepInEx 5 (x64) and start the game once.
 2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Play, Bosses, Maps, Shop, Me, Chat and Settings. Or use the menu of the Quest version: *Settings*, **Use the Quest menu**, then hold **X**.
 3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. The better maps (*Doggo Maps*) come by themselves: the mod asks you when the game starts. Or put them there by hand: **[Download DoggoMaps-1.84.0.zip](../../raw/main/DoggoMaps-1.84.0.zip)**. Delete any older DoggoLeveling folder there, so there is only one copy.
+
+## New in 1.95.1
+* **The hills around Utgard and in Foxwood Camp are solid.** You can't fall into them any more. Around Utgard they are green like the grass now.
+* **The old keep looks whole.** From further away its tables had no legs, its fences no posts and its roofs no pillars. They are always there now.
+* **The Colossal Titan has longer arms.**
+* For the maps you need Doggo Maps 1.85.1 on PC. The mod offers it in its update window.
 
 ## New in 1.95.0
 **Every boss has its own normal and hard mode.** Choose it beside the boss, on the page Bosses. Before, hard did not work on all of them.
