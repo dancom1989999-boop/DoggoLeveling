@@ -17,6 +17,7 @@ using AoQShared;
 using Photon.Pun;
 using UnityEngine;
 using PunPlayer = Photon.Realtime.Player;
+using static DoggoLeveling.Bits;
 
 namespace DoggoLeveling
 {
@@ -459,7 +460,7 @@ namespace DoggoLeveling
         // ---- everyone: what its acts look and sound like ----
 
         private static void QuakeWave(Vector3 p, int n, float speed, float size) { for (int i = 0; i < n; i++) AddBit("bdust", Up(p, 2f), Ahead(i * 360f / n) * speed, 2.2f, size, size * 1.6f, false); }
-        private static void ShakeHands(float much, float time) { Arms.Buzz(true, much, time); Arms.Buzz(false, much, time); }
+        private static void ShakeHands(float much, float time) { Bits.Buzz(true, much, time); Bits.Buzz(false, much, time); }
 
         private static void RipperActs()
         {

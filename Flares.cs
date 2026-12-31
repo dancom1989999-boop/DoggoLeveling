@@ -53,11 +53,12 @@ namespace DoggoLeveling
         internal static void Tick(int k, bool on) { int v = Progress.Get("set_noflares"); Progress.Put("set_noflares", on ? v & ~(1 << k) : v | 1 << k); }
         /// <summary>The flares of the others can kill me: my own switch.</summary>
         internal static bool Kill { get => Progress.Get("set_flaredie") == 1; set => Progress.Put("set_flaredie", value ? 1 : 0); }
-        private static int Mine() { int n = 0; for (int k = 0; k < Ours; k++) if (Ticked(k)) n++; return n; }
+        private static int Mine() { int n = 0; for (int k = 0; k < Ours; k++) if (Ticked(k)) n++; return Parts.Here(Parts.Bosses) ? n : 0; }
         /// <summary>The place in the gun, and which colour is there.</summary>
         private static int Real(int place)
         {
             if (place <= White) return place;
+            if (!Parts.Here(Parts.Bosses)) return White;
             for (int k = 0, at = White; k < Ours; k++) if (Ticked(k) && ++at == place) return Brown + k;
             return White;
         }

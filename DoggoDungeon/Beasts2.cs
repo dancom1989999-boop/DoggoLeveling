@@ -7,6 +7,7 @@
 // golem: 0 = the number its order is made from, 3 = how many are right so far.
 using System.Collections.Generic;
 using UnityEngine;
+using static DoggoLeveling.Bits;
 
 namespace DoggoLeveling
 {
@@ -93,7 +94,7 @@ namespace DoggoLeveling
             return have;
         }
 
-        private static void Shake(float time) { Arms.Buzz(true, 1f, time); Arms.Buzz(false, 1f, time); }
+        private static void Shake(float time) { Bits.Buzz(true, 1f, time); Bits.Buzz(false, 1f, time); }
 
         // ---- the barrels of the Kraken ----
 

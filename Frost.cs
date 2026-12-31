@@ -347,6 +347,7 @@ namespace DoggoLeveling
         internal static void SummonPair(int which)
         {
             if (!Games.Host) { Plugin.Say(Games.Not("summon it"), true); return; }
+            if (!Parts.Here(Parts.Dungeon)) { Parts.Need(Parts.Dungeon); return; }
             if (Here) { Plugin.Say("There is a boss here already", true); return; }
             if (which - styles.Length >= Beasts.Ripper) { Plugin.Say("This one comes alone", true); return; }
             pair = true;
@@ -362,6 +363,7 @@ namespace DoggoLeveling
         {
             if (!Games.Host || !PhotonNetwork.InRoom) { Plugin.Say(Games.Not("do that"), true); return; }
             if (rush >= 0) { Dismiss(); return; }
+            if (!Parts.Here(Parts.Dungeon)) { Parts.Need(Parts.Dungeon); return; }
             if (Here) { Plugin.Say("There is a boss here already", true); return; }
             rush = 0;
             rushFrom = Time.time;
@@ -411,6 +413,7 @@ namespace DoggoLeveling
 
         internal static void Summon(int which)
         {
+            if (!Parts.Here(Parts.OfBoss(which))) { Parts.Need(Parts.OfBoss(which)); return; }
             var pm = PlayerManager.instance;
             if (!PhotonNetwork.InRoom && Solo.Can) { Solo.Call(which); return; }
             if (!Games.Host) { Plugin.Say(Games.Not("summon it"), true); return; }

@@ -136,7 +136,7 @@ namespace DoggoLeveling
                     h.Copy.AddComponent<MeshRenderer>().sharedMaterial = h.Rend.sharedMaterial;
                     h.Rend.enabled = false;
                     h.Col.enabled = false;
-                    if (i % 9 == 0) Beasts.AddBit("bdust", h.P0 + Vector3.up * 3f, new Vector3(0f, 2f, 0f), 1.6f, 6f, 9f, false);
+                    if (i % 9 == 0) Bits.AddBit("bdust", h.P0 + Vector3.up * 3f, new Vector3(0f, 2f, 0f), 1.6f, 6f, 9f, false);
                     if (i % 40 == 0) Sfx.Play("break", h.P0, 0.8f, 60f, UnityEngine.Random.Range(0.5f, 0.8f));
                 }
                 float was = h.U, e = Mathf.SmoothStep(0f, 1f, u), air = 4f * u * (1f - u);
@@ -161,7 +161,7 @@ namespace DoggoLeveling
                 if (u >= 1f && was < 1f)                 // it lies there now: you can stand on it and hook it
                 {
                     h.Col.enabled = true;
-                    if (i % 12 == 0) Beasts.AddBit("bdust", h.P1 + Vector3.up * 2f, new Vector3(0f, 1.5f, 0f), 1.4f, 7f, 9f, false);
+                    if (i % 12 == 0) Bits.AddBit("bdust", h.P1 + Vector3.up * 2f, new Vector3(0f, 1.5f, 0f), 1.4f, 7f, 9f, false);
                     if (i % 30 == 0) Sfx.Play("break", h.P1, 0.9f, 70f, UnityEngine.Random.Range(0.4f, 0.7f));
                 }
                 else if (u < 1f && was >= 1f) h.Col.enabled = false;

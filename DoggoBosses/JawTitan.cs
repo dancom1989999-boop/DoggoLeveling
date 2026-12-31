@@ -613,7 +613,7 @@ namespace DoggoLeveling
             if (bone == null) return;
             says.Say(what, bone[key[Head]].position, what == VRoar ? 70f : 35f, what == VRoar ? 2.4f : 1f);
         }
-        private static void Dust(Vector3 p, float wide, int n) { n = Detail.Much(n); for (int i = 0; i < n; i++) Beasts.AddBit("bdust", p + Ahead(i * 360f / n) * wide * 0.3f + Vector3.up * 0.5f, Ahead(i * 360f / n) * wide + Vector3.up, 1.1f, 1.2f, wide * 0.3f, false); }
+        private static void Dust(Vector3 p, float wide, int n) { n = Detail.Much(n); for (int i = 0; i < n; i++) Bits.AddBit("bdust", p + Ahead(i * 360f / n) * wide * 0.3f + Vector3.up * 0.5f, Ahead(i * 360f / n) * wide + Vector3.up, 1.1f, 1.2f, wide * 0.3f, false); }
         private static bool Cue(int n, float when) { if (ActTime < when || (cues & 1 << n) != 0) return false; cues |= 1 << n; return ActTime < when + 1f; }
         private static void Won() { phaseAt = Time.time; Sfx.Play("death", shown, 1f, 60f, 1.2f); Progress.WonFrost(Stat, Name); }
 
@@ -787,7 +787,7 @@ namespace DoggoLeveling
         {
             Kit.Cut(at, amount);
             life.Struck(root.transform, at, limb == 2 ? 26f : 16f);
-            if (limb == 2) { Plugin.Show($"His nape! {amount:0}"); Arms.Buzz(true, 1f, 0.2f); Arms.Buzz(false, 1f, 0.2f); }
+            if (limb == 2) { Plugin.Show($"His nape! {amount:0}"); Bits.Buzz(true, 1f, 0.2f); Bits.Buzz(false, 1f, 0.2f); }
             else if (!blade) Plugin.Show($"{amount:0}");
             if (Games.Host) Damage(limb, amount, Me); else Link.SendOwn("jaw", 1, limb, amount, at);
         }
@@ -875,7 +875,7 @@ namespace DoggoLeveling
             passage.Steam(bone, shown, over, 8f);
             Pose(dt);
             life.Move(root.transform, bone, parent, restTurn, key[Chest], key[Neck], key[Head], Eyes_(), mode == Hangs || mode == Flies && (flags & Hovers) != 0 || mode == Ground && act < 0 ? 1f : 0f, mode == Ground && act < 0 ? 1f : mode == Flies ? 0.6f : 0f, 0.6f, dt);
-            if (shoved.magnitude > 0.5f && have && !Gym.Inside) { Beasts.Push(shoved * dt); shoved *= Mathf.Exp(-3.2f * dt); } else shoved = Vector3.zero;
+            if (shoved.magnitude > 0.5f && have && !Gym.Inside) { Bits.Push(shoved * dt); shoved *= Mathf.Exp(-3.2f * dt); } else shoved = Vector3.zero;
             if (phase == Coming && Cue(0, 0f)) {  Sfx.Play("rumble", shown, 1f, 120f, 0.9f); Sfx.Play("blast", shown, 1f, 120f, 0.8f); }
             if (phase == Coming && Cue(1, 0.8f)) Speaks(VRoar);
             if (act == Down && Cue(2, kind == Porco ? 0.9f : 0.3f)) { Sfx.Play("slam", shown, 1f, 60f, 1.1f); Dust(shown, 8f, 10); }
@@ -887,7 +887,7 @@ namespace DoggoLeveling
             if (kind == Falco && act == Gust) for (int i = 0; i < 3; i++) if (Cue(i, GustAt[i])) { Sfx.Play("wings", shown + Vector3.up * 6f, 1f, 60f, 0.55f); Dust(shown + Ahead(syaw) * 8f, 14f, 9); }
             if (kind == Falco && (mode == Flies || mode == Path && way != PFall) && Time.time > nextWind) { nextWind = Time.time + (playing == Fly || playing == Hover || playing == TakeOff ? 0.75f : 2.4f); Sfx.Play("wings", shown + Vector3.up * 6f, 0.7f, 30f, 0.7f); }
             if (mode == Ground && (flags & Walks) != 0 && Time.time > nextStep) { nextStep = Time.time + ((flags & Runs) != 0 ? 0.24f : 0.5f); Sfx.Play("step", shown, 0.8f, 25f, 1.15f); }
-            if (IsDown && Rolls(8) == 0) Beasts.AddBit("bfluff", Nape + UnityEngine.Random.insideUnitSphere * 0.4f, Vector3.up * 4f, 1.4f, 0.9f, 2f, false);
+            if (IsDown && Rolls(8) == 0) Bits.AddBit("bfluff", Nape + UnityEngine.Random.insideUnitSphere * 0.4f, Vector3.up * 4f, 1.4f, 0.9f, 2f, false);
             says.Follow(bone[key[Head]].position);
             if (!Here || !have || Gym.Inside) return;
             Catches(pm.centerEyeAnchor.transform.position);

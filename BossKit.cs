@@ -170,13 +170,13 @@ namespace DoggoLeveling
             flung = away.normalized * metres * Slows + Vector3.up * Mathf.Min(26f, 8f + metres * 0.3f);
             var gh = PlayerManager.instance != null && PlayerManager.instance.player != null ? PlayerManager.instance.player.GetComponent<GrapplingHook>() : null;
             if (gh != null) try { if (StaticVariables.rightFired) gh.ReturnRightHook(); if (StaticVariables.leftFired) gh.ReturnLeftHook(); } catch (Exception e) { AoQShared.Safe.WarnOnce("flinghooks", "the hooks: " + e.Message); }
-            Arms.Buzz(true, 1f, 0.5f); Arms.Buzz(false, 1f, 0.5f);
+            Bits.Buzz(true, 1f, 0.5f); Bits.Buzz(false, 1f, 0.5f);
         }
         private static void Flies()
         {
             if (flung.sqrMagnitude < 1f || Gym.Inside || StaticVariables.killed || StaticVariables.grabbed) { flung = Vector3.zero; return; }
             float dt = Mathf.Min(Time.deltaTime, 0.05f);
-            Beasts.Push(flung * dt); flung *= Mathf.Exp(-Slows * dt);
+            Bits.Push(flung * dt); flung *= Mathf.Exp(-Slows * dt);
         }
         /// <summary>For the host: he is on his way.</summary>
         internal static void Call(int which, Vector3 at)
@@ -200,6 +200,7 @@ namespace DoggoLeveling
         {
             if (what != "kit") return false;
             if (!from.IsMasterClient || Games.Host || d.Length < 3 || !(d[1] is int op) || !(d[2] is int which) || which < 0 || which >= Kinds) return true;
+            if (!Parts.Here(Parts.Bosses)) { Parts.Used(Parts.Bosses); return true; }
             if (op == 0) { if (d.Length > 3 && d[3] is Vector3 at && at.sqrMagnitude < 1e8f && !Is(which)) Signs_(which, at, false); }
             else if (op == 1) omens.RemoveAll(o => o.Which == which);
             return true;
@@ -245,7 +246,7 @@ namespace DoggoLeveling
                     Air.Add(Air.Glow, true, p + Vector3.up, Vector3.zero, 0.16f, r * 0.9f, r * 0.3f, 0f, 0f, 0f, Faint(o.Which, 0.55f));
                     Sfx.Play("sparks", p, 0.35f + 0.4f * k, 30f, UnityEngine.Random.Range(0.8f, 1.5f));
                 }
-                if (k > 0.75f) { var pm = PlayerManager.instance; if (pm != null && pm.centerEyeAnchor != null && Vector3.Distance(pm.centerEyeAnchor.transform.position, o.At) < 60f) { Arms.Buzz(true, (k - 0.75f) * 2f, 0.05f); Arms.Buzz(false, (k - 0.75f) * 2f, 0.05f); } }
+                if (k > 0.75f) { var pm = PlayerManager.instance; if (pm != null && pm.centerEyeAnchor != null && Vector3.Distance(pm.centerEyeAnchor.transform.position, o.At) < 60f) { Bits.Buzz(true, (k - 0.75f) * 2f, 0.05f); Bits.Buzz(false, (k - 0.75f) * 2f, 0.05f); } }
             }
         }
 

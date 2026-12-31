@@ -413,8 +413,8 @@ namespace DoggoLeveling
             if (bone == null) return;
             says.Say(what, bone[key[Head]].position, what == VScream ? 320f : 150f, what == VScream ? 4f : 2f);
         }
-        private static void Dust(Vector3 p, float wide, int n) { n = Detail.Much(n); for (int i = 0; i < n; i++) Beasts.AddBit("bdust", p + Ahead(i * 360f / n) * wide * 0.3f + Vector3.up * 0.5f, Ahead(i * 360f / n) * wide + Vector3.up, 1.4f, 2f, wide * 0.4f, false); }
-        private static void Debris(Vector3 p, int n, float how) { n = Detail.Much(n); for (int i = 0; i < n; i++) Beasts.AddBit("brock", p + UnityEngine.Random.insideUnitSphere * 3f + Vector3.up, UnityEngine.Random.insideUnitSphere * how + Vector3.up * how, 2.2f, UnityEngine.Random.Range(0.3f, 1.2f), 0.05f, true); }
+        private static void Dust(Vector3 p, float wide, int n) { n = Detail.Much(n); for (int i = 0; i < n; i++) Bits.AddBit("bdust", p + Ahead(i * 360f / n) * wide * 0.3f + Vector3.up * 0.5f, Ahead(i * 360f / n) * wide + Vector3.up, 1.4f, 2f, wide * 0.4f, false); }
+        private static void Debris(Vector3 p, int n, float how) { n = Detail.Much(n); for (int i = 0; i < n; i++) Bits.AddBit("brock", p + UnityEngine.Random.insideUnitSphere * 3f + Vector3.up, UnityEngine.Random.insideUnitSphere * how + Vector3.up * how, 2.2f, UnityEngine.Random.Range(0.3f, 1.2f), 0.05f, true); }
         private static bool Cue(int n, float when) { if (ActTime < when || (cues & 1 << n) != 0) return false; cues |= 1 << n; return ActTime < when + 1f; }
         private static void Won() { phaseAt = Time.time; Sfx.Play("death", shown, 1f, 200f, 0.8f); Progress.WonFrost(Stat, Name); Loose(); }
         private static Vector3 Body(float up) => Vector3.Lerp(bone[key[Hips]].position, bone[key[Neck]].position, up);
@@ -720,13 +720,13 @@ namespace DoggoLeveling
                     w.Next = Time.time + 0.09f;
                     int n = Detail.Much(Mathf.Clamp((int)(r * 0.35f), 8, 22)); float off = UnityEngine.Random.Range(0f, 360f);
                     for (int k = 0; k < n; k++) { var d = Ahead(off + k * 360f / n); Air.Smoke(w.At + d * r + Vector3.up * 1.2f, d * 22f + Vector3.up * 3f, 7f + r * 0.07f, 0.9f, k % 3 == 0 ? Dark : Sand); }
-                    if (Detail.Level > 1) Beasts.AddBit("brock", w.At + Ahead(off) * r + Vector3.up, Ahead(off) * 9f + Vector3.up * 8f, 1.2f, UnityEngine.Random.Range(0.4f, 1.3f), 0.05f, true);
+                    if (Detail.Level > 1) Bits.AddBit("brock", w.At + Ahead(off) * r + Vector3.up, Ahead(off) * 9f + Vector3.up * 8f, 1.2f, UnityEngine.Random.Range(0.4f, 1.3f), 0.05f, true);
                 }
                 if (w.Hit || !have) continue;
                 float d_ = Flat(me, w.At), up = me.y - 1.6f - w.At.y;
                 if (d_ > r + 3f || d_ < r - 6f || up > 3.2f || up < -6f) continue;
                 w.Hit = true;
-                if (Time.time > shoveAgain) { shoveAgain = Time.time + 0.6f; ThrowBack(me, w.At, Mathf.Lerp(30f, 14f, r / w.Far)); shoved += Vector3.up * 9f; Arms.Buzz(true, 0.9f, 0.2f); Arms.Buzz(false, 0.9f, 0.2f); }
+                if (Time.time > shoveAgain) { shoveAgain = Time.time + 0.6f; ThrowBack(me, w.At, Mathf.Lerp(30f, 14f, r / w.Far)); shoved += Vector3.up * 9f; Bits.Buzz(true, 0.9f, 0.2f); Bits.Buzz(false, 0.9f, 0.2f); }
             }
         }
         // ---- me ----
@@ -812,9 +812,9 @@ namespace DoggoLeveling
         private static string Where() => IsDown ? "Only her nape counts now" : "Only her nape and her ankles count";
         private static void Hurt(int limb, float amount, Vector3 at, bool blade = false)
         {
-            if (limb == 2 && plate01 > 0f) { Kit.Dull(at); Debris(at, 2, 6f); Plugin.Show($"The bone over her nape: {100f * plate01:0}% left"); Arms.Buzz(true, 0.7f, 0.1f); Arms.Buzz(false, 0.7f, 0.1f); if (Games.Host) Damage(limb, amount, Me); else Link.SendOwn("ymir", 1, limb, amount, at); return; }
+            if (limb == 2 && plate01 > 0f) { Kit.Dull(at); Debris(at, 2, 6f); Plugin.Show($"The bone over her nape: {100f * plate01:0}% left"); Bits.Buzz(true, 0.7f, 0.1f); Bits.Buzz(false, 0.7f, 0.1f); if (Games.Host) Damage(limb, amount, Me); else Link.SendOwn("ymir", 1, limb, amount, at); return; }
             Kit.Cut(at, amount);
-            if (limb == 2) { life.Struck(root.transform, at, 5f); Plugin.Show($"Her nape! {(IsDown ? amount : amount * Standing):0}"); Arms.Buzz(true, 1f, 0.2f); Arms.Buzz(false, 1f, 0.2f); }
+            if (limb == 2) { life.Struck(root.transform, at, 5f); Plugin.Show($"Her nape! {(IsDown ? amount : amount * Standing):0}"); Bits.Buzz(true, 1f, 0.2f); Bits.Buzz(false, 1f, 0.2f); }
             else if (!blade) Plugin.Show($"{amount:0}");
             if (Games.Host) Damage(limb, amount, Me); else Link.SendOwn("ymir", 1, limb, amount, at);
         }
@@ -902,7 +902,7 @@ namespace DoggoLeveling
             var me = have ? pm.centerEyeAnchor.transform.position : Vector3.zero;
             Holds(dt);
             Shards(me, have && !Gym.Inside); if (phase == Off || bone == null) return; Waves(me, have && !Gym.Inside);
-            if (shoved.magnitude > 0.5f && have && !Gym.Inside) { Beasts.Push(shoved * dt); shoved *= Mathf.Exp(-2.4f * dt); } else shoved = Vector3.zero;
+            if (shoved.magnitude > 0.5f && have && !Gym.Inside) { Bits.Push(shoved * dt); shoved *= Mathf.Exp(-2.4f * dt); } else shoved = Vector3.zero;
             says.Follow(bone[key[Head]].position);
             if (!Here || !have || Gym.Inside) return;
             Catches(me, dt);

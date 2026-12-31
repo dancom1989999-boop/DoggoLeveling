@@ -88,6 +88,15 @@ namespace DoggoLeveling
             Tiles(1);
         }
 
+        /// <summary>A part that this page needs is not here: says so, with the way to it.</summary>
+        private static bool Lacks(int part)
+        {
+            if (Parts.Here(part)) return false;
+            Words(In(Gold, Parts.Missing(part)));
+            To("Get " + Parts.Names[part], () => ToPage(UpdatesAt)).Face(P.I_GET).Loud().Doing("Press to open the page Updates");
+            return true;
+        }
+
         // ---- Home ----
 
         private static void HomePage()
@@ -145,6 +154,7 @@ namespace DoggoLeveling
 
         private static void PlayPage()
         {
+            Lacks(Parts.Games);
             NowThere();
             if (!Games.Running && !Games.Host) Words(!PhotonNetwork.InRoom ? "Games are played in a server. Host one first, it can be a private one." : "Only the host can start a game.");
             Tiles(5, 184f);
@@ -254,6 +264,7 @@ namespace DoggoLeveling
         private static readonly string[] nextRoom = { "Easy", "Normal", "Nightmare" };
         private static void DungeonPage()
         {
+            Lacks(Parts.Dungeon);
             Words(Dungeon.Status());
             NowThere();
             if (!Dungeon.On) To("Start the dungeon", () => Start("Dungeon")).Face(P.I_DUNGEON).Loud().Doing("Press to start it");
@@ -268,6 +279,7 @@ namespace DoggoLeveling
 
         private static void RacePage()
         {
+            if (Lacks(Parts.Games)) return;
             Words(Races.Status());
             if (Races.Racing) To("Leave the race", Races.Leave).Face(P.I_LEAVE);
             if (Races.CanEnd) To("End the race for everyone", Races.EndForAll).Face(P.I_STOP).Painted(Red_);
@@ -327,6 +339,7 @@ namespace DoggoLeveling
             if (Kit.Many > 0 && Decide) Words("Those who come with a flare can be here together. Choose one more and call it.");
             if (!BossHere && !Games.Host && !Solo.Can) Words(!PhotonNetwork.InRoom ? "Go to a map first." : "Only the host can call a boss.");
             int c = LastBoss, won = Progress.Get(OwnMenu.BossStat(c));
+            Lacks(Parts.OfBoss(c));
             Tiles(5, 226f);
             for (int i = 0; i <= Frost.RodTitan; i++)             // the three giants share one place
             {
@@ -779,7 +792,7 @@ namespace DoggoLeveling
             Title("The boomerang fires with");
             ButtonsOf(Boomerang.Use);
             Title("The mod");
-            To("Updates and Doggo Maps", () => ToPage(UpdatesAt)).Face(P.I_GET).Shows(Updater.Asks ? In(Green, "something new") : ModInfo.Version).Doing("Press to open the page");
+            To("Updates and parts", () => ToPage(UpdatesAt)).Face(P.I_GET).Shows(Updater.Asks ? In(Green, "something new") : ModInfo.Version).Doing("Press to open the page");
             To("Look for new versions by itself", () => Updater.Set(!Updater.Wanted())).Face(P.I_AGAIN).Turned(Updater.Wanted()).Tells("It looks when you start the game and every quarter of an hour. Nothing is loaded before you say yes.");
             To("Reset everything", Progress.Reset).Face(P.I_TRASH).Painted(Red_).Asks("Press again to lose everything").Tells("Your level, coins, awards and everything you bought. It can't be undone.");
             About(P.I_SETTINGS, "Settings", "Leaderboard: " + FairPlay.Status() + "\n\nYour save is in BepInEx, config, DoggoLeveling. The Quest version uses the same.\n\n<color=#8C94A6>DoggoLeveling " + ModInfo.Version + ". Letters: Fira Sans and Grenze. Icons: Font Awesome.</color>");
@@ -819,16 +832,15 @@ namespace DoggoLeveling
             About(P.I_PLAY, "Play the games", "Point at a game to read how it goes.");
         }
 
-        private static readonly string[] parts = { "DoggoLeveling", "Doggo Maps" };
         private static void UpdatesPage()
         {
             Title("What you have");
-            for (int i = 0; i < 2; i++) { var t = Fact(parts[i], ""); int p = Updater.Percent(i); t.Value = p >= 0 ? p + "%" : Updater.Ready(i) ? In(Green, Updater.New(i) + " is ready") : i == 0 ? ModInfo.Version : Maps.Here ? Maps.Version : "not here"; if (p >= 0) t.Filled(p / 100f); }
-            Words(Updater.Status() + " " + Updater.MapsStatus());
+            for (int i = 0; i < Parts.Count; i++) { var t = Fact(Parts.Names[i], ""); int p = Updater.Percent(i); t.Value = p >= 0 ? p + "%" : Updater.Ready(i) ? In(Green, Updater.New(i) + " is ready") : Parts.Here(i) ? Parts.Version(i) : "not here"; if (p >= 0) t.Filled(p / 100f); }
+            Words(Updater.Status());
             if (Updater.Asks)
             {
                 Title("Something new is out");
-                for (int i = 0; i < 2; i++) if (Updater.Offered(i)) { int k = i; To(parts[i] + " " + Updater.New(i), () => Updater.Tick(k, !Updater.Ticked(k))).Face(i > 0 ? P.I_MAPS : P.I_PAW).Turned(Updater.Ticked(i)).Under(Updater.Mb(i) + " MB").Doing("Press to take or leave it"); }
+                for (int i = 0; i < Parts.Count; i++) if (Updater.Offered(i)) { int k = i; To(Parts.Names[i] + " " + Updater.New(i), () => Updater.Tick(k, !Updater.Ticked(k))).Face(News.PartPic(i)).Turned(Updater.Ticked(i)).Under(Updater.Mb(i) + " MB").Doing("Press to take or leave it"); }
                 To("Update now", Updater.Get).Face(P.I_GET).Loud().Doing("Press to load what is on");
                 To("What is new", () => News.Show(true)).Face(P.I_BOOK).Doing("Press to read it");
                 To("Not now", Updater.NotNow).Face(P.I_CLOSE);

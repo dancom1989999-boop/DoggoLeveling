@@ -662,14 +662,14 @@ namespace DoggoLeveling
             else Sfx.Play("blast", at, 1f, 120f, 0.6f);
             var g = Effect(hammer, "LightningBolt", at, 1f, 1.5f);
             Component c = g != null ? g.GetComponent("LightningBoltScript") : null;
-            if (c == null) { Away(g); Beasts.AddBit("bolt", at, Vector3.zero, 0.4f, 3.5f, 0.1f, false); return; }
+            if (c == null) { Away(g); Bits.AddBit("bolt", at, Vector3.zero, 0.4f, 3.5f, 0.1f, false); return; }
             foreach (var f in new[] { "StartObject", "EndObject" }) { var i = Safe.Field(c.GetType(), f); if (i != null) Safe.Set(c, i, null); }
             var from = Safe.Field(c.GetType(), "StartPosition"); var to = Safe.Field(c.GetType(), "EndPosition");
             if (from != null) Safe.Set(c, from, at + Vector3.up * 100f);
             if (to != null) Safe.Set(c, to, at);
         }
         private static void BigDust(Vector3 at) { at.y = shown.y; if (Effect(big, "DustParticleLarge", at, 1.5f, 12f) == null) Dust(at, 12f, 14); }
-        private static void Dust(Vector3 p, float wide, int n) { for (int i = 0; i < n; i++) Beasts.AddBit("bdust", p + Ahead(i * 360f / n) * wide * 0.3f + Vector3.up * 0.5f, Ahead(i * 360f / n) * wide + Vector3.up, 1.2f, 1.5f, wide * 0.35f, false); }
+        private static void Dust(Vector3 p, float wide, int n) { for (int i = 0; i < n; i++) Bits.AddBit("bdust", p + Ahead(i * 360f / n) * wide * 0.3f + Vector3.up * 0.5f, Ahead(i * 360f / n) * wide + Vector3.up, 1.2f, 1.5f, wide * 0.35f, false); }
         private static bool Cue(int n, float when) { if (Time.time - actAt < when || (cues & 1 << n) != 0) return false; cues |= 1 << n; return Time.time - actAt < when + 1f; }
 
         private static void Won()
@@ -894,7 +894,7 @@ namespace DoggoLeveling
                     foreach (var f in flying)
                         if (f.Go != null && f.Limb == i + 1 && !f.Held && f.Kind == 0)
                         {
-                            for (int k = 0; k < 9; k++) Beasts.AddBit("bfluff", f.At + UnityEngine.Random.insideUnitSphere * 1.5f, new Vector3(UnityEngine.Random.Range(-1f, 1f), UnityEngine.Random.Range(3f, 6f), UnityEngine.Random.Range(-1f, 1f)), 1.6f, UnityEngine.Random.Range(1f, 2f), 2f, false);
+                            for (int k = 0; k < 9; k++) Bits.AddBit("bfluff", f.At + UnityEngine.Random.insideUnitSphere * 1.5f, new Vector3(UnityEngine.Random.Range(-1f, 1f), UnityEngine.Random.Range(3f, 6f), UnityEngine.Random.Range(-1f, 1f)), 1.6f, UnityEngine.Random.Range(1f, 2f), 2f, false);
                             Sfx.Play("sizzle", f.At, 0.8f, 40f, 0.6f);
                             f.Ends = 0f;
                         }
@@ -915,7 +915,7 @@ namespace DoggoLeveling
                 foreach (var s in g.GetComponentsInChildren<AudioSource>(true)) s.enabled = false;
                 return;
             }
-            for (int i = 0; i < n; i++) Beasts.AddBit("blood", at, UnityEngine.Random.insideUnitSphere * 7f + Vector3.up * 4f, 0.8f, UnityEngine.Random.Range(0.25f, 0.6f), 0.05f, true);
+            for (int i = 0; i < n; i++) Bits.AddBit("blood", at, UnityEngine.Random.insideUnitSphere * 7f + Vector3.up * 4f, 0.8f, UnityEngine.Random.Range(0.25f, 0.6f), 0.05f, true);
         }
 
         private static MaterialPropertyBlock raw;
@@ -940,13 +940,13 @@ namespace DoggoLeveling
                 float c = Ease(g * 1.25f - 0.25f);
                 raw.SetColor("_Color", new Color(0.85f + 0.15f * c, 0.16f + 0.84f * c, 0.12f + 0.88f * c, 1f));
                 skins[i + 1].SetPropertyBlock(raw);
-                if (UnityEngine.Random.value < 16f * dt) Beasts.AddBit("bfluff", Vector3.Lerp(a, b, UnityEngine.Random.value * 1.1f) + UnityEngine.Random.insideUnitSphere * 0.5f, new Vector3(UnityEngine.Random.Range(-1f, 1f), UnityEngine.Random.Range(3f, 6f), UnityEngine.Random.Range(-1f, 1f)), 1.3f, UnityEngine.Random.Range(0.7f, 1.4f), 1.6f, false);
+                if (UnityEngine.Random.value < 16f * dt) Bits.AddBit("bfluff", Vector3.Lerp(a, b, UnityEngine.Random.value * 1.1f) + UnityEngine.Random.insideUnitSphere * 0.5f, new Vector3(UnityEngine.Random.Range(-1f, 1f), UnityEngine.Random.Range(3f, 6f), UnityEngine.Random.Range(-1f, 1f)), 1.3f, UnityEngine.Random.Range(0.7f, 1.4f), 1.6f, false);
             }
         }
 
         private static Vector3 RockAt_(bool right) => bone[key[right ? RHand : LHand]].TransformPoint(new Vector3(0f, 1.5f, 0.75f));
         private static Vector3 Palm(bool right) => bone[key[right ? RHand : LHand]].TransformPoint(new Vector3(0f, 1.3f, 0f));
-        private static void Splinters(Vector3 p, int n, float wide, float up, float least, float most) { for (int i = 0; i < n; i++) Beasts.AddBit("brock", p + Vector3.up * 0.5f, UnityEngine.Random.insideUnitSphere * wide + Vector3.up * up, 1.4f, UnityEngine.Random.Range(least, most), 0.05f, true); }
+        private static void Splinters(Vector3 p, int n, float wide, float up, float least, float most) { for (int i = 0; i < n; i++) Bits.AddBit("brock", p + Vector3.up * 0.5f, UnityEngine.Random.insideUnitSphere * wide + Vector3.up * up, 1.4f, UnityEngine.Random.Range(least, most), 0.05f, true); }
 
         private static bool rockIs;
         /// <summary>The ground he has torn up stays like that for a while.</summary>
@@ -1068,7 +1068,7 @@ namespace DoggoLeveling
                     {
                         to = f.At + f.Way.normalized * best;
                         if (f.Kind == 3) { if (i % 3 == 0) Dust(to, 2.5f, 3); Splinters(to, 2, 5f, 4f, 0.15f, 0.4f); if (i % 4 == 0) Sfx.Play("thud", to, 0.8f, 30f, 1.2f); Away(f.Go); flying.RemoveAt(i); continue; }
-                        for (int k = 0; k < 9; k++) Beasts.AddBit("brock", to, UnityEngine.Random.insideUnitSphere * 9f + Vector3.up * 6f, 1.6f, UnityEngine.Random.Range(0.4f, 1.1f), 0.05f, true);
+                        for (int k = 0; k < 9; k++) Bits.AddBit("brock", to, UnityEngine.Random.insideUnitSphere * 9f + Vector3.up * 6f, 1.6f, UnityEngine.Random.Range(0.4f, 1.1f), 0.05f, true);
                         Dust(to, 6f, 6);
                         Sfx.Play(f.Kind == 2 ? "slam" : "crash", to, 1f, 45f, 0.9f);
                         if (f.Kind == 2)                 // his arm or leg bounces off and lies there
@@ -1163,7 +1163,7 @@ namespace DoggoLeveling
         private static void Hurt(int limb, float amount, Vector3 at, bool blade = false)
         {
             Kit.Cut(at, amount);
-            if (Lying && limb == 5) { Plugin.Show($"His nape! {amount:0}"); Arms.Buzz(true, 1f, 0.2f); Arms.Buzz(false, 1f, 0.2f); }
+            if (Lying && limb == 5) { Plugin.Show($"His nape! {amount:0}"); Bits.Buzz(true, 1f, 0.2f); Bits.Buzz(false, 1f, 0.2f); }
             else if (!blade) Plugin.Show($"{(limb == 4 ? "In his eyes! " : "")}{amount:0}"); else if (limb == 4) Plugin.Show("In his eyes!");
             if (Games.Host) Damage(limb, amount, at); else Link.SendOwn("ape", 1, limb, amount, at);
         }
@@ -1278,7 +1278,7 @@ namespace DoggoLeveling
             }
             if ((act == Grab || act == GrabL) && Cue(1, 0.75f)) Sfx.Play("throw", bone[key[Chest]].position, 1f, 60f, 0.55f);
             if (act == Fall && Cue(2, FallsAt)) { Sound(fall, "slam", 1f, 0.6f); BigDust(shown); }
-            if (phase == Over && UnityEngine.Random.value < 8f * dt) Beasts.AddBit("bfluff", bone[key[Chest]].position + UnityEngine.Random.insideUnitSphere * 6f, Vector3.up * 5f, 2f, 2f, 4f, false);
+            if (phase == Over && UnityEngine.Random.value < 8f * dt) Bits.AddBit("bfluff", bone[key[Chest]].position + UnityEngine.Random.insideUnitSphere * 6f, Vector3.up * 5f, 2f, 2f, 4f, false);
             float open = 0f;
             if (talkNow >= 0)
             {

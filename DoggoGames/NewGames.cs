@@ -90,7 +90,7 @@ namespace DoggoLeveling
                     if (s.What < Strong && !Arms.Room(s.What)) { Plugin.Show("You can't carry more of those"); continue; }
                     if (!Dungeon.Pay(s.Price)) { Plugin.Show($"You have {Dungeon.Cash:N0} points, it costs {s.Price:N0}"); continue; }
                     Sfx.Me("buy", 0.8f);
-                    Arms.Buzz(h == 0, 0.7f, 0.15f);
+                    Bits.Buzz(h == 0, 0.7f, 0.15f);
                     if (s.What < Strong) Arms.Find(s.What, s.N); else if (s.What == Strong) Arms.Stronger(); else Dungeon.Heal(20);
                     Plugin.Show($"{s.Name}. {Dungeon.Cash:N0} points left");
                 }
@@ -240,8 +240,8 @@ namespace DoggoLeveling
             waits = false;
             heard = Time.time;
             Sfx.Play(sport == Volley ? "pop" : "step", At(ball), 0.8f, 6f, sport == Volley ? 0.7f : 1.4f);
-            Arms.Buzz(true, 0.5f, 0.08f);
-            Arms.Buzz(false, 0.5f, 0.08f);
+            Bits.Buzz(true, 0.5f, 0.08f);
+            Bits.Buzz(false, 0.5f, 0.08f);
             if (Games.Host) Kicked(Me, ball, v); else Link.SendOwn("skick", ball, v);
         }
 
@@ -516,7 +516,7 @@ namespace DoggoLeveling
                     Sfx.Play("tink", t, 0.9f, 12f, 1.3f);
                     if (!mine) return true;
                     hiddenUntil[m.N] = Time.time + 1.2f;
-                    for (int j = 0; j < 5; j++) Beasts.AddBit("bspark", t, Random.insideUnitSphere * 4f + Vector3.up * 2f, 0.6f, 0.3f, 0.02f, true);
+                    for (int j = 0; j < 5; j++) Bits.AddBit("bspark", t, Random.insideUnitSphere * 4f + Vector3.up * 2f, 0.6f, 0.3f, 0.02f, true);
                     if (Time.time > roundEnds) { points = 0; roundEnds = Time.time + 30f; Plugin.Show("Go! 30 seconds"); }
                     points += off < 0.15f ? 2 : 1;       // the middle counts double
                     return true;
@@ -620,7 +620,7 @@ namespace DoggoLeveling
             for (int i = 0; i < Posts; i++)
             {
                 float a = i * 360f / Posts + Time.time * 1.7f % 360f;
-                if (posts[i] == null) posts[i] = Beasts.Thing("zonewall");
+                if (posts[i] == null) posts[i] = Bits.Thing("zonewall");
                 if (posts[i] == null) continue;
                 var turn = Quaternion.Euler(0f, a, 0f);
                 posts[i].transform.SetPositionAndRotation(ringAt + turn * Vector3.forward * ringWide + Vector3.down * 10f, turn);
@@ -630,7 +630,7 @@ namespace DoggoLeveling
             Vector3 off = pm.centerEyeAnchor.transform.position - ringAt;
             off.y = 0f;
             if (Gym.Inside || Dead || off.magnitude <= ringWide) { ringOut = false; ringHurt = Time.time + 5f; return; }
-            if (!ringOut) { ringOut = true; Plugin.Show("You are outside the circle! Get back in, or you lose health"); Arms.Buzz(true, 1f, 0.4f); Arms.Buzz(false, 1f, 0.4f); }
+            if (!ringOut) { ringOut = true; Plugin.Show("You are outside the circle! Get back in, or you lose health"); Bits.Buzz(true, 1f, 0.4f); Bits.Buzz(false, 1f, 0.4f); }
             if (Time.time > ringHurt) { ringHurt = Time.time + 3f; Link.RingHurt(); }
         }
 
@@ -684,7 +684,7 @@ namespace DoggoLeveling
                     if (shape == 0 || !Link.Head(na, out var head)) continue;
                     bool first = !dresses.TryGetValue(actor, out var d);
                     if (first) dresses[actor] = d = new Dress { Shape = shape };
-                    if (d.Go == null) d.Go = Beasts.Thing(shapes[shape]);
+                    if (d.Go == null) d.Go = Bits.Thing(shapes[shape]);
                     if (first || again) Hide(d, na);
                     if (d.Go == null) continue;
                     Vector3 feet = head + Vector3.down * 1.6f;
@@ -698,7 +698,7 @@ namespace DoggoLeveling
             int me = PropOf(Me);
             if (me != myShown) { Gone(ref myShape); myShown = me; }
             if (me == 0) return;
-            if (myShape == null) myShape = Beasts.Thing(shapes[me]);       // small, in front of me, so I know what I am
+            if (myShape == null) myShape = Bits.Thing(shapes[me]);       // small, in front of me, so I know what I am
             if (myShape != null && pm.centerEyeAnchor != null)
             {
                 var eye = pm.centerEyeAnchor.transform;

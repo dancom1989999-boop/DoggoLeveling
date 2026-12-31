@@ -144,7 +144,7 @@ namespace DoggoLeveling
             else if (Dodge.Message(from, what, d) || Ctf.Message(from, what, d) || Paintball.Message(from, what, d) || Frost.Message(from, what, d) || Mountain.Message(from, what, d) || Titans.Message(from, what, d)) return;
             else if (Kit.Message(from, what, d) || Beasts.Message(from, what, d) || Rebels.Message(from, what, d) || Ape.Message(from, what, d) || Eren.Message(from, what, d) || Jaw.Message(from, what, d) || Colossal.Message(from, what, d) || Rod.Message(from, what, d) || Ymir.Message(from, what, d) || Founder.Message(from, what, d) || Dungeon.Message(from, what, d) || Games.Message(from, what, d) || Extra.Message(from, what, d) || NewGames.Message(from, what, d)) return;
             else if (what == "gamewon") { if (from.IsMasterClient && Ready(from, "gamewon", 30f)) Games.IWon(); }
-            else if (Is(Race)) Races.Message(from, what, d);
+            else { Parts.Heard(what); if (Is(Race)) Races.Message(from, what, d); }
         }
 
         private static void OnEvent(EventData ev)
@@ -283,6 +283,7 @@ namespace DoggoLeveling
             if (Time.unscaledTime > nextHi) { nextHi = Time.unscaledTime + 6f; SendOwn("hi", ModInfo.Version, Chat.Sent, Chat.Tail()); }
             Publish(Tidy.DeviceKey, "PC");
             Publish(Mine, ModInfo.Version);
+            Publish(Parts.NoKey, Parts.NotHere);
             if (ExtrasHere) return;
             Publish(Presence, "leveling " + ModInfo.Version);       // so their refill buttons reach us
             Publish(PlayKey, Is(Party));
@@ -478,8 +479,8 @@ namespace DoggoLeveling
         internal static void RingHurt()
         {
             if (meOut || Fight() <= 0 || hp <= 0) return;
-            Arms.Buzz(true, 1f, 0.2f);
-            Arms.Buzz(false, 1f, 0.2f);
+            Bits.Buzz(true, 1f, 0.2f);
+            Bits.Buzz(false, 1f, 0.2f);
             if (--hp > 0) { Plugin.Show($"Outside the circle! Health {hp}"); return; }
             hp = Fight();
             meOut = true;

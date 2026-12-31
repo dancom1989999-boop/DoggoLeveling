@@ -104,9 +104,9 @@ namespace DoggoLeveling
             float size = Mathf.Clamp(Mathf.Max(t.Half.x, t.Half.z), 2f, 9f);
             Sfx.Play("break", low, 1f, 40f, 0.5f);
             Sfx.Play("rumble", low, 0.8f, 40f, 1.2f);
-            for (int k = 0; k < 5; k++) Beasts.AddBit("bdust", low + UnityEngine.Random.insideUnitSphere * size, new Vector3(0f, 1.5f, 0f), 1.6f, size * 0.7f, size, false);
+            for (int k = 0; k < 5; k++) Bits.AddBit("bdust", low + UnityEngine.Random.insideUnitSphere * size, new Vector3(0f, 1.5f, 0f), 1.6f, size * 0.7f, size, false);
             for (int k = 0; k < 8; k++)
-                Beasts.AddBit(t.Kind == Tree ? k % 2 == 1 ? "bleaf" : "trunk" : k % 3 != 0 ? "brock" : "lump", low + UnityEngine.Random.insideUnitSphere * (size * 0.6f) + Vector3.up * 2f, UnityEngine.Random.insideUnitSphere * 12f + Vector3.up * 8f, 1.8f, k % 3 != 0 ? 0.9f : 1.3f, 0.1f, true);
+                Bits.AddBit(t.Kind == Tree ? k % 2 == 1 ? "bleaf" : "trunk" : k % 3 != 0 ? "brock" : "lump", low + UnityEngine.Random.insideUnitSphere * (size * 0.6f) + Vector3.up * 2f, UnityEngine.Random.insideUnitSphere * 12f + Vector3.up * 8f, 1.8f, k % 3 != 0 ? 0.9f : 1.3f, 0.1f, true);
         }
 
         /// <summary>Which one stands exactly here.</summary>

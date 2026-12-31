@@ -6,12 +6,40 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 > spears never count. Switch perks off in the Shop if you want your kills to count. See *Leaderboards* below.
 
 ## Download
-**[Download DoggoLeveling-1.97.0.zip](../../raw/main/DoggoLeveling-1.97.0.zip)** (version 1.97.0, test version)
+**[Download DoggoLeveling-1.98.0.zip](../../raw/main/DoggoLeveling-1.98.0.zip)** (version 1.98.0, test version)
 
 ## Install
 1. Install BepInEx 5 (x64) and start the game once.
 2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Play, Bosses, Maps, Shop, Me, Chat and Settings. Or use the menu of the Quest version: *Settings*, **Use the Quest menu**, then hold **X**.
-3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. The better maps (*Doggo Maps*) come by themselves: the mod asks you when the game starts. Or put them there by hand: **[Download DoggoMaps-1.86.1.zip](../../raw/main/DoggoMaps-1.86.1.zip)**. Delete any older DoggoLeveling folder there, so there is only one copy.
+3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. Delete any older DoggoLeveling folder there, so there is only one copy.
+4. Start the game. The mod asks if you want the other parts, already ticked, and fetches them itself. See *The parts* below.
+
+## The parts
+From 1.98.0 the mod is five mods that come together. Only `DoggoLeveling.dll` is required. The mod fetches the others itself, after it has asked you: a window opens when the game starts, with a box to tick for each part. Later you find it in the menu under *Settings*, *Updates*.
+
+| File | What it is | Download by hand |
+|---|---|---|
+| `DoggoLeveling.dll` | The mod itself: levels, XP, coins, perks, awards, pets, shop, the menu, the gym, the Frost Titan and the Smiling Titan. Always needed. | [DoggoLeveling-1.98.0.zip](../../raw/main/DoggoLeveling-1.98.0.zip), 43 MB |
+| `DoggoMaps.dll` | *Doggo Maps*: the better maps. | [DoggoMaps-1.86.1.zip](../../raw/main/DoggoMaps-1.86.1.zip), 70 MB |
+| `DoggoBosses.dll` | *Doggo Bosses*: the seven bosses that come with a flare: the Beast, Attack, Jaw and Colossal Titan, the Rod Reiss Titan, and the Ymir and Eren Founding Titans. | [DoggoBosses-1.98.0.zip](../../raw/main/DoggoBosses-1.98.0.zip), 40 MB |
+| `DoggoGames.dll` | *Doggo Games*: the games of the host: paintball, capture the flag, dodgeball, the races and the rest. | [DoggoGames-1.98.0.zip](../../raw/main/DoggoGames-1.98.0.zip), under 1 MB |
+| `DoggoDungeon.dll` | *Doggo Dungeon*: the dungeon and its weapons, the ten monster bosses, the Mountain Titan and Captain Rusk. | [DoggoDungeon-1.98.0.zip](../../raw/main/DoggoDungeon-1.98.0.zip), under 1 MB |
+
+* **By hand:** unzip a part and put its folder in `BepInEx/plugins`, beside the folder of DoggoLeveling. The new parts need DoggoLeveling 1.98.0 or newer.
+* **Without a part** the menu says "This needs Doggo Bosses" (or the name of the other part) where it is missing, and where you get it.
+* **What needs what:** every part needs DoggoLeveling. The games *Dungeon*, *Zombies* and *Protect the castle* of Doggo Games need Doggo Dungeon too. The dungeon is started like a game, so Doggo Dungeon needs Doggo Games.
+* **To remove a part,** delete its folder (`DoggoBosses-...` and so on) in `BepInEx/plugins`. In the update window, untick it, so the mod does not offer it alone again.
+
+## New in 1.98.0
+**The mod is five parts now**
+* **DoggoLeveling** is still the mod itself. New beside it and *Doggo Maps* are **Doggo Bosses** (the seven bosses that come with a flare), **Doggo Games** (the games of the host) and **Doggo Dungeon** (the dungeon, the monster bosses, the Mountain Titan and Captain Rusk).
+* **They come together.** You install DoggoLeveling as always. Its update window offers all parts, already ticked, and fetches them.
+* **Why:** the download of the mod itself is about half as big, and you can leave out what you don't play.
+* **Without a part,** the menu says "This needs Doggo Bosses" (or Games, or Dungeon) and where you get it.
+* On Quest the mod stays one file. Only the data of the flare bosses is a file of its own there, `doggobosses.pak`.
+
+**Capes**
+* The 26 shop capes are repainted: sharper pictures, and they keep their patterns. The reward capes are as they were.
 
 ## New in 1.97.0
 **Three giants, on one orange flare**

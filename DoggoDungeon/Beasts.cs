@@ -11,6 +11,7 @@ using Photon.Pun;
 using UnityEngine;
 using Object = UnityEngine.Object;
 using PunPlayer = Photon.Realtime.Player;
+using static DoggoLeveling.Bits;
 
 namespace DoggoLeveling
 {
@@ -119,7 +120,6 @@ namespace DoggoLeveling
             }
         };
 
-        private static Dictionary<string, Pet> models;
         private static int kind;
         internal static int Now => kind;
         private static Kind K => kinds[kind];
@@ -171,8 +171,6 @@ namespace DoggoLeveling
         internal static void Init()
         {
             JackInit();
-            models = new Dictionary<string, Pet>();
-            foreach (var p in Pets.Read(Pics.Lines("beasts.txt"))) models[p.Id] = p;
             parents.Clear(); hits.Clear(); spots.Clear();
             foreach (var raw in Pics.Lines("beasthits.txt"))
             {
@@ -195,15 +193,6 @@ namespace DoggoLeveling
 
         private static float F(string text) => float.Parse(text, CultureInfo.InvariantCulture);
         private static Vector3 PivotOf(Pet pet, char g) => pet.Pivots.TryGetValue(g, out var pivot) ? pivot : Vector3.zero;
-
-        internal static Pet Model(string id) => models != null && id != null && models.TryGetValue(id, out var p) ? p : null;
-
-        /// <summary>One object with the whole shape of a model in it.</summary>
-        internal static GameObject Thing(string id)
-        {
-            var p = Model(id);
-            return p != null ? Frost.Thing(p) : null;
-        }
 
         /// <summary>A model with parts that can turn: one object for each of these groups, under one root. Parts can hang on other parts (a forearm on an upper arm).</summary>
         internal static GameObject Build(string id, string groups, Dictionary<char, Transform> parts)
@@ -244,7 +233,7 @@ namespace DoggoLeveling
             prey = null;
             barFill = null;
             groveMade = false;
-            part.Clear(); trail.Clear(); helped.Clear(); bits.Clear(); hz.Clear();
+            part.Clear(); trail.Clear(); helped.Clear(); hz.Clear();
             OwnGone();
             for (int i = 0; i < Segs; i++) { seg[i] = null; segModel[i] = null; }
         }
@@ -274,21 +263,7 @@ namespace DoggoLeveling
         private static void Away(GameObject g) { if (g != null) Object.Destroy(g); }
         private static float Sm(float x) => Mathf.SmoothStep(0f, 1f, x);
 
-        // ---- dust, leaves and sparks ----
-
-        private sealed class Bit { internal GameObject Go; internal Vector3 At, Way; internal float Born, Ends, Size, Grow; internal bool Falls; }
-        private static readonly List<Bit> bits = new List<Bit>();
-
-        internal static void AddBit(string model, Vector3 where, Vector3 way, float time, float size, float grow, bool falls)
-        {
-            if (Air.Instead(model, where, way, time, size, grow)) return;
-            if (bits.Count >= Detail.MostBits) return;
-            var g = Thing(model);
-            if (g == null) return;
-            g.transform.SetPositionAndRotation(where, model == "healring" || model == "spellmark" ? Quaternion.identity : UnityEngine.Random.rotation);
-            g.transform.localScale = Vector3.one * size;
-            bits.Add(new Bit { Go = g, At = where, Way = way, Born = Time.time, Ends = Time.time + time, Size = size, Grow = grow, Falls = falls });
-        }
+        // ---- dust, leaves and sparks (Bits.cs) ----
 
         /// <summary>A flat ring that grows, for the healing staff.</summary>
         internal static void AddRing(Vector3 p) => AddBit("healring", p, new Vector3(0f, 0.4f, 0f), 1f, 0.5f, 6f, false);
@@ -317,20 +292,6 @@ namespace DoggoLeveling
         }
 
         private static void Dust(Vector3 p, float size) => AddBit("bdust", p, new Vector3(0f, 0.8f, 0f), 0.9f, size * 0.5f, size, false);
-
-        private static void BitsTick(float dt)
-        {
-            for (int i = bits.Count - 1; i >= 0; i--)
-            {
-                var b = bits[i];
-                if (b.Go == null || Time.time > b.Ends) { Away(b.Go); bits.RemoveAt(i); continue; }
-                if (b.Falls) b.Way.y -= 14f * dt;
-                b.At += b.Way * dt;
-                float life = (Time.time - b.Born) / Mathf.Max(0.01f, b.Ends - b.Born);
-                b.Go.transform.position = b.At;
-                b.Go.transform.localScale = Vector3.one * (b.Falls ? b.Size * (1f - life * 0.6f) : b.Size + b.Grow * life);
-            }
-        }
 
         // ---- being hit ----
 
@@ -910,15 +871,6 @@ namespace DoggoLeveling
             Hazard(Zone, model, p, p, Time.time, strikes, strikes + lasts, r, h, scale, mark, 0);
         }
 
-        internal static void Push(Vector3 by)
-        {
-            var pm = PlayerManager.instance;
-            if (pm == null || pm.player == null) return;
-            var body = pm.player.GetComponent<CharacterController>();
-            if (body == null) body = pm.player.GetComponentInParent<CharacterController>();
-            if (body != null && body.enabled) body.Move(by);
-        }
-
         /// <summary>It tears a house or a tree out, holds it over its head, and throws it.</summary>
         private static void TearOut(Vector3 body, Vector3 hands)
         {
@@ -1374,12 +1326,10 @@ namespace DoggoLeveling
 
         internal static void Tick()
         {
-            if (models == null) return;
             float dt = Mathf.Min(Time.deltaTime, 0.1f);
             var pm = PlayerManager.instance;
             bool have = pm != null && pm.centerEyeAnchor != null;
             Vector3 head = have ? pm.centerEyeAnchor.transform.position : Vector3.zero;
-            BitsTick(dt);
             HazardsTick(head, have);
             if (!PhotonNetwork.InRoom) { if (on || root != null) Remove(); return; }
             if (dying > 0f)

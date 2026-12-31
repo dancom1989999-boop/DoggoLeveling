@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Build DoggoLeveling first: this mod uses it -->
+  <PropertyGroup>
+    <AssemblyName>DoggoBosses</AssemblyName>
+    <RootNamespace>DoggoBosses</RootNamespace>
+    <Version>1.98.0</Version>
+    <ModGuid>doggo.aoq.bosses</ModGuid>
+    <ModName>DoggoBosses</ModName>
+    <AoQIncludeShared>false</AoQIncludeShared>
+    <NoWarn>$(NoWarn);CS0436</NoWarn>
+  </PropertyGroup>
+  <Import Project="..\..\shared\AoQMod.props" />
+  <ItemGroup>
+    <Reference Include="DoggoLeveling"><HintPath>..\DoggoLeveling\bin\Release\DoggoLeveling.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="art\*.pak;art\*.jpg;art\*.png" LogicalName="%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

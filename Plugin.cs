@@ -51,6 +51,7 @@ namespace DoggoLeveling
             Try("gym", Gym.Init);
             Try("paintball", Paintball.Init);
             Try("capture the flag", Ctf.Init);
+            Try("small models", Bits.Init);
             Try("bosses", () => { Frost.Init(); Jaw.Init(); Mountain.Init(h); Beasts.Init(); Rebels.Init(h); });
             Try("flares", () => Flares.Init(h));
             Try("maps", Maps.Init);
@@ -195,6 +196,7 @@ namespace DoggoLeveling
             try { Paintball.Tick(); } catch (Exception e) { Safe.WarnOnce("paintball", "paintball: " + e); }
             try { Ctf.Tick(); } catch (Exception e) { Safe.WarnOnce("flags", "capture the flag: " + e); }
             try { Frost.Tick(); } catch (Exception e) { Safe.WarnOnce("frost", "frost titan: " + e); }
+            try { Bits.Tick(); } catch (Exception e) { Safe.WarnOnce("bits", "dust and splinters: " + e); }
             try { Beasts.Tick(); } catch (Exception e) { Safe.WarnOnce("beasts", "bosses: " + e); }
             try { QuestMenu.Tick(); } catch (Exception e) { Safe.WarnOnce("questmenu", "the Quest menu: " + e); }
             try { Updater.Show(); } catch (Exception e) { Safe.WarnOnce("updates", "updates: " + e); }
@@ -226,7 +228,7 @@ namespace DoggoLeveling
             try { Air.Tick(); } catch (Exception e) { Safe.WarnOnce("airtick", "dust and trails: " + e); }
             try { Rip.Tick(); } catch (Exception e) { Safe.WarnOnce("rip", "the wall of Shiganshina: " + e); }
             try { Dungeon.Tick(); Games.Tick(); } catch (Exception e) { Safe.WarnOnce("dungeon", "dungeon and games: " + e); }
-            try { NewGames.Tick(); Arms.StopBuzz(); } catch (Exception e) { Safe.WarnOnce("party", "new games: " + e); }
+            try { NewGames.Tick(); Bits.StopBuzz(); } catch (Exception e) { Safe.WarnOnce("party", "new games: " + e); }
             try { Extra.Tick(); } catch (Exception e) { Safe.WarnOnce("extra", "quests and looks: " + e); }
             try { Pets.Tick(); } catch (Exception e) { Safe.WarnOnce("pets", "pets: " + e); }
             try { Notice.Tick(); } catch (Exception e) { Safe.WarnOnce("notice", "messages: " + e); }

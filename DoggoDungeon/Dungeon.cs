@@ -650,7 +650,7 @@ namespace DoggoLeveling
             else if (kind == 8) { Beasts.Hazard(Beasts.Zone, null, b, b, now, now + 1.1f, now + 1.3f, 4.4f, 3f, Vector3.one, "gmark", 3); Sfx.Play("launch", a, 1f, 14f, 0.7f); }
             else if (kind == 9)
             {
-                for (int i = 0; i < 6; i++) Beasts.AddBit("spellmark", (i % 2 == 1 ? a : b) + Vector3.up * (0.3f + i * 0.25f), Vector3.up * 0.6f, 0.7f, 0.9f, 0.2f, false);
+                for (int i = 0; i < 6; i++) Bits.AddBit("spellmark", (i % 2 == 1 ? a : b) + Vector3.up * (0.3f + i * 0.25f), Vector3.up * 0.6f, 0.7f, 0.9f, 0.2f, false);
                 Sfx.Play("throw", b, 0.8f, 8f, 0.6f);
             }
             else if (kind == 10)                         // the dragon breathes fire: a line of flames, one after the other
@@ -674,7 +674,7 @@ namespace DoggoLeveling
             {
                 Vector3 g = Gym.Place + GemAt;
                 Sfx.Play("break", g, 0.8f, 14f, 1.5f);
-                for (int i = 0; i < 6; i++) Beasts.AddBit("iceshard", g + UnityEngine.Random.insideUnitSphere * 0.6f, UnityEngine.Random.insideUnitSphere * 4f + Vector3.up * 3f, 1f, 0.6f, 0.02f, true);
+                for (int i = 0; i < 6; i++) Bits.AddBit("iceshard", g + UnityEngine.Random.insideUnitSphere * 0.6f, UnityEngine.Random.insideUnitSphere * 4f + Vector3.up * 3f, 1f, 0.6f, 0.02f, true);
             }
             Beasts.Owner = 0;
         }
@@ -691,9 +691,9 @@ namespace DoggoLeveling
             if (Mode == 1) Cash += v.Left > 0 && amount >= v.Left ? 60 : 10;
             v.Left = amount >= v.Left ? 0 : v.Left - amount;
             if (!IsBoss(v.Type)) Beasts.Stop(v.Id); else Plugin.Show($"{NameOf[v.Type]} hit! {amount}");
-            if (!Games.Host && v.Left <= 0) { v.Dead = Time.time; Bits(v, c); if (v.Go != null) v.Go.SetActive(false); }
+            if (!Games.Host && v.Left <= 0) { v.Dead = Time.time; Splinters(v, c); if (v.Go != null) v.Go.SetActive(false); }
             Sfx.Play("tink", c, 0.9f, 4f, UnityEngine.Random.Range(0.9f, 1.2f));
-            Beasts.AddBit("bspark", c, UnityEngine.Random.insideUnitSphere + Vector3.up * 2f, 0.5f, 0.25f, 0.02f, true);
+            Bits.AddBit("bspark", c, UnityEngine.Random.insideUnitSphere + Vector3.up * 2f, 0.5f, 0.25f, 0.02f, true);
             if (pending.TryGetValue(v.Id, out var had)) { had[0] = (int)Math.Min(100000000L, (long)had[0] + amount); had[1] |= effect; }
             else pending[v.Id] = new[] { Mathf.Min(amount, 100000000), effect };
         }
@@ -742,8 +742,8 @@ namespace DoggoLeveling
             if (potGo[i] != null) Object.Destroy(potGo[i]);
             potGo[i] = null;
             Sfx.Play("potbreak", p, 1f, 5f, UnityEngine.Random.Range(0.85f, 1.2f));
-            for (int k = 0; k < 7; k++) Beasts.AddBit("potshard", p + Vector3.up * (0.4f * size), UnityEngine.Random.insideUnitSphere * 3.5f + Vector3.up * 2.5f, 1.3f, 0.32f * size, 0.02f, true);
-            Beasts.AddBit("bdust", p + Vector3.up * 0.3f, new Vector3(0f, 0.6f, 0f), 0.7f, 0.5f, 1.2f, false);
+            for (int k = 0; k < 7; k++) Bits.AddBit("potshard", p + Vector3.up * (0.4f * size), UnityEngine.Random.insideUnitSphere * 3.5f + Vector3.up * 2.5f, 1.3f, 0.32f * size, 0.02f, true);
+            Bits.AddBit("bdust", p + Vector3.up * 0.3f, new Vector3(0f, 0.6f, 0f), 0.7f, 0.5f, 1.2f, false);
             if (!mine) return;
             Link.SendOwn("dunpot", potsRoom, i);
             if ((potsRoom * 31 + i * 17) % 4 != 0) return;
@@ -760,7 +760,7 @@ namespace DoggoLeveling
             {
                 if ((potsLeft >> i & 1) == 0 || potGo[i] != null) continue;
                 Vector3 p = PotAt(potsRoom, i, out float size);
-                var go = Beasts.Thing("pot");
+                var go = Bits.Thing("pot");
                 if (go == null) return;                  // not ready yet
                 potGo[i] = go;
                 go.transform.SetPositionAndRotation(p, Quaternion.Euler(0f, i * 67 % 360, 0f));
@@ -825,11 +825,11 @@ namespace DoggoLeveling
             return any;
         }
 
-        private static void Bits(View v, Vector3 p)
+        private static void Splinters(View v, Vector3 p)
         {
             bool bones = v.Type == Skeleton || v.Type == Knight, big = IsBoss(v.Type);
             for (int k = 0; k < (big ? 10 : 4); k++)
-                Beasts.AddBit(bones ? "bbone" : "bgoo", p, UnityEngine.Random.insideUnitSphere * 5f + Vector3.up * 3f, 1.2f, big ? 1.2f : 0.5f, 0.02f, true);
+                Bits.AddBit(bones ? "bbone" : "bgoo", p, UnityEngine.Random.insideUnitSphere * 5f + Vector3.up * 3f, 1.2f, big ? 1.2f : 0.5f, 0.02f, true);
         }
 
         private static void Turn(View v, char g, float x)
@@ -850,7 +850,7 @@ namespace DoggoLeveling
             Twist(v, 'h', neck, breath ? 0f : 10f * Mathf.Sin(now * 0.9f), 0f);
             Twist(v, 't', 0f, v.Kind == 12 && since < 1.2f ? 360f * Mathf.SmoothStep(0f, 1f, (since - 0.7f) / 0.45f) : 16f * Mathf.Sin(now * 1.4f), 0f);
             var ahead = Quaternion.Euler(0f, v.Syaw, 0f) * Vector3.forward;
-            if (breath && since > 0.7f && UnityEngine.Random.value < 25f * Time.deltaTime) Beasts.AddBit("fireball", p + Vector3.up * 4.6f + ahead * 4f, ahead * 13f + Vector3.down * 4.5f + UnityEngine.Random.insideUnitSphere, 0.7f, 1f, 2f, false);
+            if (breath && since > 0.7f && UnityEngine.Random.value < 25f * Time.deltaTime) Bits.AddBit("fireball", p + Vector3.up * 4.6f + ahead * 4f, ahead * 13f + Vector3.down * 4.5f + UnityEngine.Random.insideUnitSphere, 0.7f, 1f, 2f, false);
         }
 
         internal static void Tick()
@@ -893,7 +893,7 @@ namespace DoggoLeveling
                 {
                     if (v.Hp <= 0f)
                     {
-                        if (v.Dead <= 0f) Bits(v, p + Vector3.up * (v.Tall * 0.5f));
+                        if (v.Dead <= 0f) Splinters(v, p + Vector3.up * (v.Tall * 0.5f));
                         Sfx.Play("break", p, 0.8f, 6f, big ? 0.8f : 1.6f);
                     }
                     Gone(v);
@@ -935,10 +935,10 @@ namespace DoggoLeveling
                     Turn(v, 'r', claw - hang);
                 }
                 else { Turn(v, 'l', swing * 0.8f); Turn(v, 'r', since < 0.8f ? arm : -swing * 0.8f); }
-                if ((v.Flags & Burning) != 0 && UnityEngine.Random.value < 14f * dt) Beasts.AddBit("burst", p + Vector3.up * UnityEngine.Random.Range(0.1f, v.Tall), Vector3.up * 1.6f, 0.45f, 0.3f * v.Wide + 0.1f, -0.1f, false);
-                if ((v.Flags & Poisoned) != 0 && UnityEngine.Random.value < 8f * dt) Beasts.AddBit("bgoo", p + Vector3.up * UnityEngine.Random.Range(0.1f, v.Tall), Vector3.up * 0.8f, 0.6f, 0.14f, 0.02f, false);
-                if (stunned && UnityEngine.Random.value < 6f * dt) Beasts.AddBit("bspark", p + Vector3.up * (v.Tall + 0.2f), UnityEngine.Random.insideUnitSphere, 0.5f, 0.2f, 0.02f, false);
-                if ((v.Flags & Slowed) != 0 && UnityEngine.Random.value < 7f * dt) Beasts.AddBit("bfluff", p + Vector3.up * UnityEngine.Random.Range(0f, v.Tall), Vector3.down * 0.5f, 0.6f, 0.2f, 0.02f, false);
+                if ((v.Flags & Burning) != 0 && UnityEngine.Random.value < 14f * dt) Bits.AddBit("burst", p + Vector3.up * UnityEngine.Random.Range(0.1f, v.Tall), Vector3.up * 1.6f, 0.45f, 0.3f * v.Wide + 0.1f, -0.1f, false);
+                if ((v.Flags & Poisoned) != 0 && UnityEngine.Random.value < 8f * dt) Bits.AddBit("bgoo", p + Vector3.up * UnityEngine.Random.Range(0.1f, v.Tall), Vector3.up * 0.8f, 0.6f, 0.14f, 0.02f, false);
+                if (stunned && UnityEngine.Random.value < 6f * dt) Bits.AddBit("bspark", p + Vector3.up * (v.Tall + 0.2f), UnityEngine.Random.insideUnitSphere, 0.5f, 0.2f, 0.02f, false);
+                if ((v.Flags & Slowed) != 0 && UnityEngine.Random.value < 7f * dt) Bits.AddBit("bfluff", p + Vector3.up * UnityEngine.Random.Range(0f, v.Tall), Vector3.down * 0.5f, 0.6f, 0.2f, 0.02f, false);
             }
             Arms.Tick(dt);
         }

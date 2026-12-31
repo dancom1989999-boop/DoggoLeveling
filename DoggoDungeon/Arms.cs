@@ -7,6 +7,7 @@ using UnityEngine;
 using Object = UnityEngine.Object;
 using PunPlayer = Photon.Realtime.Player;
 using Raw = OVRInput.RawButton;
+using static DoggoLeveling.Bits;
 
 namespace DoggoLeveling
 {
@@ -147,7 +148,7 @@ namespace DoggoLeveling
         private static int shotsSeen;
         private static int kind = -1;
         private static bool hadTrigger, hadGrip;
-        private static float nextShot, nextHeal, nextHide, nextLook, buzzEnds;
+        private static float nextShot, nextHeal, nextHide, nextLook;
         private static readonly Vector3[] lastTip = new Vector3[2];
         private static readonly bool[] hadTip = new bool[2];
         private static readonly float[] quick = new float[2];
@@ -168,16 +169,7 @@ namespace DoggoLeveling
             nextHide = 0f;
             foreach (var r in hidden) if (r != null) r.enabled = true;
             hidden.Clear();
-            if (buzzEnds > 0f) { buzzEnds = 0f; OVRInput.SetControllerVibration(0f, 0f, OVRInput.Controller.RTouch); OVRInput.SetControllerVibration(0f, 0f, OVRInput.Controller.LTouch); }
-        }
-
-        /// <summary>The hands stop shaking, also when I am not in the dungeon.</summary>
-        internal static void StopBuzz()
-        {
-            if (buzzEnds <= 0f || Time.time < buzzEnds) return;
-            buzzEnds = 0f;
-            OVRInput.SetControllerVibration(0f, 0f, OVRInput.Controller.RTouch);
-            OVRInput.SetControllerVibration(0f, 0f, OVRInput.Controller.LTouch);
+            Bits.NoBuzz();
         }
 
         /// <summary>The dungeon is closed.</summary>
@@ -197,14 +189,8 @@ namespace DoggoLeveling
 
         private static void Show(ref GameObject g, string model, Vector3 at, Quaternion turn)
         {
-            if (g == null) g = Beasts.Thing(model);
+            if (g == null) g = Bits.Thing(model);
             if (g != null) g.transform.SetPositionAndRotation(at, turn);
-        }
-
-        internal static void Buzz(bool left, float strong, float time)
-        {
-            OVRInput.SetControllerVibration(0.6f, strong, left ? OVRInput.Controller.LTouch : OVRInput.Controller.RTouch);
-            buzzEnds = Time.time + time;
         }
 
         // ---- things that fly ----
@@ -215,7 +201,7 @@ namespace DoggoLeveling
         private static void Launch(int w, Vector3 at, Vector3 way, float power, bool mine)
         {
             if (flying.Count > 40 || ShotOf(w) == null) return;
-            var f = new Flying { Go = Beasts.Thing(ShotOf(w)), At = at, Way = way.normalized * SpeedOf(w, power), Kind = w, Mine = mine, Ends = Time.time + 3f, Power = power };
+            var f = new Flying { Go = Bits.Thing(ShotOf(w)), At = at, Way = way.normalized * SpeedOf(w, power), Kind = w, Mine = mine, Ends = Time.time + 3f, Power = power };
             if (f.Go != null) f.Go.transform.SetPositionAndRotation(at, Quaternion.LookRotation(way));
             flying.Add(f);
             Sfx.Play(w == Fire ? "launch" : w == Ice ? "spikes" : w == Bow || w >= Knife ? "throw" : "pop", at, 0.7f, 5f, w == Bow ? 1.6f : w == Ice ? 2f : 1.4f);
@@ -225,14 +211,14 @@ namespace DoggoLeveling
         {
             if (f.Kind != Fire && f.Kind != Bomb)
             {
-                for (int i = 0; i < 3; i++) Beasts.AddBit(f.Kind == Ice ? "iceshard" : "bspark", f.At, Random.insideUnitSphere * 4f, 0.4f, f.Kind == Ice ? 0.4f : 0.2f, 0.02f, true);
+                for (int i = 0; i < 3; i++) Bits.AddBit(f.Kind == Ice ? "iceshard" : "bspark", f.At, Random.insideUnitSphere * 4f, 0.4f, f.Kind == Ice ? 0.4f : 0.2f, 0.02f, true);
                 return;
             }
             bool bomb = f.Kind == Bomb;
             float wide = bomb ? 3.5f : f.Mine && Better(Fire) ? 4.5f : 3f;
             Sfx.Play("blast", f.At, bomb ? 1f : 0.8f, bomb ? 14f : 8f, bomb ? 0.9f : 1.4f);
-            Beasts.AddBit("burst", f.At, Vector3.up * 0.6f, 0.35f, 1f, wide * 1.6f, false);
-            for (int i = 0; i < 8; i++) Beasts.AddBit(i % 2 == 1 ? "fireball" : "bspark", f.At, Random.insideUnitSphere * 8f, 0.5f, 1f, 0.1f, false);
+            Bits.AddBit("burst", f.At, Vector3.up * 0.6f, 0.35f, 1f, wide * 1.6f, false);
+            for (int i = 0; i < 8; i++) Bits.AddBit(i % 2 == 1 ? "fireball" : "bspark", f.At, Random.insideUnitSphere * 8f, 0.5f, 1f, 0.1f, false);
             if (!f.Mine) return;
             foreach (var v in Dungeon.Views.ToArray())
             {
@@ -272,14 +258,14 @@ namespace DoggoLeveling
             f.At = to;
             if (wall) { Burst(f); return false; }
             if (f.Go != null) f.Go.transform.SetPositionAndRotation(f.At, f.Kind == Bomb ? Quaternion.LookRotation(f.Way) * Quaternion.Euler(Time.time * 500f % 360f, 0f, 0f) : f.Kind == Fire ? Quaternion.LookRotation(f.Way) * Quaternion.Euler(0f, 0f, Time.time * 300f % 360f) : Quaternion.LookRotation(f.Way));
-            if (f.Kind == Fire && Random.value < 20f * dt) Beasts.AddBit("bspark", f.At, Random.insideUnitSphere, 0.4f, 0.25f, 0.02f, false);
+            if (f.Kind == Fire && Random.value < 20f * dt) Bits.AddBit("bspark", f.At, Random.insideUnitSphere, 0.4f, 0.25f, 0.02f, false);
             return true;
         }
 
         private static void Sparks(Vector3 a, Vector3 b)
         {
             int n = Mathf.Clamp(Mathf.CeilToInt(Vector3.Distance(a, b) / 0.5f), 1, 26);
-            for (int i = 0; i <= n; i++) Beasts.AddBit("bspark", Vector3.Lerp(a, b, i / (float)n) + Random.insideUnitSphere * 0.15f, Vector3.zero, 0.25f, 0.22f, 0.05f, false);
+            for (int i = 0; i <= n; i++) Bits.AddBit("bspark", Vector3.Lerp(a, b, i / (float)n) + Random.insideUnitSphere * 0.15f, Vector3.zero, 0.25f, 0.22f, 0.05f, false);
         }
 
         /// <summary>Lightning: to the monster closest to where I point, and on to three more.</summary>
@@ -372,7 +358,7 @@ namespace DoggoLeveling
             Sfx.Me("tink", 1f);
             Buzz(!Paintball.LeftHanded.Value, 1f, 0.2f);
             Plugin.Show("Blocked!");
-            for (int i = 0; i < 3; i++) Beasts.AddBit("bspark", hand.position, Random.insideUnitSphere * 3f, 0.4f, 0.15f, 0.02f, true);
+            for (int i = 0; i < 3; i++) Bits.AddBit("bspark", hand.position, Random.insideUnitSphere * 3f, 0.4f, 0.15f, 0.02f, true);
             return true;
         }
 
@@ -437,7 +423,6 @@ namespace DoggoLeveling
             hadTrigger = pull;
             hadGrip = grip;
             Vector3 head = pm.centerEyeAnchor.transform.position, ahead = main.forward;
-            if (buzzEnds > 0f && now > buzzEnds) { buzzEnds = 0f; OVRInput.SetControllerVibration(0f, 0f, OVRInput.Controller.RTouch); OVRInput.SetControllerVibration(0f, 0f, OVRInput.Controller.LTouch); }
             if (kind != w) { PutAway(); kind = w; }
             if (w != Blades)
             {

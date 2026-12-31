@@ -16,6 +16,7 @@ using AoQShared;
 using UnityEngine;
 using BepInEx.Configuration;
 using PunPlayer = Photon.Realtime.Player;
+using static DoggoLeveling.Bits;
 
 namespace DoggoLeveling
 {

@@ -1,15 +1,29 @@
-1.97.0
-DoggoLeveling-1.97.0.zip
-ef03abb66d3a2d0ac8121884b7e2d3256f672c2d33c4c34e20f54330801db59e
-82901074
+1.98.0
+DoggoLeveling-1.98.0.zip
+acfff9ec3625898488d7486c0a6070bceeaed1bac35d9bf2d899db0cc86c6d82
+45424861
 maps
 1.86.1
 DoggoMaps-1.86.1.zip
 4f85caa10bcb8cb57311d42cf008a5a94de00ab95594712e79bf733ab11c45bb
 69689199
+bosses
+1.98.0
+DoggoBosses-1.98.0.zip
+4aaf0ae79ebb1a89ccb8efb5ab458a5e5be5088f77bc6d086238e47b1f762504
+39904005
+games
+1.98.0
+DoggoGames-1.98.0.zip
+b13fd3f8df79579f32f02ed0ce14364d29b564ae76ecb8092dbe1ada4c9dcb88
+54576
+dungeon
+1.98.0
+DoggoDungeon-1.98.0.zip
+c2e73b0c10727064be7a27fd3e0a3edad4bbc5088872aa63880f482a39be85fb
+134816
 news
-Three giants on one orange flare: Rod Reiss, Ymir or Eren, the host chooses
-The Smiling Titan: very rarely she comes among the normal titans
-Die from flares: your own flare can kill you too
-Shiganshina: gates and undersides of the houses are closed
-Everyone in a fight with the giants needs 1.97.0
+The mod is five parts now: DoggoLeveling, Doggo Maps, Doggo Bosses, Doggo Games, Doggo Dungeon
+Tick what you want in this window. The mod fetches the parts itself
+Without a part the menu says "This needs Doggo Bosses" and where you get it
+The shop capes are repainted: sharper, with their patterns

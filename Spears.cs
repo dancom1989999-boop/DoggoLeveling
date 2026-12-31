@@ -161,7 +161,7 @@ namespace DoggoLeveling
                 bool here = wears && (k == 0 || pm.rightSword == null || pm.rightSword.activeInHierarchy);      // the right one is away while the flare gun is out
                 var turn = hand.rotation * Wear.Grip; var grip = hand.position + hand.rotation * Wear.GripAt;      // where the handle is, and where its blade would point
                 bool ready = mine[k] == null && Time.time > next[k];
-                if (ready && !full[k]) { full[k] = true; if (here) { Sfx.Me("reload", 0.25f, 0.8f); Arms.Buzz(k == 0, 0.25f, 0.05f); } }
+                if (ready && !full[k]) { full[k] = true; if (here) { Sfx.Me("reload", 0.25f, 0.8f); Bits.Buzz(k == 0, 0.25f, 0.05f); } }
                 Rack_(racks[k], here, ready, grip, turn, hand);
                 if (here && !dead && !menu)
                 {
@@ -180,7 +180,7 @@ namespace DoggoLeveling
             if (!Out && Link.Locked) { Link.SayLocked(); return; }
             Out = !Out;
             Sfx.Me("reload", 0.6f, Out ? 0.75f : 1f);
-            Arms.Buzz(true, 0.8f, 0.15f); Arms.Buzz(false, 0.8f, 0.15f);
+            Bits.Buzz(true, 0.8f, 0.15f); Bits.Buzz(false, 0.8f, 0.15f);
             SlowTick();
         }
 
@@ -211,7 +211,7 @@ namespace DoggoLeveling
         /// <summary>on: what it is a part of from then on, so that it moves with it in the same moment, however fast that is.</summary>
         private static void Show(ref GameObject g, string model, Vector3 at, Quaternion turn, Transform on = null)
         {
-            if (g == null) { g = Beasts.Thing(model); if (g != null) g.name = "DoggoLeveling_" + model; }
+            if (g == null) { g = Bits.Thing(model); if (g != null) g.name = "DoggoLeveling_" + model; }
             if (g == null) return;
             if (on != null && g.transform.parent != on) g.transform.SetParent(on, true);
             g.transform.SetPositionAndRotation(at, turn);
@@ -243,7 +243,7 @@ namespace DoggoLeveling
             Show(ref s.Go, "tspear", Seat(hand, turn), Quaternion.LookRotation(s.Vel));
             if (s.Go == null) { mine[k] = null; return; }
             Leaves(s.Where, s.Vel);
-            Arms.Buzz(k == 0, 1f, 0.12f);
+            Bits.Buzz(k == 0, 1f, 0.12f);
             Link.SendOwn("spear", s.Where, s.Vel, k);
         }
 
@@ -271,7 +271,7 @@ namespace DoggoLeveling
                 if (s.Falls) { s.Go.transform.position = at; Explode(k); return; }
                 Stick(s, at, to, Lasts);
                 Lands(at, titan);
-                Arms.Buzz(k == 0, 0.6f, 0.08f);
+                Bits.Buzz(k == 0, 0.6f, 0.08f);
                 Link.SendOwn("spearstuck", s.Where, k, titan);
                 return;
             }
@@ -287,7 +287,7 @@ namespace DoggoLeveling
             var at = mine[k].Where;
             Lose(k);
             Bang(at, Shown);
-            Arms.Buzz(k == 0, 1f, 0.25f);
+            Bits.Buzz(k == 0, 1f, 0.25f);
             Link.SendOwn("spearhit", at, Shown, k);
             Blast(at);
         }

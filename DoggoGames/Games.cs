@@ -159,10 +159,12 @@ namespace DoggoLeveling
         {
             if (!Host) { Plugin.Say(Not("start games"), true); return; }
             string pick = Names[Pick];
+            if (Fights(pick) && !Parts.Here(Parts.Dungeon)) { Parts.Need(Parts.Dungeon); return; }
             List<PunPlayer> l = null;
             if (Pick >= 5)
             {
                 l = Players(Everyone.Value && (pick == Tag || pick == Hide));
+                l.RemoveAll(p => !Parts.Has(p, Parts.Games) || Fights(pick) && !Parts.Has(p, Parts.Dungeon));
                 if (l.Count < (AloneToo(pick) ? 1 : 2))      // you can go into the dungeon alone
                 {
                     Plugin.Say(Link.ExtrasHere && !Link.Playing(PhotonNetwork.LocalPlayer) ? "Switch on Join Party Games in Doggo Extras first" : "Needs at least 2 players who have the mod", true);

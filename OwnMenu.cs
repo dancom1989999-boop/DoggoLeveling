@@ -36,7 +36,7 @@ namespace DoggoLeveling
                 .Status(() => $"Level {Progress.Level}   {Progress.Get("coins"):N0} coins");       // always in view at the top
             // The tabs, always in view. Everything else is one step below one of them.
             Home(menu, menu.Page("home", "Home"));
-            GamesPage(menu.Page("games", "Play"));
+            GamesPage(Of(Parts.Games, menu.Page("games", "Play")));
             BossesPage(menu, menu.Page("bosses", "Bosses"));
             LevelsPage(menu.Page("levels", "Maps"));
             Shop(menu, menu.Page("shop", "Shop"));
@@ -54,44 +54,44 @@ namespace DoggoLeveling
             CavernPage(menu.Page("cavern", "Crystal Caverns"));
             PetsPage(menu.Page("pets", "Pets"));
             Awards(menu, menu.Page("awards", "Awards"));
-            RacesPage(menu.Page("races", "Races"));
+            RacesPage(Of(Parts.Games, menu.Page("races", "Races")));
             GymPage(menu.Page("gym", "Gym"));
-            PaintPage(menu.Page("paint", "Paintball"));
-            FlagPage(menu.Page("flags", "Capture the flag"));
+            PaintPage(Of(Parts.Games, menu.Page("paint", "Paintball")));
+            FlagPage(Of(Parts.Games, menu.Page("flags", "Capture the flag")));
             BossPage(menu.Page("frost", "Frost Titan"), 0);
-            BossPage(menu.Page("mountain", "Mountain Titan"), 1);
-            BeastPage(menu.Page("monkey", "Monkey King"), Beasts.Monkey);
-            BeastPage(menu.Page("roc", "Storm Roc"), Beasts.Roc);
-            BeastPage(menu.Page("wyrm", "Sand Wyrm"), Beasts.Wyrm);
-            BeastPage(menu.Page("widow", "Widow Queen"), Beasts.Widow);
-            BeastPage(menu.Page("kraken", "Kraken"), Beasts.Kraken);
-            BeastPage(menu.Page("ember", "Ember Dragon"), Beasts.Dragon);
-            BeastPage(menu.Page("golem", "Stone Golem"), Beasts.Golem);
-            BeastPage(menu.Page("samurai", "Ghost Samurai"), Beasts.Samurai);
-            BeastPage(menu.Page("ripper", "Wall Ripper"), Beasts.Ripper);
-            BeastPage(menu.Page("jack", "Giant Lumberjack"), Beasts.Jack);
-            RuskPage(menu.Page("rusk", "Captain Rusk"));
-            ApePage(menu.Page("ape", "Beast Titan"));
-            ErenPage(menu.Page("eren", "Attack Titan"));
-            JawPage(menu.Page("jaw", "Jaw Titan"));
-            ColossalPage(menu.Page("colossal", "Colossal Titan"));
-            GiantPage(menu.Page("rod", Rod.Name), Frost.RodTitan, "orange", "#FF6A10", Rod.Credit);
-            GiantPage(menu.Page("ymir", Ymir.Name), Frost.YmirTitan, "orange", "#FF6A10", Ymir.Credit);
-            GiantPage(menu.Page("founder", Founder.Name), Frost.FounderTitan, "orange", "#FF6A10", Founder.Credit);
+            BossPage(Of(Parts.Dungeon, menu.Page("mountain", "Mountain Titan")), 1);
+            BeastPage(Of(Parts.Dungeon, menu.Page("monkey", "Monkey King")), Beasts.Monkey);
+            BeastPage(Of(Parts.Dungeon, menu.Page("roc", "Storm Roc")), Beasts.Roc);
+            BeastPage(Of(Parts.Dungeon, menu.Page("wyrm", "Sand Wyrm")), Beasts.Wyrm);
+            BeastPage(Of(Parts.Dungeon, menu.Page("widow", "Widow Queen")), Beasts.Widow);
+            BeastPage(Of(Parts.Dungeon, menu.Page("kraken", "Kraken")), Beasts.Kraken);
+            BeastPage(Of(Parts.Dungeon, menu.Page("ember", "Ember Dragon")), Beasts.Dragon);
+            BeastPage(Of(Parts.Dungeon, menu.Page("golem", "Stone Golem")), Beasts.Golem);
+            BeastPage(Of(Parts.Dungeon, menu.Page("samurai", "Ghost Samurai")), Beasts.Samurai);
+            BeastPage(Of(Parts.Dungeon, menu.Page("ripper", "Wall Ripper")), Beasts.Ripper);
+            BeastPage(Of(Parts.Dungeon, menu.Page("jack", "Giant Lumberjack")), Beasts.Jack);
+            RuskPage(Of(Parts.Dungeon, menu.Page("rusk", "Captain Rusk")));
+            ApePage(Of(Parts.Bosses, menu.Page("ape", "Beast Titan")));
+            ErenPage(Of(Parts.Bosses, menu.Page("eren", "Attack Titan")));
+            JawPage(Of(Parts.Bosses, menu.Page("jaw", "Jaw Titan")));
+            ColossalPage(Of(Parts.Bosses, menu.Page("colossal", "Colossal Titan")));
+            GiantPage(Of(Parts.Bosses, menu.Page("rod", Rod.Name)), Frost.RodTitan, "orange", "#FF6A10", Rod.Credit);
+            GiantPage(Of(Parts.Bosses, menu.Page("ymir", Ymir.Name)), Frost.YmirTitan, "orange", "#FF6A10", Ymir.Credit);
+            GiantPage(Of(Parts.Bosses, menu.Page("founder", Founder.Name)), Frost.FounderTitan, "orange", "#FF6A10", Founder.Credit);
             QuestPage(menu.Page("quests", "Quests, skills, prestige"));
             StylePage(menu, menu.Page("style", "Hats, trails, titles"));
             ClanPage(menu.Page("clan", "Clan and gifts"));
-            DungeonPage(menu.Page("dungeon", "Dungeon"));
-            ArmsPage(menu.Page("arms", "Dungeon gear"));
-            ColosseumPage(menu.Page("colosseum", "Colosseum"));
-            PvpPage(menu.Page("pvp", "Battle royale, gun game, prop hunt"));
-            PartyPage(menu.Page("party", "Tag, blade fights and more"));
-            TitanPage(menu.Page("titans", "Titan games"));
+            DungeonPage(Of(Parts.Dungeon, menu.Page("dungeon", "Dungeon")));
+            ArmsPage(Of(Parts.Dungeon, menu.Page("arms", "Dungeon gear")));
+            ColosseumPage(Of(Parts.Games, menu.Page("colosseum", "Colosseum")));
+            PvpPage(Of(Parts.Games, menu.Page("pvp", "Battle royale, gun game, prop hunt")));
+            PartyPage(Of(Parts.Games, menu.Page("party", "Tag, blade fights and more")));
+            TitanPage(Of(Parts.Games, menu.Page("titans", "Titan games")));
             GameSetPage(menu.Page("gameset", "Game settings"));
-            GunsPage(menu.Page("guns", "Paint guns"));
-            ZombiePage(menu.Page("zombies", "Zombies"));
-            CastlePage(menu.Page("castle", "Protect the castle"));
-            HallPage(menu.Page("hall", "Sports hall"));
+            GunsPage(Of(Parts.Games, menu.Page("guns", "Paint guns")));
+            ZombiePage(Of(Parts.Dungeon, menu.Page("zombies", "Zombies")));
+            CastlePage(Of(Parts.Dungeon, menu.Page("castle", "Protect the castle")));
+            HallPage(Of(Parts.Games, menu.Page("hall", "Sports hall")));
             ParkourPage(menu.Page("parkour", "Parkour"));
             LobbyPage(menu.Page("lobby", "Lobby and shooting range"));
             FortPage(menu.Page("fort", "Paintball fort"));
@@ -101,6 +101,13 @@ namespace DoggoLeveling
                 .Button("Open DoggoLeveling", () => { if (!QuestMenu.Wanted || !QuestMenu.Open()) ModMenu.Open(ModInfo.Guid); });
         }
 
+        /// <summary>What this page is about is in a part that may not be here: then it says so, and how to get it.</summary>
+        private static PageBuilder Of(int part, PageBuilder p)
+        {
+            Func<bool> gone = () => !Parts.Here(part);
+            p.Text(() => Paint("Not here", Gold) + "   " + Parts.Missing(part)).Id("No" + Parts.Files[part]).When(gone).SubPage("Get " + Parts.Names[part], Updater.Page).Id("Get" + Parts.Files[part]).When(gone);
+            return p;
+        }
         private static void Banner(PageBuilder p, string name)
         {
             var t = Pics.Get("b_" + name);
@@ -1616,18 +1623,20 @@ namespace DoggoLeveling
         private static void UpdatesPage(PageBuilder p)
         {
             Func<bool> asks = () => Updater.Asks, quiet = () => !Updater.Asks;
-            p.Text(Paint("Something new is out.", Green) + " Tick what you want.").Id("UpNew").When(asks)
-                .Toggle("DoggoLeveling", () => Updater.Ticked(0), x => Updater.Tick(0, x)).Id("UpMod").When(() => Updater.Offered(0))
-                .Text(() => Small(Paint(Updater.New(0), Gold) + ", " + Updater.About(0))).Id("UpModText").When(() => Updater.Offered(0))
-                .Toggle("Doggo Maps", () => Updater.Ticked(1), x => Updater.Tick(1, x)).Id("UpMaps").When(() => Updater.Offered(1))
-                .Text(() => Small(Paint(Updater.New(1), Gold) + ", " + Updater.About(1))).Id("UpMapsText").When(() => Updater.Offered(1))
-                .Text(() => "<b>What is new</b>\n" + Updater.News()).Id("UpNews").When(() => Updater.Asks && Updater.News() != "")
+            p.Text(Paint("Something new is out.", Green) + " Tick what you want.").Id("UpNew").When(asks);
+            for (int i = 0; i < Parts.Count; i++)
+            {
+                int k = i;
+                p.Toggle(Parts.Names[k], () => Updater.Ticked(k), x => Updater.Tick(k, x)).Id("Up" + Parts.Files[k]).When(() => Updater.Offered(k))
+                    .Text(() => Small(Paint(Updater.New(k), Gold) + ", " + Updater.About(k))).Id("UpText" + Parts.Files[k]).When(() => Updater.Offered(k));
+            }
+            p.Text(() => "<b>What is new</b>\n" + Updater.News()).Id("UpNews").When(() => Updater.Asks && Updater.News() != "")
                 .Trigger(Paint("Get what is ticked", Green), () => Updater.Get(), "Get it").Id("UpGet").When(asks)
                 .Trigger(Paint("Not now", Orange), () => Updater.NotNow(), "Cancel").Id("UpNot").When(asks)
                 .Text(() => "<b>DoggoLeveling:</b> " + Updater.Status()).Id("UpStatus").When(quiet)
-                .Text(() => "<b>Doggo Maps:</b> " + Updater.MapsStatus()).Id("UpMapsStatus").When(quiet)
+                .Text(() => Updater.AllStatus()).Id("UpPartStatus").When(quiet)
                 .Trigger("Look for something new", () => Updater.LookNow(), "Look").Id("UpLook").When(quiet)
-                .Text(Small("Doggo Maps are the better Titan Forest, Foxwood Camp, Utgard, Greywatch, the new and the old Shiganshina and Crystal Caverns. The rest of the mod works without them.")).Id("UpAbout");
+                .Text(Small("Doggo Maps: better maps. Doggo Bosses: the bosses of the flares. Doggo Games: games for the host. Doggo Dungeon: the dungeon and more bosses. The rest of the mod works without them.")).Id("UpAbout");
         }
 
         private static void Settings(PageBuilder p)
@@ -1647,7 +1656,7 @@ namespace DoggoLeveling
             p.Header("Updates")
                 .Toggle("Look for new versions by itself", Updater.Wanted, Updater.Set).Id("AutoUpdate").Tip("When the game starts it looks on the GitHub page of this mod. If there is something new, a window opens and you choose what you want. Nothing about you is sent.")
                 .Text(Updater.Status).Id("UpdateText")
-                .SubPage("Updates and Doggo Maps", Updater.Page).Id("ToUpdates");
+                .SubPage("Updates and parts", Updater.Page).Id("ToUpdates");
             p.Header("Graphics")
                 .Choice("Graphics level", Detail.Names, () => Detail.Level, Detail.Set).Inputs(ChoiceInput.Cycle | ChoiceInput.Dropdown).Id("Graphics").Tip("For the bosses, monsters, pets and arenas of this mod.")
                 .Text(() => Small(Detail.About[Detail.Level])).Id("GraphicsAbout")

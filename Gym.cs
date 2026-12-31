@@ -273,6 +273,7 @@ namespace DoggoLeveling
         internal static void Enter()
         {
             if (!Here) { Plugin.Say("Nothing is open yet", true); return; }
+            if (Kind == "dungeon" && !Parts.Here(Parts.Dungeon)) { spot = null; Parts.Need(Parts.Dungeon); return; }          // its rooms are in that part: there would be no floor
             if (Inside && spot == null) return;
             bool inside = Inside;
             var pm = PlayerManager.instance;

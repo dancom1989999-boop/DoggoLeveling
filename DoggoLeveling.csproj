@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <AssemblyName>DoggoLeveling</AssemblyName>
-    <Version>1.97.0</Version>
+    <Version>1.98.0</Version>
     <ModGuid>doggo.aoq.leveling</ModGuid>
     <ModName>DoggoLeveling</ModName>
   </PropertyGroup>
@@ -16,6 +16,6 @@
   </ItemGroup>
   <!-- The picture handle, the menu pictures and the pets, inside the DLL -->
   <ItemGroup>
-    <EmbeddedResource Include="art\fox_both*.jpg;art\philosopher*.jpg;art\million*.jpg;art\bosspets.pak;art\menu.pak;art\board.bin;art\pets.txt;art\gym.txt;art\paint.txt;art\frost.txt;art\frost.mesh;art\mountain.txt;art\flags.txt;art\beasts.txt;art\beasthits.txt;art\colosseum.txt;art\fort.txt;art\village.txt;art\dungeon.txt;art\zombies.txt;art\castle.txt;art\hall.txt;art\parkour.txt;art\lobby.txt;art\moves.txt;art\sounds.pak;art\wear.txt;art\wear.pak;art\blades.bin;art\cloaks.bin;art\cloaks.txt;art\forest_sheet.png;art\rebels.txt;art\ape.pak;art\eren.pak;art\eren_crystal.pak;art\eren_*.jpg;art\porco.pak;art\porco_*.jpg;art\falco.pak;art\falco_*.jpg;art\bert.pak;art\bert_*.jpg;art\rod.pak;art\rod_*.jpg;art\ymir.pak;art\ymir_*.jpg;art\founder.pak;art\founder_*.jpg;art\smile*.*;art\ape_*.jpg;art\boss.pak;art\boss_*.jpg" LogicalName="%(Filename)%(Extension)" />
+    <EmbeddedResource Include="art\fox_both*.jpg;art\philosopher*.jpg;art\million*.jpg;art\bosspets.pak;art\menu.pak;art\board.bin;art\pets.txt;art\gym.txt;art\paint.txt;art\frost.txt;art\frost.mesh;art\flags.txt;art\beasts.txt;art\colosseum.txt;art\fort.txt;art\village.txt;art\dungeon.txt;art\zombies.txt;art\castle.txt;art\hall.txt;art\parkour.txt;art\lobby.txt;art\moves.txt;art\sounds.pak;art\wear.txt;art\wear.pak;art\blades.bin;art\cloaks.bin;art\cloaks.txt;art\forest_sheet.png;art\smile*.*;art\boss.pak;art\boss_*.jpg" LogicalName="%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

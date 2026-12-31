@@ -180,8 +180,8 @@ namespace DoggoLeveling
             if (effect <= 0 || effect >= Looks[Effect].Length) return;
             string m = Looks[Effect][effect].Model;
             float size = m == "feather" ? 1.2f : m == "iceshard" ? 1.5f : m == "burst" ? 1.4f : 0.5f;
-            for (int k = 0; k < 9; k++) Beasts.AddBit(m, at + Any, Any * 7f + Vector3.up * 5f, 1.3f, size, m == "burst" ? 1.5f : 0.02f, m != "burst");
-            for (int k = 0; k < 4; k++) Beasts.AddBit("bspark", at, Any * 6f + Vector3.up * 3f, 0.7f, 0.4f, 0.02f, true);
+            for (int k = 0; k < 9; k++) Bits.AddBit(m, at + Any, Any * 7f + Vector3.up * 5f, 1.3f, size, m == "burst" ? 1.5f : 0.02f, m != "burst");
+            for (int k = 0; k < 4; k++) Bits.AddBit("bspark", at, Any * 6f + Vector3.up * 3f, 0.7f, 0.4f, 0.02f, true);
         }
 
         /// <summary>A titan died here by my hand.</summary>
@@ -261,7 +261,7 @@ namespace DoggoLeveling
             if (hat >= Looks[Hat].Length) hat = 0;
             if (title >= Looks[Title].Length) title = 0;
             if (hat != s.Hat) { if (s.Go != null) Object.Destroy(s.Go); s.Go = null; s.Hat = hat; }
-            if (hat > 0 && s.Go == null) { s.Go = Beasts.Thing(Looks[Hat][hat].Model); if (s.Go != null) s.Go.transform.localScale = Vector3.one * 1.25f; }
+            if (hat > 0 && s.Go == null) { s.Go = Bits.Thing(Looks[Hat][hat].Model); if (s.Go != null) s.Go.transform.localScale = Vector3.one * 1.25f; }
             if (s.Go != null)
             {
                 s.Go.SetActive(true);

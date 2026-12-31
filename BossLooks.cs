@@ -261,7 +261,7 @@ namespace DoggoLeveling
                 s.Size = size;
                 if (size > 1.2f && was <= 1.2f) { var p = s.T.position; p.y += 2.5f; Air.Dust(p, 5f); }
                 else if (size < was - 0.05f && was > 8f && size <= 8f)
-                    for (int i = 0; i < 3; i++) Beasts.AddBit("iceshard", s.T.position + s.T.up * UnityEngine.Random.Range(4f, 14f), UnityEngine.Random.insideUnitSphere * 9f + Vector3.up * 4f, UnityEngine.Random.Range(1f, 1.8f), UnityEngine.Random.Range(0.5f, 1.3f), 0.05f, true);
+                    for (int i = 0; i < 3; i++) Bits.AddBit("iceshard", s.T.position + s.T.up * UnityEngine.Random.Range(4f, 14f), UnityEngine.Random.insideUnitSphere * 9f + Vector3.up * 4f, UnityEngine.Random.Range(1f, 1.8f), UnityEngine.Random.Range(0.5f, 1.3f), 0.05f, true);
             }
         }
 

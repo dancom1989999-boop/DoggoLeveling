@@ -166,7 +166,7 @@ namespace DoggoLeveling
         internal static void Fail(Exception e) { MapsApi.Now = new MapsApi(); DeepCaves.Clear(); Version = ""; from = null; AoQShared.Safe.Log?.LogError("Doggo Maps could not start: " + e); }
 
         /// <summary>A file inside this mod, or inside Doggo Maps.</summary>
-        internal static Stream Open(string name) => typeof(Maps).Assembly.GetManifestResourceStream(name) ?? from?.GetManifestResourceStream(name);
+        internal static Stream Open(string name) => typeof(Maps).Assembly.GetManifestResourceStream(name) ?? from?.GetManifestResourceStream(name) ?? Parts.Open(name);
 
         /// <summary>The host has switched on a map that I don't have: say it once for each server.</summary>
         internal static void Tick()

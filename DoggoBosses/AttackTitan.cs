@@ -649,7 +649,7 @@ namespace DoggoLeveling
             if (Sfx.Volume != null && Sfx.Volume.Value <= 0f) return;
             Sfx.Play(ours, shown + Vector3.up * 5f, volume, 60f, pitch);
         }
-        private static void Dust(Vector3 p, float wide, int n) { for (int i = 0; i < n; i++) Beasts.AddBit("bdust", p + Ahead(i * 360f / n) * wide * 0.3f + Vector3.up * 0.5f, Ahead(i * 360f / n) * wide + Vector3.up, 1.2f, 1.5f, wide * 0.35f, false); }
+        private static void Dust(Vector3 p, float wide, int n) { for (int i = 0; i < n; i++) Bits.AddBit("bdust", p + Ahead(i * 360f / n) * wide * 0.3f + Vector3.up * 0.5f, Ahead(i * 360f / n) * wide + Vector3.up, 1.2f, 1.5f, wide * 0.35f, false); }
         private static void BigDust(Vector3 at) { at.y = shown.y; if (Ape.Fx("DustParticleLarge", at, 1.5f, 12f) == null) Dust(at, 12f, 14); }
         private static bool Cue(int n, float when) { if (ActTime < when || (cues & 1 << n) != 0) return false; cues |= 1 << n; return ActTime < when + 1f; }
 
@@ -859,7 +859,7 @@ namespace DoggoLeveling
             {
                 if (p.Where != k || p.Hit < from || p.Hit >= to || Rolls(100) > 30 + Detail.Much(20)) continue;
                 var at = bone[p.Bone].TransformPoint(p.Mid);
-                Beasts.AddBit("iceshard", at, (at - c).normalized * 7f + UnityEngine.Random.insideUnitSphere * 6f + Vector3.up * 5f, UnityEngine.Random.Range(1f, 1.8f), UnityEngine.Random.Range(0.9f, 2.2f), 0.03f, true);
+                Bits.AddBit("iceshard", at, (at - c).normalized * 7f + UnityEngine.Random.insideUnitSphere * 6f + Vector3.up * 5f, UnityEngine.Random.Range(1f, 1.8f), UnityEngine.Random.Range(0.9f, 2.2f), 0.03f, true);
             }
         }
         /// <summary>His nape breaks: everybody around him is blasted away. Nobody dies of it.</summary>
@@ -953,7 +953,7 @@ namespace DoggoLeveling
             if (t < rockTime) return;
             rockFlies = false; if (rock != null) Object.Destroy(rock); rock = null;
             Sfx.Play("crash", rockTo, 1f, 90f, 0.95f); BigDust(rockTo); Ape.Torn(rockTo, 0.8f);
-            for (int i = 0; i < 12; i++) Beasts.AddBit("brock", rockTo + Vector3.up, UnityEngine.Random.insideUnitSphere * 9f + Vector3.up * 8f, 1.6f, UnityEngine.Random.Range(0.4f, 1.4f), 0.05f, true);
+            for (int i = 0; i < 12; i++) Bits.AddBit("brock", rockTo + Vector3.up, UnityEngine.Random.insideUnitSphere * 9f + Vector3.up * 8f, 1.6f, UnityEngine.Random.Range(0.4f, 1.4f), 0.05f, true);
             if (Games.Host) Ruins.Smash(rockTo, 6f, 2);
             if (have) { float d = Vector3.Distance(me, rockTo); if (d < 4f) GotMe(); else if (d < 12f) ThrowBack(me, rockTo, 16f); }
         }
@@ -1007,11 +1007,11 @@ namespace DoggoLeveling
         private static void Hurt(int limb, float amount, Vector3 at, bool blade = false)
         {
             bool leg = limb < 2, hard = phase == Firm && !(limb == 2 && Bare_) && (!leg || legs[limb].Is == Crystal);
-            if (hard) { Sfx.Play(amount >= Strong ? "swordclang" : "tink", at, 1f, 12f, (amount >= Strong ? 0.8f : 1f) * UnityEngine.Random.Range(0.85f, 1.15f)); for (int i = 0; i < 4; i++) Beasts.AddBit("bspark", at, UnityEngine.Random.insideUnitSphere * 6f + Vector3.up * 2f, 0.5f, 0.25f, 0.02f, true); }
+            if (hard) { Sfx.Play(amount >= Strong ? "swordclang" : "tink", at, 1f, 12f, (amount >= Strong ? 0.8f : 1f) * UnityEngine.Random.Range(0.85f, 1.15f)); for (int i = 0; i < 4; i++) Bits.AddBit("bspark", at, UnityEngine.Random.insideUnitSphere * 6f + Vector3.up * 2f, 0.5f, 0.25f, 0.02f, true); }
             else Kit.Cut(at, amount);
             life.Struck(root.transform, at, leg ? 12f : 22f);
             if (limb == 2 && Bare_) Plugin.Show($"His nape! {amount:0}");
-            else if (limb == 2) { Plugin.Show(amount >= NapeBreaks ? $"{amount:0}! The crystal on his nape breaks!" : $"{amount:0} is not enough. It takes one hit of 1,100 or more"); Arms.Buzz(true, 1f, 0.2f); Arms.Buzz(false, 1f, 0.2f); }
+            else if (limb == 2) { Plugin.Show(amount >= NapeBreaks ? $"{amount:0}! The crystal on his nape breaks!" : $"{amount:0} is not enough. It takes one hit of 1,100 or more"); Bits.Buzz(true, 1f, 0.2f); Bits.Buzz(false, 1f, 0.2f); }
             else if (hard && amount < Strong) { if (Time.time > toldOnly) { toldOnly = Time.time + 2f; Plugin.Show($"{amount:0} is too weak. His crystal needs 1,100 or more"); } }
             else if (limb == 3) { Plugin.Show($"His back! {amount:0}"); for (int i = 0; i < 5; i++) Air.Fire(at, UnityEngine.Random.insideUnitSphere * 5f + Vector3.up * 5f, 1.6f, 0.5f); }
             else if (!blade) Plugin.Show($"{amount:0}");
@@ -1079,7 +1079,7 @@ namespace DoggoLeveling
         {
             Cuts.Done(PlayerManager.instance, 1, 600, 0);            // the game's own number
             Sfx.Play("swordclang", at, 1f, 20f, 0.7f);
-            for (int i = 0; i < 8; i++) Beasts.AddBit("bspark", at, UnityEngine.Random.insideUnitSphere * 8f + Vector3.up * 3f, 0.6f, 0.3f, 0.02f, true);
+            for (int i = 0; i < 8; i++) Bits.AddBit("bspark", at, UnityEngine.Random.insideUnitSphere * 8f + Vector3.up * 3f, 0.6f, 0.3f, 0.02f, true);
             life.Struck(root.transform, at, limb < 2 ? 12f : 22f);
             int hits = 1;
             if (limb < 2) hits = Mathf.Clamp(Cracks - legs[limb].Count, 1, (Cracks + 1) / 2);
@@ -1202,13 +1202,13 @@ namespace DoggoLeveling
             life.Move(root.transform, bone, parent, restTurn, key[Chest], key[Neck], key[Head], Eyes_(), act < 0 || act == Guard || act >= Hook && act <= Stomp && ActTime < 0.6f || act == Charge && ActTime < 0.5f ? 1f : 0f, act < 0 ? phase == Two ? 2f : 1f : 0.25f, phase == Two ? 0.7f : 1.1f, dt);
             if (!passage.Going) burn = Mathf.MoveTowards(burn, phase == Two || phase == Over || phase == Angry && act == Roar && ActTime > Ignites ? 1f : 0f, dt * 3f);
             Dress();
-            if (shoved.magnitude > 0.5f && have && !Gym.Inside) { Beasts.Push(shoved * dt); shoved *= Mathf.Exp(-3.2f * dt); } else shoved = Vector3.zero;
+            if (shoved.magnitude > 0.5f && have && !Gym.Inside) { Bits.Push(shoved * dt); shoved *= Mathf.Exp(-3.2f * dt); } else shoved = Vector3.zero;
             if (act == Roar && phase != Hardens && Cue(0, 0f))                           // he comes with lightning around him, and gets angry with it
             {
                 mouthpiece.minDistance = 100f;
                 Sound("rumble", 1f, 0.7f);
                 Sound("blast", 1f, 0.6f);
-                if (phase != Coming && Ape.Fx("Lightning", shown + Vector3.up * 0.03f, 4f, 8f) == null) Beasts.AddBit("bolt", shown, Vector3.zero, 0.4f, 3.5f, 0.1f, false);
+                if (phase != Coming && Ape.Fx("Lightning", shown + Vector3.up * 0.03f, 4f, 8f) == null) Bits.AddBit("bolt", shown, Vector3.zero, 0.4f, 3.5f, 0.1f, false);
             }
             if (act == Roar && Cue(1, 0.95f)) Speaks(VRoar);        // his head goes back and his mouth opens with it
             Stones(dt);
@@ -1232,7 +1232,7 @@ namespace DoggoLeveling
                 if (s.Move != act || !Cue(10 + i % 7, s.When)) continue;
                 bool great = s.Wide > 20f; var p = Fist(s.With); p.y = shown.y;
                 Sound("slam", great ? 1f : 0.8f, great ? 0.75f : 1f); if (great) Sfx.Play("quake", p, 1f, 90f, 0.9f); BigDust(p); Ape.Torn(p, great ? 1.1f : 0.6f);
-                for (int n = 0; n < (great ? 14 : 5); n++) Beasts.AddBit("brock", p + Vector3.up * 0.4f, UnityEngine.Random.insideUnitSphere * 9f + Vector3.up * (great ? 11f : 7f), 1.6f, UnityEngine.Random.Range(0.3f, 0.9f), 0.05f, true);
+                for (int n = 0; n < (great ? 14 : 5); n++) Bits.AddBit("brock", p + Vector3.up * 0.4f, UnityEngine.Random.insideUnitSphere * 9f + Vector3.up * (great ? 11f : 7f), 1.6f, UnityEngine.Random.Range(0.3f, 0.9f), 0.05f, true);
                 if (Games.Host) Ruins.Smash(p + Vector3.up * 2f, great ? 7f : 4f, 2);
             }
             if (act == Bite && Cue(9, 0.64f)) Sfx.Play("bite", bone[key[Head]].position, 1f, 50f, 0.8f);
@@ -1245,7 +1245,7 @@ namespace DoggoLeveling
             {
                 var p = (bone[key[LHand]].position + bone[key[RHand]].position) / 2f; p.y = shown.y;
                 Sound("slam", 1f, 0.75f); Sfx.Play("quake", p, 1f, 90f, 0.9f); BigDust(p); Ape.Torn(p, 0.9f);
-                for (int i = 0; i < 14; i++) Beasts.AddBit("brock", p + Vector3.up * 0.4f, UnityEngine.Random.insideUnitSphere * 9f + Vector3.up * 10f, 1.6f, UnityEngine.Random.Range(0.3f, 0.9f), 0.05f, true);
+                for (int i = 0; i < 14; i++) Bits.AddBit("brock", p + Vector3.up * 0.4f, UnityEngine.Random.insideUnitSphere * 9f + Vector3.up * 10f, 1.6f, UnityEngine.Random.Range(0.3f, 0.9f), 0.05f, true);
                 if (phase == Two) for (int i = 0; i < 26; i++) { var d = Ahead(UnityEngine.Random.Range(0f, 360f)); Tongue(p + d * 2f + Vector3.up * 0.6f, d * UnityEngine.Random.Range(14f, 26f) + Vector3.up * 1.5f, UnityEngine.Random.Range(1.4f, 2.6f), UnityEngine.Random.value); }
             }
             if (act == Rapid && Cue(9, 2.6f) || act == Charge && Cue(9, 1.45f)) { Sound("slam", 0.9f, 0.95f); BigDust(act == Rapid ? bone[key[RHand]].position : foot); }
@@ -1257,7 +1257,7 @@ namespace DoggoLeveling
             if (Time.time > nextSteam && (phase == Over || IsDown || act == Roar || phase == Two))      // steam: all over him when he is beaten, out of his nape when it is open
             {
                 nextSteam = Time.time + (phase == Over ? 0.12f : IsDown ? 0.15f : act == Roar ? 0.1f : 0.5f);
-                Beasts.AddBit("bfluff", (act == Overheat ? BackPoint : IsDown ? bone[key[Rolls(2) == 0 ? LLeg : RLeg]].position : bone[key[phase == Over && Rolls(2) == 0 ? Hips : Chest]].position) + UnityEngine.Random.insideUnitSphere * (IsDown ? 0.6f : 4f), Vector3.up * 5f, 2f, 1.6f, 3.5f, false);
+                Bits.AddBit("bfluff", (act == Overheat ? BackPoint : IsDown ? bone[key[Rolls(2) == 0 ? LLeg : RLeg]].position : bone[key[phase == Over && Rolls(2) == 0 ? Hips : Chest]].position) + UnityEngine.Random.insideUnitSphere * (IsDown ? 0.6f : 4f), Vector3.up * 5f, 2f, 1.6f, 3.5f, false);
             }
             Rock(have ? pm.centerEyeAnchor.transform.position : Vector3.zero, have && !Gym.Inside, dt);
             if (phase == Off) return;

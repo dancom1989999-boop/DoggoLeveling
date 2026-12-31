@@ -536,7 +536,7 @@ namespace DoggoLeveling
             if (Level != 5 || Time.time < nextMote || !Gym.Inside) return;
             nextMote = Time.time + 0.12f;                // dust that hangs in the light
             var pm = PlayerManager.instance;
-            if (pm != null && pm.centerEyeAnchor != null) Beasts.AddBit("bfluff", pm.centerEyeAnchor.transform.position + UnityEngine.Random.insideUnitSphere * 7f, UnityEngine.Random.insideUnitSphere * 0.15f, 4f, 0.012f, 0f, false);
+            if (pm != null && pm.centerEyeAnchor != null) Bits.AddBit("bfluff", pm.centerEyeAnchor.transform.position + UnityEngine.Random.insideUnitSphere * 7f, UnityEngine.Random.insideUnitSphere * 0.15f, 4f, 0.012f, 0f, false);
         }
     }
 }

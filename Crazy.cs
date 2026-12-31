@@ -302,7 +302,7 @@ namespace DoggoLeveling
                 for (int i = 0; i < mats.Length; i++) if (mats[i] != null && mats[i].HasProperty("_Color")) mats[i].color = i == 0 && mats.Length > 1 ? new Color(0.05f, 0.045f, 0.05f) : new Color(0.5f, 0.59f, 0.63f);
             }
             if (skin is SkinnedMeshRenderer s && s.sharedMesh != null) for (int i = 0; i < s.sharedMesh.blendShapeCount; i++) s.SetBlendShapeWeight(i, 0f);      // the face was made for this head
-            var face = Beasts.Model("madface");
+            var face = Bits.Model("madface");
             if (face == null) return;
             Part(face, 'h', bone[5], Vector3.zero);
             mouth = Part(face, 'g', bone[5], mouthAt = At(face, 'g')); teeth = Part(face, 'f', bone[5], teethAt = At(face, 'f'));
@@ -316,7 +316,7 @@ namespace DoggoLeveling
         private static string Bare(string name) { int colon = name.LastIndexOf(':'); return colon >= 0 ? name.Substring(colon + 1) : name; }
         private static Vector3 At(Pet face, char g) => face.Pivots.TryGetValue(g, out var p) ? p : Vector3.zero;
         /// <summary>The face can only be made when its colours are ready.</summary>
-        internal static bool FaceReady { get { var p = Beasts.Model("madface"); return p == null || Pets.Paint(p) != null; } }
+        internal static bool FaceReady { get { var p = Bits.Model("madface"); return p == null || Pets.Paint(p) != null; } }
         private static Transform Part(Pet face, char g, Transform on, Vector3 at)
         {
             var o = new GameObject("DoggoLeveling_Face");

@@ -13,13 +13,13 @@ namespace DoggoLeveling
             private const float W = 1260f;
             private static readonly Board window = new Board();
             private struct Hot { internal float X, Y, W, H; internal Action Press; internal int Part; }
-            private static readonly Hot[] hot = new Hot[6];
+            private static readonly Hot[] hot = new Hot[9];
             private static int hotN, at = -1;
             private static bool shown, seenReady, wasReady;
             private static float size = 1f, high, next, calm;
 
             private enum Is { Nothing, Asks, Loads, Ready, Trouble }
-            private static Is Kind => Updater.Asks ? Is.Asks : Updater.Percent(0) >= 0 || Updater.Percent(1) >= 0 ? Is.Loads : Updater.Trouble != "" ? Is.Trouble : Updater.Ready(0) || Updater.Ready(1) || Updater.MapsCame ? Is.Ready : Is.Nothing;
+            private static Is Kind => Updater.Asks ? Is.Asks : Updater.AnyLoads ? Is.Loads : Updater.Trouble != "" ? Is.Trouble : Updater.AnyReady || Updater.AnyCame ? Is.Ready : Is.Nothing;
             internal static bool Shown => shown;
             /// <summary>It waits for your answer: nothing else closes it, and no menu opens over it.</summary>
             internal static bool Must => shown && Updater.Asks;
@@ -30,6 +30,7 @@ namespace DoggoLeveling
                 shown = false;
                 window.Gone();
             }
+            internal static int PartPic(int i) => i == Parts.Maps_ ? P.I_MAPS : i == Parts.Bosses ? P.I_BOSS : i == Parts.Games ? P.I_PLAY : i == Parts.Dungeon ? P.I_DUNGEON : P.I_PAW;
             private static void Done() { Updater.Seen(); Away(); }
             private static void Later() { Updater.NotNow(); Away(); }
             private static void Take() { Updater.Get(); next = 0f; }
@@ -55,7 +56,7 @@ namespace DoggoLeveling
             private static void Paint()
             {
                 var kind = Kind;
-                bool both = Updater.Offered(0) && Updater.Offered(1);
+                bool part = Updater.AnyOffered(true);
                 for (int pass = 0; pass < 2; pass++)                          // first how high it is, then for real
                 {
                     const float x = 56f, w = W - 112f;
@@ -71,7 +72,7 @@ namespace DoggoLeveling
                         Board.Box(6f, 80f, W - 12f, 58f, 0f, Deep);
                     }
                     Board.Picture(kind == Is.Ready ? P.I_CHECK : kind == Is.Trouble ? P.I_WARN : P.I_GET, x, y, 58f, 58f, kind == Is.Ready ? Green_ : kind == Is.Trouble ? Red_ : Brass);
-                    Board.Text(x + 80f, y + 48f, 64f, Board.Head, Paper, kind == Is.Ready ? Updater.Ready(0) ? "The new version is here" : "The new maps are here" : kind == Is.Loads ? "It is on its way" : kind == Is.Trouble ? "It could not be loaded" : Updater.Offered(0) ? "A new version is out" : Maps.Here ? "New maps are out" : "The better maps are ready for you");
+                    Board.Text(x + 80f, y + 48f, 64f, Board.Head, Paper, kind == Is.Ready ? Updater.Ready(0) ? "The new version is here" : "The new parts are here" : kind == Is.Loads ? "It is on its way" : kind == Is.Trouble ? "It could not be loaded" : Updater.Offered(0) ? "A new version is out" : "There is more for you");
                     y = 172f;
                     if (kind == Is.Asks)
                     {
@@ -90,31 +91,32 @@ namespace DoggoLeveling
                             foreach (string line in news.Split('\n')) y += Board.Words(x, y, w, 30f, 39f, Board.Text_, Paper, line) + 6f;
                             y += 10f;
                         }
-                        if (both || Updater.Offered(1) && !Maps.Here)
+                        if (part)
                         {
                             Board.Text(x, y + 36f, 46f, Board.Head, Paper, "What you want");
                             y += 54f;
-                            for (int i = 0; i < 2; i++)
+                            for (int i = 0; i < Parts.Count; i++)
                             {
                                 if (!Updater.Offered(i)) continue;
                                 bool lit = at == hotN;
-                                hot[hotN++] = new Hot { X = x, Y = y, W = w, H = 84f, Part = i };
-                                Board.Box(x, y, w, 84f, 14f, lit ? Sheet : Card);
-                                Board.Picture(i > 0 ? P.I_MAPS : P.I_PAW, x + 22f, y + 22f, 40f, 40f, lit ? Ink : Brass);
-                                float e = Board.Text(x + 84f, y + 54f, 35f, Board.Text_, lit ? Ink : Paper, parts[i] + " " + Updater.New(i));
-                                Board.Text(e + 22f, y + 53f, 28f, Board.Text_, lit ? Ink2 : Quiet, Updater.Mb(i) + (i > 0 && !Maps.Here ? " MB, five better maps" : " MB"));
-                                Switch(x + w - 22f, y + 42f, Updater.Ticked(i), lit);
-                                y += 94f;
+                                hot[hotN++] = new Hot { X = x, Y = y, W = w, H = 76f, Part = i };
+                                Board.Box(x, y, w, 76f, 14f, lit ? Sheet : Card);
+                                Board.Picture(PartPic(i), x + 22f, y + 18f, 40f, 40f, lit ? Ink : Brass);
+                                float e = Board.Text(x + 84f, y + 50f, 35f, Board.Text_, lit ? Ink : Paper, Parts.Names[i] + " " + Updater.New(i));
+                                Board.Text(e + 22f, y + 49f, 28f, Board.Text_, lit ? Ink2 : Quiet, Updater.Mb(i) + " MB" + (i > 0 && !Parts.Here(i) ? ", " + Parts.About[i] : ""));
+                                Switch(x + w - 22f, y + 38f, Updater.Ticked(i), lit);
+                                y += 84f;
                             }
                             y += 10f;
                         }
                         Board.Text(x, y + 36f, 46f, Board.Head, Paper, "What happens then");
                         y += 58f;
-                        int mb = (Updater.Offered(0) && Updater.Ticked(0) ? Updater.Mb(0) : 0) + (Updater.Offered(1) && Updater.Ticked(1) ? Updater.Mb(1) : 0);
-                        bool atOnce = !Updater.Offered(0) && !Maps.Here;      // only the maps, for the first time: they start by themselves
+                        int mb = 0;
+                        bool atOnce = !Updater.Offered(0);                    // only parts that were not here at all: they start by themselves
+                        for (int i = 0; i < Parts.Count; i++) if (Updater.Offered(i) && Updater.Ticked(i)) { mb += Updater.Mb(i); atOnce &= !Parts.Here(i); }
                         y = Step(x, y, w, 1, "It loads " + mb + " MB while you go on playing.");
                         y = Step(x, y, w, 2, "A window like this one tells you when it is ready.");
-                        y = Step(x, y, w, 3, atOnce ? "The maps start by themselves. You switch them on in the menu, under Maps." : "Close the game and start it again: that is all. Your level, coins and settings stay.");
+                        y = Step(x, y, w, 3, atOnce ? "They start by themselves. You find them in the menu." : "Close the game and start it again: that is all. Your level, coins and settings stay.");
                         y += 16f;
                         Button(x, y, w * 0.58f, 100f, "Update now", P.I_GET, true, Take);
                         Button(x + w * 0.58f + 16f, y, w * 0.42f - 16f, 100f, "Not now", P.I_CLOSE, false, Later);
@@ -124,15 +126,15 @@ namespace DoggoLeveling
                     }
                     else if (kind == Is.Loads)
                     {
-                        for (int i = 0; i < 2; i++)
+                        for (int i = 0; i < Parts.Count; i++)
                         {
                             int p = Updater.Percent(i);
                             bool done = Updater.Ready(i);
-                            if (p < 0 && !done && !(i == 1 && Updater.Comes(1))) continue;
-                            Board.Text(x, y + 36f, 36f, Board.Text_, Paper, parts[i]);
+                            if (p < 0 && !done && !Updater.Comes(i)) continue;
+                            Board.Text(x, y + 36f, 36f, Board.Text_, Paper, Parts.Names[i]);
                             Board.Right(x + w, y + 36f, 36f, Board.Bold, done ? Green_ : Brass, done ? "ready" : p < 0 ? "comes after it" : p + "%");
                             Bar(x, y + 56f, w, 20f, done ? 1f : p / 100f, Card, done ? Green_ : Brass);
-                            y += 104f;
+                            y += 92f;
                         }
                         y += Board.Words(x, y, w, 30f, 39f, Board.Text_, Quiet, "You can close this window and go on playing. It opens again when everything is ready.") + 26f;
                         Button(x, y, w, 96f, "Go on playing", P.I_CHECK, true, Away);
@@ -141,7 +143,7 @@ namespace DoggoLeveling
                     else
                     {
                         string s = kind == Is.Trouble ? Updater.Trouble + "\n\nLook if your internet works. In Settings, Updates you can try it again, and it asks again the next time you start the game."
-                            : Updater.Ready(0) ? "Close the game and start it again, and you have it. Until then everything goes on as it was." : Updater.MapsCame ? "You can use them right now: switch them on in the menu, under Maps." : "The new maps are there the next time you start the game.";
+                            : Updater.Ready(0) ? "Close the game and start it again, and you have it. Until then everything goes on as it was." : Updater.AnyReady ? "The new parts are there the next time you start the game." : "You can use them right now: you find them in the menu.";
                         y += Board.Words(x, y, w, 34f, 44f, Board.Text_, Paper, s) + 26f;
                         Button(x, y, w, 96f, "All right", P.I_CHECK, true, Done);
                         y += 116f;

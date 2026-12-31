@@ -76,7 +76,7 @@ namespace DoggoLeveling
             for (int i = 0; i < pieces; i++)
             {
                 var way = Ball * (4f + size * 0.45f) + Vector3.up * (4f + size * 0.3f);
-                if (i % 4 == 0 && size > 7f) Beasts.AddBit(UnityEngine.Random.Range(0, 3) > 0 ? "brock" : "lump", p + Vector3.up * 0.6f, way, Rnd(1.4f, 2.2f), Rnd(0.12f, 0.3f) * Mathf.Min(2.6f, size * 0.13f), 0.04f, true);
+                if (i % 4 == 0 && size > 7f) Bits.AddBit(UnityEngine.Random.Range(0, 3) > 0 ? "brock" : "lump", p + Vector3.up * 0.6f, way, Rnd(1.4f, 2.2f), Rnd(0.12f, 0.3f) * Mathf.Min(2.6f, size * 0.13f), 0.04f, true);
                 else Add(AnyCloud, false, p + Vector3.up * 0.4f, way, Rnd(0.7f, 1.3f), Rnd(0.4f, 1.1f) + size * 0.025f, 0.5f, 3f, 0.5f, 15f, Earth(0.32f, 250));
             }
             if (InForest) for (int i = 0; i < pieces / 2; i++) Add(UnityEngine.Random.Range(0, 3) > 0 ? BrownLeaf : Leaf, false, p + Vector3.up + Ball * (size * 0.3f), Ball * (3f + size * 0.3f) + Vector3.up * (3f + size * 0.2f), Rnd(2.2f, 4f), Rnd(0.35f, 0.65f), 0.3f, Rnd(-5f, 5f), 1.6f, 3.2f, Col(0x80786AFF));

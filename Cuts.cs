@@ -49,7 +49,7 @@ namespace DoggoLeveling
         internal static void Done(PlayerManager pm, int h, int force, int wear)
         {
             if (h == 0) StaticVariables.leftBladeHealth -= wear; else StaticVariables.rightBladeHealth -= wear;
-            Arms.Buzz(h == 0, 0.8f, 0.08f);
+            Bits.Buzz(h == 0, 0.8f, 0.08f);
             var p = pm.scorePopup != null ? pm.scorePopup.GetComponent<ScorePopup>() : null;
             if (p != null) p.DisplayScore(force); else Plugin.Show(force.ToString());
         }

@@ -47,7 +47,7 @@ namespace DoggoLeveling
         /// <summary>A text file from the art folder.</summary>
         internal static string[] Lines(string name)
         {
-            using (var stream = typeof(Pics).Assembly.GetManifestResourceStream(name))
+            using (var stream = Maps.Open(name))                // in the mod itself, or in one of its parts
             {
                 if (stream == null) return new string[0];
                 using (var r = new StreamReader(stream)) return r.ReadToEnd().Replace("\r", "").Split('\n');

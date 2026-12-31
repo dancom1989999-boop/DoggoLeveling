@@ -866,7 +866,7 @@ namespace DoggoLeveling
                 float gone = Mathf.Sqrt((o.Sx - bx) * (o.Sx - bx) + (o.Sz - bz) * (o.Sz - bz));
                 o.Legs += gone * (o.Act == Walk ? o.Id == 0 ? 3.7f : 3.9f : o.Id == 0 ? 2.5f : 2.9f);
                 if (o.Act == Leap && !o.Sound) { o.Sound = true; Sfx.Play("swordswing", o.Feet + Vector3.up, 0.7f, 14f, 0.6f); }
-                if (o.Act == Land && !o.Sound && o.High < 1f) { o.Sound = true; Sfx.Play("thud", o.Feet, 0.9f, 16f, 1.1f); for (int i = 0; i < 4; i++) Beasts.AddBit("bdust", o.Feet + Ahead(i * 90f) * 0.5f, Ahead(i * 90f) * 1.2f + Vector3.up * 0.5f, 0.9f, 0.4f, 1.2f, false); }
+                if (o.Act == Land && !o.Sound && o.High < 1f) { o.Sound = true; Sfx.Play("thud", o.Feet, 0.9f, 16f, 1.1f); for (int i = 0; i < 4; i++) Bits.AddBit("bdust", o.Feet + Ahead(i * 90f) * 0.5f, Ahead(i * 90f) * 1.2f + Vector3.up * 0.5f, 0.9f, 0.4f, 1.2f, false); }
                 float lift = Pose(o.Act, t, o.Act == Stand ? o.Id * 1.7f : o.Legs), soft = 1f - Mathf.Exp((o.Act == Strike || o.Act == Lunge ? -30f : -14f) * dt);
                 o.Lift += (lift - o.Lift) * soft;
                 for (int i = 0; i < now1.Length; i++) o.Turn[i] += (now1[i] - o.Turn[i]) * soft;
@@ -880,7 +880,7 @@ namespace DoggoLeveling
                 if (t > 3f) { Gone(o); o.There = false; continue; }
                 o.Go.transform.SetPositionAndRotation(o.Feet + Vector3.down * (0.35f * sink), Quaternion.AngleAxis(88f * k * k, Vector3.Cross(Vector3.up, o.Way)) * Quaternion.Euler(0f, o.Syaw, 0f));
                 o.Go.transform.localScale = Vector3.one * Mathf.Max(0.02f, 1f - sink);
-                if (k >= 1f && !o.Sound) { o.Sound = true; Sfx.Play("thud", o.Feet, 0.5f, 4f, 1.3f); Beasts.AddBit("bdust", o.Feet + o.Way, new Vector3(0f, 0.5f, 0f), 0.8f, 0.4f, 1.1f, false); }
+                if (k >= 1f && !o.Sound) { o.Sound = true; Sfx.Play("thud", o.Feet, 0.5f, 4f, 1.3f); Bits.AddBit("bdust", o.Feet + o.Way, new Vector3(0f, 0.5f, 0f), 0.8f, 0.4f, 1.1f, false); }
             }
         }
 
@@ -1103,7 +1103,7 @@ namespace DoggoLeveling
         /// <summary>Something of mine hit this one. I see it at once; the host says it to the others.</summary>
         private static void Hit(One o, int part, float amount, Vector3 way, Vector3 at)
         {
-            Beasts.AddBit("bspark", at, UnityEngine.Random.insideUnitSphere + Vector3.up * 2f, 0.4f, 0.2f, 0.02f, true);
+            Bits.AddBit("bspark", at, UnityEngine.Random.insideUnitSphere + Vector3.up * 2f, 0.4f, 0.2f, 0.02f, true);
             if (o.Id > 0)
             {
                 Tells(o.Id, 0, amount, way);
@@ -1282,7 +1282,7 @@ namespace DoggoLeveling
             if (ammo < Mag && hand.forward.y < -0.7f)    // held down: it is loaded again
             {
                 if (reload <= 0f) { reload = Time.time + ReloadTime; Sfx.Me("reload", 0.5f, 0.8f); }
-                else if (Time.time > reload) { reload = 0f; ammo = Mag; saidEmpty = false; Sfx.Me("reload", 0.6f, 1.2f); Arms.Buzz(left, 0.4f, 0.1f); }
+                else if (Time.time > reload) { reload = 0f; ammo = Mag; saidEmpty = false; Sfx.Me("reload", 0.6f, 1.2f); Bits.Buzz(left, 0.4f, 0.1f); }
             }
             else reload = 0f;
             if (!OVRInput.GetDown(left ? Raw.LIndexTrigger : Raw.RIndexTrigger) || Time.time < nextShot) return;
@@ -1290,7 +1290,7 @@ namespace DoggoLeveling
             if (ammo <= 0) { Sfx.Me("reload", 0.4f, 1.5f); if (!saidEmpty) { saidEmpty = true; Plugin.Show("Empty! Point the pistol at the ground for 2 seconds"); } return; }
             ammo--;
             Vector3 from = pistol.transform.TransformPoint(new Vector3(0f, 0.055f, 0.34f)), dir = hand.forward;
-            Arms.Buzz(left, 1f, 0.07f);
+            Bits.Buzz(left, 1f, 0.07f);
             Link.SendOwn("rebel", 2, -1, from, dir);
             Bullet(-1, from, dir, true);
         }
@@ -1343,7 +1343,7 @@ namespace DoggoLeveling
                 s.Was = far;
                 if (over)
                 {
-                    if (s.Far < BulletFar && far >= s.Far) Beasts.AddBit("bspark", b, Vector3.up - s.Way, 0.3f, 0.15f, 0.02f, true);
+                    if (s.Far < BulletFar && far >= s.Far) Bits.AddBit("bspark", b, Vector3.up - s.Way, 0.3f, 0.15f, 0.02f, true);
                     Away(s.Go);
                     shots.RemoveAt(i);
                 }

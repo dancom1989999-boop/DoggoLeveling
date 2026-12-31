@@ -42,7 +42,7 @@ namespace DoggoLeveling
         private static GameObject Put(string model, Vector3 at, Quaternion turn, float size, out Transform lid)
         {
             var parts = new Dictionary<char, Transform>();
-            var pet = Beasts.Model(model);
+            var pet = Bits.Model(model);
             var g = Beasts.Build(model, pet != null && pet.Pivots.ContainsKey('h') ? "bh" : "b", parts);
             parts.TryGetValue('h', out lid);
             if (g == null) return null;
@@ -164,7 +164,7 @@ namespace DoggoLeveling
                     t.Model = "pit";
                     Raise(t);
                     Sfx.Play("break", World(t.X, 0f, t.Z), 0.9f, 6f, 0.7f);
-                    for (int k = 0; k < Detail.Much(8); k++) Beasts.AddBit("brock", World(t.X + Random.Range(-1f, 1f), 0.3f, t.Z + Random.Range(-1f, 1f)), Vector3.up * 2f, 0.9f, 0.3f, 0.02f, true);
+                    for (int k = 0; k < Detail.Much(8); k++) Bits.AddBit("brock", World(t.X + Random.Range(-1f, 1f), 0.3f, t.Z + Random.Range(-1f, 1f)), Vector3.up * 2f, 0.9f, 0.3f, 0.02f, true);
                 }
                 else
                 {
@@ -181,7 +181,7 @@ namespace DoggoLeveling
             {
                 t.In = Flat(t, me) < t.Wide && me.y < 2.4f ? t.In + dt : 0f;
                 if (t.In > 0.35f) { t.In = 0f; Dungeon.HitMe(hurt, real); }
-                if (Random.value < dt * 1.2f) Beasts.AddBit(Theme(built) == Jungle ? "bgoo" : Theme(built) == Ice ? "bfluff" : "bspark", World(t.X + Random.Range(-1f, 1f), 0.1f, t.Z + Random.Range(-1f, 1f)), Vector3.up * 1.2f, 0.9f, 0.15f, 0.05f, false);
+                if (Random.value < dt * 1.2f) Bits.AddBit(Theme(built) == Jungle ? "bgoo" : Theme(built) == Ice ? "bfluff" : "bspark", World(t.X + Random.Range(-1f, 1f), 0.1f, t.Z + Random.Range(-1f, 1f)), Vector3.up * 1.2f, 0.9f, 0.15f, 0.05f, false);
             }
         }
 
@@ -200,7 +200,7 @@ namespace DoggoLeveling
             tier = kind; chest = 1; chestAt = local; chestSince = Time.time;
             MakeChest();
             Sfx.Play("flagwin", Gym.Place + local, 0.8f, 12f, 1.3f);
-            for (int i = 0; i < 6; i++) Beasts.AddBit("bspark", World(local.x, 0.8f, local.z), Random.insideUnitSphere + Vector3.up * 2f, 1f, 0.3f, 0.02f, true);
+            for (int i = 0; i < 6; i++) Bits.AddBit("bspark", World(local.x, 0.8f, local.z), Random.insideUnitSphere + Vector3.up * 2f, 1f, 0.3f, 0.02f, true);
         }
 
         private static void MakeChest() => chestGo = Put(tier == 0 ? "chest" : tier == 1 ? "chest2" : "chest3", Gym.Place + chestAt, Quaternion.identity, 1.15f, out chestLid);
@@ -229,14 +229,14 @@ namespace DoggoLeveling
             Vector3 at = Gym.Place + chestAt;
             if (chestLid != null) chestLid.localRotation = Quaternion.Euler(chest == 2 ? 105f * Mathf.SmoothStep(0f, 1f, (Time.time - chestSince) / 0.6f) : 0f, 0f, 0f);
             if (chest != 1) return;
-            if (Random.value < 2.5f * dt) Beasts.AddBit("bspark", at + Vector3.up * 0.7f + Random.insideUnitSphere * 0.5f, Vector3.up * 0.6f, 0.8f, 0.12f, 0.02f, false);
+            if (Random.value < 2.5f * dt) Bits.AddBit("bspark", at + Vector3.up * 0.7f + Random.insideUnitSphere * 0.5f, Vector3.up * 0.6f, 0.8f, 0.12f, 0.02f, false);
             foreach (var hand in new[] { pm.leftHandAnchor, pm.rightHandAnchor })
             {
                 if (chest != 1 || hand == null || Vector3.Distance(hand.position, at + Vector3.up * 0.4f) > 1.1f) continue;
                 chest = 2;
                 chestSince = Time.time;
                 Sfx.Me("buy", 0.8f);
-                for (int k = 0; k < Detail.Much(12); k++) Beasts.AddBit("bspark", at + Vector3.up * 0.6f, Random.insideUnitSphere * 2f + Vector3.up * 4f, 1.1f, 0.2f, 0.02f, true);
+                for (int k = 0; k < Detail.Much(12); k++) Bits.AddBit("bspark", at + Vector3.up * 0.6f, Random.insideUnitSphere * 2f + Vector3.up * 4f, 1.1f, 0.2f, 0.02f, true);
                 Loot();
             }
         }
