@@ -279,7 +279,7 @@ namespace DoggoLeveling
 
             p = menu.Page("weapons", "Weapons");
             ForSale(p, "Boomerang", "i_boomerang", "Throw a blade that cuts napes on the way out and back.", Boomerang.Cost, Boomerang.Use, () => Boomerang.Owned, Boomerang.Buy);
-            ForSale(p, "Thunder Spears", "i_spear", "Stick and grip of one hand for 2 seconds: put them on or away. Throw your arm forward and press B or Y: fire. It sticks. Pull that hand back: it explodes, and hurts only near the nape.",
+            ForSale(p, "Thunder Spears", "i_spear", "Stick and grip of one hand for 2 seconds: put them on or away. Throw your arm forward and press B or Y: it flies to your reticle and sticks. Pull that hand back: it explodes, and hurts only near the nape.",
                 Spears.Cost, null, () => Spears.Owned, Spears.Buy);
 
             p = menu.Page("perks", "Perks");
@@ -363,7 +363,7 @@ namespace DoggoLeveling
             foreach (var skin in list)
             {
                 var s = skin;
-                if (!ownedOnly)
+                if (!ownedOnly && !s.Reward)
                     Row(p.Trigger(s.Name, () => Skins.Buy(s), $"{Skins.Cost(s):N0} coins"), s, "Buy_").When(() => !Skins.Have(s)).EnabledWhen(() => Progress.Get("coins") >= Skins.Cost(s), "Not enough coins yet");
                 Row(p.Trigger(s.Name, () => Skins.Wear(s), "Wear"), s, "Wear_").When(() => Skins.Have(s) && !Skins.Wears(s));
                 Row(p.Trigger(s.Name + "  " + Paint("on", Green), () => Skins.TakeOff(s), "Take off"), s, "Off_").When(() => Skins.Wears(s));
@@ -416,9 +416,11 @@ namespace DoggoLeveling
             Banner(p, "pets");
             p.Text(() => Pets.Mine != null ? "With you now: <b>" + Paint(Pets.Mine.Name, Green) + "</b>" : "Buy a pet and it follows you everywhere.").Id("PetNow")
                 .Header("Pets");
-            foreach (var pet in Pets.All) if (pet.Need == 0) PetRow(p, pet);
+            foreach (var pet in Pets.All) if (pet.Need == 0 && pet.Boss == null) PetRow(p, pet);
             p.Header("From awards");
             foreach (var pet in Pets.All) if (pet.Need > 0) PetRow(p, pet);
+            p.Header("From bosses").Text(Small($"Beat a boss {BossPets.Need} times on hard and a small one of it follows you."));
+            foreach (var pet in Pets.All) if (pet.Boss != null) PetRow(p, pet);
             if (Pets.Show != null)
                 p.Header("My pet")
                     .Toggle("Show my pet", Pets.Show)
@@ -431,7 +433,9 @@ namespace DoggoLeveling
         private static void PetRow(PageBuilder p, Pet pet)
         {
             string pic = "pet_" + pet.Id;
-            if (pet.Need > 0)
+            if (pet.Boss != null)
+                p.Status(pet.Name, () => Paint(BossPets.How(pet), Grey)).Pic(pic).Id("Need_" + pet.Id).When(() => !Pets.Have(pet));
+            else if (pet.Need > 0)
                 p.Status(pet.Name, () => $"{pet.Need} awards  {Paint($"{Progress.AwardsGot} / {pet.Need}", Grey)}").Pic(pic).Id("Need_" + pet.Id).When(() => !Pets.Have(pet));
             else
                 p.Trigger(pet.Name, () => Pets.Buy(pet), $"{pet.Price:N0} coins").Pic(pic).Id("Buy_" + pet.Id).When(() => !Pets.Have(pet))
@@ -541,10 +545,14 @@ namespace DoggoLeveling
 
         private static void CavernPage(PageBuilder p)
         {
-            p.Header("Only for you")
-                .Toggle("The new crystals", Town.CaveLook, Town.SetCaveLook).Id("CavernLook").Tip("Every pillar becomes a crystal of its own. It works on every server.")
+            p.Header("Deep Caverns")
+                .Toggle("Deep Caverns", () => DeepCaves.On, DeepCaves.Set).Flags(EntryFlags.MasterOnly).Id("CavernDeep").Tip("The host switches it for everyone with the mod. It brings the new look with it.")
+                .Text(DeepCaves.Say).Id("CavernDeepText")
+                .Text(Small("The same map with many more caves: five halls, a shaft of 220 m with ledges and bridges, a rift, and tunnels that join them all. Look for the big crystals beside the openings. Players without the mod don't have these caves: they see you inside the rock, and they can't follow you. Titans come into them only when a PC is the host.")).Id("CavernDeepInfo")
+                .Header("Only for you")
+                .Toggle("The new look", Town.CaveLook, Town.SetCaveLook).Id("CavernLook").Tip("New rock, moss, water, and glowing crystals in many colours. It works on every server.")
                 .Text(Town.CaveStatus).Id("CavernLookText")
-                .Text(Small("236 crystals with smaller ones growing around them, dark rock with fine blue veins, and less light. You hook and hit the same pillars as always; the small crystals are only there to look at.")).Id("CavernInfo");
+                .Text(Small("The two halls you know, with 236 glowing crystals and smaller ones growing around them. You hook and hit the same pillars as always; the small crystals are only there to look at.")).Id("CavernInfo");
         }
 
         private static void TownPage(PageBuilder p)
@@ -1065,6 +1073,9 @@ namespace DoggoLeveling
         // ---- hard bosses, two at once, the boss rush, trophies ----
 
         private static int pairWith;
+        private static string HardOnes() { string s = ""; for (int i = 0; i < DoggoLeveling.Records.Stats.Length; i++) if (Frost.HardOf(i)) s += (s.Length > 0 ? ", " : "") + BossName(i); return s.Length > 0 ? s : "none"; }
+        /// <summary>What hard changes for this boss.</summary>
+        internal static string HardText(int c) => c == Frost.AttackTitan ? "Hard: he goes berserk." : c == Frost.JawTitan ? "Normal: he roars before he leaps at you. Hard: much faster, and he leaps to where you are going." : c == Frost.ColossalTitan ? "Normal: half the health, less steam. Hard: far bigger explosions, much more smoke." : "Hard: twice the health, faster.";
         internal static string BossName(int i) => i == Frost.ColossalTitan ? Colossal.Name : i == Frost.JawTitan ? Jaw.Name : i == Frost.AttackTitan ? Eren.Name : i == Frost.BeastTitan ? Ape.Name : i == Frost.Commander ? Rebels.Name : i < 2 ? Frost.Names[i] : Beasts.Name(i - 2);
         internal static string BossStat(int i) => i == Frost.ColossalTitan ? Colossal.Stat : i == Frost.JawTitan ? Jaw.Stat : i == Frost.AttackTitan ? Eren.Stat : i == Frost.BeastTitan ? Ape.Stat : i == Frost.Commander ? Rebels.Stat : i == 0 ? "frost" : i == 1 ? "mountain" : Beasts.Stat(i - 2);
 
@@ -1080,8 +1091,8 @@ namespace DoggoLeveling
                 .Trigger("Take me to it", () => { if (Gym.Inside) Gym.Leave(); Frost.GoThere(); }, "Go").Id("BossGo").When(() => !none())
                 .Trigger("Send it away", () => { if (Frost.Rushing) Frost.BossRush(); else Frost.Dismiss(); }, "Send away").Flags(host).Id("BossAway").When(() => !none())
                 .Text(() => Small(!Photon.Pun.PhotonNetwork.InRoom ? "You are in no server. Host one first, it can be a private one." : Games.Host ? "Press Summon. You have 5 minutes, and every time the boss kills somebody costs 30 seconds." : "Only the host can summon a boss.")).Id("BossNone").When(none)
-                .Trigger("Hard version: off", () => Frost.SetHard(true), "Switch on").Flags(host).Id("HardOff").When(() => !Frost.Hard).Tip("Twice the health, faster, and less time between attacks. It pays twice as much, and a golden trophy.")
-                .Trigger("Hard version: " + Paint("on", Orange), () => Frost.SetHard(false), "Switch off").Flags(host).Id("HardOn").When(() => Frost.Hard)
+                .Text(() => Paint("Hard bosses: ", Orange) + HardOnes()).Id("HardList")
+                .Trigger("Hard or normal: " + "the boss you chose last", () => { int k = Mathf.Clamp(Progress.Get("set_lastboss"), 0, DoggoLeveling.Records.Stats.Length - 1); Frost.SetHard(k, !Frost.HardOf(k)); }, "Change").Id("HardOn").Tip("Every boss has its own switch. Hard: more health, faster or with new attacks. It pays twice as much, and a golden trophy. In the menu from Quest it is beside each boss.")
                 .SubPage("Boss rush and two at once", "bossrush").Pic("i_rush").Id("ToRush")
                 .SubPage("Trophies, best times and the clock", "trophies").Pic("i_stats").Id("ToTrophies")
                 .SubPage("Better bosses: a new look for the game's own", "betterbosses").Pic("i_custom").Id("ToLooks");
@@ -1345,7 +1356,7 @@ namespace DoggoLeveling
             p.Text(() => $"<b>Your best wave:</b> {Progress.Get("zombie_best")}").Id("ZombieBest")
                 .Choice("Difficulty", Dungeon.HardNames, () => Dungeon.NextHard, i => Dungeon.NextHard = i).Id("ZombieHard").Flags(EntryFlags.MasterOnly | EntryFlags.InRoomOnly)
                 .Header("How to play")
-                .Text("Zombies climb out of the graves, a bit more and a bit faster every wave. Every fifth wave a boss comes too. There is no last wave.")
+                .Text("Zombies climb out of the graves, and every wave is harder: more, faster, tougher, and from wave 4 on others come with them. Every fifth wave a boss comes too. There is no last wave.")
                 .Text("<b>Points:</b> 10 for a hit, 60 for a kill and 100 for a wave. They are yours alone, and gone after the game.")
                 .Text("<b>Doors:</b> hold your hand at one and pull the trigger. The two in front cost 750, the one at the back 1,000. Behind them are more things to buy, but zombies come from there too.")
                 .Text("<b>On the bench at the start:</b> 2 bombs 300, 5 knives 200, a potion 400. <b>Behind the doors:</b> strength and full health.")

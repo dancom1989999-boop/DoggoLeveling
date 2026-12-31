@@ -108,6 +108,22 @@ namespace DoggoLeveling
         internal virtual bool OldTitan(out Vector3 at) { at = Vector3.zero; return false; }
     }
 
+    /// <summary>Deep Caverns. Doggo Maps from 1.85.0 on puts these in when it starts; an older one does not know them, and then they stay empty and the menu does not offer it.
+    /// They are not in MapsApi, because a new Doggo Maps must also start with a DoggoLeveling that is older than this.</summary>
+    internal static class DeepCaves
+    {
+        internal static Func<int> Which;                         // 0 off, 1 on: in a server the host's choice
+        internal static Action<int> Choose;
+        internal static Func<string> Status;
+        internal static Func<bool> Stands;                       // is it there now
+        internal static bool Can => Which != null && Choose != null && Status != null && Stands != null;
+        internal static bool On => Can && Which() == 1;
+        internal static bool Here => Can && Stands();
+        internal static void Set(bool on) { if (Can) Choose(on ? 1 : 0); else Maps.Need(); }
+        internal static string Say() => Can ? Status() : Maps.Here ? "This needs a newer Doggo Maps." : Maps.Missing;
+        internal static void Clear() { Which = null; Choose = null; Status = null; Stands = null; }
+    }
+
     internal static class Maps
     {
         /// <summary>The oldest Doggo Maps that this version can work with.</summary>
@@ -136,7 +152,7 @@ namespace DoggoLeveling
             return true;
         }
         /// <summary>It could not start after all.</summary>
-        internal static void Fail(Exception e) { MapsApi.Now = new MapsApi(); Version = ""; from = null; AoQShared.Safe.Log?.LogError("Doggo Maps could not start: " + e); }
+        internal static void Fail(Exception e) { MapsApi.Now = new MapsApi(); DeepCaves.Clear(); Version = ""; from = null; AoQShared.Safe.Log?.LogError("Doggo Maps could not start: " + e); }
 
         /// <summary>A file inside this mod, or inside Doggo Maps.</summary>
         internal static Stream Open(string name) => typeof(Maps).Assembly.GetManifestResourceStream(name) ?? from?.GetManifestResourceStream(name);
@@ -149,7 +165,7 @@ namespace DoggoLeveling
             if (!PhotonNetwork.InRoom) { told = ""; return; }
             string room = PhotonNetwork.CurrentRoom.Name;
             if (told == room) return;
-            foreach (var k in new[] { "dgForest", "dgCamp", "dgUtgard", "dgTown" })
+            foreach (var k in new[] { "dgForest", "dgCamp", "dgUtgard", "dgTown", "dgCave" })
                 if (Link.Room(k) is int n && n > 0) { told = room; Plugin.Say("This server uses Doggo Maps and you don't have it, so your map looks different. " + Updater.MapsStatus(), true); return; }
         }
     }

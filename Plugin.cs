@@ -39,6 +39,7 @@ namespace DoggoLeveling
             try { FairPlay.Init(h, this); }          // before anything that can help you kill
             catch (Exception e) { FairPlay.BlockAll(e.Message); }
             Try("sounds", Sfx.Init);
+            Try("bosses in single player", () => Solo.Setup(h));
             Try("movement", Moves.Init);
             Progress.Init(h);
             Boomerang.Init();
@@ -170,6 +171,7 @@ namespace DoggoLeveling
         private void LateUpdate()
         {
             try { Titans.Late(); } catch (Exception e) { Safe.WarnOnce("crazy", "Super Abnormals: " + e); }
+            try { Spears.Late(); } catch (Exception e) { Safe.WarnOnce("spears3", "spears: " + e); }
             try { Link.TellAll(); } catch (Exception e) { Safe.WarnOnce("tellall", "telling the others: " + e); }
             try { Lists.Tick(); } catch (Exception e) { Safe.WarnOnce("lists", "what is here: " + e); }
         }

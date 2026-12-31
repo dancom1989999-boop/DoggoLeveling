@@ -58,8 +58,8 @@ namespace DoggoLeveling
         /// <summary>"key|name|kind" of everything that can be bought and worn.</summary>
         public static string[] ItemList() => Items.ConvertAll(i => i.Key + "|" + i.Name + "|" + i.Kind).ToArray();
 
-        /// <summary>The keys of the capes that are only given as a reward.</summary>
-        public static string[] RewardList() { var l = new System.Collections.Generic.List<string>(); foreach (var c in Wear.Capes) if (c.Price == 0) l.Add(c.Key); return l.ToArray(); }
+        /// <summary>The keys of the capes and handles that are only given as a reward.</summary>
+        public static string[] RewardList() { var l = new System.Collections.Generic.List<string>(); foreach (var c in Wear.Capes) if (c.Price == 0) l.Add(c.Key); foreach (var s in Skins.All) if (s.Reward) l.Add("own_" + s.Id); return l.ToArray(); }
 
         /// <summary>"id|name|group" of every perk.</summary>
         public static string[] PerkList() => Array.ConvertAll(Perks.All, p => p.Id + "|" + p.Name + "|" + p.Group);

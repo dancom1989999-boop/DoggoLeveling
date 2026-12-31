@@ -307,21 +307,36 @@ namespace DoggoLeveling
 
         // ---- hard versions, two at once, and all of them against the clock ----
 
-        private const string HardKey = "dgHardB";
+        private const string HardKey = "dgHardM";
         private static readonly int[] order = { 0, 2, 8, 3, 5, 6, 4, 9, 7 };       // the Mountain Titan needs one of the game's titans, so it is not in it
         private static int rush = -1;
         private static bool rushSeen, pair, second;
         private static float rushFrom, nextBoss;
 
         internal static bool Rushing => rush >= 0;
-        internal static bool Hard => PhotonNetwork.InRoom && Link.Room(HardKey) is int n && n == 1;
-
-        internal static void SetHard(bool on)
+        /// <summary>Which bosses are the hard ones here: a bit for each. The host's choice, it stays for the next server too.</summary>
+        internal static bool HardOf(int which) => which >= 0 && which < 31 && ((PhotonNetwork.InRoom && !Solo.On ? Link.Room(HardKey) is int n ? n : 0 : Progress.Get("set_hardb")) & 1 << which) != 0;
+        internal static void SetHard(int which, bool on)
         {
-            if (!Games.Host || !PhotonNetwork.InRoom) { Plugin.Say(Games.Not("do that"), true); return; }
-            if (Here) { Plugin.Say("Not while there is a boss", true); return; }
-            PhotonNetwork.CurrentRoom.SetCustomProperties(new ExitGames.Client.Photon.Hashtable { { HardKey, on ? 1 : 0 } });
-            Plugin.Say(on ? "Hard bosses: twice the health, faster, and more than twice the reward" : "Normal bosses");
+            if (PhotonNetwork.InRoom && !Games.Host) { Plugin.Say(Games.Not("do that"), true); return; }
+            var list = new bool[Records.Stats.Length]; WhoIsHere(list);
+            if (which < 0 || which >= list.Length || list[which] || rush >= 0) { Plugin.Say("Not while he is here. Send him away first", true); return; }
+            int n = Progress.Get("set_hardb"); n = on ? n | 1 << which : n & ~(1 << which);
+            Progress.Put("set_hardb", n); nextHard = 0f; HardTick();
+            Plugin.Say(OwnMenu.BossName(which) + (on ? ": hard. More health, new attacks or faster, and twice the reward" : ": normal"));
+        }
+        private static float nextHard; private static readonly bool[] hereNow = new bool[17];
+        /// <summary>The host tells the server what he has chosen.</summary>
+        internal static void HardTick()
+        {
+            if (Time.time < nextHard && nextHard < Time.time + 5f) return;
+            nextHard = Time.time + 2f;
+            if (!Games.Host || Solo.On || rush >= 0) return;
+            int n = Progress.Get("set_hardb"), was = Link.Room(HardKey) is int is_ ? is_ : 0;
+            WhoIsHere(hereNow);
+            for (int i = 0; i < hereNow.Length; i++) if (hereNow[i]) n = n & ~(1 << i) | was & 1 << i;      // who is here stays as he is
+            if (n == was) return;
+            PhotonNetwork.CurrentRoom.SetCustomProperties(new ExitGames.Client.Photon.Hashtable { { HardKey, n } });
         }
 
         /// <summary>One from Beasts.cs, and the Frost Titan with it.</summary>
@@ -366,7 +381,7 @@ namespace DoggoLeveling
             int best = Progress.Get("rush_best");
             bool record = best == 0 || seconds < best;
             if (record) Progress.Put("rush_best", seconds);
-            Plugin.Show($"Boss rush in {seconds / 60}:{seconds % 60:00}! {(record ? "Your best time. " : "")}{Progress.Give(Hard ? Worth.Rush * 2 : Worth.Rush)}");
+            Plugin.Show($"Boss rush in {seconds / 60}:{seconds % 60:00}! {(record ? "Your best time. " : "")}{Progress.Give(Worth.Rush)}");
         }
 
         private static void RushTick()
@@ -393,6 +408,7 @@ namespace DoggoLeveling
         internal static void Summon(int which)
         {
             var pm = PlayerManager.instance;
+            if (!PhotonNetwork.InRoom && Solo.Can) { Solo.Call(which); return; }
             if (!Games.Host) { Plugin.Say(Games.Not("summon it"), true); return; }
             if (which >= BeastTitan && Kit.Many > 0 && Taken(which) && !Alone) { Plugin.Say("He is here already", true); return; }
             if (which >= BeastTitan ? Alone && !(second || pair) : on || Mountain.Here || Rebels.Here || Kit.Many > 0 || Beasts.Here && !second) { Plugin.Say("There is a boss here already", true); return; }
@@ -429,7 +445,7 @@ namespace DoggoLeveling
             way.y = 0f;
             yaw = way.sqrMagnitude > 1f ? Quaternion.LookRotation(way).eulerAngles.y : 0f;
             if (which == 1) { Mountain.Summon(pos, yaw); return; }
-            strength = Size();
+            strength = Size(0);
             regrown = false;
             lastKind = -1;
             for (int i = 0; i < health.Length; i++) health[i] = Most(i);
@@ -468,13 +484,10 @@ namespace DoggoLeveling
         private static void Do(int move) { act = move; actAt = Time.time; actCues = 0; }
         private static int actCues;
 
-        /// <summary>Its health: +75% for every other player here who can fight it.</summary>
-        internal static float Size()
-        {
-            int players = 0;
-            foreach (var p in PhotonNetwork.PlayerList) if (Sees(p)) players++;
-            return (1f + 0.75f * Mathf.Max(0, players - 1)) * (Hard ? 2f : 1f) * (rush >= 0 ? 0.4f : pair ? 0.7f : 1f);
-        }
+        /// <summary>For so many players this server is made. Alone in single player: 1.</summary>
+        internal static int Slots => !PhotonNetwork.InRoom ? 1 : PhotonNetwork.CurrentRoom.MaxPlayers == 0 ? 10 : Mathf.Clamp(PhotonNetwork.CurrentRoom.MaxPlayers, 1, 20);
+        /// <summary>Its health: more for every place in the server, as the game's own bosses have it. A server for one: 0.6, for four 1.8, for ten 4.2 of what stands in its file.</summary>
+        internal static float Size(int which) => (0.6f + 0.4f * (Slots - 1)) * (HardOf(which) ? 2f : 1f) * (rush >= 0 ? 0.4f : pair ? 0.7f : 1f);
 
         internal static bool Sees(PunPlayer p) => Link.Has(p);
 
@@ -651,6 +664,7 @@ namespace DoggoLeveling
             var c = o.AddComponent<CapsuleCollider>();
             c.radius = radius;
             c.height = height;
+            Own(o, on);
         }
 
         /// <summary>The same between two points of a part, however it lies.</summary>
@@ -663,6 +677,13 @@ namespace DoggoLeveling
             var c = o.AddComponent<CapsuleCollider>();
             c.radius = radius;
             c.height = (b - a).magnitude + radius * 2f;
+            Own(o, on);
+        }
+        /// <summary>A body of its own for this part. The game ties a hook to the body that it hits (RaycastHit.transform): with only one for the whole boss your hook did not go along with his arm.</summary>
+        private static void Own(GameObject o, Transform on)
+        {
+            if (on.GetComponentInParent<Rigidbody>() == null) return;      // a tree: it stands still
+            var b = o.AddComponent<Rigidbody>(); b.isKinematic = true; b.useGravity = false;
         }
 
         /// <summary>Part of the boss, so thunder spears explode on it.</summary>
@@ -695,7 +716,7 @@ namespace DoggoLeveling
                 nextTarget = Time.time + 0.4f;
                 target = -1;
                 crowded = false;
-                float size = Size();
+                float size = Size(0);
                 if (Mathf.Abs(size - strength) > 0.01f)          // someone came or left
                 {
                     for (int i = 0; i < health.Length; i++) if (health[i] > 0) health[i] = Mathf.Max(1, Mathf.RoundToInt(health[i] * size / strength));
@@ -718,7 +739,7 @@ namespace DoggoLeveling
                 float far = way.magnitude;
                 bool busy = attack >= 0, slowly = attack == Snowball || attack == Rain || attack == Beam;
                 if ((!busy || slowly) && far > 12f) { var next = Ways.Corner(2, pos, aim) - pos; next.y = 0f; if (next.sqrMagnitude > 1f) way = next; way = Quaternion.Euler(0f, Ways.Steer(2, pos, pos + way), 0f) * Vector3.forward; }      // the game's own way there, and around what stands in it
-                if (far > 1f && attack != Leap) yaw = Mathf.MoveTowardsAngle(yaw, Quaternion.LookRotation(way).eulerAngles.y, Titans.BossTurn * dt);
+                if (far > 1f && attack != Leap) yaw = Mathf.MoveTowardsAngle(yaw, Quaternion.LookRotation(way).eulerAngles.y, Titans.BossTurn(HardOf(0)) * dt);
                 if ((!busy || slowly) && far > 9f)
                 {
                     walking = true;
@@ -826,6 +847,7 @@ namespace DoggoLeveling
 
         internal static void Tick()
         {
+            Solo.Tick(); HardTick();
             float dt = Mathf.Min(Time.deltaTime, 0.1f);
             if (dt <= 0f || styles == null) return;
             Effects(dt);

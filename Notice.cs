@@ -32,7 +32,7 @@ namespace DoggoLeveling
         }
 
         // Without the tips only results come: levels, rewards, who won, that something is locked, and in a game what its players have to know.
-        private static readonly string[] results = { "Level ", "level ", "beaten", " won", "won ", "cleared", "Your best", "New best", "best time", "award", "STRIKE", "gave you", "coins", "You are out", "You got ", "got you", "locked", "don't count", "admin", "Welcome back", "The time is over", "has left", "are off until", "work again", "quest done", "brought you here", "could not" };
+        private static readonly string[] results = { "Level ", "level ", "beaten", " won", "won ", "cleared", "Your best", "New best", "best time", "award", "STRIKE", "gave you", "coins", "You are out", "You got ", "got you", "locked", "don't count", "admin", "Welcome back", "The time is over", "has left", "are off until", "work again", "quest done", "brought you here", "could not", "Wave ", "The horde" };
         private static bool InGame => Games.Running || Games.On != null || Gym.Inside || Races.Racing;
         internal static bool Wanted(string s) => Tutorial == null || Tutorial.Value || digits.Replace(s, "").Length == 0 || InGame && !Frost.Here || Any(s, results);
 

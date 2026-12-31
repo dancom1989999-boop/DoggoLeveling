@@ -73,6 +73,17 @@ namespace DoggoLeveling
             }
         }
 
+        /// <summary>The counts of the bosses go back to 0: titles you have stay yours, and what you did for today's quests still counts.</summary>
+        internal static void BeforeBossReset()
+        {
+            for (int i = 1; i < Looks[Title].Length; i++) if (Have(Title, i)) Progress.Put("own_title_" + Looks[Title][i].Id, 1);
+            for (int i = 0; i < Quests; i++)
+            {
+                QuestFresh(i);
+                if (QuestAt(i).Stat == "all_bosses") Progress.Put("q_from" + i, Progress.Get("q_from" + i) - Progress.Get("all_bosses"));
+            }
+        }
+
         // ---- the skill tree ----
 
         internal const int Fight = 0, Life = 1, Coins = 2, Nodes = 5;
@@ -145,7 +156,7 @@ namespace DoggoLeveling
         };
         private static readonly string[] ownKey = { "own_hat_", "own_trail_", "own_effect_", "" }, wearKey = { "wear_hat", "wear_trail", "wear_effect", "wear_title" };
 
-        internal static bool Have(int kind, int i) { var l = Looks[kind][i]; return i == 0 || (l.Stat != null ? Progress.Get(l.Stat) >= l.Goal : Progress.Get(ownKey[kind] + l.Id) == 1); }
+        internal static bool Have(int kind, int i) { var l = Looks[kind][i]; return i == 0 || (l.Stat != null ? Progress.Get(l.Stat) >= l.Goal || Progress.Get("own_title_" + l.Id) == 1 : Progress.Get(ownKey[kind] + l.Id) == 1); }
         internal static int Worn(int kind) { int i = Progress.Get(wearKey[kind]); return i > 0 && i < Looks[kind].Length && Have(kind, i) ? i : 0; }
 
         internal static void Use(int kind, int i)

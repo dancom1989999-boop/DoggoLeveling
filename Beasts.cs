@@ -609,7 +609,7 @@ namespace DoggoLeveling
             home = where;
             var away = new Vector3(where.x - caller.x, 0f, where.z - caller.z);
             away = away.magnitude > 2f ? away.normalized : Vector3.forward;
-            strength = Frost.Size();
+            strength = Frost.Size(Beasts.Now + 2);
             for (int i = 0; i < 5; i++) { health[i] = Most(i); had[i] = true; }
             helped.Clear();
             raged = false;
@@ -717,7 +717,7 @@ namespace DoggoLeveling
             if (now > nextTarget)
             {
                 nextTarget = now + 1.5f;
-                float near = 1e9f, crowd = Frost.Size();
+                float near = 1e9f, crowd = Frost.Size(Beasts.Now + 2);
                 target = -1;
                 foreach (var kv in Games.Places())
                 {
@@ -742,9 +742,9 @@ namespace DoggoLeveling
             }
             else if (target >= 0 && Games.HeadOf(target, out var seen)) { has = true; T = seen; }
             var O = new Vector3(home.x + Mathf.Cos(orbit) * 42f, home.y + 30f + Mathf.Sin(orbit * 2f) * 4f, home.z + Mathf.Sin(orbit) * 42f);
-            float d = Flat(T, pos), speed = (raged ? 1.35f : 1f) * (Frost.Hard ? 1.2f : 1f);
+            float d = Flat(T, pos), speed = (raged ? 1.35f : 1f) * (Frost.HardOf(Beasts.Now + 2) ? 1.2f : 1f);
             if (now > nextGround) { nextGround = now + 0.2f; gy = FloorAt(pos, Like == Roc || act == Arrive ? home.y : gy); }
-            if (act >= 0 && t > ActLength(act)) { lastAct = act; act = -1; nextAttack = now + (raged ? 1f : 2.2f) * (Frost.Hard ? 0.6f : 1f); from = pos; }
+            if (act >= 0 && t > ActLength(act)) { lastAct = act; act = -1; nextAttack = now + (raged ? 1f : 2.2f) * (Frost.HardOf(Beasts.Now + 2) ? 0.6f : 1f); from = pos; }
             if (Like == Roc) orbit += (raged ? 0.5f : 0.35f) * dt;
             int a = act, pick = -1;
             float r = UnityEngine.Random.value;
@@ -1408,7 +1408,7 @@ namespace DoggoLeveling
             if (!whirls)                                         // like a normal titan, so you can get to its side and its back
             {
                 bool free = act == Arrive || kind == Wyrm || kind == Jack && (act == JFelled || act == JBurn) || Like == Roc && act >= 0;      // these don't turn after you
-                float most = free ? 400f : Titans.BossTurn;
+                float most = free ? 400f : Titans.BossTurn(Frost.HardOf(Beasts.Now + 2));
                 facing += Mathf.Clamp(Mathf.DeltaAngle(facing, yaw) * (1f - Mathf.Exp(-8f * dt)), -most * dt, most * dt);
             }
             moved = Mathf.Lerp(moved, Vector3.Distance(shown, before) / Mathf.Max(dt, 0.001f), 6f * dt);

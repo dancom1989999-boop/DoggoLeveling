@@ -131,6 +131,7 @@ namespace DoggoLeveling
             {
                 if (kind == "dungeon") PutRoom(1); else if (kind == "zombies" || kind == "castle") PutRoom(0); else if (kind == "hall") PutRoom(offRoom >= 1 && offRoom <= 3 ? offRoom : 1);      // the sport that was asked for a moment ago: the room itself does not know it yet
                 Vector3 p = Inside ? place : pm.player.transform.position + Vector3.up * High;
+                if (!Inside && DeepCaves.Here) p.y = 300f;       // above the highest cave, and below where the game takes you back
                 if (PhotonNetwork.InRoom) PhotonNetwork.CurrentRoom.SetCustomProperties(new Hashtable { { PlaceKey, p }, { KindKey, kind } }); else { offline = p; offlineKind = kind; }
                 red = blue = 0;
                 if (PhotonNetwork.InRoom) Link.Announce(kind == "paint" || kind == "fort" ? $"The {NameOf(kind)} is open! Menu: Play, Go in" : kind == "flags" ? "The flag arena is open! Menu: Play, Go in"

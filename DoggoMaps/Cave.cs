@@ -1,0 +1,463 @@
+// Crystal Caverns, both kinds of it: the new look of the two halls (rock with depth, moss, wet stone, crystals of many colours that light the rock beside them, water,
+// mist, rays and drops), for you alone; and Deep Caverns, which the host switches: the same map with many more caves around it, five halls, a deep shaft, a rift,
+// tunnels, bridges and ledges, joined to the old halls by ten openings and two chimneys. All of it lies in one file, made by quest/tools/cave. The light is painted on
+// the corners, so there is no lamp that costs time. What you can't see from the room you are in is not drawn. The same as cave.inc of the Quest version.
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using AoQShared;
+using BepInEx.Configuration;
+using Photon.Pun;
+using UnityEngine;
+using UnityEngine.AI;
+using Object = UnityEngine.Object;
+
+namespace DoggoLeveling
+{
+    internal static class Cave
+    {
+        private const string RoomKey = "dgCave";
+        private static readonly string[] pics = { "cave_rock", "cave_floor", "cave_gem", "cave_water", "cave_brick", "cave_planks", "cave_air" };
+        private const int Gem = 2, Water = 3, AirMat = 6;
+        private sealed class Piece
+        {
+            internal int Which, Mat, Vn, Tn, At; internal bool Hard, Sides; internal Vector3 Mid; internal float Fine, Size;      // Which: 0 both, 1 only the look, 2 only Deep Caverns
+            internal Task<Made> Making; internal Task Baking; internal GameObject Go; internal Mesh Mesh; internal Renderer Draw; internal bool Ready;
+        }
+        private sealed class Made { internal Vector3[] V; internal Vector2[] Uv; internal Color32[] C; internal int[] T; }
+        private sealed class Plan { internal byte[] Raw; internal Piece[] Pieces; internal int Words, SeeAt, TableAt; internal Vector3 Low; internal float Room; internal int X, Y, Z, Nx, Ny, Nz, CanAt; internal Vector3 At; internal float Step; internal Vector4[] Fills; internal float[][] Steps; }
+
+        private static ConfigEntry<bool> wanted;
+        private static Plan plan;                                // read once, kept for the next time
+        private static Task<Plan> reading;
+        private static readonly Material[] mats = new Material[7];
+        private static readonly List<Material> sums = new List<Material>();
+        private static readonly List<Object> mine = new List<Object>();
+        private static readonly List<Renderer> hidden = new List<Renderer>();
+        private static readonly List<GameObject> fills = new List<GameObject>();
+        private static Collider wall;
+        private static Terrain field;
+        private static GameObject drops;
+        private static int up, says = -1, room = -1, matAt;      // up: 0 nothing, 1 the look, 2 Deep Caverns
+        private static bool shown, lit;
+        private static float next, nextRoom, nextLook, began, lostAt;
+        private static string level = "", problem = "";
+        private static Vector3 good;
+        private static Color fogWas, lightWas;
+        private static float mistWas;
+        private static readonly Color Fog = new Color(0.030f, 0.062f, 0.095f), Light = new Color(0.46f, 0.55f, 0.70f);
+        private const float Mist = 0.0026f;
+
+        internal static void Init() => wanted = Plugin.Cfg.Bind("Maps", "DeepCaverns", false, "Crystal Caverns with many more caves: halls, tunnels, a deep shaft, bridges. In a server the host decides.");
+        private static bool Map => Plugin.Map.Contains("CrystalCaves");
+        internal static int Which => PhotonNetwork.InRoom ? Mathf.Clamp(says, 0, 1) : wanted != null && wanted.Value ? 1 : 0;
+        internal static bool Deep => Which == 1;
+        /// <summary>Does it stand now, with all you stand on.</summary>
+        internal static bool Here => up == 2 && shown;
+        internal static bool Up => up > 0;
+        private static int Want => !Map ? 0 : Deep ? 2 : Town.CaveLook() ? 1 : 0;
+        internal static string Status() => problem != "" ? problem : !Deep ? Forest.Mine ? "Deep Caverns are off." : "Deep Caverns are off. Only the host of this server can switch them." : Here ? "Deep Caverns are open." : Map ? "Being built.." : "Deep Caverns are on. You see them on the map Crystal Caverns.";
+        internal static string LookStatus() => problem != "" ? problem : Deep ? "Deep Caverns bring the new look with them." : !Town.CaveLook() ? "The map is as it always was." : up == 1 ? shown ? "You see it now." : "Being painted.." : "You see it on that map.";
+        internal static void Set(int to)
+        {
+            if (!Forest.Mine) { Plugin.Say("Only the host can switch the map. You can use the new look", true); return; }
+            wanted.Value = to > 0;
+            if (PhotonNetwork.InRoom) { Tell(to); says = to; }
+            next = 0f; problem = "";
+            Plugin.Say(to > 0 ? "Deep Caverns: on" + (Map ? "" : ". Go to the map Crystal Caverns to see them") : "Deep Caverns: off");
+        }
+        internal static void Again() { next = 0f; problem = ""; }
+        private static void Tell(int yes) => PhotonNetwork.CurrentRoom.SetCustomProperties(new ExitGames.Client.Photon.Hashtable { { RoomKey, yes } });
+        private static void Ask()
+        {
+            if (Time.unscaledTime < nextRoom) return;
+            nextRoom = Time.unscaledTime + 0.5f;
+            says = PhotonNetwork.InRoom && Link.Room(RoomKey) is int n ? n : -1;
+            if (says < 0 && PhotonNetwork.InRoom && PhotonNetwork.IsMasterClient && wanted.Value) { says = 1; Tell(1); }      // a new server, and the host has it on
+        }
+
+        // ---- the file ----
+
+        private static Plan Read(byte[] pak)
+        {
+            var packed = new byte[pak.Length - 4];
+            Buffer.BlockCopy(pak, 4, packed, 0, packed.Length);
+            var raw = Inflater.All(packed, BitConverter.ToInt32(pak, 0));
+            int at = 4;
+            int I() { at += 4; return BitConverter.ToInt32(raw, at - 4); }
+            float F() { at += 4; return BitConverter.ToSingle(raw, at - 4); }
+            if (raw[0] != 'C' || raw[3] != '1') throw new Exception("this is another file");
+            int many = I(), rooms = I();
+            var p = new Plan { Raw = raw, Pieces = new Piece[many], Words = I(), Fills = new Vector4[I()], Steps = new float[I()][] };
+            I(); I();
+            p.Low = new Vector3(F(), F(), F()); p.Room = F(); p.X = I(); p.Y = I(); p.Z = I(); I();
+            p.At = new Vector3(F(), F(), F()); p.Step = F(); p.Nx = I(); p.Ny = I(); p.Nz = I(); I();
+            for (int i = 0; i < many; i++)
+            {
+                p.Pieces[i] = new Piece { Which = raw[at], Mat = raw[at + 1], Hard = raw[at + 2] == 1, Sides = raw[at + 3] == 1 };
+                at += 4;
+                var q = p.Pieces[i];
+                q.Mid = new Vector3(F(), F(), F()); q.Fine = F(); q.Size = F(); q.Vn = I(); q.Tn = I();
+            }
+            for (int i = 0; i < p.Fills.Length; i++) p.Fills[i] = new Vector4(F(), F(), F(), F());
+            for (int i = 0; i < p.Steps.Length; i++) p.Steps[i] = new[] { F(), F(), F(), F(), F(), F(), F() };
+            p.SeeAt = at; at += rooms * p.Words * 4;
+            p.TableAt = at; at += p.X * p.Y * p.Z * 2;
+            p.CanAt = at; at += (p.Nx * p.Ny * p.Nz + 7) / 8;
+            foreach (var q in p.Pieces) { q.At = at; at += q.Vn * (q.Sides ? 10 : 13) + q.Tn * 6; }
+            if (at != raw.Length) throw new Exception("the file is not whole");
+            return p;
+        }
+
+        /// <summary>All the numbers of a piece. Runs beside the game. Every number is how far it is from the one before; the picture lies on rock from one of three sides.</summary>
+        private static Made Make(Plan p, Piece q)
+        {
+            int n = q.Vn, tn = q.Tn * 3, at = q.At;
+            var d = p.Raw;
+            var o = new Made { V = new Vector3[n], Uv = new Vector2[n], C = new Color32[n], T = new int[tn] };
+            short x = 0, y = 0, z = 0;
+            for (int i = 0; i < n; i++)
+            {
+                x += (short)(d[at + i] | d[at + 3 * n + i] << 8); y += (short)(d[at + n + i] | d[at + 4 * n + i] << 8); z += (short)(d[at + 2 * n + i] | d[at + 5 * n + i] << 8);
+                o.V[i] = new Vector3(x / q.Fine, y / q.Fine, z / q.Fine);
+            }
+            at += 6 * n;
+            if (q.Sides)
+            {
+                for (int i = 0; i < n; i++) { var w = (o.V[i] + q.Mid) / q.Size; int a = d[at + i]; o.Uv[i] = a == 0 ? new Vector2(w.z, w.y) : a == 1 ? new Vector2(w.x, w.z) : new Vector2(w.x, w.y); }
+                at += n;
+            }
+            else
+            {
+                float s = q.Mat == AirMat ? 16384f : 1024f;
+                x = y = 0;
+                for (int i = 0; i < n; i++) { x += (short)(d[at + i] | d[at + 2 * n + i] << 8); y += (short)(d[at + n + i] | d[at + 3 * n + i] << 8); o.Uv[i] = new Vector2(x / s, y / s); }
+                at += 4 * n;
+            }
+            byte r = 0, g = 0, b = 0;
+            for (int i = 0; i < n; i++) { r += d[at + i]; g += d[at + n + i]; b += d[at + 2 * n + i]; o.C[i] = new Color32(r, g, b, 255); }
+            at += 3 * n;
+            for (int i = 0, newest = 0; i < tn; i++) { int id = newest - (d[at + i] | d[at + tn + i] << 8); if (id == newest) newest++; o.T[i] = id; }      // how far behind the newest corner
+            return o;
+        }
+
+        private static void Build(Piece q, Made o)
+        {
+            q.Go = new GameObject("DoggoLeveling_Cave") { hideFlags = HideFlags.DontSave };
+            q.Go.transform.position = q.Mid;
+            q.Mesh = new Mesh { name = "DoggoLeveling_Cave", vertices = o.V, uv = o.Uv, colors32 = o.C, triangles = o.T };
+            q.Mesh.RecalculateBounds();
+            q.Go.AddComponent<MeshFilter>().sharedMesh = q.Mesh;
+            q.Draw = q.Go.AddComponent<MeshRenderer>();
+            q.Draw.sharedMaterial = mats[q.Mat];
+            q.Draw.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            q.Draw.receiveShadows = false;
+            q.Draw.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
+            q.Draw.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
+            q.Draw.enabled = false;                              // all of them at once, when the last one is there
+            if (!q.Hard) { q.Mesh.UploadMeshData(true); q.Ready = true; return; }
+            int id = q.Mesh.GetInstanceID();
+            q.Baking = Task.Run(() => Physics.BakeMesh(id, false));      // the slow part of something to stand on, also beside the game
+        }
+        private static void Harden(Piece q)
+        {
+            q.Baking = null;
+            var go = new GameObject("DoggoLeveling_CaveSolid") { hideFlags = HideFlags.DontSave };      // on a thing of its own, as in TownMap
+            go.transform.SetParent(q.Go.transform, false);
+            go.AddComponent<MeshCollider>().sharedMesh = q.Mesh;
+            q.Ready = true;
+        }
+        private static void Drop(Piece q)
+        {
+            if (q.Go != null) Object.Destroy(q.Go);
+            if (q.Mesh != null) Object.Destroy(q.Mesh);
+            q.Go = null; q.Mesh = null; q.Draw = null; q.Making = null; q.Baking = null; q.Ready = false;
+        }
+
+        // ---- the pictures ----
+
+        private static bool Coat(int i)
+        {
+            string pic = pics[i];
+            if (Preload.Busy(pic)) return false;
+            var t = Preload.Take(pic, false);
+            if (t == null)
+            {
+                var b = Forest.Bytes(pic + ".jpg");
+                t = new Texture2D(2, 2, TextureFormat.RGB24, true);
+                if (b == null || !t.LoadImage(b, false)) throw new Exception("the picture " + pic + " is missing");
+                t.Compress(true);
+                Preload.Keep(pic, t, false);
+                t.Apply(false, true);
+            }
+            t.name = "DoggoLeveling_" + pic; t.wrapMode = TextureWrapMode.Repeat; t.anisoLevel = i < 2 ? 6 : 2;
+            mine.Add(t);
+            var sum = Forest.Solid("Cave", t, Color.white, true, i == AirMat ? 3000 : 2000, null);
+            if (sum == null)                                 // no material that knows corners: then only the picture
+            {
+                var plain = Shader.Find(i == AirMat ? "Legacy Shaders/Particles/Additive" : "Unlit/Texture");
+                if (plain == null && i != AirMat) throw new Exception("this version of the game has no material for it");
+                mats[i] = plain == null ? null : new Material(plain) { name = "DoggoLeveling_Cave", mainTexture = t };
+                if (mats[i] != null) mine.Add(mats[i]);
+                return true;
+            }
+            sums.Add(sum);
+            if (i == AirMat) { mats[i] = sum; return true; }
+            var go = new GameObject("DoggoLeveling_Cave");
+            var r = go.AddComponent<MeshRenderer>();
+            Forest.Layers(r, sum, true);
+            mats[i] = r.sharedMaterial;
+            Object.Destroy(go);
+            return true;
+        }
+
+        // ---- the game's own things that ours stand for ----
+
+        private static void Hide(string name) { var go = GameObject.Find(name); var r = go != null ? go.GetComponent<Renderer>() : null; if (r != null && r.enabled) { hidden.Add(r); r.enabled = false; } }
+        private static void Show()
+        {
+            shown = true;
+            Hide("Walls"); Hide("Columns1"); Hide("Columns2");
+            field = Terrain.activeTerrain;
+            if (field != null) field.enabled = false;            // still there to stand on
+            if (up == 2)
+            {
+                var go = GameObject.Find("Walls");
+                wall = go != null ? go.GetComponent<Collider>() : null;
+                if (wall != null) wall.enabled = false;          // now the openings are open
+                Stations();
+                Titans();
+            }
+            fogWas = RenderSettings.fogColor; lightWas = RenderSettings.ambientLight; mistWas = RenderSettings.fogDensity; lit = true;
+            RenderSettings.fogColor = Fog; RenderSettings.ambientLight = Light; RenderSettings.fogDensity = Mist;
+            Rain();
+            room = -1; nextLook = 0f;
+        }
+
+        /// <summary>The same box as the game's, unseen: what you see is a stand of ours, in the file.</summary>
+        private static void Stations()
+        {
+            var from = GameObject.Find("Refills/Box-Refill");
+            if (from == null) return;
+            foreach (var f in plan.Fills)
+            {
+                var o = Object.Instantiate(from, new Vector3(f.x, f.y + 0.9f, f.z), from.transform.rotation);
+                foreach (var r in o.GetComponentsInChildren<Renderer>(true)) r.enabled = false;
+                foreach (Transform k in o.transform) k.gameObject.SetActive(false);
+                o.transform.localScale = Vector3.one * 18f;
+                fills.Add(o);
+            }
+        }
+
+        /// <summary>Drops that fall from the ceiling around you: one thin shape that slides down, and begins again after 40 metres, where it looks the same.</summary>
+        private static void Rain()
+        {
+            if (mats[AirMat] == null) return;
+            var v = new List<Vector3>(); var uv = new List<Vector2>(); var c = new List<Color32>(); var t = new List<int>();
+            var rnd = new System.Random(4);
+            for (int i = 0; i < 44; i++)
+            {
+                float x = (float)rnd.NextDouble() * 48f - 24f, z = (float)rnd.NextDouble() * 48f - 24f, y = (float)rnd.NextDouble() * 40f, w = i * 1.7f;
+                var s = new Vector3(Mathf.Cos(w), 0f, Mathf.Sin(w)) * 0.018f;
+                for (int k = 0; k < 4; k++)
+                {
+                    int a = v.Count;
+                    var p = new Vector3(x, y + k / 2 * 40f - 20f, z);
+                    v.Add(p - s); v.Add(p + s); v.Add(p + s + Vector3.up * 0.75f); v.Add(p - s + Vector3.up * 0.75f);
+                    uv.Add(new Vector2(0.1f, 0.1f)); uv.Add(new Vector2(0.4f, 0.1f)); uv.Add(new Vector2(0.4f, 0.9f)); uv.Add(new Vector2(0.1f, 0.9f));
+                    for (int m = 0; m < 4; m++) c.Add(new Color32(60, 78, 90, 255));
+                    t.AddRange(k % 2 == 0 ? new[] { a, a + 1, a + 2, a, a + 2, a + 3 } : new[] { a, a + 2, a + 1, a, a + 3, a + 2 });
+                }
+            }
+            var mesh = new Mesh { name = "DoggoLeveling_Drops", vertices = v.ToArray(), uv = uv.ToArray(), colors32 = c.ToArray(), triangles = t.ToArray() };
+            mesh.bounds = new Bounds(Vector3.zero, new Vector3(50f, 90f, 50f));
+            mine.Add(mesh);
+            drops = Forest.Look("DoggoLeveling_Drops", null, mesh, mats[AirMat]);
+        }
+
+        // ---- the ways of titans (only the host's game leads them): the game's own stay, ours are worked out for the ground of the new caves, with a step from the one to the other at every opening ----
+
+        private static readonly List<NavMeshData> ways = new List<NavMeshData>();
+        private static readonly List<NavMeshDataInstance> laid = new List<NavMeshDataInstance>();
+        private static readonly List<NavMeshLinkInstance> steps = new List<NavMeshLinkInstance>();
+        private static List<NavMeshBuildSource> sources;
+        private static AsyncOperation digging;
+        private static int dug;
+        private static void Titans()
+        {
+            try
+            {
+                sources = new List<NavMeshBuildSource>();
+                foreach (var q in plan.Pieces) if (q.Which == 2 && q.Hard && q.Mesh != null) sources.Add(new NavMeshBuildSource { shape = NavMeshBuildSourceShape.Mesh, sourceObject = q.Mesh, transform = Matrix4x4.TRS(q.Mid, Quaternion.identity, Vector3.one), area = 0 });
+                for (int i = 0; i < NavMesh.GetSettingsCount(); i++) ways.Add(new NavMeshData(NavMesh.GetSettingsByIndex(i).agentTypeID));
+                dug = 0;
+                DigNext();
+            }
+            catch (Exception e) { sources = null; digging = null; Safe.WarnOnce("caveways", "Deep Caverns: titans stay in the old halls: " + e.Message); }
+        }
+        private static void DigNext()
+        {
+            if (dug >= ways.Count) { digging = null; sources = null; Join(); return; }
+            var how = NavMesh.GetSettingsByIndex(dug);
+            how.agentRadius = Mathf.Max(how.agentRadius, 2.6f); how.agentHeight = Mathf.Max(how.agentHeight, 8f); how.agentClimb = Mathf.Max(how.agentClimb, 1.4f);
+            digging = NavMeshBuilder.UpdateNavMeshDataAsync(ways[dug], how, sources, new Bounds(new Vector3(0f, 19f, 273f), new Vector3(1190f, 44f, 1260f)));
+            dug++;
+        }
+        private static void Join()
+        {
+            for (int i = 0; i < ways.Count; i++)
+            {
+                laid.Add(NavMesh.AddNavMeshData(ways[i]));
+                int kind = NavMesh.GetSettingsByIndex(i).agentTypeID;
+                foreach (var s in plan.Steps) steps.Add(NavMesh.AddLink(new NavMeshLinkData { startPosition = new Vector3(s[0], s[1], s[2]), endPosition = new Vector3(s[3], s[4], s[5]), width = s[6], costModifier = -1f, bidirectional = true, area = 0, agentTypeID = kind }));
+            }
+        }
+        private static void WaysDown()
+        {
+            if (digging != null) foreach (var w in ways) if (w != null) NavMeshBuilder.Cancel(w);
+            foreach (var s in steps) s.Remove();
+            foreach (var l in laid) l.Remove();
+            foreach (var w in ways) if (w != null) Object.Destroy(w);
+            digging = null; sources = null; steps.Clear(); laid.Clear(); ways.Clear();
+        }
+
+        // ---- every tick ----
+
+        private static void Down()
+        {
+            if (up == 0) return;
+            bool here = wall != null || hidden.Count > 0 && hidden[0] != null;      // not when another level is there already
+            WaysDown();
+            if (wall != null) wall.enabled = true;
+            foreach (var r in hidden) if (r != null) r.enabled = true;
+            if (field != null) field.enabled = true;
+            if (lit && here) { RenderSettings.fogColor = fogWas; RenderSettings.ambientLight = lightWas; RenderSettings.fogDensity = mistWas; }
+            if (here && up == 2 && shown) Home();
+            foreach (var o in fills) if (o != null) Object.Destroy(o);
+            if (drops != null) Object.Destroy(drops);
+            if (plan != null) foreach (var q in plan.Pieces) Drop(q);
+            foreach (var s in sums) Forest.Drop(s);
+            foreach (var o in mine) if (o != null) Object.Destroy(o);
+            sums.Clear(); mine.Clear(); hidden.Clear(); fills.Clear(); Array.Clear(mats, 0, mats.Length);
+            wall = null; field = null; drops = null; up = 0; shown = lit = false; matAt = 0; room = -1; lostAt = 0f;
+        }
+
+        private static int RoomAt(Vector3 p)
+        {
+            int x = Mathf.FloorToInt((p.x - plan.Low.x) / plan.Room), y = Mathf.FloorToInt((p.y - plan.Low.y) / plan.Room), z = Mathf.FloorToInt((p.z - plan.Low.z) / plan.Room);
+            if (x < 0 || y < 0 || z < 0 || x >= plan.X || y >= plan.Y || z >= plan.Z) return -1;
+            int i = plan.TableAt + ((x * plan.Y + y) * plan.Z + z) * 2, r = plan.Raw[i] | plan.Raw[i + 1] << 8;
+            return r == 0xffff ? -1 : r;
+        }
+        /// <summary>Is there any cave at all at this place.</summary>
+        private static bool CanBe(Vector3 p)
+        {
+            int x = Mathf.FloorToInt((p.x - plan.At.x) / plan.Step), y = Mathf.FloorToInt((p.y - plan.At.y) / plan.Step), z = Mathf.FloorToInt((p.z - plan.At.z) / plan.Step);
+            if (x < 0 || y < 0 || z < 0 || x >= plan.Nx || y >= plan.Ny || z >= plan.Nz) return false;
+            int i = (x * plan.Ny + y) * plan.Nz + z;
+            return (plan.Raw[plan.CanAt + i / 8] >> (i & 7) & 1) != 0;
+        }
+        private static void Look(Vector3 eye)
+        {
+            int r = RoomAt(eye);
+            if (r < 0 && room >= 0 || r == room && r >= 0) return;
+            room = r;
+            for (int i = 0; i < plan.Pieces.Length; i++)
+            {
+                var q = plan.Pieces[i];
+                if (q.Draw == null) continue;
+                bool see = r < 0 || (plan.Raw[plan.SeeAt + r * plan.Words * 4 + i / 8] >> (i & 7) & 1) != 0;
+                if (q.Draw.enabled != see) q.Draw.enabled = see;
+            }
+        }
+        private static bool InHalls(Vector3 p) => p.y > -1f && p.y < 112f && (new Vector2(p.x + 1f, p.z + 27f).magnitude < 252f || new Vector2(p.x, p.z - 596f).magnitude < 252f || Mathf.Abs(p.x) < 19f && p.z > 200f && p.z < 340f);
+        /// <summary>The new caves close: whoever is in them stands at the start again.</summary>
+        private static void Home()
+        {
+            var pm = PlayerManager.instance;
+            var s = GameObject.Find("PlayerSpawn");
+            if (pm != null && pm.player != null && s != null && !Gym.Inside && !InHalls(pm.player.transform.position) && pm.player.transform.position.y < 250f) Admin.Place(s.transform.position, true);
+        }
+
+        internal static void Tick()
+        {
+            if (wanted == null) return;
+            Ask();
+            if (level != Plugin.Map) { level = Plugin.Map; Down(); problem = ""; next = Time.unscaledTime + 0.2f; began = Time.unscaledTime; }
+            if (digging != null && digging.isDone) { try { DigNext(); } catch (Exception e) { digging = null; Safe.WarnOnce("caveways", "Deep Caverns: titans stay in the old halls: " + e.Message); } }
+            if (shown && hidden.Count > 0 && hidden[0] == null) { Down(); next = Time.unscaledTime + 0.5f; began = Time.unscaledTime; }      // the same level was loaded once more
+            var pm = PlayerManager.instance;
+            if (shown && pm != null && pm.player != null) Stay(pm);
+            if (Time.unscaledTime < next) return;
+            int want = Want;
+            if (up > 0 && want != up) { Down(); began = Time.unscaledTime; }
+            if (want == 0)
+            {
+                bool soon = !Map && !PhotonNetwork.InRoom ? Deep || Town.CaveLook() : false;
+                if (soon && plan == null && reading == null && Plugin.Map == "Menu") Get();
+                next = Time.unscaledTime + 0.4f;
+                return;
+            }
+            if (problem != "" || pm == null || pm.player == null) return;
+            try { Work(want, pm.player.transform.position); }
+            catch (Exception e) { Safe.WarnOnce("cave", "Crystal Caverns: " + e); Down(); problem = "It could not be built here: " + e.Message; }
+        }
+        private static void Get() => reading = Task.Run(() => { var b = Forest.Bytes("cave.pak"); if (b == null) throw new Exception("cave.pak is missing"); return Read(b); });
+
+        private static void Work(int want, Vector3 me)
+        {
+            next = 0f;
+            if (shown) { next = Time.unscaledTime + 0.4f; return; }
+            if (up == 0) { up = want; Preload.Ask(pics); }
+            if (plan == null)
+            {
+                if (reading == null) Get();
+                if (!reading.IsCompleted) return;
+                if (reading.IsFaulted) throw reading.Exception.InnerException;
+                plan = reading.Result; reading = null;
+            }
+            if (matAt < pics.Length) { if (Coat(matAt)) matAt++; return; }
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            int most = Time.unscaledTime - began < 12f ? 12 : 4, busy = 0, left = 0;
+            foreach (var q in plan.Pieces)
+            {
+                if (q.Which != 0 && q.Which != up || q.Ready) continue;
+                left++;
+                bool time = clock.ElapsedMilliseconds < most;
+                if (q.Baking != null) { if (q.Baking.IsCompleted && time) Harden(q); else busy++; continue; }
+                if (q.Making != null)
+                {
+                    if (!q.Making.IsCompleted || !time) { busy++; continue; }
+                    var made = q.Making;
+                    q.Making = null;
+                    if (made.IsFaulted) throw made.Exception.InnerException;
+                    Build(q, made.Result);
+                    continue;
+                }
+                if (busy >= 10) continue;
+                var p = plan; var it = q;
+                q.Making = Task.Run(() => Make(p, it));
+                busy++;
+            }
+            if (left == 0) Show();
+        }
+
+        /// <summary>What is seen from here, the water, the drops, and a way back for whoever is where nobody can be.</summary>
+        private static void Stay(PlayerManager pm)
+        {
+            Vector3 me = pm.player.transform.position, eye = pm.centerEyeAnchor != null ? pm.centerEyeAnchor.transform.position : me;
+            float t = Time.time;
+            if (mats[Water] != null) mats[Water].mainTextureOffset = new Vector2(Mathf.Repeat(t * 0.013f, 1f), Mathf.Repeat(t * 0.008f, 1f));
+            if (drops != null) drops.transform.position = new Vector3(Mathf.Round(me.x / 12f) * 12f, Mathf.Round(me.y / 40f) * 40f + 20f - Mathf.Repeat(t * 15f, 40f), Mathf.Round(me.z / 12f) * 12f);
+            if (Time.unscaledTime < nextLook) return;
+            nextLook = Time.unscaledTime + 0.06f;
+            Look(eye);
+            if (up != 2) return;
+            if (Gym.Inside || me.y > 250f) { lostAt = 0f; return; }
+            if (me.y > -1f && CanBe(me + Vector3.up)) { lostAt = 0f; if (Physics.Raycast(me + Vector3.up * 0.3f, Vector3.down, 3f, ~0, QueryTriggerInteraction.Ignore)) good = me; return; }
+            if (lostAt == 0f) { lostAt = Time.unscaledTime; return; }
+            if (Time.unscaledTime - lostAt < 1.5f || good == Vector3.zero) return;
+            if (Admin.Place(good + Vector3.up * 0.5f, true) == null) lostAt = 0f;
+        }
+    }
+}

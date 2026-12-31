@@ -169,7 +169,7 @@ namespace DoggoLeveling
         private static Mon Spawn(int type, float x, float z)
         {
             if (mons.Count >= Most) return null;
-            float tier = IsBoss(type) ? Mathf.Min((1f + 0.6f * (crowd - 1)) * (1f + 0.08f * (room - 3)), 8f) : Mathf.Min(1f + (type == Zombie ? 0.12f : 0.08f) * (room - 1), 2.6f);
+            float tier = Waves.Health(Mode, room, crowd, IsBoss(type));
             int hp = Mathf.RoundToInt(HealthOf[type] * tier * (hard == 0 ? 0.7f : hard == 2 ? 1.6f : 1f));
             var m = new Mon { Id = nextId++, Type = type, Hp = hp, Max = hp, X = x, Z = z, Yaw = 180f, Next = Time.time + 1.5f + UnityEngine.Random.Range(0f, 0.6f) };
             mons.Add(m);
@@ -188,10 +188,11 @@ namespace DoggoLeveling
                 if (Fight) Gym.GoTo(Gym.Spot(0, Me % 10));       // a new room: back to the door
             }
             bool boss = BossRoom(n);
-            toSpawn = how != 0 ? Mathf.Min(5 + 2 * n + (how == 1 ? 3 : 2) * (crowd - 1), 40) : Mathf.Min(boss ? 1 + crowd + n / 6 : 4 + n + 2 * (crowd - 1), 22);
+            toSpawn = Waves.Count(how, n, crowd, boss);
+            string news = Waves.News(how, n);
             nextSpawn = Time.time + 4f;
             if (boss) Spawn(BossOf(n), how == 1 ? 21f : 0f, how == 1 ? -13f : 14f);
-            Link.Announce(how != 0 ? boss ? $"Wave {n}, and the {NameOf[BossOf(n)]} comes too!" : $"Wave {n}!" : boss ? $"Room {n}: the {NameOf[BossOf(n)]} is waiting for you!" : n % 5 == 1 && n > 1 ? $"Room {n}. Welcome to {Rooms.Name(n)}!" : $"Room {n}. They are coming!");
+            Link.Announce(how != 0 ? boss ? $"Wave {n}, and the {NameOf[BossOf(n)]} comes too!" : news.Length > 0 ? $"Wave {n}: {news}!" : $"Wave {n}!" : boss ? $"Room {n}: the {NameOf[BossOf(n)]} is waiting for you!" : n % 5 == 1 && n > 1 ? $"Room {n}. Welcome to {Rooms.Name(n)}!" : $"Room {n}. They are coming!");
             Send(true);
         }
 
@@ -347,11 +348,12 @@ namespace DoggoLeveling
                 m.Dot = now + 0.5f;
                 Damage(m.Id, (now < m.Burn ? 45 : 0) + (now < m.Poison ? 30 : 0), Quietly);
             }
-            if (toSpawn > 0 && now > nextSpawn && mons.Count < (how == 0 ? Mathf.Min((BossRoom(room) ? 3 : 4) + crowd, 10) : Mathf.Min((BossRoom(room) ? 5 : 6) + crowd + (how == 1 ? room / 3 : 0), 13)))
+            if (toSpawn > 0 && now > nextSpawn && mons.Count < Waves.AtOnce(how, room, crowd, BossRoom(room)))
             {
                 int g = UnityEngine.Random.Range(0, 5);
                 float r = UnityEngine.Random.value;
-                nextSpawn = now + 1.1f;
+                nextSpawn = now + Waves.Gap(how, room);
+                int kind = Waves.Kind(how, room, r, Goblin, Skeleton, Slime, Mage, Zombie);
                 toSpawn--;
                 if (how == 1)                            // only where someone can get to them
                 {
@@ -363,9 +365,9 @@ namespace DoggoLeveling
                         if (part == 0 || (doors >> (part - 1) & 1) == 1 || (doors & 4) != 0 && (doors & 3) != 0) break;
                         from = 0;
                     }
-                    Spawn(Zombie, Graves[from, 0] + UnityEngine.Random.Range(-0.8f, 0.8f), Graves[from, 1] + UnityEngine.Random.Range(-0.8f, 0.8f));
+                    Spawn(kind, Graves[from, 0] + UnityEngine.Random.Range(-0.8f, 0.8f), Graves[from, 1] + UnityEngine.Random.Range(-0.8f, 0.8f));
                 }
-                else Spawn(room >= 4 && r < 0.14f ? Mage : room >= 2 && r < 0.34f ? Slime : room >= 2 && r < 0.6f ? Skeleton : Goblin, Gates[g, 0] + UnityEngine.Random.Range(-1f, 1f), Gates[g, 1] + UnityEngine.Random.Range(-0.5f, 0.5f));
+                else Spawn(kind, Gates[g, 0] + UnityEngine.Random.Range(-1f, 1f), Gates[g, 1] + UnityEngine.Random.Range(-0.5f, 0.5f));
             }
             if (toSpawn == 0 && mons.Count == 0)
             {
@@ -385,7 +387,8 @@ namespace DoggoLeveling
             }
             int busy = 0;
             foreach (var one in mons) if (!IsBoss(one.Type) && one.State != 0 && now - one.Struck < 1f) busy++;
-            bool may = busy < 1 + crowd;                 // not all of them at the same time
+            bool may = busy < Waves.Together(how, room, crowd);
+            float rest = Waves.Rest(how, room), quick = Waves.Quick(how, room);                 // not all of them at the same time
             var obs = Gym.Obstacles;
             for (int i = 0; i < mons.Count; i++)
             {
@@ -411,7 +414,7 @@ namespace DoggoLeveling
                     {
                         m.Next = now + 3.8f; m.State = 1; m.Until = now + 1f;
                         Attack(m, 14, me, new Vector3(0f, 0f, -11f));
-                        hearts -= IsBoss(m.Type) ? 3 : 1;
+                        hearts -= Waves.GemLoss(room, IsBoss(m.Type));
                         Send(true);
                     }
                 }
@@ -421,19 +424,19 @@ namespace DoggoLeveling
                     bool ready = now > m.Next;
                     if (m.Type == Zombie)                // slow at first. Later ones run
                     {
-                        speed = d < 1.4f ? 0f : Mathf.Min(1.5f + 0.13f * room + (m.Id % 5 == 0 ? 1.6f : 0f) + m.Id % 3 * 0.25f, 5f);
-                        if (d < 1.8f && ready && may) { m.Next = now + 1.8f; m.State = 1; m.Until = now + 0.9f; Attack(m, 0, me, me + way); may = false; }
+                        speed = d < 1.4f ? 0f : Waves.ZombieSpeed(room, m.Id);
+                        if (d < 1.8f && ready && may) { m.Next = now + 0.9f + 0.9f * rest; m.State = 1; m.Until = now + 0.9f; Attack(m, 0, me, me + way); may = false; }
                     }
                     else if (m.Type == Goblin)
                     {
                         speed = d < 1.5f ? 0f : Mathf.Min(4.4f + 0.1f * room, 6.2f);
-                        if (d < 1.9f && ready && may) { m.Next = now + 1.9f; m.State = 1; m.Until = now + 0.9f; Attack(m, 0, me, me + way); may = false; }
+                        if (d < 1.9f && ready && may) { m.Next = now + 0.9f + rest; m.State = 1; m.Until = now + 0.9f; Attack(m, 0, me, me + way); may = false; }
                         else if (d < 3f && !may) speed = 0f;
                     }
                     else if (m.Type == Skeleton)
                     {
                         speed = d > 13f ? 3f : d < 6f ? -2.5f : 0f;
-                        if (ready && d < 20f && now > nextShot) { nextShot = now + 0.7f; m.Next = now + 3.2f + UnityEngine.Random.value; m.State = 1; m.Until = now + 0.6f; Attack(m, 1, me + Vector3.up * 1.5f, face); }
+                        if (ready && d < 20f && now > nextShot) { nextShot = now + 0.7f * rest; m.Next = now + 0.6f + (2.6f + UnityEngine.Random.value) * rest; m.State = 1; m.Until = now + 0.6f; Attack(m, 1, me + Vector3.up * 1.5f, face); }
                     }
                     else if (m.Type == Slime || m.Type == Slimelet)      // it hops, and jumps at you
                     {
@@ -441,7 +444,7 @@ namespace DoggoLeveling
                         if (d < 6f && ready && may)
                         {
                             float far = Mathf.Min(d, 5f);
-                            m.Next = now + 3f; m.State = 2; m.Until = now + 0.75f; m.Gx = wx; m.Gz = wz; m.Run = far / 0.75f;
+                            m.Next = now + 0.8f + 2.2f * rest; m.State = 2; m.Until = now + 0.75f; m.Gx = wx; m.Gz = wz; m.Run = far / 0.75f;
                             Attack(m, 6, me, me + way * far);
                             may = false;
                         }
@@ -457,7 +460,7 @@ namespace DoggoLeveling
                             Attack(m, 9, me, to);
                             m.X = to.x; m.Z = to.z;
                         }
-                        else if (ready && d < 22f && now > nextShot) { nextShot = now + 0.7f; m.Next = now + 4f + UnityEngine.Random.value; m.State = 1; m.Until = now + 1f; Attack(m, 7, me, you); }
+                        else if (ready && d < 22f && now > nextShot) { nextShot = now + 0.7f * rest; m.Next = now + 1f + (3f + UnityEngine.Random.value) * rest; m.State = 1; m.Until = now + 1f; Attack(m, 7, me, you); }
                     }
                     else if (m.Type == Chief)
                     {
@@ -510,6 +513,7 @@ namespace DoggoLeveling
                         }
                     }
                 }
+                if (m.Type != Zombie && m.Type != Goblin && m.State != 2) speed *= quick;
                 speed *= hard == 0 ? 0.88f : hard == 2 ? 1.12f : 1f;
                 if (now < m.Slow) speed *= 0.5f;
                 float oldX = m.X, oldZ = m.Z;
@@ -576,6 +580,7 @@ namespace DoggoLeveling
             float now = Time.time;
             if (now < mySafe || !Fight || seenPhase != 0) return;
             if (Arms.Block(from)) { mySafe = now + 0.5f; return; }
+            hurt += Waves.Hurts(Mode, seenRoom, seenHard);
             myHealth -= hurt;
             mySafe = now + 1.2f;
             Sfx.Me("ko", 0.7f);

@@ -45,7 +45,7 @@ namespace DoggoLeveling
                 Safe.Patch(h, Safe.Method(t, "OnTriggerEnter"), prefix: Safe.Hook(me, nameof(SwordPrefix)));
         }
 
-        internal static void Clear() { forced.Clear(); toSize.Clear(); toPlace.Clear(); placeUntil.Clear(); bosses.Clear(); leaving.Clear(); Only = null; }
+        internal static void Clear() { forced.Clear(); toSize.Clear(); toPace.Clear(); toPlace.Clear(); placeUntil.Clear(); bosses.Clear(); leaving.Clear(); Only = null; }
 
         // ---- the game's own spawner ----
 
@@ -111,6 +111,11 @@ namespace DoggoLeveling
             if (size > 0f) { toSize.Add(new KeyValuePair<GameObject, float>(go, size)); sizeAt = Time.time + 1f; }
             return go;
         }
+
+        private static readonly List<KeyValuePair<GameObject, float>> toPace = new List<KeyValuePair<GameObject, float>>();
+        private static float paceAt;
+        /// <summary>This one walks and runs so many times as fast. The host moves the titans, so everybody sees it.</summary>
+        internal static void Quicker(GameObject go, float by) { if (go == null || by <= 1.001f) return; toPace.Add(new KeyValuePair<GameObject, float>(go, by)); paceAt = Time.time + 1f; }
 
         /// <summary>A titan the game makes always starts at one of the game's own places. This one is brought to ours as soon as it can walk.</summary>
         internal static GameObject MakeAt(string kind, float size, Vector3 at)
@@ -283,6 +288,11 @@ namespace DoggoLeveling
             {
                 foreach (var kv in toSize) SetSize(kv.Key, kv.Value);
                 toSize.Clear();
+            }
+            if (toPace.Count > 0 && Time.time > paceAt)              // after the game has rolled its own speed for it
+            {
+                foreach (var kv in toPace) { var t = kv.Key != null ? Titan(kv.Key) : null; if (t != null) Titans.Quicker(t, kv.Value); }
+                toPace.Clear();
             }
             foreach (var g in new List<GameObject>(bosses.Keys))
                 if (g != null && Time.time > bosses[g]) { bosses[g] = float.MaxValue; Dismiss(g); }

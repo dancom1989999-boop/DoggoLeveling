@@ -319,7 +319,7 @@ namespace DoggoLeveling
         {
             BossThere();
             if (Kit.Many > 0 && Decide) Words("The Beast, Attack, Jaw and Colossal Titan can be here together. Choose one more and call it.");
-            if (!BossHere && !Games.Host) Words(!PhotonNetwork.InRoom ? "Bosses come in a server. Host one first, it can be a private one." : "Only the host can call a boss.");
+            if (!BossHere && !Games.Host && !Solo.Can) Words(!PhotonNetwork.InRoom ? "Go to a map first." : "Only the host can call a boss.");
             int c = LastBoss, won = Progress.Get(OwnMenu.BossStat(c));
             Tiles(5, 226f);
             for (int i = 0; i < Bosses; i++)
@@ -330,7 +330,7 @@ namespace DoggoLeveling
             }
             // what you have chosen, on the right side
             string time = won > 0 ? Records.Line(c) : "";
-            About(P.BOSS_FROST + c, OwnMenu.BossName(c), N(Worth.BossOf(c) * (Frost.Hard ? 2 : 1)) + " coins and XP, " + Records.LimitOf(c) / 60 + " minutes." + (time.Length > 0 ? "\n" + In(Gold, "Your best: ") + time : ""));
+            About(P.BOSS_FROST + c, OwnMenu.BossName(c), N(Worth.BossOf(c) * (Frost.HardOf(c) ? 2 : 1)) + " coins and XP, " + Records.LimitOf(c) / 60 + " minutes.\n" + OwnMenu.HardText(c) + (time.Length > 0 ? "\n" + In(Gold, "Your best: ") + time : ""));
             Beside();
             bool here = Along(c);
             Tiles(here && Decide ? 2 : 1);
@@ -344,7 +344,10 @@ namespace DoggoLeveling
                 Tiles(1);
             }
             if (c == Beasts.Jack + 2) To("His third phase", () => Beasts.Third = (Beasts.Third + 1) % Beasts.ThirdModes.Length).Face(P.I_TREE).Shows(Beasts.ThirdModes[Mathf.Clamp(Beasts.Third, 0, Beasts.ThirdModes.Length - 1)]);
-            To("Hard version", () => Frost.SetHard(!Frost.Hard)).Face(P.I_FIRE).Turned(Frost.Hard);
+            Tiles(2);
+            To("Normal", () => Frost.SetHard(c, false)).Face(P.I_SWORDS).Turned(!Frost.HardOf(c));
+            To("Hard", () => Frost.SetHard(c, true)).Face(P.I_FIRE).Turned(Frost.HardOf(c));
+            Tiles(1);
             int f = Array.IndexOf(flareOf, c);
             if (f >= 0) To(Flares.Titles[f], () => Flares.Tick(f, !Flares.Ticked(f))).Face(P.I_AIM).Turned(Flares.Ticked(f));
             else if (c >= 2) To("Call it with the Frost Titan", () => Frost.SummonPair(c)).Face(P.I_PEOPLE);
@@ -410,7 +413,7 @@ namespace DoggoLeveling
             One(TrainingAt, "Training: Foxwood Camp", P.MAP_CAMP, Forest.Camp.Up ? "On" : Forest.Camp.Choice() > 0 ? "On, go to that map" : Forest.Camp.LookOnly() ? "Better look" : "Off", "A camp in the woods around the field: barracks, stables, a smithy, and frames to swing through.");
             One(UtgardAt, "Utgard", P.MAP_UTGARD, Forest.Utgard.Choice() > 0 ? Forest.Utgard.Sizes[Mathf.Clamp(Forest.Utgard.Choice(), 0, 2)] : Forest.Utgard.LookOnly() ? "Better look" : "Off", "The old keep with new stone, or Greywatch: a much bigger fortress in its place.");
             One(TownAt, "Shiganshina", P.MAP_TOWN, TownMap.Wanted ? "The new one" : TownMap.OldWanted ? "The old one" : Town.Look() ? "Better look" : "Off", "New houses, gates, churches, towers and bridges. Or the old map of AoQ 0.3.");
-            One(CavernAt, "Crystal Caverns", P.MAP_CAVE, Town.CaveLook() ? "On" : "Off", "236 new crystals, and dark rock with fine blue veins.");
+            One(CavernAt, "Crystal Caverns", P.MAP_CAVE, DeepCaves.On ? "Deep Caverns" : Town.CaveLook() ? "On" : "Off", "Glowing crystals in many colours, or Deep Caverns with many more caves.");
             Tiles(1);
             About(P.I_MAPS, "Maps", "Maps of the game, made better.\n\nOnly the host of a server can switch a whole map, and everyone with the mod sees it. The better look you can always use for yourself.");
         }
@@ -466,8 +469,9 @@ namespace DoggoLeveling
         }
         private static void CavernPage()
         {
-            To("The new crystals", () => Town.SetCaveLook(!Town.CaveLook())).Face(P.I_GEM).Turned(Town.CaveLook()).Under(Some(Town.CaveStatus()));
-            About(P.MAP_CAVE, "Crystal Caverns", "236 crystals with smaller ones growing around them, and dark rock with fine blue veins.\n\nYou hook and hit the same pillars as always. The small crystals are only there to look at.\n\nOnly for you, on every server.");
+            To("Deep Caverns", () => DeepCaves.Set(!DeepCaves.On)).Face(P.MAP_CAVE).Turned(DeepCaves.On).Under(Some(DeepCaves.Say())).Tells("The same map with many more caves: five halls, a shaft of 220 m with ledges and bridges, a rift, and tunnels that join them all. Look for the big crystals beside the openings.\n\nPlayers without the mod don't have these caves: they see you inside the rock, and they can't follow you.\n\nTitans come into them only when a PC is the host.\n\n" + Who);
+            To("Only the new look, for me", () => Town.SetCaveLook(!Town.CaveLook())).Face(P.I_GEM).Turned(Town.CaveLook()).Under(Some(Town.CaveStatus())).Tells("The two halls you know, with new rock, moss, water, and 236 glowing crystals in many colours.\n\n" + OnlyLook);
+            About(P.MAP_CAVE, "Crystal Caverns", "You hook and hit the same pillars as always. The small crystals are only there to look at.");
         }
 
         // ---- Shop ----
@@ -488,7 +492,7 @@ namespace DoggoLeveling
             if (have) To("Use it", () => Flip(use)).Face(pic).Called(name).Turned(use.Value).Tells(text + board_); else To("Buy it", buy).Face(pic).Called(name).Price(cost).Tells(text + board_);
             if (b != null) ButtonsOf(b);
         }
-        private const string SpearText = "Press a stick in and hold the grip of the same hand for 2 seconds: that puts them on, and away again.\n\nThrow your arm forward and press <b>B</b> or <b>Y</b> to fire. The spear sticks. Pull that hand back and it explodes. It only hurts near the nape.";
+        private const string SpearText = "Press a stick in and hold the grip of the same hand for 2 seconds: that puts them on, and away again.\n\nThrow your arm forward and press <b>B</b> or <b>Y</b> to fire. The spear flies to the reticle of that hand and sticks. Pull that hand back and it explodes. It only hurts near the nape.";
         private static void WeaponPage()
         {
             LockWord();
@@ -524,6 +528,7 @@ namespace DoggoLeveling
             About(fight ? P.I_FIST : P.I_SACK, fight ? "Fight perks" : "Reward perks", fight ? "They make you faster and stronger.\n\nThe five levels of a perk open with your own level: " + $"{Worth.PerkNeeds(1)}, {Worth.PerkNeeds(2)}, {Worth.PerkNeeds(3)}, {Worth.PerkNeeds(4)} and {Worth.PerkNeeds(5)}" + ".\n\n<color=#F0A650>While these are on, your kills don't count for the leaderboard.</color> You can switch them off in Settings." : "More coins and XP.\n\nThe five levels of a perk open with your own level: " + $"{Worth.PerkNeeds(1)}, {Worth.PerkNeeds(2)}, {Worth.PerkNeeds(3)}, {Worth.PerkNeeds(4)} and {Worth.PerkNeeds(5)}" + ".\n\n<color=#F0A650>While your perks are on, your kills don't count for the leaderboard.</color> You can switch them off in Settings.");
         }
 
+        private static int PetPic(Pet p) => p.Boss != null ? Pic("boss", BossPets.Face(p), P.I_PAW) : Pic("pet", p.Id, P.I_PAW);
         private static void PetPage()
         {
             if (Pets.Show != null)
@@ -537,10 +542,10 @@ namespace DoggoLeveling
             {
                 var pet = one;
                 bool with = Pets.Mine == pet && (Pets.Show == null || Pets.Show.Value), have = Pets.Have(pet);
-                var t = To(pet.Name, () => { if (with) Pets.SendHome(); else if (have) Pets.Call(pet); else if (pet.Need > 0) Note($"You get it for {pet.Need} awards. You have {Progress.AwardsGot}"); else Pets.Buy(pet); }).Face(Pic("pet", pet.Id, P.I_PAW));
-                if (with) t.Is(S.On).Shows("with you").Doing("Press to send it home"); else if (have) t.Is(S.Mine).Doing("Press to call it"); else if (pet.Need > 0) t.Is(S.Not).Shows(pet.Need + " awards").Doing($"You get it for {pet.Need} awards"); else t.Price(pet.Price);
+                var t = To(pet.Name, () => { if (with) Pets.SendHome(); else if (have) Pets.Call(pet); else if (pet.Boss != null) Note(BossPets.How(pet)); else if (pet.Need > 0) Note($"You get it for {pet.Need} awards. You have {Progress.AwardsGot}"); else Pets.Buy(pet); }).Face(PetPic(pet));
+                if (with) t.Is(S.On).Shows("with you").Doing("Press to send it home"); else if (have) t.Is(S.Mine).Doing("Press to call it"); else if (pet.Boss != null) t.Is(S.Not).Shows($"{Mathf.Min(BossPets.Wins(pet), BossPets.Need)} of {BossPets.Need}").Doing(BossPets.How(pet)); else if (pet.Need > 0) t.Is(S.Not).Shows(pet.Need + " awards").Doing($"You get it for {pet.Need} awards"); else t.Price(pet.Price);
             }
-            About(Pets.Mine != null ? Pic("pet", Pets.Mine.Id, P.I_PAW) : P.I_PAW, "Pets", "They follow you, and everyone with this mod sees your pet where you see it.\n\nThey only look nice: they don't fight.");
+            About(Pets.Mine != null ? PetPic(Pets.Mine) : P.I_PAW, "Pets", "They follow you, and everyone with this mod sees your pet where you see it.\n\nThey only look nice: they don't fight.\n\nBeat a boss 5 times on hard and you get a small one of it.");
         }
         private static void SkinPage(bool grips)
         {
@@ -550,6 +555,7 @@ namespace DoggoLeveling
                 var s = one;
                 if (s.Grip != grips) continue;
                 bool worn = Skins.Wears(s), have = Skins.Have(s);
+                if (s.Reward && !have) continue;                 // a reward that you don't have
                 var t = To(s.Name, () => { if (worn) Skins.TakeOff(s); else if (have) Skins.Wear(s); else Skins.Buy(s); });
                 int p = Pic("skin", s.Id);
                 var c = (Color32)s.Main;
@@ -771,7 +777,7 @@ namespace DoggoLeveling
         {
             { "The menu", "Hold X to open it, hold X again to shut it. Or press both sticks in.\n\nPoint with a hand and pull the trigger. The groups are on the left, their pages at the top. To scroll, hold the trigger on an arrow of the bar, or use the right stick.\n\n<b>Does a joystick drift?</b> Switch on Stick drift in the settings: then the joysticks do nothing in the menu.\n\nPress on a boss, and everything about it is on the right side." },
             { "The flares", "Take your flare gun and press B: the colour changes. Then shoot.\n\n" + "- <color=#C08A55>Brown</color>: the Beast Titan\n- <color=#FFC83C>Golden</color>: the Attack Titan\n- <color=#3C96FF>Blue</color>: the Jaw Titan\n- <color=#FF5CA8>Pink</color>: the Colossal Titan\n- Green: sends them away\n\nOnly the host's flare calls a boss. You can leave a colour out: press on the boss, on the page Bosses." },
-            { "Thunder spears", "Buy them in the shop.\n\n<b>Put them on:</b> press a stick in and hold the grip of the same hand for 2 seconds. They hang under your handles, and your blades are away. The same again puts them away.\n\n<b>Fire:</b> throw your arm forward and press the button of that hand, B or Y. The spear sticks where it hits.\n\n<b>Explode:</b> pull that hand back. It works too when the spears are away again.\n\n<b>Only near the nape it hurts a titan.</b>" },
+            { "Thunder spears", "Buy them in the shop.\n\n<b>Put them on:</b> press a stick in and hold the grip of the same hand for 2 seconds. They hang under your handles, and your blades are away. The same again puts them away.\n\n<b>Fire:</b> throw your arm forward and press the button of that hand, B or Y. The spear flies to the reticle of that hand and sticks where it hits. If it hits nothing, it explodes by itself after 15 seconds.\n\n<b>Explode:</b> pull that hand back. It works too when the spears are away again.\n\n<b>Only near the nape it hurts a titan.</b> The crystal legs of the Attack Titan break with two spears." },
             { "The boomerang", "Buy it in the shop. The buttons for it are in the settings. It flies, cuts and comes back." },
             { "Levels and coins", "Every titan gives XP and coins, and so do bosses, games and challenges. Each new level gives coins too." },
             { "Perks", "You buy them in the shop with coins. While they are on, your kills don't count for the leaderboard. You can switch them off in the settings." },

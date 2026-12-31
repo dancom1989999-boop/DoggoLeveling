@@ -73,6 +73,8 @@ namespace DoggoLeveling
             };
         }
 
+        internal static void Quicker(Component t, float by) { var f = Of(t); for (int i = 4; i < 6; i++) if (f[i] != null) Safe.Set(t, f[i], Safe.Get(t, f[i], 5.5f) * by); }
+
         private static Transform Quarry(Component t) { var f = Of(t)[3]; return f != null ? Safe.Get<Transform>(t, f) : null; }
 
         /// <summary>Which player is it after? His own object, so it doesn't matter where the middle of that is.</summary>
@@ -255,7 +257,7 @@ namespace DoggoLeveling
         private static FieldInfo fTurn;
         private static float turn = 60f;
         /// <summary>Degrees a second. Hard bosses are quicker.</summary>
-        internal static float BossTurn => turn * (Frost.Hard ? 2.2f : 1f);
+        internal static float BossTurn(bool hard) => turn * (hard ? 2.2f : 1f);
 
         private static void TurnTick(List<Component> all)
         {

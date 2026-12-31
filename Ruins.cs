@@ -12,7 +12,7 @@ namespace DoggoLeveling
     internal static class Ruins
     {
         internal const int Tree = 1, House = 2, Other = 4, Big = 8;       // big ones (towers, the castle) can be stood on, not broken
-        private const int Down = 60;                                      // so many at once; then the oldest comes back
+        private const int Down = 400;                                     // so many at once; then the oldest comes back
 
         internal sealed class Ruin { internal GameObject Go; internal Vector3 At, Half; internal int Kind; internal float Back; }
 
@@ -98,7 +98,7 @@ namespace DoggoLeveling
             foreach (var o in all) if (o.Back > 0f) { down++; if (old == null || o.Back < old.Back) old = o; }
             if (down >= Down && old != null) old.Back = Time.time;
             t.Go.SetActive(false);
-            t.Back = Time.time + 75f;
+            t.Back = Time.time + (Colossal.Here ? 100000f : 75f);    // what he breaks stays broken while he is here
             Last = t.Kind;
             var low = new Vector3(t.At.x, t.At.y - t.Half.y + 2f, t.At.z);
             float size = Mathf.Clamp(Mathf.Max(t.Half.x, t.Half.z), 2f, 9f);
@@ -166,7 +166,7 @@ namespace DoggoLeveling
             foreach (var t in all)
             {
                 if (t.Back <= 0f) continue;
-                if (!boss && t.Back > Time.time + 8f) t.Back = Time.time + 8f;
+                if (!boss && t.Back > Time.time + 30f) t.Back = Time.time + UnityEngine.Random.Range(15f, 30f);
                 if (Time.time < t.Back || have && Edge(t, me) < 8f && me.y < t.At.y + t.Half.y + 4f || Beasts.Here && Edge(t, Beasts.At) < 14f) continue;       // not on top of someone
                 if (t.Go != null) t.Go.SetActive(true);
                 t.Back = 0f;

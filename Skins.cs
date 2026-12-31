@@ -24,13 +24,14 @@ namespace DoggoLeveling
         internal Func<float, float, Color> Paint;
         internal Texture2D Picture;
         internal bool Painted;           // a picture from the art folder, for the handle and the grip
+        internal bool Reward;            // can't be bought: the maker of the mod gives it, like some capes
         internal bool Custom => Paint != null || Painted;
     }
 
     internal static class Skins
     {
         /// <summary>The game's own, named ones, wraps and braids 500; our patterns 750; those with a whole picture 1,500.</summary>
-        internal static int Cost(Skin s) => s.Painted ? 1500 : s.Paint == null || s.Id.StartsWith("wrap_", StringComparison.Ordinal) || s.Id.StartsWith("braid_", StringComparison.Ordinal) ? 500 : 750;
+        internal static int Cost(Skin s) => s.Reward ? 0 : s.Painted ? 1500 : s.Paint == null || s.Id.StartsWith("wrap_", StringComparison.Ordinal) || s.Id.StartsWith("braid_", StringComparison.Ordinal) ? 500 : 750;
         private const string PlayerKey = "dgHandle", GripKey = "dgGrip";
         private const int PlainGrip = 8;
 
@@ -154,7 +155,7 @@ namespace DoggoLeveling
         private static readonly HashSet<string> earned = new HashSet<string>();      // by the game's achievements
 
         internal static bool Have(Skin s) => Progress.Get("own_" + s.Id) == 1 || earned.Contains(s.Id);
-        internal static int Bought { get { int c = 0; foreach (var s in All) if (Progress.Get("own_" + s.Id) == 1) c++; return c; } }
+        internal static int Bought { get { int c = 0; foreach (var s in All) if (!s.Reward && Progress.Get("own_" + s.Id) == 1) c++; return c; } }
 
         private static string Slot(Skin s) => s.Grip ? "wear_grip" : "wear_handle";
         internal static bool Wears(Skin s) => Worn(s.Grip) == s;
@@ -167,7 +168,7 @@ namespace DoggoLeveling
 
         internal static void Buy(Skin s)
         {
-            if (Have(s) || !Progress.Spend(Cost(s))) return;
+            if (Have(s) || s.Reward || !Progress.Spend(Cost(s))) return;
             Progress.Unlock("own_" + s.Id);
             Wear(s);
         }

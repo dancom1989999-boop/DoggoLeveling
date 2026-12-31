@@ -19,6 +19,7 @@ namespace DoggoLeveling
         internal string Skin;                            // a picture with a strip for each colour, instead of plain colours
         internal bool Glows;                             // its bright, warm colours shine by themselves, like lava
         internal int Price, Need;                        // need = this many awards instead of coins
+        internal string Boss;                            // a small boss (BossPets.cs): his name in the save. You get it for beating him on hard, never for coins
         internal Dictionary<char, Vector3> Pivots = new Dictionary<char, Vector3>();
         internal List<Part> Parts = new List<Part>();
     }
@@ -43,7 +44,9 @@ namespace DoggoLeveling
             if (Angle.Value < 0) Angle.Value = left.Value ? 330 : 30;       // the first time: the side it was on
             if (left.Value) left.Value = false;
             AoQMM.ModMenu.HideInAutoConfig(left);
-            All = Read(Pics.Lines("pets.txt"));
+            var l = new List<Pet>(Read(Pics.Lines("pets.txt")));
+            BossPets.AddTo(l);
+            All = l.ToArray();
         }
 
         internal static int Around => Angle.Value < 0 ? 30 : Angle.Value;
@@ -104,9 +107,9 @@ namespace DoggoLeveling
 
         // ---- shop ----
 
-        internal static bool Have(Pet p) => Progress.Get("own_pet_" + p.Id) == 1 || (p.Need > 0 && Progress.AwardsGot >= p.Need);
-        internal static int Bought { get { int c = 0; foreach (var p in All) if (Progress.Get("own_pet_" + p.Id) == 1) c++; return c; } }
-        internal static int ForSale { get { int c = 0; foreach (var p in All) if (p.Need == 0) c++; return c; } }
+        internal static bool Have(Pet p) => Progress.Get("own_pet_" + p.Id) == 1 || p.Boss != null && BossPets.Wins(p) >= BossPets.Need || (p.Need > 0 && Progress.AwardsGot >= p.Need);
+        internal static int Bought { get { int c = 0; foreach (var p in All) if (p.Boss == null && Progress.Get("own_pet_" + p.Id) == 1) c++; return c; } }
+        internal static int ForSale { get { int c = 0; foreach (var p in All) if (p.Need == 0 && p.Boss == null) c++; return c; } }
 
         internal static Pet Mine
         {
@@ -119,7 +122,7 @@ namespace DoggoLeveling
 
         internal static void Buy(Pet p)
         {
-            if (p.Need > 0 || Have(p) || !Progress.Spend(p.Price)) return;
+            if (p.Need > 0 || p.Boss != null || Have(p) || !Progress.Spend(p.Price)) return;
             Progress.Unlock("own_pet_" + p.Id);
             Call(p);
         }
@@ -146,6 +149,7 @@ namespace DoggoLeveling
         {
             internal Pet Pet;
             internal GameObject Go;
+            internal BossPets.Body Body;                 // only the small bosses
             internal NetworkAssign Owner;                // whose pet it is
             internal bool Mine;
             internal readonly Dictionary<char, Transform> Moving = new Dictionary<char, Transform>();
@@ -162,12 +166,12 @@ namespace DoggoLeveling
         private static readonly List<int> gone = new List<int>();
         private static float next;
 
-        internal static void Clear() { all.Clear(); next = 0f; }        // the objects go with the level
+        internal static void Clear() { foreach (var f in all.Values) f.Body?.Drop(); all.Clear(); next = 0f; }        // the objects go with the level
 
         /// <summary>Other graphics: all shapes and colours are made again.</summary>
         internal static void Redo()
         {
-            foreach (var f in all.Values) if (f.Go != null) Object.Destroy(f.Go);
+            foreach (var f in all.Values) { if (f.Go != null) Object.Destroy(f.Go); f.Body?.Drop(); }
             all.Clear();
             meshes.Clear();
             paint.Clear();
@@ -228,7 +232,7 @@ namespace DoggoLeveling
             if (soft != dimmed)                                // by day in Utgard a white pet would be only white
             {
                 dimmed = soft;
-                foreach (var m in paint.Values) if (m != null) foreach (var c in new[] { "_Color", "_BaseColor" }) if (m.HasProperty(c)) m.SetColor(c, soft);
+                foreach (var m in BossPets.With(paint.Values)) if (m != null) foreach (var c in new[] { "_Color", "_BaseColor" }) if (m.HasProperty(c)) m.SetColor(c, soft);
             }
             var pm = PlayerManager.instance;
             foreach (var f in all.Values)
@@ -279,6 +283,7 @@ namespace DoggoLeveling
             foreach (int k in gone)
             {
                 if (all[k].Go != null) Object.Destroy(all[k].Go);
+                all[k].Body?.Drop();
                 all.Remove(k);
             }
             foreach (var kv in want)
@@ -364,6 +369,7 @@ namespace DoggoLeveling
             float flap = Mathf.Sin(t * (f.Pet.Id == "bee" ? 55f : 11f)) * 32f;
             f.Go.transform.SetPositionAndRotation(f.Pos + Vector3.up * up * size, Quaternion.Euler(lean, f.Facing + spin, 0f));
             f.Go.transform.localScale = Vector3.one * size;
+            if (f.Body != null) { f.Body.Move(flies ? 1f : walks ? busy : 0.6f, flies ? 1.3f + Mathf.Min(f.Speed, 10f) * 0.12f : walks ? Mathf.Min(f.Pace / (0.55f * size), 2.4f) : 1f, dt, head, f.Pos); return; }
             Turn(f, 'l', 0f, 0f, flies ? -flap : -Mathf.Abs(swing) * 0.5f);
             Turn(f, 'r', 0f, 0f, flies ? flap : Mathf.Abs(swing) * 0.5f);
             Turn(f, 't', 0f, Mathf.Sin(t * (busy > 0.3f ? 6f : 11f)) * 22f, 0f);
@@ -383,8 +389,17 @@ namespace DoggoLeveling
 
         private static Follower Make(Pet pet)
         {
-            var mat = Paint(pet);
+            var mat = pet.Boss != null ? BossPets.Paint(pet) : Paint(pet);
             if (mat == null) return null;
+            if (pet.Boss != null)
+            {
+                var body = BossPets.Make(pet);
+                if (body == null) return null;
+                var one = new Follower { Pet = pet, Body = body, Go = new GameObject("DoggoLeveling_Pet_" + pet.Id) };
+                one.Go.AddComponent<MeshFilter>().sharedMesh = body.Mesh;
+                one.Go.AddComponent<MeshRenderer>().sharedMaterial = mat;
+                return one;
+            }
             var f = new Follower { Pet = pet, Go = new GameObject("DoggoLeveling_Pet_" + pet.Id) };
             foreach (char group in "blrt12")
             {

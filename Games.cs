@@ -131,7 +131,7 @@ namespace DoggoLeveling
 
         private static void Reset()
         {
-            wave = left = 0;
+            wave = left = toMake = 0;
             size = 2;
             next = waveEnds = nextEvent = nextSpawn = 0f;
             mine.Clear(); sized.Clear(); seen.Clear();
@@ -148,7 +148,7 @@ namespace DoggoLeveling
         {
             if (!PhotonNetwork.InRoom) return "You are not in a server";
             if (!Host) return "Only the host can start a game";
-            string s = waiting != null ? "Opening the map..." : running == null ? "No game running" : running == Waves ? $"Wave {wave}, {left} titans left" : running == Rush ? $"Boss {wave}"
+            string s = waiting != null ? "Opening the map..." : running == null ? "No game running" : running == Waves ? $"Wave {wave}, {left} titans left" : running == Horde ? $"The horde, wave {wave}" : running == Rush ? $"Boss {wave}"
                 : running == Sizes ? SizeNames[size] + " titans" : PlayerGame ? running == Flags || Fights(running) || running == Race || running == Bowl || running == Park ? $"{running}. {Scores()}" : $"{running}, {Mathf.Max(0f, ends - Time.time):0} s left. {Scores()}" : running;
             return eventName != null ? s + ". Event: " + eventName : s;
         }
@@ -361,8 +361,8 @@ namespace DoggoLeveling
             {
                 case Waves: WaveTick(); return;
                 case Rush: RushTick(); return;
-                case Rain:
-                case Horde: Fill(HordeSize.Value); return;
+                case Rain: Fill(HordeSize.Value); return;
+                case Horde: HordeTick(); return;
                 case Sizes: SizeTick(); return;
             }
             if (running == Flags)                        // it keeps its own time
@@ -439,29 +439,63 @@ namespace DoggoLeveling
         private static void WaveTick()
         {
             mine.RemoveAll(Spawner.Gone);
-            left = mine.Count;
+            if (wave > 0 && Time.time < waveEnds) More();
+            left = mine.Count + toMake;
             if (wave > 0 && (left > 0 || Spawner.BossCount > 0) && Time.time < waveEnds) return;
             if (wave > 0 && waveEnds > 0f)
             {
                 Link.Announce(left > 0 ? $"Wave {wave} ran out of time" : $"Wave {wave} cleared!");
                 waveEnds = 0f;
+                toMake = 0;
                 next = Time.time + 8f;
                 return;
             }
             wave++;
-            waveEnds = Time.time + 360f;
-            int count = Mathf.Min(4 + wave * 2, 40);
-            float grow = Mathf.Min(1.5f + wave * 0.15f, 5f);
-            for (int i = 0; i < count; i++)
+            int crowd = PhotonNetwork.CurrentRoom.PlayerCount;
+            toMake = DoggoLeveling.Waves.Titans(wave, crowd);
+            waveEnds = Time.time + DoggoLeveling.Waves.Time(toMake);
+            More();
+            int bosses = 0;
+            if (wave % WaveBoss.Value == 0) for (int k = Random.Range(0, 3), i = 0; i < DoggoLeveling.Waves.Bosses(wave); i++, k = (k + 1) % 3) if (Spawner.Boss(k) == null) bosses++;
+            string news = DoggoLeveling.Waves.TitanNews(wave);
+            Link.Announce($"Wave {wave}{(news.Length > 0 ? ", " + news : "")}: {left} titans{(bosses > 1 ? " and two bosses" : bosses > 0 ? " and a boss" : "")}");
+        }
+
+        private static int toMake;                       // titans of this wave that wait until there is room for them
+        /// <summary>The titans of a wave don't come all at once: never more than the headsets can take.</summary>
+        private static void More()
+        {
+            int most = DoggoLeveling.Waves.TitansAtOnce(wave, PhotonNetwork.CurrentRoom.PlayerCount);
+            for (int n = 0; toMake > 0 && mine.Count < most && n < 6; n++)
             {
                 float r = Random.value;
-                string kind = r < 0.1f + wave * 0.02f ? "Abnormal" : r > 0.88f ? "Crawler" : "Normal";
-                var g = Spawner.Make(kind, kind == "Crawler" ? 0f : Random.Range(grow, grow + 1.5f));
-                if (g != null) mine.Add(g);
+                string kind = r < DoggoLeveling.Waves.Abnormal(wave) ? "Abnormal" : r > 0.9f ? "Crawler" : "Normal";
+                float big = DoggoLeveling.Waves.Size(wave);
+                var g = Spawner.Make(kind, kind == "Crawler" ? 0f : Random.Range(big, big + 1.5f));
+                toMake--;
+                if (g == null) continue;
+                mine.Add(g);
+                Spawner.Quicker(g, DoggoLeveling.Waves.Speed(wave));
             }
-            left = mine.Count;
-            bool boss = wave % WaveBoss.Value == 0 && Spawner.Boss(Random.Range(0, 3)) == null;
-            Link.Announce(boss ? $"Wave {wave}: {left} titans and a boss" : $"Wave {wave}: {left} titans");
+            left = mine.Count + toMake;
+        }
+
+        /// <summary>The horde never ends, and every 75 seconds a harder wave of it begins.</summary>
+        private static void HordeTick()
+        {
+            int crowd = PhotonNetwork.CurrentRoom.PlayerCount;
+            if (Time.time > waveEnds)
+            {
+                wave++;
+                waveEnds = Time.time + DoggoLeveling.Waves.HordeStep;
+                string news = DoggoLeveling.Waves.TitanNews(wave);
+                Link.Announce(news.Length > 0 ? $"The horde, wave {wave}: {news}!" : "The horde is coming!");
+            }
+            if (Time.time < nextSpawn || Plugin.Alive().Count >= DoggoLeveling.Waves.HordeAtOnce(wave, crowd, HordeSize.Value)) return;
+            nextSpawn = Time.time + 0.4f;
+            float r = Random.value, big = DoggoLeveling.Waves.Size(wave);
+            string kind = r < DoggoLeveling.Waves.Abnormal(wave + 2) ? "Abnormal" : r > 0.92f ? "Crawler" : "Normal";
+            Spawner.Quicker(Spawner.Make(kind, kind == "Crawler" ? 0f : Random.Range(big, big + 1.5f)), DoggoLeveling.Waves.Speed(wave));
         }
 
         private static void Fill(int max)

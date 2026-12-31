@@ -50,7 +50,7 @@ namespace DoggoLeveling
         private static int JkNow { get { int t = health[3] >> 4; return Forest.TreeIs(t) ? t : -1; } }
         private static int JkPart => Most(Core) / 6;
         private static int JkNotch => Mathf.RoundToInt(900f * strength);
-        private static int JkNeed => Frost.Hard ? 4 : 3;
+        private static int JkNeed => Frost.HardOf(Beasts.Now + 2) ? 4 : 3;
         private static int JkLeft(int n) { int c = 0; for (int i = 0; i < n; i++) if (health[i] > 0) c++; return c; }
         private static Vector3 JkPoint(char g, float x, float y, float z) => part.TryGetValue(g, out var tr) && tr != null ? tr.TransformPoint(new Vector3(x, y, z)) : Up(shown, 12f);
         private static Vector3 JkCan(int i) => JkPoint("ABC"[i], 0f, 0f, 0f);

@@ -249,7 +249,7 @@ namespace DoggoLeveling
         private static bool Hurts => Fights || phase == Down && act == Fall && Time.time - actAt > NapeFrom;
         private static Vector3 Nape => bone[key[Neck]].TransformPoint(new Vector3(0.221f, -0.578f, -1.821f));
         private static bool Limps => (limbs & 15) != 0;              // without an arm or a leg he never stands still
-        private static float Quick => Frost.Hard ? 1.2f : 1f;
+        private static float Quick => Frost.HardOf(Frost.BeastTitan) ? 1.2f : 1f;
         private static float YawOf(Vector3 v) => Mathf.Atan2(v.x, v.z) * Mathf.Rad2Deg;
         private static Vector3 Ahead(float y) => Quaternion.Euler(0f, y, 0f) * Vector3.forward;
         private static float Flat(Vector3 a, Vector3 b) => new Vector2(a.x - b.x, a.z - b.z).magnitude;
@@ -301,7 +301,7 @@ namespace DoggoLeveling
             var stand = pm.bossSpawn != null ? pm.bossSpawn : pm.armouredSpawn;
             yaw = syaw = stand != null ? stand.eulerAngles.y : 180f;                                       // the way the game's own bosses face here, whoever called him
             Ways.Who = 0; Ways.Clear();
-            most = health = Health * Frost.Size();
+            most = health = Health * Frost.Size(Frost.BeastTitan);
             part01 = 1f; limbs = 0; left = Titans4; hunting = walking = false; target = -1; lastHurt = 0f;
             Array.Clear(worn, 0, 5);
             nextAttack = Time.time + 8f; nextWay = 0f;
@@ -418,7 +418,7 @@ namespace DoggoLeveling
         /// <summary>What was cut off grows back, slowly, each one on its own.</summary>
         private static void Regrows(float t)
         {
-            float wait = RegrowWait * (Frost.Hard ? 0.65f : 1f), takes = RegrowFor * (Frost.Hard ? 0.75f : 1f);
+            float wait = RegrowWait * (Frost.HardOf(Frost.BeastTitan) ? 0.65f : 1f), takes = RegrowFor * (Frost.HardOf(Frost.BeastTitan) ? 0.75f : 1f);
             for (int i = 0; i < 4; i++)
             {
                 if (!Cut(i)) { grow[i] = 0f; continue; }
@@ -436,7 +436,7 @@ namespace DoggoLeveling
             if (t > nextTarget)
             {
                 nextTarget = t + 1f;
-                float whole = Health * Frost.Size();
+                float whole = Health * Frost.Size(Frost.BeastTitan);
                 if (health > 0f && Mathf.Abs(whole - most) > 1f) { health = Mathf.Max(1f, health * whole / most); most = whole; soon = true; }      // someone came or left
                 foes.Clear();
                 foreach (var kv in Games.Places()) if (Frost.Sees(PhotonNetwork.CurrentRoom.GetPlayer(kv.Key)) && !Gym.Contains(kv.Value) && !(kv.Key == Me && StaticVariables.killed)) foes[kv.Key] = kv.Value;
@@ -450,7 +450,7 @@ namespace DoggoLeveling
             if (hunting) { if (far > Forgets && t > lastHurt + 10f) hunting = false; }
             else if (have && (far < SeesFar && (t - phaseAt < 6f || Vector3.Angle(Ahead(yaw), new Vector3(head.x - pos.x, 0f, head.z - pos.z)) < 90f) || t < lastHurt + 3f)) { hunting = true; nextAttack = t + Cooldown; Say(0); }
             if (Lying) return;
-            float turn = Titans.BossTurn;
+            float turn = Titans.BossTurn(Frost.HardOf(Frost.BeastTitan));
             Vector3 to;
             bool around = false;
             if (hunting && have)
@@ -521,7 +521,7 @@ namespace DoggoLeveling
             if (!known) alive = left;                    // the old host called them, and did not say which: I can only wait
             if (alive != left) { left = alive; soon = true; }
             if (left > 0 && t - calledAt < (known ? WaitsMost : 30f)) return;
-            most = Health * Frost.Size();                // whoever has joined by now counts too
+            most = Health * Frost.Size(Frost.BeastTitan);                // whoever has joined by now counts too
             part01 = Mathf.Max(0.25f, part01); health = most * part01;      // cuts into his nape while he was down count
             limbs = 0; left = 0; cover = -1;
             Array.Clear(worn, 0, 5);

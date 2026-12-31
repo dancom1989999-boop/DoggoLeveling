@@ -2,6 +2,7 @@
 // It hands over what is below, and from then on DoggoLeveling asks this mod about the maps. In here Forest, Town and TownMap are the real ones; the ones in DoggoLeveling (Maps.cs) only ask on.
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using BepInEx;
 using UnityEngine;
 
@@ -18,15 +19,24 @@ namespace DoggoLeveling
         public static bool Begin()
         {
             if (!Maps.Begin(new MapsHere(), DoggoMaps.ModInfo.Version)) return false;
-            try { Forest.Init(); Town.Init(); TownMap.Init(); Updater.CleanMaps(typeof(MapsPlugin).Assembly.Location); return true; }
+            try { Forest.Init(); Town.Init(); TownMap.Init(); Cave.Init(); Deep(); Updater.CleanMaps(typeof(MapsPlugin).Assembly.Location); return true; }
             catch (Exception e) { Maps.Fail(e); return false; }
+        }
+
+        /// <summary>Hands over Deep Caverns, by name: a DoggoLeveling before 1.95.0 does not know them, then its menu just does not offer them.</summary>
+        private static void Deep()
+        {
+            var t = typeof(MapsApi).Assembly.GetType("DoggoLeveling.DeepCaves");
+            if (t == null) return;
+            void Put(string name, object what) => t.GetField(name, BindingFlags.Static | BindingFlags.NonPublic)?.SetValue(null, what);
+            Put("Which", (Func<int>)(() => Cave.Which)); Put("Choose", (Action<int>)Cave.Set); Put("Status", (Func<string>)Cave.Status); Put("Stands", (Func<bool>)(() => Cave.Here));
         }
     }
 
     internal sealed class MapsHere : MapsApi
     {
         internal override void ForestTick() => Forest.Tick();
-        internal override void TownTick() => Town.Tick();
+        internal override void TownTick() { Cave.Tick(); Town.Tick(); }
         internal override void TownMapTick() => TownMap.Tick();
         internal override void Clear() => Forest.Clear();
         internal override void Again() => Forest.Again();
@@ -76,8 +86,8 @@ namespace DoggoLeveling
         internal override void TownSetLook(bool on) => Town.SetLook(on);
         internal override string TownStatus => Town.Status();
         internal override bool CaveLook => Town.CaveLook();
-        internal override void CaveSetLook(bool on) => Town.SetCaveLook(on);
-        internal override string CaveStatus => Town.CaveStatus();
+        internal override void CaveSetLook(bool on) { Town.SetCaveLook(on); Cave.Again(); }
+        internal override string CaveStatus => Cave.LookStatus();
         internal override bool HasWall => Town.HasWall;
         internal override void Lay(Vector3 p, Vector3 n, out Vector2 uv, out Vector4 along) => Town.Lay(p, n, out uv, out along);
         internal override Color Tint(Vector3 p, Vector3 n) => Town.Tint(p, n);

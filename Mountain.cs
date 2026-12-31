@@ -151,7 +151,7 @@ namespace DoggoLeveling
             titan = t;
             place = where;
             yaw = turn;
-            strength = Frost.Size();
+            strength = Frost.Size(1);
             for (int i = 0; i < health.Length; i++) { health[i] = Most(i); had[i] = true; }
             nextAttack = Time.time + 13f;
             nextTell = 0f;
@@ -205,7 +205,7 @@ namespace DoggoLeveling
             if (Time.time > nextSlow)
             {
                 nextSlow = Time.time + 0.4f;
-                float now = Frost.Size();
+                float now = Frost.Size(1);
                 if (Mathf.Abs(now - strength) > 0.01f)           // someone came or left
                 {
                     for (int i = 0; i < health.Length; i++) if (health[i] > 0) health[i] = Mathf.Max(1, Mathf.RoundToInt(health[i] * now / strength));
@@ -215,9 +215,9 @@ namespace DoggoLeveling
                 {
                     // Long legs, slow steps: the speed that belongs to its size and to how fast it moves its legs.
                     float speed = 5.5f * Pace * size / 2.25f;
-                    Safe.Set(titan, fWalk, speed); Safe.Set(titan, fRun, speed); Safe.Set(titan, fTurn, Titans.BossTurn);
+                    Safe.Set(titan, fWalk, speed); Safe.Set(titan, fRun, speed); Safe.Set(titan, fTurn, Titans.BossTurn(Frost.HardOf(1)));
                     if (agent.speed > 1.5f) agent.speed = speed; // 0 or 1 = it kneels, eats, or can't see
-                    if (agent.angularSpeed > 0f) agent.angularSpeed = Titans.BossTurn;
+                    if (agent.angularSpeed > 0f) agent.angularSpeed = Titans.BossTurn(Frost.HardOf(1));
                     agent.acceleration = 12f;
                 }
                 crowded = false;

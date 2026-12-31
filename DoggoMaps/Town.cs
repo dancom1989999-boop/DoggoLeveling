@@ -16,7 +16,7 @@ namespace DoggoLeveling
     {
         /// <summary>A material of the game, our picture for it, and how often it repeats (0 = as before). Kinds: more than one picture, a house gets one by its place.</summary>
         private sealed class Swap { internal string Mat, Pic; internal float Repeat; internal int Kinds = 1; internal bool Bumps; }
-        private sealed class Map { internal string Level, Name; internal Swap[] Swaps; internal string[] Ground; internal float[] Tile; internal string Shape, Crystals; internal string[] Hidden; internal Color Fog, Light; }
+        private sealed class Map { internal string Level, Name; internal Swap[] Swaps; internal string[] Ground; internal float[] Tile; internal string Shape; internal bool Cave; }
         private sealed class Was { internal Renderer R; internal Material Old, New; }
         private struct Floor { internal TerrainLayer L; internal Texture2D Pic, Bump; internal Vector2 Size; internal float Shine; }
 
@@ -24,12 +24,12 @@ namespace DoggoLeveling
         {
             new Map { Level = "Shiganshina", Name = "Shiganshina", Swaps = Houses(), Shape = "shig_wall.pak",
                 Ground = new[] { "Dirt04", "shig_dirt", "grass01", "shig_grass", "cobblestone_floor_03_diff_2k", "shig_cobble", "coast_sand_rocks_02_diff_2k", "shig_dirt", "GrassShigOuter", "shig_grass" }, Tile = new[] { 7f, 6f, 6f, 8f, 7f } },
-            new Map { Level = "CrystalCaves", Name = "Crystal Caverns", Crystals = "cave_crystals.pak", Hidden = new[] { "Columns1", "Columns2" }, Fog = new Color(0.20f, 0.36f, 0.52f), Light = new Color(0.50f, 0.60f, 0.75f), Swaps = new[]
+            new Map { Level = "CrystalCaves", Name = "Crystal Caverns", Cave = true, Swaps = new[]
                 {
-                    new Swap { Mat = "Wall", Pic = "cave_rock", Repeat = 23f, Bumps = true }, new Swap { Mat = "Floor", Pic = "cave_floor", Repeat = 6f }, new Swap { Mat = "Brick", Pic = "cave_brick", Repeat = 9f },
+                    new Swap { Mat = "Wall", Pic = "cave_rock", Repeat = 23f }, new Swap { Mat = "Floor", Pic = "cave_floor", Repeat = 6f }, new Swap { Mat = "Brick", Pic = "cave_brick", Repeat = 9f },
                     new Swap { Mat = "Trapdoor", Pic = "cave_planks", Repeat = 5f }, new Swap { Mat = "Wood", Pic = "cave_planks", Repeat = 6f },
                 },
-                Ground = new[] { "Floor", "cave_floor", "ColumnFloor001", "cave_floor" }, Tile = new[] { 15f, 15f } },
+                Ground = new string[0], Tile = new float[0] },
         };
         private static ConfigEntry<bool> look, caveLook;
         private static readonly List<Was> was = new List<Was>();
@@ -45,13 +45,8 @@ namespace DoggoLeveling
         private static string level = "", problem = "";
         private static Material wallMat, wallSum;
         private static GameObject wallGo;
-        private static readonly List<GameObject> crystals = new List<GameObject>();
-        private static readonly List<Renderer> hidden = new List<Renderer>();
         private sealed class Set { internal Renderer R; internal Material[] Old, New; }
         private static readonly List<Set> sets = new List<Set>();            // things with more than one material
-        private static Task<List<Mesh4>> crystalTask;
-        private static bool lit;
-        private static Color oldFog, oldLight;
         private static Renderer oldWall, oldGate;
         private static Task<Mesh4> wallTask;
         private sealed class Mesh4 { internal Vector3 At; internal Vector3[] V, N; internal Vector2[] Uv; internal Vector4[] T; internal Color[] C; internal int[] I; }
@@ -70,7 +65,7 @@ namespace DoggoLeveling
         internal static void Init()
         {
             look = Plugin.Cfg.Bind("Maps", "NewLook", true, "Shiganshina: our own look for everything that stands there, for you alone. Works on every server.");
-            caveLook = Plugin.Cfg.Bind("Maps", "NewCavern", true, "Crystal Caverns: every pillar is a crystal of its own, for you alone. Works on every server.");
+            caveLook = Plugin.Cfg.Bind("Maps", "NewCavern", true, "Crystal Caverns: new rock, water and glowing crystals in many colours, for you alone. Works on every server.");
         }
         internal static bool Look() => look != null && look.Value;
         internal static bool CaveLook() => caveLook != null && caveLook.Value;
@@ -80,7 +75,7 @@ namespace DoggoLeveling
         private static string Say(Map m, bool wanted) => on == m ? done ? "You see it now." : "Being painted.." : wanted && problem != "" && Here() == m ? problem : wanted ? "You see it on that map." : "The map is as it always was.";
         internal static string Status() => Say(maps[0], Look());
         internal static string CaveStatus() => Say(maps[1], CaveLook());
-        private static bool Wanted(Map m) => m == maps[1] ? CaveLook() : !TownMap.OldHere && (Look() || TownMap.Here);
+        private static bool Wanted(Map m) => m == maps[1] ? CaveLook() || Cave.Deep : !TownMap.OldHere && (Look() || TownMap.Here);
         internal static bool Up => on != null;
 
         /// <summary>Asks for all pictures of this map at once.</summary>
@@ -91,7 +86,6 @@ namespace DoggoLeveling
             foreach (var s in m.Swaps) if (s.Repeat > 0f) { l.Add(s.Pic); if (s.Bumps) l.Add(s.Pic + "_n"); } else for (int k = 0; k < s.Kinds; k++) l.Add(s.Pic + k);
             for (int i = 1; i < m.Ground.Length; i += 2) l.Add(m.Ground[i]);
             if (m.Shape != null) { l.Add("shig_wall"); if (TownMap.Here) l.Add("shig_sheet"); }
-            if (m.Crystals != null) { l.Add("cave_crystal"); l.Add("cave_glow"); }
             Preload.Ask(l);
         }
 
@@ -140,7 +134,7 @@ namespace DoggoLeveling
         /// <summary>One thing at a time, so nothing stutters. True: there is nothing left to do.</summary>
         private static bool Paint()
         {
-            if (on.Crystals != null) return Cavern();
+            if (on.Cave) return Cavern();
             if (found == null)
             {
                 found = new Dictionary<string, List<Renderer>>();
@@ -190,7 +184,7 @@ namespace DoggoLeveling
             return g > on.Ground.Length / 2 || Wall();
         }
 
-        // ---- Crystal Caverns: many things there share one shape with several materials, and every pillar becomes a crystal of its own round the same trunk ----
+        // ---- Crystal Caverns: what else stands there. Many things share one shape with several materials ----
 
         private static bool Cavern()
         {
@@ -223,57 +217,7 @@ namespace DoggoLeveling
                 }
                 return false;
             }
-            k -= on.Swaps.Length;
-            if (k < on.Ground.Length / 2) { Ground(on.Ground[k * 2], on.Ground[k * 2 + 1], on.Tile[k]); return false; }
-            if (crystalTask == null)
-            {
-                var b = Forest.Bytes(on.Crystals);
-                if (b == null || Pic("cave_crystal", false) == null) return true;
-                crystalTask = Task.Run(() => ReadCrystals(b));
-                return false;
-            }
-            if (!crystalTask.IsCompleted) return false;
-            if (crystalTask.IsFaulted) { Safe.WarnOnce("towncrystals", "the new crystals: " + crystalTask.Exception.InnerException.Message); return true; }
-            if (wallMat == null)
-            {
-                var go = GameObject.Find(on.Hidden[0]);
-                var r = go != null ? go.GetComponent<Renderer>() : null;
-                var l = r != null ? r.sharedMaterials : null;
-                if (l == null || l.Length == 0 || l[l.Length - 1] == null) return true;
-                wallMat = Coat(l[l.Length - 1], "Crystal", Pic("cave_crystal", false), null);
-                wallMat.mainTextureScale = Vector2.one;
-                var glow = Pic("cave_glow", false);
-                if (glow != null && wallMat.HasProperty("_EmissionMap")) { wallMat.SetTexture("_EmissionMap", glow); wallMat.SetColor("_EmissionColor", new Color(0.55f, 0.55f, 0.55f)); wallMat.EnableKeyword("_EMISSION"); }
-                if (wallMat.HasProperty("_Glossiness")) wallMat.SetFloat("_Glossiness", 0.7f);
-                return false;
-            }
-            var all = crystalTask.Result;
-            for (int i = 0; i < 4 && crystals.Count < all.Count; i++)
-            {
-                var m = all[crystals.Count];
-                var mesh = new Mesh { name = "DoggoLeveling_Crystals", vertices = m.V, normals = m.N, uv = m.Uv, triangles = m.I };
-                mesh.RecalculateBounds();
-                mesh.UploadMeshData(true);
-                mine.Add(mesh);
-                var go = new GameObject("DoggoLeveling_Crystals") { hideFlags = HideFlags.DontSave };
-                go.transform.position = m.At;
-                go.AddComponent<MeshFilter>().sharedMesh = mesh;
-                var r = go.AddComponent<MeshRenderer>();
-                r.sharedMaterial = wallMat;
-                r.enabled = false;                           // all of them at once, when the last one is there
-                crystals.Add(go);
-            }
-            if (crystals.Count < all.Count) return false;
-            foreach (var g in crystals) g.GetComponent<Renderer>().enabled = true;
-            foreach (var h in on.Hidden)
-            {
-                var go = GameObject.Find(h);
-                var r = go != null ? go.GetComponent<Renderer>() : null;
-                if (r != null) { hidden.Add(r); r.enabled = false; }
-            }
-            oldFog = RenderSettings.fogColor; oldLight = RenderSettings.ambientLight; lit = true;
-            RenderSettings.fogColor = on.Fog; RenderSettings.ambientLight = on.Light;
-            return true;
+            return true;                                     // the walls, the ground, the crystals and the light: Cave.cs
         }
 
         /// <summary>A copy of a material of the game with our picture and our bumps (or none).</summary>
@@ -288,33 +232,6 @@ namespace DoggoLeveling
             if (bumps == null && name != "Crystal" && m.HasProperty("_Glossiness")) { m.SetFloat("_Glossiness", 0.05f); if (m.HasProperty("_GlossMapScale")) m.SetFloat("_GlossMapScale", 0.05f); m.DisableKeyword("_SMOOTHNESS_TEXTURE_ALBEDO_CHANNEL_A"); }
             mine.Add(m);
             return m;
-        }
-
-        /// <summary>The pieces: how many, then place and corners of each, then for each x, y, z and the picture, first all low halves and then all high halves.</summary>
-        private static List<Mesh4> ReadCrystals(byte[] pak)
-        {
-            var packed = new byte[pak.Length - 4];
-            Buffer.BlockCopy(pak, 4, packed, 0, packed.Length);
-            var raw = Inflater.All(packed, BitConverter.ToInt32(pak, 0));
-            int many = BitConverter.ToInt32(raw, 0), at = 4 + many * 16;
-            var all = new List<Mesh4>();
-            for (int g = 0; g < many; g++)
-            {
-                int h = 4 + g * 16, n = BitConverter.ToInt32(raw, h + 12), half = n * 5;
-                var m = new Mesh4 { At = new Vector3(BitConverter.ToSingle(raw, h), BitConverter.ToSingle(raw, h + 4), BitConverter.ToSingle(raw, h + 8)), V = new Vector3[n], N = new Vector3[n], Uv = new Vector2[n], I = new int[n] };
-                int start = at;
-                float Get(int part, int i) => (short)(raw[start + part * n + i] | raw[start + half + part * n + i] << 8);
-                for (int i = 0; i < n; i++)
-                {
-                    m.V[i] = new Vector3(Get(0, i), Get(1, i), Get(2, i)) / 256f;
-                    m.Uv[i] = new Vector2(Get(3, i), Get(4, i)) / 2048f;
-                    m.I[i] = i;
-                }
-                for (int i = 0; i + 2 < n; i += 3) m.N[i] = m.N[i + 1] = m.N[i + 2] = Vector3.Cross(m.V[i + 1] - m.V[i], m.V[i + 2] - m.V[i]).normalized;
-                all.Add(m);
-                at += n * 10;
-            }
-            return all;
         }
 
         private static void Ground(string old, string name, float size)
@@ -451,10 +368,7 @@ namespace DoggoLeveling
             foreach (var w in was) if (w.R != null && w.R.sharedMaterial == w.New) w.R.sharedMaterial = w.Old;
             foreach (var f in floors) if (f.L != null) { f.L.diffuseTexture = f.Pic; f.L.normalMapTexture = f.Bump; f.L.tileSize = f.Size; f.L.smoothness = f.Shine; }
             foreach (var x in sets) if (x.R != null && x.New != null && x.R.sharedMaterials.Length == x.Old.Length) x.R.sharedMaterials = x.Old;
-            foreach (var g in crystals) if (g != null) Object.Destroy(g);
-            foreach (var h in hidden) if (h != null) { h.enabled = true; }
-            if (lit && hidden.Count > 0 && hidden[0] != null) { if (RenderSettings.fogColor == on.Fog) RenderSettings.fogColor = oldFog; if (RenderSettings.ambientLight == on.Light) RenderSettings.ambientLight = oldLight; }      // a new map has its own light already
-            sets.Clear(); crystals.Clear(); hidden.Clear(); crystalTask = null; lit = false;
+            sets.Clear();
             if (wallGo != null) Object.Destroy(wallGo);
             if (wallSum != null) Forest.Drop(wallSum);
             wallSum = null;

@@ -104,6 +104,7 @@ namespace DoggoLeveling
             if (Get("best_force") > TopForce) Set("best_force", TopForce);
             awards = Goals.Awards();
             CheckAwards(false);                      // an old save can reach many new awards at once: no pop-up for each
+            BossReset();
             foreach (var m in new[] { "OnlineBossKill", "OfflineBossKill" })
                 Safe.Patch(h, Safe.Method(typeof(Timer), m), postfix: Safe.Hook(typeof(Progress), nameof(BossPostfix)));
             DoggoLeveling.Records.Hook(h);
@@ -309,11 +310,12 @@ namespace DoggoLeveling
             lastBoss = which;
             nextFrost = Time.unscaledTime + 60f;
             DoggoLeveling.Records.Won(which);
-            bool hard = Frost.Hard;
+            int i = Array.IndexOf(DoggoLeveling.Records.Stats, which);
+            bool hard = Frost.HardOf(i);
             Add(which, 1);
             Add("all_bosses", 1);
-            if (hard) Add("hard_" + which, 1);
-            int i = Array.IndexOf(DoggoLeveling.Records.Stats, which), pay = Worth.Tens(Worth.BossOf(i) * (hard ? 2 : 1) * DoggoLeveling.Records.ShareOf(i));
+            if (hard) { Add("hard_" + which, 1); BossPets.Beaten(which); }
+            int pay = Worth.Tens(Worth.BossOf(i) * (hard ? 2 : 1) * DoggoLeveling.Records.ShareOf(i));
             if (Games.Host) Frost.Won();
             Plugin.Show($"{name} beaten{(hard ? " on hard" : "")}! {Give(More(pay, "bounty"))}");
         }
@@ -321,7 +323,7 @@ namespace DoggoLeveling
         /// <summary>The time was over and this boss got away with so much of his health. Up to half of the reward for what you did to him.</summary>
         internal static void LostBoss(int boss, float left)
         {
-            int pay = Worth.Tens(Worth.BossOf(boss) * (Frost.Hard ? 2 : 1) * DoggoLeveling.Records.ShareOf(boss) * 0.5f * (1f - Mathf.Clamp01(left)));
+            int pay = Worth.Tens(Worth.BossOf(boss) * (Frost.HardOf(boss) ? 2 : 1) * DoggoLeveling.Records.ShareOf(boss) * 0.5f * (1f - Mathf.Clamp01(left)));
             if (pay >= 20) Plugin.Show($"You took {100 - Mathf.CeilToInt(left * 100f)}% of his health. {Give(More(pay, "bounty"))}");
         }
 
@@ -442,9 +444,38 @@ namespace DoggoLeveling
             recent.Clear();
             Set("earned", 0);
             Set("eco", 2);
+            Set("bossreset", 1);
             Set("xp", 0);                                // never an empty file, so older saves aren't picked up again
             Save();
             Plugin.Say("Everything is reset. You start at level 1");
+        }
+
+        /// <summary>Once, with this version: everybody's times and trophies of our bosses start again. Awards and titles that you got with them stay, and so does everything else.</summary>
+        private static void BossReset()
+        {
+            if (Get("bossreset") > 0) return;
+            bool had = false;
+            foreach (var k in n.Keys) had |= n[k] != 0 && IsBossKey(k);
+            if (had)
+            {
+                Backup("progress-before-boss-reset.txt");
+                Extra.BeforeBossReset();
+                foreach (var k in new List<string>(n.Keys)) if (IsBossKey(k)) n.Remove(k);
+                fresh = true;
+            }
+            Set("bossreset", 1);
+            Save();
+        }
+        private static bool fresh;           // tell it once you are in a level
+        private static bool IsBossKey(string k)
+        {
+            if (k == "all_bosses" || k == "rush_best") return true;
+            foreach (var s in DoggoLeveling.Records.Stats)
+            {
+                if (k == s || k == "hard_" + s) return true;
+                foreach (var time in new[] { "bt_", "bl_", "bn_" }) if (k.StartsWith(time + s + "_", StringComparison.Ordinal)) return true;
+            }
+            return false;
         }
 
         /// <summary>Keeps a copy of the save as it is now.</summary>
@@ -455,7 +486,7 @@ namespace DoggoLeveling
             File.Copy(SaveFile, Path.Combine(Plugin.DataDir, name), true);
         }
 
-        private static readonly string[] NotStats = { "xp", "coins", "cents", "period", "pick", "goal", "task", "done", "perk_", "own_", "dg_", "wear_", "got_", "off_", "paid_", "lb_", "skill_", "prestige", "q_", "clan_", "gift_", "rush_best", "eco", "was_" };
+        private static readonly string[] NotStats = { "xp", "coins", "cents", "period", "pick", "goal", "task", "done", "perk_", "own_", "dg_", "wear_", "got_", "off_", "paid_", "lb_", "skill_", "prestige", "q_", "clan_", "gift_", "rush_best", "eco", "was_", "bossreset" };
 
         /// <summary>A change by an admin: me with Doggo Control, or a player I allowed (Admin.cs). Returns what happened.</summary>
         internal static string Change(string what, int amount, string award)
@@ -528,6 +559,7 @@ namespace DoggoLeveling
                     if (item == null) return "that does not exist in this version";
                     Set(item.Key, amount > 0 ? 1 : 0);
                     if (amount > 0 && Array.Exists(Wear.Capes, c => c.Key == award && c.Price == 0)) return item.Name + " given as a reward! Put it on in the Shop, Custom capes";
+                    if (amount > 0 && Array.Exists(Skins.All, s => s.Reward && "own_" + s.Id == award)) return item.Name + " given as a reward! Put it on in the Shop, Handles";
                     return item.Name + (amount > 0 ? " given" : " removed");
                 case "kind":                             // everything of one kind: pets, handles, blades, capes
                     int count = 0;
@@ -687,6 +719,11 @@ namespace DoggoLeveling
             {
                 Plugin.Show($"New awards for what you did before! +{late:N0} coins and XP");
                 late = 0;
+            }
+            if (fresh && Time.timeSinceLevelLoad > 8f && PlayerManager.instance != null && PlayerManager.instance.scorePopup != null)
+            {
+                fresh = false;
+                Plugin.Show("New season: all boss times and trophies start again. Everything else is still yours", true);
             }
             int gas = Perk("gas"), blade = Perk("blade");
             if (gas > 0) AddGas(gas * 0.6f * Time.deltaTime);

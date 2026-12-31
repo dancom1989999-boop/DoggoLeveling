@@ -6,12 +6,48 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 > spears never count. Switch perks off in the Shop if you want your kills to count. See *Leaderboards* below.
 
 ## Download
-**[Download DoggoLeveling-1.94.0.zip](../../raw/main/DoggoLeveling-1.94.0.zip)** (version 1.94.0, test version)
+**[Download DoggoLeveling-1.95.0.zip](../../raw/main/DoggoLeveling-1.95.0.zip)** (version 1.95.0, test version)
 
 ## Install
 1. Install BepInEx 5 (x64) and start the game once.
 2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Play, Bosses, Maps, Shop, Me, Chat and Settings. Or use the menu of the Quest version: *Settings*, **Use the Quest menu**, then hold **X**.
 3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. The better maps (*Doggo Maps*) come by themselves: the mod asks you when the game starts. Or put them there by hand: **[Download DoggoMaps-1.84.0.zip](../../raw/main/DoggoMaps-1.84.0.zip)**. Delete any older DoggoLeveling folder there, so there is only one copy.
+
+## New in 1.95.0
+**Every boss has its own normal and hard mode.** Choose it beside the boss, on the page Bosses. Before, hard did not work on all of them.
+* The bigger the server (its number of places), the more health a boss has.
+* **You can fight bosses in single player.** Not the Mountain Titan, Captain Rusk, the Wall Ripper and the Giant Lumberjack: they need the map of a server.
+* Your grapple holds on to the arm, leg or head that it hit, and moves with it.
+* Beat a boss 5 times on hard and you get a small pet of it. There are 17.
+* **All boss times, trophies and beaten counts start again,** once. Your coins, levels, awards and titles stay. The old save is kept as `progress-before-boss-reset.txt`.
+
+**Attack Titan**
+* Normal: no berserk. When the crystal on his nape breaks, cut the nape until he falls. Hard: berserk, as before.
+* He rests 2 to 3 seconds after a blow and 6 seconds after a row of blows, and walks around you.
+* His jaw does not come apart any more. All his sounds are his own, and he is quiet when you hit him.
+
+**Colossal Titan**
+* Hard: his nape has 20,000 health for each place in the server, his ankles 5,000 and 2,500 for each place more. He arrives with a bigger explosion, the next ones are twice as big, and the last one is much bigger, with far more smoke before it. They throw you much further.
+* Normal: half of that health, longer breaks between his steam, and the explosions of before.
+* He stays on his knees for 15 seconds.
+* Houses that he breaks stay broken until he is gone.
+
+**Jaw Titan:** Porco is bigger, and both have the least health of the four. On normal he is slower, waits longer and roars before he leaps. On hard he leaps to where you are going.
+
+**Thunder spears**
+* They sit under your grips, follow your hands, and fly to the reticle of the game.
+* They land on what they really hit. One that hits nothing explodes after 15 seconds.
+* A new model, all dark grey.
+* 600 damage on the Attack Titan, and two of them break the crystal of a leg.
+
+**Games with waves** get harder with each wave: more enemies, tougher and faster ones, new kinds later on, and in Horde too.
+
+**Crystal Caverns** look much better: new rock, crystals in many colours, water and mist. It is a setting, only for you.
+* **New: Deep Caverns.** The host switches it on, on the page of the map: five new halls, a shaft 220 metres high and almost 6 km of tunnels.
+* On PC you need Doggo Maps 1.85.0 for it. The mod offers it in its update window.
+
+* A new handle, "1,000,000". It is a reward: you can't buy it.
+* **Everyone in the fight needs 1.95 or newer.**
 
 ## New in 1.94.0
 **Fixed: the maps on PC.** In 1.93 Better Titan Forest, Foxwood Camp and the new Utgard stayed broken or half built.
@@ -879,8 +915,9 @@ Costs 6,000 coins. Hold the left stick in and press Y to throw it (any button or
 It doesn't hurt the game's own bosses, but it does hurt the bosses of this mod and the monsters in the dungeon. Other players with DoggoLeveling see it fly.
 
 ## Thunder spears
-Cost 10,000 coins. Press a stick in and hold the grip of the same hand for 2 seconds to put them on or away. Throw your arm forward and press B or Y to fire.
-The spear sticks: pull that hand back and it explodes. It only hurts near the nape. The Warhammer Titan has none: hit her anywhere. Other players with DoggoLeveling see them.
+Cost 10,000 coins. Press a stick in and hold the grip of the same hand for 2 seconds to put them on or away. Throw your arm forward and press B or Y to fire: it flies to the reticle of that hand.
+The spear sticks: pull that hand back and it explodes. One that hits nothing explodes by itself after 15 seconds. It only hurts near the nape. The Warhammer Titan has none: hit her anywhere.
+On the Attack Titan a spear does 600, and two spears break the crystal of a leg. Other players with DoggoLeveling see them.
 
 ## Games
 The host of a server can start a game in the Games tab: wave survival, boss rush, titan rain, horde, size rounds, tag, hide and seek,

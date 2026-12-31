@@ -192,7 +192,7 @@ namespace DoggoLeveling
             began = heard = campSeen = Time.time;
             phaseAt = began + Gather;                    // the speech is still to come: until then the clock of this part is below zero
             rung = -1;
-            most = health = Health * Frost.Size();
+            most = health = Health * Frost.Size(Frost.Commander);
             part01 = 1f; buckles = 7; bucklesAt = 0f; calls = times = shotsLeft = 0; shown = count; said = -1; ammo = Mag; reload = 0f; nextTip = 0f; died = false;
             Array.Clear(nextCut, 0, 2);
             var p = Spot(-1.5f, 1.6f);
@@ -337,7 +337,7 @@ namespace DoggoLeveling
         // ---- the host ----
 
         private static readonly Dictionary<int, Vector3> foes = new Dictionary<int, Vector3>();        // the heads of the players
-        private static float Quick => Frost.Hard ? 1.15f : 1f;
+        private static float Quick => Frost.HardOf(Frost.Commander) ? 1.15f : 1f;
 
         private static void Do(One o, int act) { o.Act = act; o.ActAt = Time.time; o.Judged = o.Sound = false; o.FromX = o.X; o.FromZ = o.Z; tellSoon = true; }
         private static float Flat(float x, float z, Vector3 p) => Mathf.Sqrt((p.x - x) * (p.x - x) + (p.z - z) * (p.z - z));
@@ -464,7 +464,7 @@ namespace DoggoLeveling
             float since = Time.time - o.ActAt;
             Vector3 at = Vector3.zero;
             bool has = o.Target >= 0 && Head(o.Target, out at);
-            if (o.Act == Up) { if (has) o.Yaw = Mathf.MoveTowardsAngle(o.Yaw, YawTo(o, at), 90f * dt); if (since > (Frost.Hard ? 0.55f : 0.7f)) Do(o, Strike); return; }
+            if (o.Act == Up) { if (has) o.Yaw = Mathf.MoveTowardsAngle(o.Yaw, YawTo(o, at), 90f * dt); if (since > (Frost.HardOf(Frost.Commander) ? 0.55f : 0.7f)) Do(o, Strike); return; }
             if (o.Act == Stagger) { if (since > Flinch) { o.Rest = Time.time + UnityEngine.Random.Range(0.9f, 1.5f); Do(o, Circle); } return; }      // somebody hit him: his strike is off
             if (o.Act == Strike) { if (since > StrikeTime) { o.Rest = Time.time + UnityEngine.Random.Range(1.5f, 2.4f); Do(o, Circle); } return; }
             if (!has) { if (o.Act != Stand) Do(o, Stand); return; }
@@ -494,7 +494,7 @@ namespace DoggoLeveling
             {
                 case Stagger: if (since > staggerFor) { o.Rest = now + 0.5f; Do(o, Stand); } return;
                 case Up:                                 // the way of her lunge is fixed: get out of it
-                    if (since > (Frost.Hard ? 0.5f : LungeWait)) { gotSomeone = false; Do(o, Lunge); }
+                    if (since > (Frost.HardOf(Frost.Commander) ? 0.5f : LungeWait)) { gotSomeone = false; Do(o, Lunge); }
                     return;
                 case Lunge:
                 {
@@ -1153,6 +1153,22 @@ namespace DoggoLeveling
                 if (o.Id == 0) nextThrown = Time.time + 0.4f; else o.Struck = Time.time + 0.4f;
                 Hit(o, 0, amount, o.Feet - p, c);
             }
+        }
+
+        /// <summary>Does this bit of a way go through him or one of his men? For the thunder spears.</summary>
+        internal static bool Touches(Vector3 from, Vector3 to, out Vector3 at)
+        {
+            at = to;
+            if (!Fight) return false;
+            foreach (var o in all)
+            {
+                if (!o.There || o.Dead || o.Id == 0 && phase != Boss) continue;
+                var way = to - from;
+                float t = way.sqrMagnitude > 1e-6f ? Mathf.Clamp01(Vector3.Dot(o.Feet + Vector3.up * 0.9f - from, way) / way.sqrMagnitude) : 0f;
+                var p = from + way * t;
+                if (Vector3.Distance(p, o.Feet + Vector3.up * Mathf.Clamp(p.y - o.Feet.y, 0f, 1.8f)) < BodyWide + 0.1f) { at = p; return true; }
+            }
+            return false;
         }
 
         internal static bool AimFor(Vector3 start, Vector3 dir, float far, out Vector3 found)

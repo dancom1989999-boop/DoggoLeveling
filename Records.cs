@@ -135,7 +135,7 @@ namespace DoggoLeveling
             if (boss < 0 || !runs[boss].On) return;
             var r = runs[boss];
             int t = Mathf.Clamp(Mathf.RoundToInt((Time.time - r.From) * 100f), 1, 5999999);
-            bool hard = Frost.Hard, group = Group;
+            bool hard = Frost.HardOf(boss), group = Group;
             string key = Key(boss, hard, group);
             int best = Progress.Get("bt_" + key);
             r.On = false; r.Told = -1; done[boss] = true;
