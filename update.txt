@@ -1,15 +1,15 @@
-1.95.1
-DoggoLeveling-1.95.1.zip
-3b2c6400f1183d162d423d05cde5a478071981307c0e5290e81d172aa4bb20de
-72946371
+1.96.0
+DoggoLeveling-1.96.0.zip
+14affba79dfafc935b630480bc3a649e2b0fdb3840294384d6dfab8d67784f70
+72943069
 maps
-1.85.1
-DoggoMaps-1.85.1.zip
-65e81161c284ab482f53459bb54a458721925ab187f85ef8d7199bc11e7592ea
-63998944
+1.86.0
+DoggoMaps-1.86.0.zip
+2b142f0c960374f5f74840548309d41efe9f1075da0e8f951b4bb673b618c6e0
+69635156
 news
-Fixed: the hills of Utgard and of the camp are solid, you can't fall into them any more
-The old keep looks whole: no more tables without legs and fences without posts
-The Colossal Titan has longer arms
-New in 1.95: hard mode for each boss, bosses in single player, Deep Caverns, new spears
-Everyone in the fight needs 1.95 or newer
+Crystal Caverns: no more invisible barriers, and you hit what you see
+New cave for the host: Ember Caverns, as big as the original
+New for you alone: the original cave in clear blue crystal
+Shiganshina: the wall is fixed
+Colossal Titan: longer arms, bigger explosions, much more smoke

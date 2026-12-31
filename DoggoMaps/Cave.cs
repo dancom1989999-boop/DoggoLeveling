@@ -27,7 +27,9 @@ namespace DoggoLeveling
         private sealed class Made { internal Vector3[] V; internal Vector2[] Uv; internal Color32[] C; internal int[] T; }
         private sealed class Plan { internal byte[] Raw; internal Piece[] Pieces; internal int Words, SeeAt, TableAt; internal Vector3 Low; internal float Room; internal int X, Y, Z, Nx, Ny, Nz, CanAt; internal Vector3 At; internal float Step; internal Vector4[] Fills; internal float[][] Steps; }
 
-        private static ConfigEntry<bool> wanted;
+        private static ConfigEntry<bool> wanted, ember, blue;
+        private static int planOf;                               // 0 cave.pak: the look and Deep Caverns, 1 cave3.pak: Ember Caverns, 2 cave4.pak: the old map in blue crystal
+        private static readonly List<Collider> off = new List<Collider>();      // what the game would let you bump into where there is nothing to see now
         private static Plan plan;                                // read once, kept for the next time
         private static Task<Plan> reading;
         private static readonly Material[] mats = new Material[7];
@@ -38,33 +40,50 @@ namespace DoggoLeveling
         private static Collider wall;
         private static Terrain field;
         private static GameObject drops;
-        private static int up, says = -1, room = -1, matAt;      // up: 0 nothing, 1 the look, 2 Deep Caverns
+        private static int up, says = -1, room = -1, matAt;      // up: 0 nothing, 1 the look, 2 Deep Caverns, 3 Ember Caverns, 4 the old map in blue crystal: only a look
         private static bool shown, lit;
         private static float next, nextRoom, nextLook, began, lostAt;
         private static string level = "", problem = "";
         private static Vector3 good;
         private static Color fogWas, lightWas;
         private static float mistWas;
-        private static readonly Color Fog = new Color(0.030f, 0.062f, 0.095f), Light = new Color(0.46f, 0.55f, 0.70f);
+        private static readonly Color Fog = new Color(0.030f, 0.062f, 0.095f), Light = new Color(0.46f, 0.55f, 0.70f), Smoke = new Color(0.105f, 0.060f, 0.045f), Glow = new Color(0.72f, 0.56f, 0.48f);
         private const float Mist = 0.0026f;
 
-        internal static void Init() => wanted = Plugin.Cfg.Bind("Maps", "DeepCaverns", false, "Crystal Caverns with many more caves: halls, tunnels, a deep shaft, bridges. In a server the host decides.");
+        internal static void Init()
+        {
+            wanted = Plugin.Cfg.Bind("Maps", "DeepCaverns", false, "Crystal Caverns with many more caves: halls, tunnels, a deep shaft, bridges. In a server the host decides.");
+            blue = Plugin.Cfg.Bind("Maps", "BlueCaverns", false, "Crystal Caverns: the map as the game has it, every pillar and wall, with new rock and clear blue crystal. For you alone, on every server.");
+            ember = Plugin.Cfg.Bind("Maps", "EmberCaverns", false, "Another cave in place of the Crystal Caverns, as big as they are: columns of rock, rings and bridges of stone, amber crystals. In a server the host decides.");
+        }
+        internal static bool Blue => blue != null && blue.Value;
+        internal static void SetBlue(bool on)
+        {
+            blue.Value = on; next = 0f; problem = "";
+            Plugin.Say(on ? Which > 0 ? "Blue crystals: on. You see them when " + NameOf(Which) + " are off" : "Blue crystals: on" + (Map ? "" : ". You see them on the map Crystal Caverns") : "Blue crystals: off");
+        }
+        internal static string BlueStatus() => problem != "" ? problem : !Blue ? "Off." : Which > 0 ? "On, but " + NameOf(Which) + " are here now." : up == 4 ? shown ? "You see them now." : "Being painted.." : "On. You see them on the map Crystal Caverns.";
+        private static string PicOf(int i) => i == Gem && up == 4 ? "cave_blue" : pics[i];
+        private static int Mine => ember != null && ember.Value ? 2 : wanted != null && wanted.Value ? 1 : 0;
         private static bool Map => Plugin.Map.Contains("CrystalCaves");
-        internal static int Which => PhotonNetwork.InRoom ? Mathf.Clamp(says, 0, 1) : wanted != null && wanted.Value ? 1 : 0;
+        internal static int Which => PhotonNetwork.InRoom ? Mathf.Clamp(says, 0, 2) : Mine;
         internal static bool Deep => Which == 1;
+        internal static bool Ember => Which == 2;
+        private static string NameOf(int w) => w == 2 ? "Ember Caverns" : "Deep Caverns";
         /// <summary>Does it stand now, with all you stand on.</summary>
-        internal static bool Here => up == 2 && shown;
+        internal static bool Here => (up == 2 || up == 3) && shown;
         internal static bool Up => up > 0;
-        private static int Want => !Map ? 0 : Deep ? 2 : Town.CaveLook() ? 1 : 0;
-        internal static string Status() => problem != "" ? problem : !Deep ? Forest.Mine ? "Deep Caverns are off." : "Deep Caverns are off. Only the host of this server can switch them." : Here ? "Deep Caverns are open." : Map ? "Being built.." : "Deep Caverns are on. You see them on the map Crystal Caverns.";
-        internal static string LookStatus() => problem != "" ? problem : Deep ? "Deep Caverns bring the new look with them." : !Town.CaveLook() ? "The map is as it always was." : up == 1 ? shown ? "You see it now." : "Being painted.." : "You see it on that map.";
+        private static int Want => !Map ? 0 : Ember ? 3 : Deep ? 2 : Blue ? 4 : Town.CaveLook() ? 1 : 0;
+        internal static string Status() => problem != "" ? problem : Which == 0 ? Forest.Mine ? "Off." : "Off. Only the host of this server can switch it." : Here ? NameOf(Which) + (Ember ? " are here." : " are open.") : Map ? "Being built.." : "On. You see it on the map Crystal Caverns.";
+        internal static string LookStatus() => problem != "" ? problem : Which > 0 ? NameOf(Which) + " bring their own look with them." : !Town.CaveLook() ? "The map is as it always was." : up == 1 ? shown ? "You see it now." : "Being painted.." : "You see it on that map.";
         internal static void Set(int to)
         {
             if (!Forest.Mine) { Plugin.Say("Only the host can switch the map. You can use the new look", true); return; }
-            wanted.Value = to > 0;
+            int was = Which;
+            wanted.Value = to == 1; ember.Value = to == 2;
             if (PhotonNetwork.InRoom) { Tell(to); says = to; }
             next = 0f; problem = "";
-            Plugin.Say(to > 0 ? "Deep Caverns: on" + (Map ? "" : ". Go to the map Crystal Caverns to see them") : "Deep Caverns: off");
+            Plugin.Say(to > 0 ? NameOf(to) + ": on" + (Map ? "" : ". Go to the map Crystal Caverns to see them") : NameOf(was) + ": off");
         }
         internal static void Again() { next = 0f; problem = ""; }
         private static void Tell(int yes) => PhotonNetwork.CurrentRoom.SetCustomProperties(new ExitGames.Client.Photon.Hashtable { { RoomKey, yes } });
@@ -73,7 +92,7 @@ namespace DoggoLeveling
             if (Time.unscaledTime < nextRoom) return;
             nextRoom = Time.unscaledTime + 0.5f;
             says = PhotonNetwork.InRoom && Link.Room(RoomKey) is int n ? n : -1;
-            if (says < 0 && PhotonNetwork.InRoom && PhotonNetwork.IsMasterClient && wanted.Value) { says = 1; Tell(1); }      // a new server, and the host has it on
+            if (says < 0 && PhotonNetwork.InRoom && PhotonNetwork.IsMasterClient && Mine > 0) { says = Mine; Tell(says); }      // a new server, and the host has it on
         }
 
         // ---- the file ----
@@ -178,7 +197,7 @@ namespace DoggoLeveling
 
         private static bool Coat(int i)
         {
-            string pic = pics[i];
+            string pic = PicOf(i);
             if (Preload.Busy(pic)) return false;
             var t = Preload.Take(pic, false);
             if (t == null)
@@ -214,12 +233,19 @@ namespace DoggoLeveling
         // ---- the game's own things that ours stand for ----
 
         private static void Hide(string name) { var go = GameObject.Find(name); var r = go != null ? go.GetComponent<Renderer>() : null; if (r != null && r.enabled) { hidden.Add(r); r.enabled = false; } }
+        private static void Off(Collider c) { if (c != null && c.enabled) { off.Add(c); c.enabled = false; } }
         private static void Show()
         {
             shown = true;
             Hide("Walls"); Hide("Columns1"); Hide("Columns2");
             field = Terrain.activeTerrain;
             if (field != null) field.enabled = false;            // still there to stand on
+            if (up != 4) foreach (string name in new[] { "Columns1", "Columns2" })      // our pillars are solid themselves, up to the last branch
+            {
+                var go = GameObject.Find(name);
+                Off(go != null ? go.GetComponent<Collider>() : null);
+            }
+            if (up == 3) foreach (var c in Object.FindObjectsOfType<CapsuleCollider>()) if (c.name.StartsWith("Capsule", StringComparison.Ordinal) && c.transform.lossyScale.y > 50f) Off(c);      // the middle of its pillars
             if (up == 2)
             {
                 var go = GameObject.Find("Walls");
@@ -229,7 +255,7 @@ namespace DoggoLeveling
                 Titans();
             }
             fogWas = RenderSettings.fogColor; lightWas = RenderSettings.ambientLight; mistWas = RenderSettings.fogDensity; lit = true;
-            RenderSettings.fogColor = Fog; RenderSettings.ambientLight = Light; RenderSettings.fogDensity = Mist;
+            RenderSettings.fogColor = up == 3 ? Smoke : Fog; RenderSettings.ambientLight = up == 3 ? Glow : Light; RenderSettings.fogDensity = Mist;
             Rain();
             room = -1; nextLook = 0f;
         }
@@ -329,6 +355,8 @@ namespace DoggoLeveling
             bool here = wall != null || hidden.Count > 0 && hidden[0] != null;      // not when another level is there already
             WaysDown();
             if (wall != null) wall.enabled = true;
+            foreach (var c in off) if (c != null) c.enabled = true;
+            off.Clear();
             foreach (var r in hidden) if (r != null) r.enabled = true;
             if (field != null) field.enabled = true;
             if (lit && here) { RenderSettings.fogColor = fogWas; RenderSettings.ambientLight = lightWas; RenderSettings.fogDensity = mistWas; }
@@ -393,8 +421,8 @@ namespace DoggoLeveling
             if (up > 0 && want != up) { Down(); began = Time.unscaledTime; }
             if (want == 0)
             {
-                bool soon = !Map && !PhotonNetwork.InRoom ? Deep || Town.CaveLook() : false;
-                if (soon && plan == null && reading == null && Plugin.Map == "Menu") Get();
+                bool soon = !Map && !PhotonNetwork.InRoom ? Which > 0 || Blue || Town.CaveLook() : false;
+                if (soon && plan == null && reading == null && Plugin.Map == "Menu") Get(Ember ? 1 : !Deep && Blue ? 2 : 0);
                 next = Time.unscaledTime + 0.4f;
                 return;
             }
@@ -402,16 +430,23 @@ namespace DoggoLeveling
             try { Work(want, pm.player.transform.position); }
             catch (Exception e) { Safe.WarnOnce("cave", "Crystal Caverns: " + e); Down(); problem = "It could not be built here: " + e.Message; }
         }
-        private static void Get() => reading = Task.Run(() => { var b = Forest.Bytes("cave.pak"); if (b == null) throw new Exception("cave.pak is missing"); return Read(b); });
+        private static void Get(int which)
+        {
+            string file = which == 1 ? "cave3.pak" : which == 2 ? "cave4.pak" : "cave.pak";
+            planOf = which; plan = null;
+            reading = Task.Run(() => { var b = Forest.Bytes(file); if (b == null) throw new Exception(file + " is missing"); return Read(b); });
+        }
 
         private static void Work(int want, Vector3 me)
         {
             next = 0f;
             if (shown) { next = Time.unscaledTime + 0.4f; return; }
-            if (up == 0) { up = want; Preload.Ask(pics); }
+            if (up == 0) { up = want; var ask = (string[])pics.Clone(); ask[Gem] = PicOf(Gem); Preload.Ask(ask); }
+            int file = up == 3 ? 1 : up == 4 ? 2 : 0;
+            if ((plan != null || reading != null) && planOf != file) { plan = null; reading = null; }
             if (plan == null)
             {
-                if (reading == null) Get();
+                if (reading == null) Get(file);
                 if (!reading.IsCompleted) return;
                 if (reading.IsFaulted) throw reading.Exception.InnerException;
                 plan = reading.Result; reading = null;

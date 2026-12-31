@@ -545,6 +545,14 @@ namespace DoggoLeveling
 
         private static void CavernPage(PageBuilder p)
         {
+            p.Header("Blue crystals")
+                .Toggle("Blue crystals", () => DeepCaves.IsBlue, DeepCaves.PutBlue).Id("CavernBlue").Tip("Only for you, on every server.")
+                .Text(DeepCaves.BlueText).Id("CavernBlueText")
+                .Text(Small("The map exactly as the game has it, every pillar, wall and floor, with new rock and clear blue crystal that has cracks and light inside. You hook and hit what you see, because the shapes are the game's own."));
+            p.Header("Ember Caverns")
+                .Toggle("Ember Caverns", () => DeepCaves.Ember, DeepCaves.SetEmber).Flags(EntryFlags.MasterOnly).Id("CavernEmber").Tip("The host switches it for everyone with the mod.")
+                .Text(DeepCaves.SayEmber).Id("CavernEmberText")
+                .Text(Small("Another cave, as big as the two halls you know. Thick columns of rock instead of the crystal forest, a ring of stone hanging in the middle of each hall, bridges high up, ledges along the walls, and amber and rose crystals. Players without the mod still see and hit the old map, so play it with people who have the mod."));
             p.Header("Deep Caverns")
                 .Toggle("Deep Caverns", () => DeepCaves.On, DeepCaves.Set).Flags(EntryFlags.MasterOnly).Id("CavernDeep").Tip("The host switches it for everyone with the mod. It brings the new look with it.")
                 .Text(DeepCaves.Say).Id("CavernDeepText")

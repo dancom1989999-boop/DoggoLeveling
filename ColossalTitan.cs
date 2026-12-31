@@ -160,7 +160,7 @@ namespace DoggoLeveling
         private static float Knocks => Hard ? 1.6f : 1f;            // how much further they throw you
         private static float BlastKills => Hard ? 100f : Kills; private static float BlastThrows => Hard ? 520f : Throws;
         private static float LastKills => Hard ? 260f : FinalKills; private static float LastThrows => Hard ? 1200f : FinalThrows;
-        private static float SmokeWide => Hard ? Smoke * 2f : Smoke;      // twice as wide: four times as much of it
+        private static float SmokeWide => Hard ? Smoke * 4f : Smoke * 2f;
         private static float ClockOf(int m, float t) => m != Down || t < 6f ? t : t > 6f + HeldFor ? t - HeldFor : 6f - 0.3f * (1f - Mathf.Cos((t - 6f) * 6.2832f / 3.5f));      // he kneels there and breathes
         private static bool IsDown => act == Down;
         private static bool Mad => part01 < 0.6f;
@@ -451,13 +451,14 @@ namespace DoggoLeveling
             Air.Add(Air.Glow, true, p + Vector3.up * 25f, Vector3.zero, 0.9f, 90f * how, 220f * how, 0f, 0f, 0f, new Color32(0xFF, 0xE8, 0xB8, 0xFF));
             for (int k = 0; k < 2; k++) waves.Add(new Wave { At = p, Born = Time.time + k * 0.35f, Far = 95f * how, Hit = true });
             Air.Add(Air.Glow, true, p + Vector3.up * 20f, Vector3.zero, 2.4f, 60f * how, 120f * how, 0f, 0f, 0f, new Color32(0xFF, 0x8A, 0x30, 0xC0));
-            int n = Detail.Much(26);
+            float puff = Mathf.Min(how, 7f);                        // the clouds go further, but no single one fills the whole sky
+            int n = Detail.Much(how > 6f ? 40 : 26);
             for (int i = 0; i < n; i++)
             {
                 var d = Ahead(i * 360f / n + UnityEngine.Random.Range(-8f, 8f));
-                Air.Smoke(p + d * 12f + Vector3.up * 3f, d * (46f * how) + Vector3.up * 3f, 22f * how, 3f, i % 2 == 0 ? Warm : Dark);
-                Air.Smoke(p + d * 8f + Vector3.up * UnityEngine.Random.Range(15f, 60f), d * 14f + Vector3.up * 13f, 26f * how, 4.2f, i % 2 == 0 ? White : Warm);
-                if (i % 2 == 0) Air.Fire(p + d * UnityEngine.Random.Range(6f, 24f) + Vector3.up * UnityEngine.Random.Range(2f, 30f), d * 24f + Vector3.up * 9f, 9f * how, 1.3f);
+                Air.Smoke(p + d * 12f + Vector3.up * 3f, d * (46f * how) + Vector3.up * 3f, 22f * puff, 3f + how * 0.12f, i % 2 == 0 ? Warm : Dark);
+                Air.Smoke(p + d * 8f + Vector3.up * UnityEngine.Random.Range(15f, 60f), d * (6f + 8f * how) + Vector3.up * (10f + 3f * how), 26f * puff, 4.2f + how * 0.12f, i % 2 == 0 ? White : Warm);
+                if (i % 2 == 0) Air.Fire(p + d * UnityEngine.Random.Range(6f, 24f) + Vector3.up * UnityEngine.Random.Range(2f, 30f), d * (24f * Mathf.Max(1f, how * 0.5f)) + Vector3.up * (9f + how * 3f), 9f * puff, 1.3f + how * 0.07f);
             }
             Debris(p + Vector3.up * 3f, 22, 26f);
             Sfx.Play("blast", p, 1f, 400f, 0.42f); Sfx.Play("rumble", p, 1f, 400f, 0.6f);
@@ -878,16 +879,16 @@ namespace DoggoLeveling
             {
                 Sfx.Play("coloswing", Body(0.5f), 1f, 320f, 0.45f); Sfx.Play("rumble", shown, 1f, 320f, 0.8f);
                 waves.Add(new Wave { At = shown, Born = Time.time, Far = SmokeWide, Hit = true });
-                int n = Detail.Much(40);
-                for (int i = 0; i < n; i++) { var d = Ahead(i * 360f / n); Air.Smoke(shown + d * 14f + Vector3.up * UnityEngine.Random.Range(4f, 34f), d * (UnityEngine.Random.Range(70f, 118f) * SmokeWide / Smoke) + Vector3.up * 2f, UnityEngine.Random.Range(36f, 58f) * (Hard ? 1.6f : 1f), 6.5f, i % 3 == 0 ? SmokeDark : SmokeGrey); }
+                int n = Detail.Much(Hard ? 100 : 60);
+                for (int i = 0; i < n; i++) { var d = Ahead(i * 360f / n); Air.Smoke(shown + d * 14f + Vector3.up * UnityEngine.Random.Range(4f, 34f), d * (UnityEngine.Random.Range(40f, 118f) * SmokeWide / Smoke) + Vector3.up * 2f, UnityEngine.Random.Range(36f, 58f) * (Hard ? 2.6f : 1.6f), 7.5f, i % 3 == 0 ? SmokeDark : SmokeGrey); }
             }
             if (t > 0.9f && t < FinalAt - 0.1f && Time.time > nextPuff)
             {
                 nextPuff = Time.time + 0.35f / Mathf.Max(2, Detail.Much(5));
-                for (int i = 0; i < (Hard ? 3 : 2); i++)         // one around him, so high that he is gone in it, and one further out
+                for (int i = 0; i < (Hard ? 5 : 3); i++)         // one around him, so high that he is gone in it, and one further out
                 {
                     var d = Ahead(UnityEngine.Random.Range(0f, 360f)) * (i == 0 ? UnityEngine.Random.Range(14f, 38f) : Mathf.Sqrt(UnityEngine.Random.value) * SmokeWide);
-                    Air.Smoke(shown + d + Vector3.up * (i == 0 ? UnityEngine.Random.Range(6f, 104f) : UnityEngine.Random.Range(4f, 40f)), Vector3.up * 1.5f + d.normalized * 2.5f, UnityEngine.Random.Range(48f, 78f) * (Hard ? 1.6f : 1f), 4.8f, Rolls(3) == 0 ? SmokeDark : SmokeGrey);
+                    Air.Smoke(shown + d + Vector3.up * (i == 0 ? UnityEngine.Random.Range(6f, 104f) : UnityEngine.Random.Range(4f, 40f)), Vector3.up * 1.5f + d.normalized * 2.5f, UnityEngine.Random.Range(48f, 78f) * (Hard ? 2.6f : 1.6f), 6.5f, Rolls(3) == 0 ? SmokeDark : SmokeGrey);
                 }
                 if (Rolls(3) == 0) Cloud(2);
             }
@@ -902,13 +903,13 @@ namespace DoggoLeveling
                 Air.Add(Air.Glow, true, Body(UnityEngine.Random.value), Vector3.zero, 0.35f, 14f + 70f * k, 10f + 60f * k, 0f, 0f, 0f, new Color32(0xFF, 0xC0, 0x60, (byte)(60 + 170 * k)));
                 if (t > 16.5f) { Arms.Buzz(true, 0.6f * k, 0.09f); Arms.Buzz(false, 0.6f * k, 0.09f); }
             }
-            if (Cue(3, FinalAt)) { Bolt(); Boom(shown, Hard ? 9f : 4.2f); if (Hard) Boom(shown + Vector3.up * 60f, 5f); Razes(Hard ? 300f : 135f); Rain(shown + Vector3.up * 20f, shown, 170f, 16, 11f); Sfx.Play("blast", shown + Vector3.up * 40f, 1f, 600f, 0.3f); }
+            if (Cue(3, FinalAt)) { Bolt(); Boom(shown, Hard ? 16.8f : 8.4f); Boom(shown + Vector3.up * 60f, Hard ? 9f : 4.5f); Razes(Hard ? 420f : 200f); Rain(shown + Vector3.up * 20f, shown, 170f, 16, 11f); Sfx.Play("blast", shown + Vector3.up * 40f, 1f, 600f, 0.3f); }
         }
         private static float glowNext;
         private static readonly Color32 SmokeGrey = new Color32(0xC6, 0xBE, 0xB4, 0xD8), SmokeDark = new Color32(0x86, 0x7C, 0x74, 0xD0);
         private static void Looks(float dt)
         {
-            if (act == Arise && Cue(0, 0f)) { Boom(shown, phase == Coming ? Hard ? 3.6f : 2.4f : 1f); if (phase == Coming) { Bolt(); Razes(Hard ? 128f : 85f); } }
+            if (act == Arise && Cue(0, 0f)) { Boom(shown, phase == Coming ? Hard ? 4.8f : 3.6f : 1f); if (phase == Coming) { Bolt(); Razes(Hard ? 128f : 85f); } }
             if (act == Arise && Cue(2, 0.35f) && phase == Coming) Rain(shown + Vector3.up * 12f, shown, 105f, 14, 9f);
             if (act == Arise && Cue(1, 2.2f)) Speaks(VRoar);
             if (act == Blast)
@@ -918,7 +919,7 @@ namespace DoggoLeveling
                 {
                     if (Time.time > nextPuff) { nextPuff = Time.time + 0.12f; float k = ActTime / BlastAt; Air.Add(Air.Glow, true, Body(UnityEngine.Random.value), Vector3.zero, 0.5f, 12f + 34f * k, 8f + 26f * k, 0f, 0f, 0f, new Color32(0xFF, 0x8C, 0x38, (byte)(60 + 150 * k))); }
                 }
-                else if (Cue(1, BlastAt)) { Bolt(); Boom(shown, Hard ? 3f : 1.5f); Razes(Hard ? 140f : 70f); }
+                else if (Cue(1, BlastAt)) { Bolt(); Boom(shown, Hard ? 4.5f : 3f); Razes(Hard ? 180f : 120f); }
             }
             if (act == Final) Smokes();
             if (act == Gust && Cue(0, GustAt)) { Cloud(30); Sfx.Play("flame", Body(0.7f), 1f, 240f, 0.9f); Sfx.Play("coloswing", Body(0.7f), 1f, 240f, 0.6f); }

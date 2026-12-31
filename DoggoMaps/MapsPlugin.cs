@@ -30,6 +30,7 @@ namespace DoggoLeveling
             if (t == null) return;
             void Put(string name, object what) => t.GetField(name, BindingFlags.Static | BindingFlags.NonPublic)?.SetValue(null, what);
             Put("Which", (Func<int>)(() => Cave.Which)); Put("Choose", (Action<int>)Cave.Set); Put("Status", (Func<string>)Cave.Status); Put("Stands", (Func<bool>)(() => Cave.Here));
+            Put("Blue", (Func<bool>)(() => Cave.Blue)); Put("SetBlue", (Action<bool>)Cave.SetBlue); Put("SayBlue", (Func<string>)Cave.BlueStatus);      // from DoggoLeveling 1.96.0 on
         }
     }
 

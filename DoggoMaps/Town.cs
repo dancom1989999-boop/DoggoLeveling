@@ -75,7 +75,7 @@ namespace DoggoLeveling
         private static string Say(Map m, bool wanted) => on == m ? done ? "You see it now." : "Being painted.." : wanted && problem != "" && Here() == m ? problem : wanted ? "You see it on that map." : "The map is as it always was.";
         internal static string Status() => Say(maps[0], Look());
         internal static string CaveStatus() => Say(maps[1], CaveLook());
-        private static bool Wanted(Map m) => m == maps[1] ? CaveLook() || Cave.Deep : !TownMap.OldHere && (Look() || TownMap.Here);
+        private static bool Wanted(Map m) => m == maps[1] ? CaveLook() || Cave.Which > 0 || Cave.Blue : !TownMap.OldHere && (Look() || TownMap.Here);
         internal static bool Up => on != null;
 
         /// <summary>Asks for all pictures of this map at once.</summary>
@@ -256,6 +256,11 @@ namespace DoggoLeveling
 
         // ---- the wall: the game's picture lies on it in all directions, ours has stones, so it gets a new way to lie on it ----
 
+        private static readonly float[,] Gatehouses =             // middle and half size, from tools/town/gatehouse.py
+        {
+            { -319.07f, 15.75f, 310.30f, 1.77f, 15.75f, 19.70f }, { -291.43f, 15.75f, 310.30f, 1.77f, 15.75f, 19.70f }, { -305.25f, 31.00f, 309.75f, 16.70f, 2.70f, 20.25f }, { -318.55f, 26.00f, 310.30f, 2.30f, 5.50f, 19.70f }, { -291.95f, 26.00f, 310.30f, 2.30f, 5.50f, 19.70f },
+            { -283.07f, 15.75f, 346.30f, 1.77f, 15.75f, 17.70f }, { -255.43f, 15.75f, 346.30f, 1.77f, 15.75f, 17.70f }, { -269.25f, 31.00f, 345.75f, 16.70f, 2.70f, 18.25f }, { -282.55f, 26.00f, 346.30f, 2.30f, 5.50f, 17.70f }, { -255.95f, 26.00f, 346.30f, 2.30f, 5.50f, 17.70f }
+        };
         private const float Across = 28f, Turn = 55f, Round = 392f;      // how much wall one picture covers; the wall is straight up to there, then a half circle this wide
 
         /// <summary>The same shape, but every corner knows where it is in the picture of the wall: along the wall, and up.</summary>
@@ -265,12 +270,12 @@ namespace DoggoLeveling
             var t = new Vector3(-n.z, 0f, n.x).normalized;
             float s;
             Vector3 way;
-            if (p.z <= Turn) { way = Mathf.Abs(n.x) > 0.7f ? Vector3.forward : Vector3.right; s = way.x > 0f ? p.x : p.z; }
+            if (p.z <= Turn) { bool side = Mathf.Abs(n.x) > 0.7f; way = !side ? Vector3.right : p.x > 0f ? Vector3.back : Vector3.forward; s = !side ? p.x : Mathf.Sign(p.x) * (Mathf.PI * 0.5f * Round + Turn - p.z); }      // it runs on into the half circle: no stones are torn where they meet
             else
             {
                 float a = Mathf.Atan2(p.x, p.z - Turn);
                 way = new Vector3(Mathf.Cos(a), 0f, -Mathf.Sin(a));
-                if (Mathf.Abs(Vector3.Dot(way, t)) > 0.6f) s = a * Round; else { way = new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a)); s = new Vector2(p.x, p.z - Turn).magnitude; }
+                if (Mathf.Abs(Vector3.Dot(way, t)) > 0.707f) s = a * Round; else { way = new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a)); s = new Vector2(p.x, p.z - Turn).magnitude; }
             }
             uv = new Vector2(s / Across, p.y / Across);
             along = new Vector4(way.x, 0f, way.z, Vector3.Dot(Vector3.Cross(n, way), Vector3.up) >= 0f ? 1f : -1f);
@@ -334,6 +339,11 @@ namespace DoggoLeveling
             wallGo = new GameObject("DoggoLeveling_TownWall") { hideFlags = HideFlags.DontSave };
             wallGo.AddComponent<MeshFilter>().sharedMesh = mesh;
             var draw = wallGo.AddComponent<MeshRenderer>();
+            for (int i = 0; i < Gatehouses.GetLength(0); i++)       // the stone houses around the two river tunnels
+            {
+                var c = wallGo.AddComponent<BoxCollider>();
+                c.center = new Vector3(Gatehouses[i, 0], Gatehouses[i, 1], Gatehouses[i, 2]); c.size = new Vector3(Gatehouses[i, 3], Gatehouses[i, 4], Gatehouses[i, 5]) * 2f;
+            }
             if (wallSum != null) { Forest.Layers(draw, wallSum, true); wallMat = draw.sharedMaterial; } else draw.sharedMaterial = wallMat;
             Watch();
             return true;

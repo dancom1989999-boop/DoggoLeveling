@@ -413,7 +413,7 @@ namespace DoggoLeveling
             One(TrainingAt, "Training: Foxwood Camp", P.MAP_CAMP, Forest.Camp.Up ? "On" : Forest.Camp.Choice() > 0 ? "On, go to that map" : Forest.Camp.LookOnly() ? "Better look" : "Off", "A camp in the woods around the field: barracks, stables, a smithy, and frames to swing through.");
             One(UtgardAt, "Utgard", P.MAP_UTGARD, Forest.Utgard.Choice() > 0 ? Forest.Utgard.Sizes[Mathf.Clamp(Forest.Utgard.Choice(), 0, 2)] : Forest.Utgard.LookOnly() ? "Better look" : "Off", "The old keep with new stone, or Greywatch: a much bigger fortress in its place.");
             One(TownAt, "Shiganshina", P.MAP_TOWN, TownMap.Wanted ? "The new one" : TownMap.OldWanted ? "The old one" : Town.Look() ? "Better look" : "Off", "New houses, gates, churches, towers and bridges. Or the old map of AoQ 0.3.");
-            One(CavernAt, "Crystal Caverns", P.MAP_CAVE, DeepCaves.On ? "Deep Caverns" : Town.CaveLook() ? "On" : "Off", "Glowing crystals in many colours, or Deep Caverns with many more caves.");
+            One(CavernAt, "Crystal Caverns", P.MAP_CAVE, DeepCaves.On ? "Deep Caverns" : DeepCaves.Ember ? "Ember Caverns" : DeepCaves.IsBlue ? "Blue crystals" : Town.CaveLook() ? "On" : "Off", "Glowing crystals in many colours, or Deep Caverns with many more caves.");
             Tiles(1);
             About(P.I_MAPS, "Maps", "Maps of the game, made better.\n\nOnly the host of a server can switch a whole map, and everyone with the mod sees it. The better look you can always use for yourself.");
         }
@@ -469,9 +469,11 @@ namespace DoggoLeveling
         }
         private static void CavernPage()
         {
-            To("Deep Caverns", () => DeepCaves.Set(!DeepCaves.On)).Face(P.MAP_CAVE).Turned(DeepCaves.On).Under(Some(DeepCaves.Say())).Tells("The same map with many more caves: five halls, a shaft of 220 m with ledges and bridges, a rift, and tunnels that join them all. Look for the big crystals beside the openings.\n\nPlayers without the mod don't have these caves: they see you inside the rock, and they can't follow you.\n\nTitans come into them only when a PC is the host.\n\n" + Who);
-            To("Only the new look, for me", () => Town.SetCaveLook(!Town.CaveLook())).Face(P.I_GEM).Turned(Town.CaveLook()).Under(Some(Town.CaveStatus())).Tells("The two halls you know, with new rock, moss, water, and 236 glowing crystals in many colours.\n\n" + OnlyLook);
-            About(P.MAP_CAVE, "Crystal Caverns", "You hook and hit the same pillars as always. The small crystals are only there to look at.");
+            To("Deep Caverns", () => DeepCaves.Set(!DeepCaves.On)).Face(P.MAP_CAVE).Turned(DeepCaves.On).Under(Some(DeepCaves.Ember ? "Off." : DeepCaves.Say())).Tells("The same map with many more caves: five halls, a shaft of 220 m with ledges and bridges, a rift, and tunnels that join them all. Look for the big crystals beside the openings.\n\nPlayers without the mod don't have these caves: they see you inside the rock, and they can't follow you.\n\nTitans come into them only when a PC is the host.\n\n" + Who);
+            To("Ember Caverns", () => DeepCaves.SetEmber(!DeepCaves.Ember)).Face(P.I_FIRE).Turned(DeepCaves.Ember).Under(Some(DeepCaves.SayEmber())).Tells("Another cave, as big as the two halls you know. Thick columns of rock instead of the crystal forest, a ring of stone hanging in the middle of each hall, bridges high up, ledges along the walls, and amber and rose crystals.\n\nPlayers without the mod still see and hit the old map, so play it with people who have the mod.\n\n" + Who);
+            To("Blue crystals, for me", () => DeepCaves.PutBlue(!DeepCaves.IsBlue)).Face(P.I_GEM).Turned(DeepCaves.IsBlue).Under(Some(DeepCaves.BlueText())).Tells("The map exactly as the game has it, every pillar, wall and floor, with new rock and clear blue crystal that has cracks and light inside. You hook and hit what you see, because the shapes are the game's own.\n\n" + OnlyLook);
+            To("Many colours, for me", () => Town.SetCaveLook(!Town.CaveLook())).Face(P.I_GEM).Turned(Town.CaveLook()).Under(Some(Town.CaveStatus())).Tells("The two halls you know, with new rock, moss, water, and 236 glowing crystals in many colours.\n\n" + OnlyLook);
+            About(P.MAP_CAVE, "Crystal Caverns", "You can hook and hit every crystal that is longer than your arm.");
         }
 
         // ---- Shop ----

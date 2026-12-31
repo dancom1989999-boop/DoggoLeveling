@@ -112,16 +112,27 @@ namespace DoggoLeveling
     /// They are not in MapsApi, because a new Doggo Maps must also start with a DoggoLeveling that is older than this.</summary>
     internal static class DeepCaves
     {
-        internal static Func<int> Which;                         // 0 off, 1 on: in a server the host's choice
+        internal static Func<int> Which;                         // 0 off, 1 Deep Caverns, 2 Ember Caverns: in a server the host's choice
         internal static Action<int> Choose;
         internal static Func<string> Status;
         internal static Func<bool> Stands;                       // is it there now
+        internal static Func<bool> Blue;                         // the old map in blue crystal, for me alone. Doggo Maps from 1.86.0 on
+        internal static Action<bool> SetBlue;
+        internal static Func<string> SayBlue;
+        internal static bool IsBlue => Blue != null && Blue();
+        internal static void PutBlue(bool on) { if (SetBlue != null) SetBlue(on); else if (Can) Plugin.Say("Blue crystals need a newer Doggo Maps. " + Updater.MapsStatus(), true); else Maps.Need(); }
+        internal static string BlueText() => SayBlue != null ? SayBlue() : Maps.Here ? "This needs a newer Doggo Maps." : Maps.Missing;
         internal static bool Can => Which != null && Choose != null && Status != null && Stands != null;
         internal static bool On => Can && Which() == 1;
+        internal static bool Ember => Can && Which() == 2;
+        /// <summary>A Doggo Maps before 1.86.0 has no Ember Caverns.</summary>
+        internal static bool CanEmber => Can && !Updater.Newer("1.86.0", Maps.Version);
+        internal static void SetEmber(bool on) { if (CanEmber) Choose(on ? 2 : 0); else if (Can) Plugin.Say("Ember Caverns need a newer Doggo Maps. " + Updater.MapsStatus(), true); else Maps.Need(); }
+        internal static string SayEmber() => Can && !CanEmber ? "This needs a newer Doggo Maps." : Can && Which() == 1 ? "Off." : Say();
         internal static bool Here => Can && Stands();
         internal static void Set(bool on) { if (Can) Choose(on ? 1 : 0); else Maps.Need(); }
         internal static string Say() => Can ? Status() : Maps.Here ? "This needs a newer Doggo Maps." : Maps.Missing;
-        internal static void Clear() { Which = null; Choose = null; Status = null; Stands = null; }
+        internal static void Clear() { Which = null; Choose = null; Status = null; Stands = null; Blue = null; SetBlue = null; SayBlue = null; }
     }
 
     internal static class Maps
