@@ -1035,7 +1035,7 @@ namespace DoggoLeveling
         internal static void Speared(Vector3 p, int amount)
         {
             if (!(Here && Fights) || bone == null || Vector3.Distance(p, Nape) > 3.4f) return;
-            if (Counts(2)) Hurt(2, amount, p); else Past(p);
+            if (Counts(2)) Hurt(2, amount, p); else if (Counts(3)) Hurt(3, amount, p); else Past(p);      // too hot: his back is right below it
         }
 
         internal static void Thrown(Vector3 p, float reach, int amount)

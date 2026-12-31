@@ -6,12 +6,26 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 > spears never count. Switch perks off in the Shop if you want your kills to count. See *Leaderboards* below.
 
 ## Download
-**[Download DoggoLeveling-1.93.0.zip](../../raw/main/DoggoLeveling-1.93.0.zip)** (version 1.93.0, test version)
+**[Download DoggoLeveling-1.94.0.zip](../../raw/main/DoggoLeveling-1.94.0.zip)** (version 1.94.0, test version)
 
 ## Install
 1. Install BepInEx 5 (x64) and start the game once.
 2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Play, Bosses, Maps, Shop, Me, Chat and Settings. Or use the menu of the Quest version: *Settings*, **Use the Quest menu**, then hold **X**.
 3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. The better maps (*Doggo Maps*) come by themselves: the mod asks you when the game starts. Or put them there by hand: **[Download DoggoMaps-1.84.0.zip](../../raw/main/DoggoMaps-1.84.0.zip)**. Delete any older DoggoLeveling folder there, so there is only one copy.
+
+## New in 1.94.0
+**Fixed: the maps on PC.** In 1.93 Better Titan Forest, Foxwood Camp and the new Utgard stayed broken or half built.
+
+**Captain Rusk's fight begins in a new way.** The town bell rings, the soldiers come out of their houses, and she comes out on the balcony of the second floor and jumps down.
+* Every soldier has a health bar and needs two or three cuts, or two bullets. One strong cut of 1,000 is enough.
+* Only four at once go for the same player.
+
+**The Beast Titan** takes the titans he made with him when he goes.
+
+**Better hit boxes** for the Beast and the Jaw Titan and most of the bosses that you call in the menu: your blades hit what you see.
+* The Frost Titan, the Stone Golem and the Ghost Samurai go around walls when they walk.
+* A thunder spear also works on the glowing back of the Attack Titan when he is too hot.
+* **Everyone in the fight needs 1.94 or newer.**
 
 ## New in 1.93.0
 **The Colossal Titan** is 107 metres tall now. When he stands at the wall, his chin is at its top.

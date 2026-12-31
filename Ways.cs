@@ -11,7 +11,7 @@ namespace DoggoLeveling
     {
         private const float Look = 14f, Body = 2.2f;
         private static readonly RaycastHit[] hits = new RaycastHit[32];
-        // each of those who walk this way has his own: 0 the Beast Titan, 4 the Attack Titan, 5 the Jaw Titan, 6 the Colossal Titan. 1 and 2 are for the other bosses, who only ask for the corners
+        // each of those who walk this way has his own: 0 the Beast Titan, 1 the Stone Golem and the Ghost Samurai, 2 the Frost Titan, 4 the Attack Titan, 5 the Jaw Titan, 6 the Colossal Titan
         internal static int Who;
         private static readonly float[] held_ = new float[Slots], next_ = new float[Slots];
         private static readonly int[] side_ = { 1, 1, 1, 1, 1, 1, 1, 1 };
@@ -105,6 +105,10 @@ namespace DoggoLeveling
             around = false;
             return want;
         }
+
+        /// <summary>The same two for a boss who does not say who he is all the time.</summary>
+        internal static float Steer(int who, Vector3 p, Vector3 to) { int was = Who; Who = who; float a = Steer(p, to, out _); Who = was; return a; }
+        internal static Vector3 Step(int who, Vector3 from, Vector3 to) { int was = Who; Who = who; var p = Step(from, to); Who = was; return p; }
 
         /// <summary>Where this step really ends.</summary>
         internal static Vector3 Step(Vector3 from, Vector3 to)

@@ -702,9 +702,12 @@ namespace DoggoLeveling
             float d = way.magnitude;
             if (d < 0.5f) return;
             way /= d;
+            bool walls = kind == Golem || kind == Samurai;           // they go around walls. The Monkey King and the Widow Queen break what stands in their way, and the Lumberjack lives in the forest
+            if (walls && d > 3f) way = Ahead(Ways.Steer(1, pos, to));
             yaw = YawOf(way);
             if (!(kind == Jack && act == JSpin)) speed *= Mathf.Clamp(1.25f - Mathf.Abs(Mathf.DeltaAngle(facing, yaw)) / 80f, 0.12f, 1f);      // first it has to turn around
-            pos += way * Mathf.Min(speed * dt, d);
+            var next = pos + way * Mathf.Min(speed * dt, d);
+            pos = walls ? Ways.Step(1, pos, next) : next;
             flat = way;
         }
 

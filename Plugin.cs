@@ -272,7 +272,8 @@ namespace DoggoLeveling
         }
 
         /// <summary>In your view while you play, or in the menu while that is open.</summary>
-        internal static void Show(string msg, bool sure = false)
+        internal static void Show(string msg) => Show(msg, false);      // Doggo Maps calls this one: never change it
+        internal static void Show(string msg, bool sure)
         {
             if (Notice.All != null && !Notice.All.Value && Notice.Small(msg)) return;
             if (!sure && (!Notice.Wanted(msg) || (msg = Notice.Rest(msg)) == "")) return;

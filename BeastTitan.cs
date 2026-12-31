@@ -228,7 +228,7 @@ namespace DoggoLeveling
         private static int cover = -1;                  // which hand is on his nape: 0 left, 1 right, -1 none
         private static int carries;                       // what he throws next: 0 a rock, 1 a hand full of rubble, 2 and more one of his own limbs that were cut off
         private static readonly float[] cutAt = new float[4], grow = new float[4], grewTo = new float[4];      // grow: 0 to 1, how far each limb has grown back
-        private static readonly List<GameObject> called = new List<GameObject>();
+        private static readonly int[] his = new int[Titans4];      // the titans he called: their numbers in the server. Everyone is told, so they leave with him whoever is the host by then
         // what I see
         private static GameObject root, rock;
         private static Transform[] bone; private static readonly SkinnedMeshRenderer[] skins = new SkinnedMeshRenderer[5];
@@ -259,11 +259,15 @@ namespace DoggoLeveling
         internal static void Clear()                     // a new level: the objects are gone
         {
             passage.Clear(); phase = Off; act = playing = -1; limbs = shownLimbs = carries = 0; cover = -1; Array.Clear(grow, 0, 4); Array.Clear(grewTo, 0, 4);
-            root = rock = null; bone = null; flying.Clear(); called.Clear(); talkNow = -1; leads = false;
+            root = rock = null; bone = null; flying.Clear(); Array.Clear(his, 0, Titans4); talkNow = -1; leads = false;
         }
+
+        /// <summary>He leaves, however it happens: the titans he called leave with him.</summary>
+        private static void HisLeave() { Spawner.Leave(his); Array.Clear(his, 0, Titans4); }
 
         private static void Remove()
         {
+            HisLeave();
             Away(root);
             foreach (var f in flying) Away(f.Go);
             if (talkNow >= 0) Sfx.Stop(voice, Voices[talkNow]);
@@ -319,6 +323,7 @@ namespace DoggoLeveling
             if (!Here || root == null) { Remove(); return; }
             Plugin.Show("The Beast Titan is escaping!");
             phase = Over; phaseAt = Time.time; act = -1; walking = leads = false; passage.Go(shown);
+            HisLeave();
         }
 
         internal static void Weaken(int percent)
@@ -359,7 +364,7 @@ namespace DoggoLeveling
             if (!leads)                                  // the old host has left: I go on from what I have seen
             {
                 leads = true;
-                health = part01 * most; home = pos; calledAt = t; called.Clear(); nextAttack = t + 3f;
+                health = part01 * most; home = pos; calledAt = t; nextAttack = t + 3f;
                 for (int i = 0; i < 4; i++) cutAt[i] = t - (grow[i] > 0f ? RegrowWait + grow[i] * RegrowFor : 0f);
             }
             if (act >= 0) Carry(dt);
@@ -506,15 +511,16 @@ namespace DoggoLeveling
                     var p = pos + Ahead(yaw + 45f + i * 90f) * 35f;
                     p.y = Frost.Ground(p, pos.y);
                     var go = Spawner.MakeAt(i % 2 == 0 ? "Normal" : "Abnormal", 0f, p);
-                    if (go != null) called.Add(go);
+                    his[i] = Spawner.IdOf(go);
                 }
             }
             if (calledAt < phaseAt || t < calledAt + 2f) return;
             int alive = 0;
-            foreach (var go in called) if (!Spawner.Gone(go)) alive++;
-            if (called.Count == 0) alive = left;         // the old host called them: I can only wait
+            bool known = false;
+            foreach (int id in his) { known |= id > 0; if (Spawner.Lives(id)) alive++; }
+            if (!known) alive = left;                    // the old host called them, and did not say which: I can only wait
             if (alive != left) { left = alive; soon = true; }
-            if (left > 0 && t - calledAt < (called.Count == 0 ? 30f : WaitsMost)) return;
+            if (left > 0 && t - calledAt < (known ? WaitsMost : 30f)) return;
             most = Health * Frost.Size();                // whoever has joined by now counts too
             part01 = Mathf.Max(0.25f, part01); health = most * part01;      // cuts into his nape while he was down count
             limbs = 0; left = 0; cover = -1;
@@ -590,7 +596,9 @@ namespace DoggoLeveling
             soon = false;
             nextSend = t + 0.125f;
             heard = t;
+            bool some = his[0] > 0 || his[1] > 0 || his[2] > 0 || his[3] > 0;
             var f = new[] { phase, pos.x, pos.y, pos.z, yaw, act, act >= 0 ? t - actAt : 0f, part01, limbs, hunting ? target : -1, walking ? 1f : 0f, left, t - phaseAt, most, carries, grow[0], grow[1], grow[2], grow[3], cover };
+            if (some) { Array.Resize(ref f, 20 + Titans4); for (int i = 0; i < Titans4; i++) f[20 + i] = his[i]; }      // an older version does not look at these
             if (sure) Link.SendOwn("ape", 0, f); else Link.SendFast("ape", 0, f);
         }
 
@@ -617,6 +625,7 @@ namespace DoggoLeveling
                 part01 = Mathf.Clamp01(f[7]); limbs = (int)f[8] & 15; target = (int)f[9]; hunting = target >= 0; walking = f[10] > 0f; left = (int)f[11]; phaseAt = Time.time - f[12]; most = Mathf.Max(1f, f[13]);
                 phase = p; heard = Time.time; leads = false;
                 if (f.Length >= 20) { cover = Mathf.Clamp(Mathf.RoundToInt(f[19]), -1, 1); carries = Mathf.Clamp((int)f[14], 0, 5); for (int i = 0; i < 4; i++) grow[i] = Mathf.Clamp01(f[15 + i]); }
+                if (f.Length >= 20 + Titans4 && p != Over) for (int i = 0; i < Titans4; i++) his[i] = Mathf.Max(0, (int)f[20 + i]);
                 if (dies) Won();
             }
             else if (op == 1) { if (Games.Host && d.Length > 4 && d[2] is int limb && d[3] is float amount && d[4] is Vector3 at && Frost.Sees(who) && Fine(at) && Link.Few(who, "apehit", 6, 0.3f)) { if (Link.Ready(who, "apetold", 10f)) Safe.Log?.LogInfo($"Beast Titan: player {who.ActorNumber} hit him for {amount:0}"); Damage(limb, amount, at); } }
@@ -666,6 +675,7 @@ namespace DoggoLeveling
         private static void Won()
         {
             phaseAt = Time.time;
+            HisLeave();
             Sound(dead, "death", 1f, 0.8f);
             Progress.WonFrost(Stat, Name);
         }
@@ -1216,6 +1226,7 @@ namespace DoggoLeveling
         internal static void Tick()
         {
             float dt = Mathf.Min(Time.deltaTime, 0.1f);
+            Spawner.LeaveTick();
             if (phase == Off && dt > 0f && flying.Count > 0) Fly(dt, false, Vector3.zero);      // the torn up ground of the Attack Titan
             if (phase == Off || dt <= 0f) return;
             if (!PhotonNetwork.InRoom) { Remove(); return; }

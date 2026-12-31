@@ -1,15 +1,15 @@
-1.93.0
-DoggoLeveling-1.93.0.zip
-294554b3e1d2f10220ed43222df9e90635ba4d03040c8611eb014cc430b79db8
-70137038
+1.94.0
+DoggoLeveling-1.94.0.zip
+117e84a553ab7c31baa0ddd633d1e464edb864d6ba8ea638231bbb10c6d5ef33
+70143434
 maps
 1.84.0
 DoggoMaps-1.84.0.zip
 c7c0020a0a0d547dcc9acee1c0893bc4aa8a49274f46611944573b5e17decd49
 61386433
 news
-Colossal, Attack and Jaw Titan: bigger, faster, new attacks, much better moves
-Thunder spears: stick and grip for 2 seconds, fire, pull your hand back to explode
-Menu: PC has the Quest menu now, new Tutorial page, Stick drift, Die from flares
-Fixed: chat messages of all players, and the window with the updates
+Fixed: the maps on PC (forest, camp and Utgard were broken in 1.93)
+Captain Rusk: a bell, soldiers come out of their houses, every one has a health bar
+The Beast Titan takes his titans with him when he goes
+Better hit boxes for most bosses
 Everyone in the fight needs this version

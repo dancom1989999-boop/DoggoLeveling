@@ -1,8 +1,9 @@
-// The commander of Foxwood Camp: Captain Rusk speaks to her soldiers on the parade ground, stops, points at a player, and all of them run at the players.
+// The commander of Foxwood Camp: the bell rings, her soldiers come out of their houses, and Captain Rusk comes out on the balcony of the office. She speaks to them on the
+// parade ground, stops, points at a player, and all of them run at the players.
 // What they look like is in art/rebels.txt, the same file as in the Quest version. Quest and PC players are in the same fight, so the numbers, the messages
 // and what they mean are the same as in rebels.c of the Quest version: change them only in both.
 // The host moves everyone and counts. Every player's own game says whether that player was hit, and what that player's blades and bullets hit.
-// While the fight lasts the flare gun is a pistol. The soldiers fall from one cut or bullet; Rusk only takes damage while she staggers.
+// While the fight lasts the flare gun is a pistol. Every soldier has a health bar and falls after two or three hits, or one strong one; Rusk only takes damage while she staggers.
 using System;
 using System.Collections.Generic;
 using AoQShared;
@@ -19,10 +20,13 @@ namespace DoggoLeveling
     {
         internal const string Name = "Captain Rusk", Stat = "rusk";
         private const int Stand = 0, Run = 1, Up = 2, Strike = 3, Circle = 4, Speak = 5, Point = 6, Stagger = 7, Aim = 8, Shoot = 9, Lunge = 10, Fall = 11;
+        private const int Walk = 12, Leap = 13, Land = 14;      // only while they gather: everyone works that out from the clock, it is never sent
         private const int Off = 0, Speech = 1, Soldiers = 2, Boss = 3, Over = 4;
 
         // ---- the numbers, the same as in rebels.c ----
-        private const int First = 24, More = 8, Most = 48, Called = 6, Ids = Most + 2 * Called + 1, Looks = 6, AtOnce = 6, Mag = 8, Each = 6, PerMessage = 24;
+        private const int First = 24, More = 8, Most = 48, Called = 6, Ids = Most + 2 * Called + 1, Looks = 6, AtOnce = 4, Mag = 8, Each = 6, PerMessage = 24;
+        private const float Gather = 22f, Late = 2.2f, Gap = 0.7f, There_ = 20.6f, Slow = 2.2f, RunsFrom = 3.6f;      // they have so long to come; the first one leaves, then one after the other; when they stand; metres a second
+        private const float SoldierHealth = 1000f, MyBulletHurts = 500f, Flinch = 0.45f;
         private const float SpeechEnds = 13.8f, Near = 1.9f, StrikeReach = 2.1f, Step = 1.6f, StrikeTime = 0.45f;
         private const float LungeWait = 0.65f, LungeTime = 0.45f, LungeFar = 8f, LungeFrom = 9f, LungeWide = 1.1f, LungeSay = 0.35f, Missed = 2.8f, Open = 5f, BucklesBack = 1f;
         private const float AimTime = 1.2f, Fixed = 0.35f, ShootTime = 0.3f, Between = 0.5f, HerBullet = 70f;
@@ -41,6 +45,8 @@ namespace DoggoLeveling
             internal int Id, Act, Target = -1;
             internal bool There, Dead, Judged, Attacker, Sound;
             internal float X, Z, Yaw, ActAt, Sx, Sz, Sh, Syaw, Legs, Rest, KeepUntil, DeadAt, Seen, Pace;      // X Z = what the host says, S = what I see
+            internal float Left, Pale, HitAt, High, Cut0, Cut1, Struck;      // the part of the health that is left, and the pale piece of the bar that follows it
+            internal bool Waits;                         // still in the house
             internal float FromX, FromZ;                 // where she stood when her lunge began
             internal float TellX, TellZ, TellYaw, TellAt; internal int TellAct = -1;       // what the others heard last
             internal Vector3 Way;                        // the way it falls
@@ -89,7 +95,7 @@ namespace DoggoLeveling
             phase = Off; wait = 0f; layout = 0; victim = -1; placeMe = false;
             foreach (var o in all) if (o != null) { o.There = o.Dead = false; o.Go = null; o.Part.Clear(); }
             bar = line = lane = pistol = null; barFill = null; sign = null; gun = null;
-            shots.Clear(); flashes.Clear(); hidden.Clear(); others.Clear();
+            shots.Clear(); flashes.Clear(); hidden.Clear(); others.Clear(); bars = null;
         }
 
         private static void Remove()
@@ -97,11 +103,11 @@ namespace DoggoLeveling
             foreach (var o in all) { Gone(o); o.There = o.Dead = false; }
             foreach (var s in shots) Away(s.Go);
             foreach (var s in flashes) Away(s.Key);
-            Away(bar); Away(line); Away(lane);
+            Away(bar); Away(line); Away(lane); Away(bars);
             if (sign != null) Object.Destroy(sign.gameObject);
             PistolAway();
             shots.Clear(); flashes.Clear();
-            bar = line = lane = null; barFill = null; sign = null;
+            bar = line = lane = bars = null; barFill = null; sign = null;
             phase = Off; wait = 0f; layout = 0; victim = -1; placeMe = false;
             quiet = Time.time + 2f;                      // late messages must not bring them back
         }
@@ -116,8 +122,9 @@ namespace DoggoLeveling
         internal static string Status()
         {
             if (wait > 0f) return "The camp is being built. Captain Rusk comes right after it.";
+            if (Gathering) return "The bell rings! Captain Rusk and her soldiers come to the parade ground.";
             if (phase == Speech) return "Captain Rusk speaks to her soldiers.";
-            if (phase == Soldiers) return $"Captain Rusk: {shown} soldiers left. One hit and you are dead.";
+            if (phase == Soldiers) return $"Captain Rusk: {shown} soldiers left. Two or three hits for each. One hit and you are dead.";
             if (phase == Boss) return $"Captain Rusk: {Mathf.CeilToInt(100f * part01)}% health left. " + (Rusk.Act == Stagger ? "She staggers: hit her now!" : "Dodge her lunge, or shoot off her buckles.");
             return "She is not here.";
         }
@@ -170,7 +177,7 @@ namespace DoggoLeveling
             Begin(size, UnityEngine.Random.Range(1, 1000000), players);
             nextStart = Time.time + 4f;
             Link.SendOwn("rebel", 0, layout, seed, players);
-            Link.Announce("Captain Rusk speaks to her soldiers. Listen well..");
+            Link.Announce("The bell rings! Everyone to the parade ground. Captain Rusk comes out on the balcony");
             PlaceMe();
         }
 
@@ -182,7 +189,9 @@ namespace DoggoLeveling
             crowd = players;
             top = count = Mathf.Clamp(First + More * (players - 1), First, Most);
             phase = Speech;
-            began = phaseAt = heard = campSeen = Time.time;
+            began = heard = campSeen = Time.time;
+            phaseAt = began + Gather;                    // the speech is still to come: until then the clock of this part is below zero
+            rung = -1;
             most = health = Health * Frost.Size();
             part01 = 1f; buckles = 7; bucklesAt = 0f; calls = times = shotsLeft = 0; shown = count; said = -1; ammo = Mag; reload = 0f; nextTip = 0f; died = false;
             Array.Clear(nextCut, 0, 2);
@@ -205,9 +214,124 @@ namespace DoggoLeveling
             Gone(o);
             o.There = true; o.Dead = o.Judged = o.Attacker = o.Sound = false;
             o.X = o.Sx = o.FromX = x; o.Z = o.Sz = o.FromZ = z; o.Yaw = o.Syaw = yaw; o.Sh = Floor(x, z);
-            o.Act = act; o.TellAct = -1; o.ActAt = o.Seen = Time.time; o.Target = -1; o.Rest = o.KeepUntil = o.DeadAt = o.Pace = o.Lift = 0f;
+            o.Act = act; o.TellAct = -1; o.ActAt = o.Seen = Time.time; o.Target = -1; o.Rest = o.KeepUntil = o.DeadAt = o.Pace = o.Lift = o.HitAt = o.High = o.Cut0 = o.Cut1 = o.Struck = 0f; o.Left = o.Pale = 1f; o.Waits = false;
             o.Legs = o.Id * 1.7f;
             Array.Clear(o.Turn, 0, o.Turn.Length);
+        }
+
+        // ---- how they come ----
+        // The bell on the office rings. The soldiers come out of the doors of the other houses, one after the other, and walk to their places. Captain Rusk comes out on the balcony,
+        // points at the yard, jumps over the rail and walks to the platform. All of it follows from the clock alone, so everyone sees the same, also who comes late.
+        // The ways were tried against everything solid in both camps, and so that nobody walks through another one. The same as in rebels.c.
+
+        private static bool Gathering => phase == Speech && Time.time < phaseAt;
+        private static readonly float[] BellAt = { 0.3f, 2.7f, 5.1f, 7.5f };
+        private static int rung;
+        // from the middle of the platform: in the house, the door, outside, and past what stands in the way. The whole camp first, then the small one
+        private static readonly float[,,] Doors =
+        {
+            { { -25.6f, 62f, -28f, 62f, -30.6f, 62f, -30.6f, 54.5f }, { 6f, 60.6f, 6f, 57.8f, 6f, 54.5f, 6f, 54.5f }, { 30.4f, 62f, 28f, 62f, 25.4f, 62f, 25.4f, 54.5f }, { -53.4f, -2f, -51f, -2f, -47f, -2f, -29f, 0f }, { 64f, -18.5f, 61.5f, -18.5f, 58.4f, -18.5f, 33f, 1f } },
+            { { -23f, 52.6f, -23f, 49.8f, -23f, 46.5f, -23f, 46.5f }, { 13f, 52.6f, 13f, 49.8f, 13f, 46.5f, 13f, 46.5f }, { -42.4f, 4f, -40f, 4f, -35.2f, 4f, -35.2f, 4f }, { 46f, -12.5f, 43.5f, -12.5f, 40.2f, -12.5f, 30f, 1f }, { 46.8f, 26f, 45f, 26f, 41.5f, 26f, 41.5f, 26f } }
+        };
+        private static readonly string[] DoorOf = { "124444112331003133000222030122130012331232300112", "220433220430241144003111021144022144200114202014" };      // which door each of them comes out of
+        private static readonly string[] TurnOf = { "aaabcdcdbdcbcaeebaebdcdeffggfgfgihhiihihjjkkjkjk", "daabcdebccbbcaabdedeadecfffgfgggihhihihijkjkkjkj" };      // and as which one, a = first
+        private static readonly Vector2[] Upstairs = { new Vector2(0f, -36.5f), new Vector2(0f, -31f) }, ToPlatform = { new Vector2(0f, -27.7f), new Vector2(0f, -4.6f), new Vector2(0f, -2.4f), new Vector2(-1.5f, -0.6f), new Vector2(-1.5f, 1.6f) };
+        private static readonly Vector2[] steps = new Vector2[5];
+        private const float OutAt = 2f, OutTime = 3.3f, PointAt = 5.7f, PointTime = 1.6f, LeapAt = 7.9f, LeapTime = 1.58f, LandTime = 0.5f, UpTo = 21.2f, LeapUp = 5.6f, Balcony = 3.4f;
+
+        /// <summary>So far along a way. Returns how long all of it is.</summary>
+        private static float Along(Vector2[] way, float far, out Vector2 at, out float yaw)
+        {
+            float all = 0f;
+            at = way[0]; yaw = 0f;
+            for (int i = 1; i < way.Length; i++)
+            {
+                var d = way[i] - way[i - 1];
+                float l = d.magnitude;
+                if (l < 0.01f) continue;
+                if (far >= all) { at = way[i - 1] + d * Mathf.Min(1f, (far - all) / l); yaw = Mathf.Atan2(d.x, d.y) * Mathf.Rad2Deg; }
+                all += l;
+            }
+            return all;
+        }
+
+        /// <summary>Where this one is so many seconds after the bell began, and what it does there.</summary>
+        private static void Comes(One o, float t)
+        {
+            Vector2 at;
+            float yaw, high = 0f, since = t;
+            int act = Stand;
+            o.Waits = false;
+            if (o.Id > 0)
+            {
+                int k = (o.Id - 1) % Most, c = layout == 1 ? 0 : 1, d = DoorOf[c][k] - '0';
+                for (int i = 0; i < 4; i++) steps[i] = new Vector2(Doors[c, d, i * 2], Doors[c, d, i * 2 + 1]);
+                steps[4] = new Vector2(-8.75f + 3.5f * (k % 6), 9f + 3f * (k / 6));
+                float leaves = Late + Gap * (TurnOf[c][k] - 'a'), all = Along(steps, 0f, out _, out _), pace = Mathf.Max(Slow, all / (There_ - leaves)), far = (t - leaves) * pace;
+                o.Waits = far < 0f;
+                Along(steps, Mathf.Max(0f, far), out at, out yaw);
+                if (far < (steps[1] - steps[0]).magnitude + 0.3f) high = 0.12f;            // the floor of the house
+                if (far >= all) yaw = 180f; else act = pace > RunsFrom ? Run : Walk;
+            }
+            else if (t < LeapAt)
+            {
+                Along(Upstairs, (t - OutAt) / OutTime * 5.5f, out at, out yaw);
+                yaw = 0f; high = Balcony;
+                if (t > OutAt && t < OutAt + OutTime) act = Walk;
+                else if (t > PointAt && t < PointAt + PointTime) { act = Point; since = t - PointAt; }
+                else if (t > LeapAt - 0.3f) act = Land;                                    // down on her knees, and up
+            }
+            else if (t < LeapAt + LeapTime)                                               // over the rail, 1.1 metres high
+            {
+                since = t - LeapAt; act = Leap; yaw = 0f;
+                at = Vector2.Lerp(Upstairs[1], ToPlatform[0], since / LeapTime);
+                high = Mathf.Max(0f, Balcony + LeapUp * since - 4.9f * since * since);
+            }
+            else
+            {
+                float walks = LeapAt + LeapTime + LandTime, all = Along(ToPlatform, 0f, out _, out _);
+                Along(ToPlatform, Mathf.Max(0f, t - walks) / (UpTo - walks) * all, out at, out yaw);
+                act = t < walks ? Land : t < UpTo ? Walk : Stand;
+                since = t < walks ? t - LeapAt - LeapTime : t - walks;
+                high = 0.72f * Mathf.Clamp01((at.y + 4.6f) / 2f);
+            }
+            if (act != o.Act) { o.Act = act; o.Sound = o.Judged = false; }
+            o.ActAt = Time.time - since;
+            var m = Middle;
+            o.X = o.FromX = m.x + at.x; o.Z = o.FromZ = m.z + at.y; o.Yaw = yaw; o.High = high;
+            if (o.Waits) { o.Sx = o.X; o.Sz = o.Z; o.Syaw = yaw; o.Sh = high; }
+        }
+
+        /// <summary>All of them. Who would walk through another one goes past at his side: that also follows from the clock alone.</summary>
+        private static void AllCome(float t)
+        {
+            foreach (var o in all) if (o.There && !o.Dead && (o.Id > 0 || t < Gather)) Comes(o, t);
+            if (t > Gather) return;
+            Array.Clear(shiftX, 0, Ids); Array.Clear(shiftZ, 0, Ids);
+            for (int i = 1; i < Ids; i++)
+                for (int k = i + 1; k < Ids; k++)
+                {
+                    One a = all[i], b = all[k];
+                    if (!a.There || !b.There || a.Waits || b.Waits || a.Act == Stand && b.Act == Stand) continue;
+                    float dx = a.X - b.X, dz = a.Z - b.Z;
+                    if (dx * dx + dz * dz > 0.72f) continue;
+                    var way = Ahead((a.Act == Stand ? b : a).Yaw);
+                    float along = dx * way.x + dz * way.z, side = dx * way.z - dz * way.x, more = Mathf.Sqrt(Mathf.Max(0f, 0.72f - along * along)) - Mathf.Abs(side);
+                    if (more <= 0f) continue;
+                    if (side < 0f) more = -more;
+                    float mine = a.Act == Stand ? 0f : b.Act == Stand ? 1f : 0.5f;
+                    shiftX[i] += way.z * more * mine; shiftZ[i] -= way.x * more * mine;
+                    shiftX[k] -= way.z * more * (1f - mine); shiftZ[k] += way.x * more * (1f - mine);
+                }
+            for (int i = 1; i < Ids; i++) { all[i].X += Mathf.Clamp(shiftX[i], -1f, 1f); all[i].Z += Mathf.Clamp(shiftZ[i], -1f, 1f); }
+        }
+        private static readonly float[] shiftX = new float[Ids], shiftZ = new float[Ids];
+
+        /// <summary>The bell: everyone hears it by the same clock.</summary>
+        private static void Bell(float t)
+        {
+            for (int i = 0; i < BellAt.Length; i++)
+                if (i > rung && t >= BellAt[i]) { rung = i; if (t < BellAt[i] + 0.8f) Sfx.Play("townbell", Spot(0f, -38f) + Vector3.up * 10.8f, 1f, 70f); }
         }
 
         // ---- the host ----
@@ -257,6 +381,7 @@ namespace DoggoLeveling
             if (now > nextThink) { nextThink = now + 0.25f; Think(); }
             if (phase == Speech)
             {
+                if (t >= 0f && t < 10.8f && Rusk.Act != Speak) { var p = Spot(-1.5f, 1.6f); Rusk.X = p.x; Rusk.Z = p.z; Rusk.Yaw = 0f; Do(Rusk, Speak); }      // before that they gather: see Comes
                 if (Rusk.Act == Speak && t > 10.8f) Do(Rusk, Stand);
                 if (Rusk.Act == Stand && t > 10.8f && Nearest(Rusk, out _, out var who)) Rusk.Yaw = Mathf.LerpAngle(Rusk.Yaw, YawTo(Rusk, who), 1f - Mathf.Exp(-6f * dt));
                 if (Rusk.Act == Stand && t > 12.2f) Do(Rusk, Point);
@@ -340,6 +465,7 @@ namespace DoggoLeveling
             Vector3 at = Vector3.zero;
             bool has = o.Target >= 0 && Head(o.Target, out at);
             if (o.Act == Up) { if (has) o.Yaw = Mathf.MoveTowardsAngle(o.Yaw, YawTo(o, at), 90f * dt); if (since > (Frost.Hard ? 0.55f : 0.7f)) Do(o, Strike); return; }
+            if (o.Act == Stagger) { if (since > Flinch) { o.Rest = Time.time + UnityEngine.Random.Range(0.9f, 1.5f); Do(o, Circle); } return; }      // somebody hit him: his strike is off
             if (o.Act == Strike) { if (since > StrikeTime) { o.Rest = Time.time + UnityEngine.Random.Range(1.5f, 2.4f); Do(o, Circle); } return; }
             if (!has) { if (o.Act != Stand) Do(o, Stand); return; }
             float d = Flat(o.X, o.Z, at), speed = (4.7f + 0.15f * (o.Id % 6)) * Quick, ring = 4.8f + 0.4f * (o.Id % 5);
@@ -453,7 +579,17 @@ namespace DoggoLeveling
         private static void Damage(int id, int part, float amount, Vector3 way)
         {
             if (!Fight || id < 0 || id >= Ids || !all[id].There || all[id].Dead) return;
-            if (id > 0) { Kill(all[id], way); return; }
+            if (id > 0)
+            {
+                var o = all[id];
+                if (!(amount > 0f)) return;
+                float left = o.Left - amount / SoldierHealth;
+                if (left < 0.005f) { Kill(o, way); return; }
+                Link.SendOwn("rebel", 7, id, left, way);
+                Hurt(o, left);
+                Do(o, Stagger);
+                return;
+            }
             if (phase != Boss) return;
             if (part < 0) { gotSomeone = true; return; }
             if (part > 0)
@@ -479,7 +615,7 @@ namespace DoggoLeveling
             Won();
         }
 
-        /// <summary>To everyone: who has moved, and at least every 1.5 seconds all of them. Number -1 = her health, the buckles and how many soldiers are left.</summary>
+        /// <summary>To everyone: who has moved, and at least every 1.5 seconds all of them. What is missing of a soldier's health stands behind the point of what he does. Number -1 = her health, the buckles and how many soldiers are left.</summary>
         private static void Tell(bool sure)
         {
             float now = Time.time;
@@ -498,9 +634,9 @@ namespace DoggoLeveling
             foreach (var o in all)
             {
                 if (!o.There || o.Dead) continue;
-                bool moved = Mathf.Abs(o.X - o.TellX) + Mathf.Abs(o.Z - o.TellZ) > 0.05f || Mathf.Abs(Mathf.DeltaAngle(o.Yaw, o.TellYaw)) > 3f || o.Act != o.TellAct || now - o.ActAt < 0.5f;
+                bool moved = !Gathering && Mathf.Abs(o.X - o.TellX) + Mathf.Abs(o.Z - o.TellZ) > 0.05f || Mathf.Abs(Mathf.DeltaAngle(o.Yaw, o.TellYaw)) > 3f || !Gathering && (o.Act != o.TellAct || now - o.ActAt < 0.5f);
                 if (!sure && !moved && now < o.TellAt + 1.4f) continue;
-                f.AddRange(new[] { o.Id, o.X, o.Z, o.Yaw, o.Act, now - o.ActAt });
+                f.AddRange(new[] { o.Id, o.X, o.Z, o.Yaw, (o.Act > Fall ? Run : o.Act) + (o.Id > 0 ? 0.9f * (1f - o.Left) : 0f), now - o.ActAt });
                 o.TellX = o.X; o.TellZ = o.Z; o.TellYaw = o.Yaw; o.TellAct = o.Act; o.TellAt = now;
                 any = true;
                 if (f.Count >= PerMessage * Each) Out();
@@ -520,6 +656,24 @@ namespace DoggoLeveling
             way.y = 0f;
             o.Way = way.sqrMagnitude > 0.0001f ? way.normalized : -Ahead(o.Syaw);
             Sfx.Play(o.Id == 0 ? "rkyell" : "soldhurt", o.Feet + Vector3.up * 1.5f, 0.9f, o.Id == 0 ? 14f : 5f, o.Id == 0 ? 0.8f : 0.9f + o.Id % 5 * 0.06f);
+        }
+
+        /// <summary>A soldier was hit and still stands.</summary>
+        private static void Hurt(One o, float left)
+        {
+            o.Left = Mathf.Clamp01(left);
+            o.HitAt = Time.time;
+            Sfx.Play("soldhurt", o.Feet + Vector3.up * 1.5f, 0.55f, 4f, 1.1f + o.Id % 5 * 0.05f);
+        }
+
+        /// <summary>What the host says about the health of this one. For a moment what I have done myself counts more: the host has not heard of it yet.</summary>
+        private static bool Heard(One o, float left)
+        {
+            left = Mathf.Clamp01(left);
+            if (left > o.Left && Time.time < o.HitAt + 0.6f) return false;
+            bool less = left < o.Left - 0.02f;
+            if (!less) o.Left = left;
+            return less;
         }
 
         private static void Won()
@@ -573,11 +727,13 @@ namespace DoggoLeveling
             else if (Time.time - heard > 12f) { Remove(); return; }
             else foreach (var o in all) if (o.There && !o.Dead && Time.time - o.Seen > 4f && phase != Speech) { Gone(o); o.There = false; }
             See(dt);
+            if (phase == Speech) Bell(Time.time - phaseAt + Gather);
             Bullets(dt);
             var pm = PlayerManager.instance;
             if (!Here || pm == null || pm.player == null || pm.centerEyeAnchor == null) return;
             Vector3 head = pm.centerEyeAnchor.transform.position;
             Show(head);
+            Bars(head, dt);
             Judge(pm, head);
             Cut(pm);
             Pistol(pm);
@@ -601,6 +757,24 @@ namespace DoggoLeveling
             Array.Clear(now1, 0, now1.Length);
             Q('u', 3f, 0f, 5f); Q('f', -10f); Q('e', 12f); Q('v', 3f, 0f, -5f); Q('g', -10f); Q('K', 12f); Q('1', -2f, 0f, 2f); Q('3', 4f); Q('2', 2f, 0f, -2f); Q('4', 4f);
             if (act == Stand) { Q('b', Mathf.Sin(1.6f * t + ph) * 0.8f); Q('h', 0f, 5f * Mathf.Sin(0.7f * t + ph)); }
+            else if (act == Walk)
+            {
+                s = Mathf.Sin(ph); c = Mathf.Cos(ph);
+                Q('1', -4f - 25f * s, 0f, 2f); Q('3', 7f + 40f * Mathf.Max(0f, c)); Q('2', -4f + 25f * s, 0f, -2f); Q('4', 7f + 40f * Mathf.Max(0f, -c));
+                Q('b', 3f, 5f * s); Q('h', -2f, -4f * s); Q('u', 20f * s - 4f, 0f, 6f); Q('f', -20f); Q('e', 14f); Q('v', -22f * s - 4f, 0f, -6f); Q('g', -22f);
+                up = 0.03f * Mathf.Abs(c) - 0.025f;
+            }
+            else if (act == Leap)                        // up with the arms, the knees to the chest, and the legs down again before she lands
+            {
+                k = Sm(t / 0.22f) * (1f - 0.75f * Sm((t - 1.05f) / 0.4f));
+                Q('1', -78f * k, 0f, 5f); Q('3', 20f + 82f * k); Q('2', -52f * k, 0f, -5f); Q('4', 20f + 74f * k); Q('b', 16f * k); Q('h', -10f * k);
+                Q('u', 34f * k, 0f, 58f * k + 8f); Q('f', -34f); Q('e', 30f); Q('v', 34f * k, 0f, -58f * k - 8f); Q('g', -34f);
+            }
+            else if (act == Land)                        // deep in the knees
+            {
+                up = -0.34f;
+                Q('1', -64f, 0f, 6f); Q('3', 98f); Q('2', -40f, 0f, -6f); Q('4', 92f); Q('b', 26f); Q('h', -16f); Q('u', 26f, 0f, 26f); Q('f', -40f); Q('e', 30f); Q('v', 26f, 0f, -26f); Q('g', -40f);
+            }
             else if (act == Run || act == Circle)
             {
                 k = act == Run ? 1f : 0.45f; s = Mathf.Sin(ph); c = Mathf.Cos(ph);
@@ -674,9 +848,11 @@ namespace DoggoLeveling
         {
             float now = Time.time;
             int made = 0;
+            if (phase == Speech) AllCome(now - phaseAt + Gather);
             foreach (var o in all)
             {
                 if (!o.There) continue;
+                if (o.Waits) { if (o.Go != null) Gone(o); continue; }
                 if (o.Go == null) { if (made >= 4 || !Dress(o)) continue; made++; }
                 float t = now - o.ActAt, bx = o.Sx, bz = o.Sz, ease = 1f - Mathf.Exp(-12f * dt);
                 if (!o.Dead)
@@ -686,9 +862,11 @@ namespace DoggoLeveling
                     o.Sz += (o.Z - o.Sz) * ease;
                     o.Syaw = Mathf.LerpAngle(o.Syaw, o.Yaw, ease);
                 }
-                o.Sh += (Floor(o.Sx, o.Sz) - o.Sh) * ease;
+                o.Sh += ((Gathering ? o.High : Floor(o.Sx, o.Sz)) - o.Sh) * (Gathering && o.Id == 0 ? 1f - Mathf.Exp(-30f * dt) : ease);
                 float gone = Mathf.Sqrt((o.Sx - bx) * (o.Sx - bx) + (o.Sz - bz) * (o.Sz - bz));
-                o.Legs += gone * (o.Id == 0 ? 2.5f : 2.9f);
+                o.Legs += gone * (o.Act == Walk ? o.Id == 0 ? 3.7f : 3.9f : o.Id == 0 ? 2.5f : 2.9f);
+                if (o.Act == Leap && !o.Sound) { o.Sound = true; Sfx.Play("swordswing", o.Feet + Vector3.up, 0.7f, 14f, 0.6f); }
+                if (o.Act == Land && !o.Sound && o.High < 1f) { o.Sound = true; Sfx.Play("thud", o.Feet, 0.9f, 16f, 1.1f); for (int i = 0; i < 4; i++) Beasts.AddBit("bdust", o.Feet + Ahead(i * 90f) * 0.5f, Ahead(i * 90f) * 1.2f + Vector3.up * 0.5f, 0.9f, 0.4f, 1.2f, false); }
                 float lift = Pose(o.Act, t, o.Act == Stand ? o.Id * 1.7f : o.Legs), soft = 1f - Mathf.Exp((o.Act == Strike || o.Act == Lunge ? -30f : -14f) * dt);
                 o.Lift += (lift - o.Lift) * soft;
                 for (int i = 0; i < now1.Length; i++) o.Turn[i] += (now1[i] - o.Turn[i]) * soft;
@@ -757,6 +935,78 @@ namespace DoggoLeveling
             bar.transform.SetPositionAndRotation(top, Quaternion.LookRotation(top - head));
             Frost.Left = part01;
             barFill.localScale = new Vector3(Mathf.Clamp(part01, 0.001f, 1f), 1f, 1f);
+        }
+
+        // ---- the bars over the soldiers: all of them in one shape, so they are one thing to draw ----
+
+        private const int MostBars = 40;
+        private const float BarFar = 24f;
+        private static GameObject bars;
+        private static Mesh barShape;
+        private static Material barPaint;
+        private static readonly Vector3[] barAt = new Vector3[MostBars * 12];
+        private static readonly Color32[] barColour = new Color32[MostBars * 12];
+        private static readonly float[] barWay = new float[Ids];
+        private static readonly One[] barOf = new One[Ids];
+        private static int barsWere;
+
+        private static bool MakeBars()
+        {
+            if (barPaint == null) barPaint = Air.Plain("Sprites/Default", null, 3001);
+            if (barPaint == null) return false;
+            if (barShape == null)
+            {
+                var t = new int[MostBars * 18];
+                for (int i = 0; i < MostBars * 3; i++) { int o = i * 4, q = i * 6; t[q] = o; t[q + 1] = o + 1; t[q + 2] = o + 2; t[q + 3] = o; t[q + 4] = o + 2; t[q + 5] = o + 3; }
+                barShape = new Mesh { name = "DoggoLeveling_Bars", hideFlags = HideFlags.HideAndDontSave };
+                barShape.MarkDynamic();
+                barShape.vertices = barAt; barShape.uv = new Vector2[barAt.Length]; barShape.colors32 = barColour; barShape.triangles = t;
+                barShape.bounds = new Bounds(Vector3.zero, Vector3.one * 18000f);      // always in sight
+            }
+            bars = new GameObject("DoggoLeveling_RebelBars");
+            bars.AddComponent<MeshFilter>().sharedMesh = barShape;
+            var r = bars.AddComponent<MeshRenderer>();
+            r.sharedMaterial = barPaint; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false;
+            barsWere = MostBars;
+            return true;
+        }
+
+        private static void Bars(Vector3 eye, float dt)
+        {
+            int n = 0;
+            for (int i = 1; i < Ids && Fight; i++)
+            {
+                var o = all[i];
+                if (!o.There || o.Dead || o.Go == null) continue;
+                if (Time.time > o.HitAt + 0.3f) o.Pale = Mathf.MoveTowards(o.Pale, o.Left, 1.2f * dt);      // the pale piece waits a moment, then it follows
+                float d = Vector3.Distance(eye, o.Feet + Vector3.up * 2.05f);
+                if (d > BarFar) continue;
+                barWay[n] = d; barOf[n++] = o;
+            }
+            if (n == 0) { if (bars != null && bars.activeSelf) bars.SetActive(false); return; }
+            if (bars == null && !MakeBars()) return;
+            if (!bars.activeSelf) bars.SetActive(true);
+            Array.Sort(barWay, barOf, 0, n);
+            n = Mathf.Min(n, MostBars);
+            for (int i = 0; i < n; i++)                  // the farthest first: the near ones are drawn over them
+            {
+                var o = barOf[n - 1 - i];
+                float d = barWay[n - 1 - i], big = Mathf.Clamp(d / 10f, 1f, 1.5f), w = 0.28f * big, h = 0.032f * big, edge = 0.012f * big, seen = Mathf.Clamp01((BarFar - d) / 5f);
+                Vector3 at = o.Feet + Vector3.up * (2.05f + 0.05f * big), z = (eye - at).normalized, x = Vector3.Cross(z, Vector3.up).normalized, y = Vector3.Cross(x, z);      // x goes to my right: the bar gets shorter towards the left
+                Box(i * 3, at, x, y, -w - edge, w + edge, h + edge, new Color32(0x12, 0x16, 0x20, (byte)(215f * seen)));
+                Box(i * 3 + 1, at, x, y, -w, -w + 2f * w * o.Pale, h, new Color32(0xFF, 0xF0, 0xD0, (byte)(235f * seen)));
+                Box(i * 3 + 2, at, x, y, -w, -w + 2f * w * o.Left, h, o.Left > 0.66f ? new Color32(0x6F, 0xC2, 0x4A, (byte)(255f * seen)) : o.Left > 0.33f ? new Color32(0xE8, 0xA8, 0x38, (byte)(255f * seen)) : new Color32(0xDC, 0x46, 0x2E, (byte)(255f * seen)));
+            }
+            for (int i = n * 12; i < barsWere * 12; i++) barAt[i] = new Vector3(0f, -50f, 0f);
+            barsWere = n;
+            barShape.vertices = barAt;
+            barShape.colors32 = barColour;
+        }
+        private static void Box(int k, Vector3 at, Vector3 x, Vector3 y, float from, float to, float h, Color32 c)
+        {
+            k *= 4;
+            barAt[k] = at + x * from - y * h; barAt[k + 1] = at + x * from + y * h; barAt[k + 2] = at + x * to + y * h; barAt[k + 3] = at + x * to - y * h;
+            barColour[k] = barColour[k + 1] = barColour[k + 2] = barColour[k + 3] = c;
         }
 
         private static bool shouted;
@@ -850,11 +1100,18 @@ namespace DoggoLeveling
 
         private static void Tells(int id, int part, float amount, Vector3 way) { if (Games.Host) Damage(id, part, amount, way); else Link.SendOwn("rebel", 3, id, part, amount, way); }
 
-        /// <summary>Something of mine hit this one. It falls for me at once; the host says it to the others.</summary>
+        /// <summary>Something of mine hit this one. I see it at once; the host says it to the others.</summary>
         private static void Hit(One o, int part, float amount, Vector3 way, Vector3 at)
         {
             Beasts.AddBit("bspark", at, UnityEngine.Random.insideUnitSphere + Vector3.up * 2f, 0.4f, 0.2f, 0.02f, true);
-            if (o.Id > 0) { Tells(o.Id, 0, amount, way); if (!Games.Host) Falls(o, way); return; }
+            if (o.Id > 0)
+            {
+                Tells(o.Id, 0, amount, way);
+                if (Games.Host) return;
+                float left = o.Left - amount / SoldierHealth;
+                if (left < 0.005f) Falls(o, way); else Hurt(o, left);
+                return;
+            }
             if (part > 0) { Sfx.Play("tink", at, 1f, 8f, 1.3f); Plugin.Show("A buckle is off!"); Tells(0, part, amount, way); return; }
             if (o.Act == Stagger) { Sfx.Play("soldhurt", at, 1f, 8f, 0.85f); Tells(0, 0, amount, way); return; }
             Sfx.Play("swordclang", at, 0.9f, 8f, UnityEngine.Random.Range(0.9f, 1.1f));
@@ -865,13 +1122,19 @@ namespace DoggoLeveling
         {
             for (int h = 0; h < 2 && Fight; h++)
             {
-                if (Time.time < nextCut[h] || Cuts.Force(h) < 40 || !Cuts.Edge(pm, h, out var edge)) continue;
+                if (Cuts.Force(h) < 40 || !Cuts.Edge(pm, h, out var edge)) continue;
                 int force = Cuts.Force(h);
                 Vector3 c = edge[2], out1 = edge[4] - c;
                 foreach (var o in all)
                 {
-                    if (!Touch(o, c - out1, c + out1, 0.75f, out _)) continue;
-                    nextCut[h] = Time.time + (o.Id == 0 ? 0.5f : 0.12f);
+                    if (o.Id == 0 && Time.time < nextCut[h] || !Touch(o, c - out1, c + out1, 0.75f, out _)) continue;
+                    if (o.Id == 0) nextCut[h] = Time.time + 0.5f;
+                    else                                 // a cut counts when the blade goes in, not while it stays there
+                    {
+                        bool fresh = Time.time > (h == 0 ? o.Cut0 : o.Cut1) + 0.15f;
+                        if (h == 0) o.Cut0 = Time.time; else o.Cut1 = Time.time;
+                        if (!fresh) continue;
+                    }
                     if (o.Id > 0 || o.Act == Stagger) Cuts.Done(pm, h, force, o.Id == 0 ? Cuts.Weak : 1);
                     Hit(o, 0, force, new Vector3(o.Sx - pm.centerEyeAnchor.transform.position.x, 0f, o.Sz - pm.centerEyeAnchor.transform.position.z), c);
                 }
@@ -884,10 +1147,10 @@ namespace DoggoLeveling
             if (!Fight) return;
             foreach (var o in all)
             {
-                if (!o.There || o.Dead || o.Id == 0 && (phase != Boss || Time.time < nextThrown)) continue;
+                if (!o.There || o.Dead || o.Id == 0 && (phase != Boss || Time.time < nextThrown) || o.Id > 0 && amount < SoldierHealth && Time.time < o.Struck) continue;
                 Vector3 c = o.Feet + Vector3.up * Mathf.Clamp(p.y - o.Sh, 0f, 1.8f);
                 if (Vector3.Distance(c, p) > reach + BodyWide) continue;
-                if (o.Id == 0) nextThrown = Time.time + 0.4f;
+                if (o.Id == 0) nextThrown = Time.time + 0.4f; else o.Struck = Time.time + 0.4f;
                 Hit(o, 0, amount, o.Feet - p, c);
             }
         }
@@ -1083,7 +1346,7 @@ namespace DoggoLeveling
             if (best.Id == 0 && best.Act != Stagger)     // the whole line counts: the buckles are on the front of her
                 for (int i = 0; i < 3 && part == 0; i++)
                     if ((buckles >> i & 1) != 0 && best.Part.TryGetValue("567"[i], out var tr) && tr != null && Vector3.Cross(tr.position - s.From, s.Way).magnitude < BuckleWide && Vector3.Dot(Ahead(best.Syaw), s.Way) < 0f) part = i + 1;
-            Hit(best, part, best.Id == 0 ? BulletBoss : 100f, s.Way, a + (b - a).normalized * near);
+            Hit(best, part, best.Id == 0 ? BulletBoss : MyBulletHurts, s.Way, a + (b - a).normalized * near);
             return true;
         }
 
@@ -1109,6 +1372,7 @@ namespace DoggoLeveling
             else if (op == 2) { if (d.Length > 4 && d[2] is int who && d[3] is Vector3 p && d[4] is Vector3 way && Ok(p) && Ok(way) && Fight && (who < 0 ? Link.Ready(from, "rebelshot", 0.1f) : host)) Bullet(who, p, way, false); }
             else if (op == 3) { if (Games.Host && d.Length > 5 && d[2] is int id && d[3] is int part && d[4] is float amount && d[5] is Vector3 to && Ok(to)) Damage(id, part, amount, to); }
             else if (op == 4) { if (host && d.Length > 3 && d[2] is int id && d[3] is Vector3 to && Ok(to) && id > 0 && id < Ids && all[id].There) Falls(all[id], to); }
+            else if (op == 7) { if (host && Fight && d.Length > 4 && d[2] is int id && d[3] is float left && Ok(left) && id > 0 && id < Ids && all[id].There && !all[id].Dead && Heard(all[id], left)) Hurt(all[id], left); }
             else if (op == 5) { if (host && phase > Off && d[2] is int won) { if (won == 1) Won(); else Remove(); } }
             else if (op == 6) { if (host && d.Length > 4 && d[2] is int actor && d[3] is Vector3 at && d[4] is float time && Ok(at) && time > 0f && time < 5f) HeardAim(actor, at, time); }
             return true;
@@ -1119,7 +1383,7 @@ namespace DoggoLeveling
             if (phase == Off || phase == Over || now < Speech || now > Boss || !Ok(age) || f.Length % Each != 0) return;
             heard = Time.time;
             if (now != phase || Mathf.Abs(Time.time - phaseAt - age) > 0.4f) { phase = now; phaseAt = Time.time - age; }
-            if (placeMe) { if (now == Speech && age < 8f) PlaceMe(); placeMe = false; }
+            if (placeMe) { if (now == Speech && age < 8f) PlaceMe(); placeMe = false; }      // also while they gather: the age is below zero then
             for (int i = 0; i < f.Length; i += Each)
             {
                 int id = (int)f[i], act = (int)f[i + 4];
@@ -1132,6 +1396,8 @@ namespace DoggoLeveling
                 if (!o.There || o.Dead) Put(o, f[i + 1], f[i + 2], f[i + 3], act);
                 top = Mathf.Max(top, id);
                 o.Seen = Time.time;
+                if (id > 0 && Heard(o, 1f - (f[i + 4] - act) / 0.9f)) { o.Left = Mathf.Clamp01(1f - (f[i + 4] - act) / 0.9f); o.HitAt = Time.time - 1f; }
+                if (Gathering) continue;                 // the clock says where they are
                 o.X = f[i + 1]; o.Z = f[i + 2]; o.Yaw = f[i + 3] % 360f;
                 float at = Time.time - Mathf.Clamp(f[i + 5], 0f, 60f);
                 if (act == o.Act && at < o.ActAt + 0.4f) continue;

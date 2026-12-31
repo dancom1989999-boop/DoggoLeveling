@@ -45,7 +45,7 @@ namespace DoggoLeveling
                 Safe.Patch(h, Safe.Method(t, "OnTriggerEnter"), prefix: Safe.Hook(me, nameof(SwordPrefix)));
         }
 
-        internal static void Clear() { forced.Clear(); toSize.Clear(); toPlace.Clear(); placeUntil.Clear(); bosses.Clear(); Only = null; }
+        internal static void Clear() { forced.Clear(); toSize.Clear(); toPlace.Clear(); placeUntil.Clear(); bosses.Clear(); leaving.Clear(); Only = null; }
 
         // ---- the game's own spawner ----
 
@@ -139,6 +139,45 @@ namespace DoggoLeveling
                 else if (!late) continue;
                 if (go != null) placeUntil.Remove(go.GetInstanceID());
                 toPlace.RemoveAt(i);
+            }
+        }
+
+        // ---- titans that leave together with the boss who made them ----
+
+        private sealed class Leaver { internal int Id; internal float At; internal bool Told; }
+        private static readonly List<Leaver> leaving = new List<Leaver>();
+
+        /// <summary>The number of a titan in this server: everybody knows it by that one. 0 = none.</summary>
+        internal static int IdOf(GameObject go) { var t = go != null ? go.transform.root.GetComponentInChildren<TitanAI_Multi>(true) : null; return t != null && t.photonView != null ? t.photonView.ViewID : 0; }
+        private static TitanAI_Multi ById(int id) { var v = id > 0 ? PhotonView.Find(id) : null; return v != null ? v.GetComponent<TitanAI_Multi>() : null; }
+        internal static bool Lives(int id) { var t = ById(id); return t != null && !Plugin.Dead(t); }
+
+        /// <summary>These titans fall over, one after the other, the way the game's bosses kill titans: everyone sees it, with or without this mod.
+        /// Everyone with the mod calls this. The host lets them fall, and the one who made a titan takes it away: Photon lets nobody else do that.</summary>
+        internal static void Leave(int[] ids)
+        {
+            float at = Time.time + 0.5f;
+            foreach (int id in ids)
+            {
+                if (id <= 0 || leaving.Exists(l => l.Id == id)) continue;
+                leaving.Add(new Leaver { Id = id, At = at });
+                at += 0.4f;
+            }
+        }
+
+        /// <summary>Every frame. At most one titan is told in one frame.</summary>
+        internal static void LeaveTick()
+        {
+            if (leaving.Count == 0) return;
+            if (!PhotonNetwork.InRoom) { leaving.Clear(); return; }
+            for (int i = leaving.Count - 1; i >= 0; i--)
+            {
+                var l = leaving[i];
+                if (Time.time < l.At) continue;
+                var t = ById(l.Id);
+                if (t == null || Time.time > l.At + 20f) { leaving.RemoveAt(i); continue; }
+                if (Games.Host && !Plugin.Dead(t)) { if (!l.Told) { l.Told = true; t.KilledByBoss(); return; } }      // also when I am the host only since now
+                else if (Time.time > l.At + 9.5f && t.photonView.IsMine) { leaving.RemoveAt(i); PhotonNetwork.Destroy(t.gameObject); return; }      // the game does it after ten seconds, but only when the host has made it
             }
         }
 

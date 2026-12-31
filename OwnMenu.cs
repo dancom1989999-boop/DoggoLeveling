@@ -925,8 +925,9 @@ namespace DoggoLeveling
                 .Trigger("Send her away", () => Frost.Dismiss(), "Send away").Flags(host).When(() => Frost.Here)
                 .Trigger("Take me there", () => Frost.GoThere(), "Go").When(() => Rebels.Here)
                 .Header("How to beat her")
-                .Text("The commander of Foxwood Camp speaks to her soldiers, and somebody ate her plum cake. She thinks it was you. " + Paint("Only on the Training map.", Orange) + " If the camp is off, it is switched on first.")
-                .Text("<b>1. Her soldiers:</b> 24 of them, and 8 more for every other player. One cut or one bullet is enough for each. They lift their sword before they strike: step back, or go up.")
+                .Text("The bell of Foxwood Camp rings. Her soldiers come out of their houses, and she comes out on the balcony of the office. Then she speaks: somebody ate her plum cake. She thinks it was you. " + Paint("Only on the Training map.", Orange) + " If the camp is off, it is switched on first.")
+                .Text("<b>1. Her soldiers:</b> 24 of them, and 8 more for every other player. Each has a " + Paint("health bar", Gold) + ": two or three cuts, or two bullets. One strong cut of 1,000 is enough. A hit also stops their strike.")
+                .Text("They lift their sword before they strike: step back, or go up. Only four at once go for the same player.")
                 .Text("<b>The pistol:</b> in this fight your " + Paint("flare gun is a pistol", Gold) + ". 8 shots. To reload, point it at the ground for 2 seconds, or refill your gas or blades.")
                 .Text("<b>2. Captain Rusk:</b> her coat is too thick for blades and bullets, until she " + Paint("staggers", Gold) + ". Then hit her as hard as you can.")
                 .Text("Make her stagger: " + Paint("dodge her lunge", Gold) + ", or shoot the " + Paint("three brass buckles", Gold) + " off her coat.")
@@ -937,7 +938,7 @@ namespace DoggoLeveling
                 .Text("<b>One hit and you are dead</b>, but you come back to the yard. Harder cuts do more damage, with no limit.")
                 .Header("Reward")
                 .Text(BossPay(Frost.Commander, ", also those who did not hit her"))
-                .Text(Small("Everyone in the fight needs 1.51 or newer. Quest and PC players can fight together."));
+                .Text(Small("Everyone in the fight needs 1.94 or newer. Quest and PC players can fight together."));
         }
 
         /// <summary>The real Beast Titan of the game: see BeastTitan.cs.</summary>
@@ -1098,7 +1099,7 @@ namespace DoggoLeveling
                 "A duel: blades go through him. Stay close when he lifts his sword, and swing hard when it says NOW! Then you can cut him.",
                 "It tears the back wall in two and waits outside. First cut the glowing napes of its titans, then tear its slabs off with your hooks.",
                 "He sleeps in the giant house. Cut the glowing notch in both his boots, then pull a burning tree down on him.",
-                "She points at one of you, and all her soldiers come. Your flare gun is a pistol. Dodge her lunge, or shoot the three buckles off her coat.",
+                "The bell rings, she speaks, and all her soldiers come: two or three hits for each. Your flare gun is a pistol. Dodge her lunge, or shoot the three buckles off her coat.",
                 "The real one of the game. Cut off his arms and legs, and stay away when he throws. Or shoot a brown flare to call him.",
                 "A boxer in three parts: cut his legs, break his crystal with hits of 1,100, then he goes berserk. Or shoot a golden flare to call him.",
                 "Small and fast, and you choose who comes: Porco climbs, leaps and bites, Falco flies and dives. Or shoot a blue flare to call him.",

@@ -33,8 +33,8 @@ namespace DoggoLeveling
         /// <summary>A round part of the body that hooks and spears can hit.</summary>
         private sealed class Blob
         {
-            internal char Bone; internal Vector3 At; internal float Wide, High;
-            internal Blob(char bone, float x, float y, float z, float wide, float high) { Bone = bone; At = new Vector3(x, y, z); Wide = wide; High = high; }
+            internal char Bone; internal Vector3 A, B; internal float Wide;
+            internal Blob(char bone, float ax, float ay, float az, float bx, float by, float bz, float wide) { Bone = bone; A = new Vector3(ax, ay, az); B = new Vector3(bx, by, bz); Wide = wide; }
         }
 
         /// <summary>One boss: everything that is different about it.</summary>
@@ -133,8 +133,13 @@ namespace DoggoLeveling
                 Legs = new Moves.Legs { Hip = 10f, Knee = 5.5f, Ankle = 0.9f, Toe = 1.9f, Heel = 0.8f },
                 Eyes = new Vector3(0f, 2.3f, 1.7f), Mouth = new Vector3(0f, 1.1f, 1.8f), Hand = new Vector3(0.6f, -5f, 1f), Foot = new Vector3(0f, -4.7f, 0.8f), Middle = 13f, Top = 26.5f, FootWide = 2.4f,
                 Bits = "C6E8F8", Bar = "35F2FF", Fog = new Color(0.85f, 0.96f, 1f, 0.16f), Glow = new Color(0.45f, 0.97f, 1f, 0.8f),
-                Body = new[] { new Blob('b', 0f, 4.6f, 0f, 2.6f, 7.5f), new Blob('b', 0f, 0.8f, 0f, 1.8f, 4f), new Blob('h', 0f, 1.9f, 0.3f, 1.3f, 3.6f), new Blob('u', 0.7f, -1.6f, 0f, 1f, 4.6f), new Blob('v', -0.7f, -1.6f, 0f, 1f, 4.6f),
-                    new Blob('f', 0.4f, -2.4f, 0f, 0.95f, 5f), new Blob('g', -0.4f, -2.4f, 0f, 0.95f, 5f), new Blob('1', 0.1f, -2.2f, 0f, 1.25f, 5f), new Blob('2', -0.1f, -2.2f, 0f, 1.25f, 5f), new Blob('3', 0f, -2.6f, 0f, 1f, 5.4f), new Blob('4', 0f, -2.6f, 0f, 1f, 5.4f) }
+                Body = new[]      // from one end to the other, and how thick: found by tools/boxes.py, so that they fit his skin and his ice
+                {
+                    new Blob('b', 0, 4.03f, 0.21f, 0, 7, -0.1f, 2.45f), new Blob('b', 0, 0.47f, 0.23f, 0, 1.6f, -0.29f, 1.75f), new Blob('h', 0, 2.63f, 0.32f, 0, 3.81f, -0.16f, 1.35f),
+                    new Blob('u', 0.78f, -2.74f, -0.12f, 0.41f, 1.14f, -0.12f, 1.1f), new Blob('v', -0.78f, -2.74f, -0.12f, -0.41f, 1.14f, -0.12f, 1.1f), new Blob('f', 0.6f, -4.16f, 0.39f, 0.64f, -0.38f, 0.17f, 0.98f),
+                    new Blob('g', -0.6f, -4.16f, 0.39f, -0.64f, -0.38f, 0.17f, 0.98f), new Blob('1', -0.04f, -2.96f, -0.02f, 0.5f, -0.39f, 0.07f, 1.18f), new Blob('2', 0.04f, -2.96f, -0.02f, -0.5f, -0.39f, 0.07f, 1.18f),
+                    new Blob('3', 0.04f, -4.87f, 0.92f, 0.14f, -0.32f, 0.08f, 1.15f), new Blob('4', -0.04f, -4.87f, 0.92f, -0.14f, -0.32f, 0.08f, 1.15f)
+                }
             };
             var hill = new Style                         // only what it throws and says: the rest is the game's own titan, see Mountain.cs
             {
@@ -607,11 +612,7 @@ namespace DoggoLeveling
                 s.AddComponent<MeshRenderer>().sharedMaterial = fleshPaint;
             }
             // Something for the hooks to hold on to.
-            int layer = 0;
-            var pm = PlayerManager.instance;
-            var gh = pm != null && pm.player != null ? pm.player.GetComponent<GrapplingHook>() : null;
-            if (gh != null && (gh.hookable.value & 1) == 0) for (int i = 1; i < 32; i++) if ((gh.hookable.value & (1 << i)) != 0) { layer = i; break; }
-            foreach (var one in S.Body) Body(one.Bone, one.At, one.Wide, one.High, layer);
+            foreach (var one in S.Body) Capsule(bone[one.Bone], one.A, one.B, one.Wide);
 
             bar = Bar(S.Bar, out barFill);
         }
@@ -627,16 +628,6 @@ namespace DoggoLeveling
             Gym.Piece(fill, new Vector3(5f, 0f, 0f), new Vector3(5f, 0.26f, 0.05f), colour);
             part = fill.transform;
             return o;
-        }
-
-        private static void Body(char g, Vector3 centre, float radius, float height, int layer)
-        {
-            var o = new GameObject("body") { layer = layer };
-            o.transform.SetParent(bone[g], false);
-            o.transform.localPosition = centre;
-            var c = o.AddComponent<CapsuleCollider>();
-            c.radius = radius;
-            c.height = height;
         }
 
         /// <summary>The layer that hooks hold on to.</summary>
@@ -726,12 +717,12 @@ namespace DoggoLeveling
                 way.y = 0f;
                 float far = way.magnitude;
                 bool busy = attack >= 0, slowly = attack == Snowball || attack == Rain || attack == Beam;
-                if ((!busy || slowly) && far > 12f) { var next = Ways.Corner(2, pos, aim) - pos; next.y = 0f; if (next.sqrMagnitude > 1f) way = next; }      // the game's own way there
+                if ((!busy || slowly) && far > 12f) { var next = Ways.Corner(2, pos, aim) - pos; next.y = 0f; if (next.sqrMagnitude > 1f) way = next; way = Quaternion.Euler(0f, Ways.Steer(2, pos, pos + way), 0f) * Vector3.forward; }      // the game's own way there, and around what stands in it
                 if (far > 1f && attack != Leap) yaw = Mathf.MoveTowardsAngle(yaw, Quaternion.LookRotation(way).eulerAngles.y, Titans.BossTurn * dt);
                 if ((!busy || slowly) && far > 9f)
                 {
                     walking = true;
-                    pos += Quaternion.Euler(0f, yaw, 0f) * Vector3.forward * ((Rage ? 21f : far > 90f ? 19f : 14f) * S.Pace * (slowly ? 0.5f : act == Moves.Roar || act == Moves.Hurt ? 0.2f : 1f) * dt);
+                    pos = Ways.Step(2, pos, pos + Quaternion.Euler(0f, yaw, 0f) * Vector3.forward * ((Rage ? 21f : far > 90f ? 19f : 14f) * S.Pace * (slowly ? 0.5f : act == Moves.Roar || act == Moves.Hurt ? 0.2f : 1f) * dt));      // not through walls
                 }
                 if (!busy && Time.time > nextAttack)
                 {
