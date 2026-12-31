@@ -166,6 +166,7 @@ namespace DoggoLeveling
                 TaskBest("combo", combo);
 
                 int pay = (crawler ? Worth.Crawler : abnormal ? Worth.Abnormal : Worth.Titan) + (force >= 600 && force < 50000 ? Worth.Hard : 0) + Mathf.Min(combo - 1, Worth.Row);
+                if (Smile.Is(t)) { pay *= Smile.Times; Count("smile"); }
                 Task("xp", pay);
                 Earn(pay, 0, out _, out _);
                 Style(thrown);

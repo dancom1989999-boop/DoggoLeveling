@@ -94,7 +94,7 @@ namespace DoggoLeveling
         }
 
         public static bool Abnormal(bool rolled, TitanAI_Multi self) =>
-            self != null && forced.TryGetValue(self.transform.root.gameObject.GetInstanceID(), out bool a) ? a : rolled || Titans.IsSuper(self);
+            self != null && forced.TryGetValue(self.transform.root.gameObject.GetInstanceID(), out bool a) ? a : !Smile.Could(self) && (rolled || Titans.IsSuper(self));
 
         /// <summary>False = it drops from the sky.</summary>
         public static bool Ground(bool rolled, TitanAI_Multi self) => Mountain.Is(self) || rolled && !(Games.FromSky && Plugin.Map != "Multi_CrystalCaves");

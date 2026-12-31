@@ -1,17 +1,32 @@
 # DoggoLeveling
 
-Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 12 hours (from 75), 222 awards that pay coins and XP, 25 pets, a basketball gym, a boomerang and thunder spears you buy with coins, seventeen bosses, a dungeon, paintball with guns to buy, games for the host, and races.
+Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 12 hours (from 75), 228 awards that pay coins and XP, 28 pets, a basketball gym, a boomerang and thunder spears you buy with coins, twenty bosses, a dungeon, paintball with guns to buy, games for the host, and races.
 
 > **Careful: leaderboard.** While your perks are on, your kills do **not** count for the kill leaderboard. Kills with the boomerang or thunder
 > spears never count. Switch perks off in the Shop if you want your kills to count. See *Leaderboards* below.
 
 ## Download
-**[Download DoggoLeveling-1.96.0.zip](../../raw/main/DoggoLeveling-1.96.0.zip)** (version 1.96.0, test version)
+**[Download DoggoLeveling-1.97.0.zip](../../raw/main/DoggoLeveling-1.97.0.zip)** (version 1.97.0, test version)
 
 ## Install
 1. Install BepInEx 5 (x64) and start the game once.
 2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Play, Bosses, Maps, Shop, Me, Chat and Settings. Or use the menu of the Quest version: *Settings*, **Use the Quest menu**, then hold **X**.
-3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. The better maps (*Doggo Maps*) come by themselves: the mod asks you when the game starts. Or put them there by hand: **[Download DoggoMaps-1.84.0.zip](../../raw/main/DoggoMaps-1.84.0.zip)**. Delete any older DoggoLeveling folder there, so there is only one copy.
+3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. The better maps (*Doggo Maps*) come by themselves: the mod asks you when the game starts. Or put them there by hand: **[Download DoggoMaps-1.86.1.zip](../../raw/main/DoggoMaps-1.86.1.zip)**. Delete any older DoggoLeveling folder there, so there is only one copy.
+
+## New in 1.97.0
+**Three giants, on one orange flare**
+The host chooses which of them comes, on the page *Bosses*. Only one of them can be here at a time. Everyone in the fight needs 1.97.0.
+* **Rod Reiss Titan.** The burning giant crawls, and the air at his face burns you. When he rises up, hit his glowing belly to bring him down. At the end he bursts: get far away.
+* **Ymir Founding Titan.** 80 metres tall. Spikes of bone shoot out of the ground, spears of bone fly, and a plate of bone covers her nape.
+* **Eren Founding Titan.** 260 metres long. Run along his spine to his nape. He stabs with his ribs, his spikes stand up, and splinters of bone rain down.
+
+**The Smiling Titan**
+* No boss, but very rarely one of the game's own titans is her. She walks slowly, smiles, and grabs suddenly. She pays 5 times as much. The host can switch her off.
+
+**Also new**
+* **Die from flares:** with this switch on, your own flare can kill you too when it comes down on you.
+* **Shiganshina:** the gates and the undersides of the houses are closed. For this you need Doggo Maps 1.86.1. The mod offers it in its update window.
+* Six new awards and three new mini pets.
 
 ## New in 1.96.0
 **Crystal Caverns: two new looks, and better hitboxes**
@@ -157,6 +172,8 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 **Credit:** the bodies of both Jaw Titans are made from "AoT 4 - Porco Galliard Jaw Titan" and "aot 4 - falco jaw titan fv 3d model" by **HiGuys920** on Sketchfab, licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changed: new skeletons, mouths, wings, pictures and moves, and fewer triangles. [Porco](https://sketchfab.com/3d-models/aot-4-porco-galliard-jaw-titan-3d-model-38ba8a362dfb44c4bf402adee9188bcd), [Falco](https://sketchfab.com/3d-models/aot-4-falco-jaw-titan-fv-3d-model-09cc1dd0467344f9acc9a9d6b51f652e)
 
 The Colossal Titan is made from "Colossal Titan" by **Falah3D** on Sketchfab ([here](https://sketchfab.com/3d-models/colossal-titan-a4e73ec043e646dc9138f8346165987a)), licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changed: new mesh, skeleton, pictures and moves.
+
+The Rod Reiss Titan is made from "Rod Reiss Titan" by **Lightning McQueen productions**, the Ymir and Eren Founding Titans from "AoT 4 - Ymir Founding Titan (F.V) (3D Model)" and "AoT 4 - Eren Founding Titan (F.V) (3D Model)" by **HiGuys920**, and the Smiling Titan from "Aot Smiling Titan rig" by **Prime Slayer3D**, all on Sketchfab, licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changed: new meshes, skeletons, pictures and moves.
 
 ## New in 1.90.0
 **Coins, XP, levels, prices and rewards are redone, so that they fit each other.** The same on PC and Quest.
@@ -925,7 +942,7 @@ Hold X to open and close it, or press both sticks in. Point with a hand and pull
 **Does a joystick drift?** Settings, **Stick drift**: then the joysticks do nothing in this menu, and Y goes to the next page. Without a headset: the mouse, or the arrow keys, Page Up and Down, Enter, Tab and Esc.
 
 ## Pets
-25 pets that follow you: 21 to buy for 1,500 to 15,000 coins, and 4 you get for 40, 80, 120 and 160 awards. They walk, hop or fly beside you
+28 pets that follow you: 21 to buy for 1,500 to 15,000 coins, and 4 you get for 40, 80, 120 and 160 awards. They walk, hop or fly beside you
 and keep up while you swing. They are only for looks. Players with DoggoLeveling see each other's pets.
 
 ## Boomerang

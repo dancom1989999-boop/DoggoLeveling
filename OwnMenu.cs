@@ -75,6 +75,9 @@ namespace DoggoLeveling
             ErenPage(menu.Page("eren", "Attack Titan"));
             JawPage(menu.Page("jaw", "Jaw Titan"));
             ColossalPage(menu.Page("colossal", "Colossal Titan"));
+            GiantPage(menu.Page("rod", Rod.Name), Frost.RodTitan, "orange", "#FF6A10", Rod.Credit);
+            GiantPage(menu.Page("ymir", Ymir.Name), Frost.YmirTitan, "orange", "#FF6A10", Ymir.Credit);
+            GiantPage(menu.Page("founder", Founder.Name), Frost.FounderTitan, "orange", "#FF6A10", Founder.Credit);
             QuestPage(menu.Page("quests", "Quests, skills, prestige"));
             StylePage(menu, menu.Page("style", "Hats, trails, titles"));
             ClanPage(menu.Page("clan", "Clan and gifts"));
@@ -128,6 +131,7 @@ namespace DoggoLeveling
             p.Header("Titans")
                 .Toggle("Titans come", Titans.Come).Tip("Off = the game makes no new ones. Those that are there stay until they are killed. Titan games still make theirs.")
                 .Toggle("Super Abnormals", Titans.Mad).Tip("Off = new titans are never the mad ones.")
+                .Toggle("Smiling Titan", Smile.On).Tip("Very rarely one of the titans is her: she walks slowly, smiles, and grabs suddenly. Off = she never comes. Model by Prime Slayer3D, CC BY 4.0, changed.")
                 .Text(() => Photon.Pun.PhotonNetwork.InRoom && !Photon.Pun.PhotonNetwork.IsMasterClient ? $"The host decides here. Titans: {(Titans.ComeNow ? "on" : "off")}. Super Abnormals: {(Titans.MadNow ? "on" : "off")}." : "For the servers you host, and when you play alone.").Id("TitansWho");
 
             p.Header("Challenges")
@@ -180,7 +184,7 @@ namespace DoggoLeveling
             help.Header("How you earn coins")
                 .Text(Small("Coins and XP always come together, the same number of both. A minute of play is worth about 150, whatever you do, and harder things pay more."))
                 .Text($"<b>Kills:</b> {Paint(Worth.Titan.ToString(), Gold)} for a titan, {Worth.Crawler} for a crawler, {Worth.Abnormal} for an abnormal. {Worth.Hard} more for a hard cut, and 1 more for each kill in a row, up to {Worth.Row}.")
-                .Text($"<b>Bosses:</b> {Paint(N(Worth.GameBoss), Gold)} for one of the game, {Paint(N(Worth.Boss), Gold)} for a big one, {Paint(N(Worth.BigBoss), Gold)} for the Wall Ripper, the Giant Lumberjack, Captain Rusk, the Beast Titan, the Attack Titan, the Jaw Titan and the Colossal Titan. Twice as much on hard, half in the boss rush and with two at once. If a big one gets away, up to half for what you did to it.")
+                .Text($"<b>Bosses:</b> {Paint(N(Worth.GameBoss), Gold)} for one of the game, {Paint(N(Worth.Boss), Gold)} for a big one, {Paint(N(Worth.BigBoss), Gold)} for the Wall Ripper, the Giant Lumberjack, Captain Rusk, the Beast Titan, the Attack Titan, the Jaw Titan, the Colossal Titan, the Rod Reiss Titan and the two Founding Titans. Twice as much on hard, half in the boss rush and with two at once. If a big one gets away, up to half for what you did to it.")
                 .Text($"<b>Games:</b> {Paint(Worth.Minute.ToString(), Gold)} a minute for everyone who plays, twice as much for who wins, for up to {Worth.LongestGame} minutes.")
                 .Text($"<b>Dungeon:</b> {Paint(Worth.Room(1).ToString(), Gold)} to {Paint(Worth.Room(30).ToString(), Gold)} a room, twice that with a mini boss, {N(Worth.Dragon)} for the dragon, and what is in the chests. <b>Waves:</b> {Paint(Worth.Wave(1).ToString(), Gold)} to {Paint(Worth.Wave(20).ToString(), Gold)}, {N(Worth.Castle)} for the castle. A quarter less on easy, half more on nightmare.")
                 .Text($"<b>Challenges:</b> {Paint("250 to 650", Gold)}, by how hard they are.  <b>Quests:</b> {Paint(N(Worth.Quest), Gold)} a day, {Paint(N(Worth.Weekly), Gold)} for the one of the week.  <b>Awards:</b> 100 to 20,000, once.")
@@ -1027,6 +1031,28 @@ namespace DoggoLeveling
                 .Text(Small("Everyone in the fight needs 1.93 or newer."));
         }
 
+        /// <summary>The Rod Reiss Titan and the two Founding Titans: all on one kind of page.</summary>
+        private static void GiantPage(PageBuilder p, int which, string flare, string ink, string credit)
+        {
+            const EntryFlags host = EntryFlags.MasterOnly | EntryFlags.InRoomOnly;
+            p.Text(Frost.Status).Id("BossStatus")
+                .Trigger("Summon the " + BossName(which), () => Frost.Summon(which), "Summon").Flags(host).When(() => !Frost.Taken(which)).Tip("On every normal map.")
+                .Trigger("Send it away", () => Frost.DismissOne(which), "Send away").Flags(host).When(() => Kit.Is(which - Frost.BeastTitan))
+                .Trigger("Take me there", () => Frost.GoThere(), "Go").When(() => Kit.Is(which - Frost.BeastTitan))
+                .Text(() => "The orange flare calls: " + Paint(Kit.Giants[Kit.Giant], Gold)).Id("GiantWho")
+                .Trigger("Choose this one for the flare", () => Kit.Giant = which - Frost.RodTitan, "Choose").When(() => Kit.GiantNow != which)
+                .Text("Or with a flare: press B with the flare gun in your hand until its ring is " + Paint(flare, ink) + ", and shoot. Rod Reiss, Ymir and Eren share it, and only one of them can be here at a time. A " + Paint("green", Green) + " flare sends it away. Only the host's flares do this.")
+                .Header("How to beat it")
+                .Text(BossText(which))
+                .Text("You have 12 minutes. <b>If it gets you, you are dead.</b>")
+                .Header("Reward")
+                .Text(BossPay(which, ""))
+                .Header("Credit")
+                .Text(credit)
+                .Text(Small("Everyone in the fight needs 1.97 or newer."));
+        }
+        private static string BossText(int which) => QuestMenu.TextOf(which);
+
         /// <summary>The Colossal Titan: see ColossalTitan.cs.</summary>
         private static void ColossalPage(PageBuilder p)
         {
@@ -1083,9 +1109,9 @@ namespace DoggoLeveling
         private static int pairWith;
         private static string HardOnes() { string s = ""; for (int i = 0; i < DoggoLeveling.Records.Stats.Length; i++) if (Frost.HardOf(i)) s += (s.Length > 0 ? ", " : "") + BossName(i); return s.Length > 0 ? s : "none"; }
         /// <summary>What hard changes for this boss.</summary>
-        internal static string HardText(int c) => c == Frost.AttackTitan ? "Hard: he goes berserk." : c == Frost.JawTitan ? "Normal: he roars before he leaps at you. Hard: much faster, and he leaps to where you are going." : c == Frost.ColossalTitan ? "Normal: half the health, less steam. Hard: far bigger explosions, much more smoke." : "Hard: twice the health, faster.";
-        internal static string BossName(int i) => i == Frost.ColossalTitan ? Colossal.Name : i == Frost.JawTitan ? Jaw.Name : i == Frost.AttackTitan ? Eren.Name : i == Frost.BeastTitan ? Ape.Name : i == Frost.Commander ? Rebels.Name : i < 2 ? Frost.Names[i] : Beasts.Name(i - 2);
-        internal static string BossStat(int i) => i == Frost.ColossalTitan ? Colossal.Stat : i == Frost.JawTitan ? Jaw.Stat : i == Frost.AttackTitan ? Eren.Stat : i == Frost.BeastTitan ? Ape.Stat : i == Frost.Commander ? Rebels.Stat : i == 0 ? "frost" : i == 1 ? "mountain" : Beasts.Stat(i - 2);
+        internal static string HardText(int c) => c == Frost.AttackTitan ? "Hard: he goes berserk." : c == Frost.JawTitan ? "Normal: he roars before he leaps at you. Hard: much faster, and he leaps to where you are going." : c == Frost.ColossalTitan ? "Normal: half the health, less steam. Hard: far bigger explosions, much more smoke." : c > Frost.ColossalTitan ? "Hard: twice the health, faster, and less warning." : "Hard: twice the health, faster.";
+        internal static string BossName(int i) => i == Frost.FounderTitan ? Founder.Name : i == Frost.YmirTitan ? Ymir.Name : i == Frost.RodTitan ? Rod.Name : i == Frost.ColossalTitan ? Colossal.Name : i == Frost.JawTitan ? Jaw.Name : i == Frost.AttackTitan ? Eren.Name : i == Frost.BeastTitan ? Ape.Name : i == Frost.Commander ? Rebels.Name : i < 2 ? Frost.Names[i] : Beasts.Name(i - 2);
+        internal static string BossStat(int i) => i == Frost.FounderTitan ? Founder.Stat : i == Frost.YmirTitan ? Ymir.Stat : i == Frost.RodTitan ? Rod.Stat : i == Frost.ColossalTitan ? Colossal.Stat : i == Frost.JawTitan ? Jaw.Stat : i == Frost.AttackTitan ? Eren.Stat : i == Frost.BeastTitan ? Ape.Stat : i == Frost.Commander ? Rebels.Stat : i == 0 ? "frost" : i == 1 ? "mountain" : Beasts.Stat(i - 2);
 
         private static void BossesPage(MenuBuilder menu, PageBuilder p)
         {
@@ -1122,10 +1148,13 @@ namespace DoggoLeveling
                 "The real one of the game. Cut off his arms and legs, and stay away when he throws. Or shoot a brown flare to call him.",
                 "A boxer in three parts: cut his legs, break his crystal with hits of 1,100, then he goes berserk. Or shoot a golden flare to call him.",
                 "Small and fast, and you choose who comes: Porco climbs, leaps and bites, Falco flies and dives. Or shoot a blue flare to call him.",
-                "107 metres tall. Climb him and cut his nape, and get off him when he steams. Or shoot a pink flare to call him."
+                "107 metres tall. Climb him and cut his nape, and get off him when he steams. Or shoot a pink flare to call him.",
+                "The burning giant. He crawls, and the air around him is hot. When he rises up, hit his open belly. Or shoot an orange flare to call him.",
+                "80 metres tall and silent. She makes spikes of bone grow out of the ground. Or shoot an orange flare to call her.",
+                "260 metres long. Run along his spine to his nape, and jump when the spikes stand up. Or shoot an orange flare to call him."
             };
-            var pages = new[] { "frost", "mountain", "monkey", "roc", "wyrm", "widow", "kraken", "ember", "golem", "samurai", "ripper", "jack", "rusk", "ape", "eren", "jaw", "colossal" };
-            var groups = new[] { new[] { 0, 1, 13, 14, 15, 16 }, new[] { 2, 8, 9 }, new[] { 3, 4, 5, 6, 7 }, new[] { 10, 11, 12 } };
+            var pages = new[] { "frost", "mountain", "monkey", "roc", "wyrm", "widow", "kraken", "ember", "golem", "samurai", "ripper", "jack", "rusk", "ape", "eren", "jaw", "colossal", "rod", "ymir", "founder" };
+            var groups = new[] { new[] { 0, 1, 13, 14, 15, 16, 17, 18, 19 }, new[] { 2, 8, 9 }, new[] { 3, 4, 5, 6, 7 }, new[] { 10, 11, 12 } };
             var titles = new[] { "Titans", "Giants", "Beasts", "Only on one map" };
             var where = new Dictionary<int, string> { { 10, "Shiganshina" }, { 11, "Better Titan Forest" }, { 12, "Training" } };
             for (int g = 0; g < groups.Length; g++)
@@ -1163,13 +1192,13 @@ namespace DoggoLeveling
 
             p = menu.Page("trophies", "Trophies and best times");
             p.Header("The clock")
-                .Text("You have " + Paint("5 minutes", Gold) + " for each boss, 7 for the Attack Titan. The time runs on the handle of your sword, where the game shows its own. " + Paint("Every time the boss kills somebody costs 30 seconds", Orange) + ", with the Beast Titan 1 minute. When it is over the boss goes away.").Id("ClockRule")
+                .Text("You have " + Paint("5 minutes", Gold) + " for each boss, 7 for the Attack Titan, 12 for the Colossal Titan and the three after him. The time runs on the handle of your sword, where the game shows its own. " + Paint("Every time the boss kills somebody costs 30 seconds", Orange) + ", with the Beast Titan 1 minute. When it is over the boss goes away.").Id("ClockRule")
                 .Choice("Colour of the timer", Records.Colours, Records.TimerColour, Records.SetTimerColour).Id("TimerColour")
                 .Choice("Colour of the kills", Records.Colours, Records.KillsColour, Records.SetKillsColour).Id("KillsColour")
                 .Text(Small("Your best time for each boss is kept: alone, together, and on hard. A gold star = you did it without dying. It doesn't count in the boss rush, with two at once, or if you came later.")).Id("ClockInfo");
             for (int i = 0; i < Records.Stats.Length; i++) { int k = i; p.Status(BossName(k), () => Records.Line(k)).Id("Best" + k).When(() => Records.Line(k).Length > 0); }
             p.Header("Trophies");
-            for (int i = 0; i <= Frost.ColossalTitan; i++)
+            for (int i = 0; i <= Frost.FounderTitan; i++)
             {
                 int k = i;
                 p.Status(BossName(k), () =>
@@ -1626,7 +1655,7 @@ namespace DoggoLeveling
             p.Header("Flares in your flare gun")
                 .Text(Small("Press B with the flare gun in your hand to go from one to the next. The ones you untick are left out."));
             for (int i = 0; i < Flares.Titles.Length; i++) { int k = i; p.Toggle(Flares.Titles[k], () => Flares.Ticked(k), on => Flares.Tick(k, on)).Id("Flare" + k).Tip("Calls the " + Flares.Calls(k) + "."); }
-            p.Toggle("Die from flares", () => Flares.Kill, on => Flares.Kill = on).Id("FlareDie").Tip("Hit by a flare of another player: you are dead. Only for you.");
+            p.Toggle("Die from flares", () => Flares.Kill, on => Flares.Kill = on).Id("FlareDie").Tip("Hit by a flare: you are dead. Your own flare counts too, so watch out when it comes down. Only for you.");
             Weapon(p, "Boomerang", Boomerang.On, Boomerang.Use);
             p.Header("Thunder Spears").Toggle("Use the Thunder Spears", Spears.On);
 #if !DOGGO_TEST

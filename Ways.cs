@@ -11,10 +11,10 @@ namespace DoggoLeveling
     {
         private const float Look = 14f, Body = 2.2f;
         private static readonly RaycastHit[] hits = new RaycastHit[32];
-        // each of those who walk this way has his own: 0 the Beast Titan, 1 the Stone Golem and the Ghost Samurai, 2 the Frost Titan, 4 the Attack Titan, 5 the Jaw Titan, 6 the Colossal Titan
+        // each of those who walk this way has his own: 0 the Beast Titan, 1 the Stone Golem and the Ghost Samurai, 2 the Frost Titan, 4 the Attack Titan, 5 the Jaw Titan, 6 the Colossal Titan, 7 Rod Reiss, 8 Ymir, 9 Eren
         internal static int Who;
         private static readonly float[] held_ = new float[Slots], next_ = new float[Slots];
-        private static readonly int[] side_ = { 1, 1, 1, 1, 1, 1, 1, 1 };
+        private static readonly int[] side_ = { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 };
         private static readonly bool[] loose_ = new bool[Slots];
 
         private static Vector3 Ahead(float yaw) => Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
@@ -45,7 +45,7 @@ namespace DoggoLeveling
         }
 
         // ---- the game's own way there ----
-        private const int Slots = 8;
+        private const int Slots = 10;
         private static readonly NavMeshPath[] plan = new NavMeshPath[Slots];
         private static readonly Vector3[] corners = new Vector3[48], corner = new Vector3[Slots], goal = new Vector3[Slots];
         private static readonly float[] again = new float[Slots];

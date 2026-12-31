@@ -1,6 +1,6 @@
 // The flare gun in a server, and what everyone holds. Every player sees the same flare:
 //   - Two more colours. The game's gun has red, green, black, purple and white in a server. Brown calls the Beast Titan, like the game's own brown flare of single
-//     player in 0.5.0h, gold the Attack Titan, blue the Jaw Titan, and pink the Colossal Titan. For players without the mod both are white ones: that is what the game knows.
+//     player in 0.5.0h, gold the Attack Titan, blue the Jaw Titan, and pink the Colossal Titan, orange Rod Reiss, Ymir or Eren. For players without the mod both are white ones: that is what the game knows.
 //   - The colour of the smoke comes with the flare itself, so it is right for everyone at once, and also for who joins while it still burns.
 //   - The copy of somebody else's flare does not fall on its own any more. The game lets it fall while it also pulls it to its real place, metres beside it.
 //   - Which gun or blade somebody holds and the ring of his gun are only told once by the game, so who joined later saw them wrong until the end. Here they are put right.
@@ -17,15 +17,16 @@ namespace DoggoLeveling
 {
     internal static class Flares
     {
-        private const int Green = 1, White = 4, Brown = 5, Gold = 6, Blue = 7, Pink = 8, Out = 8;
+        private const int Green = 1, White = 4, Brown = 5, Gold = 6, Blue = 7, Pink = 8, Last = 9, Out = 8;           // after pink: orange, for Rod Reiss, Ymir or Eren: Kit.Giant
+        private const int Ours = 5;
         /// <summary>The first word in the data of a brown (1), golden (2), blue (3) or pink (4) flare.</summary>
         private const string Mark = "dgFlare";
         /// <summary>What I hold: the colour of my flare gun, + 8 when it is out, + 16 for a broken and 32 for no left blade, + 64 and 128 for the right one.</summary>
         internal const string HandsKey = "dgHands";
-        private static readonly Color[] rings = { Color.red, Color.green, Color.black, new Color(0.5f, 0f, 1f), Color.white, new Color(0.36f, 0.19f, 0.07f), new Color(1f, 0.72f, 0.08f), new Color(0.1f, 0.5f, 1f), new Color(1f, 0.25f, 0.62f) };
-        // the colour in the number everyone gets: 0 to 7, and 256 more for pink
-        private static int Ring(int v) => (v & 7) + (v >> 8 & 1);
-        private static readonly string[] called = { "", "brown", "golden", "blue", "pink" }, comer = { "", "Beast Titan", "Attack Titan", "Jaw Titan", "Colossal Titan" };
+        private static readonly Color[] rings = { Color.red, Color.green, Color.black, new Color(0.5f, 0f, 1f), Color.white, new Color(0.36f, 0.19f, 0.07f), new Color(1f, 0.72f, 0.08f), new Color(0.1f, 0.5f, 1f), new Color(1f, 0.25f, 0.62f), new Color(1f, 0.38f, 0.02f) };
+        // the colour in the number everyone gets: 0 to 7, and 256 more for each one after that
+        private static int Ring(int v) => (v & 7) + (v >> 8 & 7);
+        private static readonly string[] called = { "", "brown", "golden", "blue", "pink", "orange" }, comer = { "", "Beast Titan", "Attack Titan", "Jaw Titan", "Colossal Titan", "one of the three giants" };
         private static readonly System.Reflection.FieldInfo fColour = Safe.Field(typeof(NetworkFlareGun), "currentColour"), fRing = Safe.Field(typeof(NetworkFlareGun), "flareGunRing");
 
         internal static void Init(Harmony h)
@@ -44,19 +45,20 @@ namespace DoggoLeveling
         private static int colour, comes;
 
         // ---- which of ours are in my gun: the ticks in the settings ----
-        internal static readonly string[] Titles = { "Brown flare", "Golden flare", "Blue flare", "Pink flare" };
-        internal static string Calls(int k) => comer[k + 1];
+        internal static readonly string[] Titles = { "Brown flare", "Golden flare", "Blue flare", "Pink flare", "Orange flare" };
+        internal static string Calls(int k) => k == 4 ? "Rod Reiss Titan, Ymir or Eren: choose on the page Bosses" : comer[k + 1];
+        private static int Which(int kind) => kind == 5 ? Kit.GiantNow : Frost.BeastTitan + kind - 1;
         /// <summary>One bit for each colour that is not ticked, so a new one is always there.</summary>
         internal static bool Ticked(int k) => (Progress.Get("set_noflares") >> k & 1) == 0;
         internal static void Tick(int k, bool on) { int v = Progress.Get("set_noflares"); Progress.Put("set_noflares", on ? v & ~(1 << k) : v | 1 << k); }
         /// <summary>The flares of the others can kill me: my own switch.</summary>
         internal static bool Kill { get => Progress.Get("set_flaredie") == 1; set => Progress.Put("set_flaredie", value ? 1 : 0); }
-        private static int Mine() { int n = 0; for (int k = 0; k < 4; k++) if (Ticked(k)) n++; return n; }
+        private static int Mine() { int n = 0; for (int k = 0; k < Ours; k++) if (Ticked(k)) n++; return n; }
         /// <summary>The place in the gun, and which colour is there.</summary>
         private static int Real(int place)
         {
             if (place <= White) return place;
-            for (int k = 0, at = White; k < 4; k++) if (Ticked(k) && ++at == place) return Brown + k;
+            for (int k = 0, at = White; k < Ours; k++) if (Ticked(k) && ++at == place) return Brown + k;
             return White;
         }
 
@@ -73,7 +75,7 @@ namespace DoggoLeveling
             }
             var all = gun.flareColours;
             int n = White + 1 + Mine();                          // the game's five, and those of ours that are ticked
-            if (all != null && all.Length > White && all.Length <= Pink + 1 && all.Length != n)
+            if (all != null && all.Length > White && all.Length <= Last + 1 && all.Length != n)
             {
                 var more = new GameObject[n];
                 for (int i = 0; i < n; i++) more[i] = all[Mathf.Min(i, White)];
@@ -84,7 +86,7 @@ namespace DoggoLeveling
             if (now != colour)
             {
                 colour = now;
-                if (now >= Brown && now <= Pink) { var ring = Safe.Get<Material>(gun, fRing); if (ring != null) ring.color = rings[now]; Plugin.Show(now == Pink ? "Pink flare: the Colossal Titan" : now == Blue ? "Blue flare: the Jaw Titan, " + Jaw.Who[Jaw.Picked] : now == Gold ? "Golden flare: the Attack Titan" : "Brown flare: the Beast Titan"); }
+                if (now >= Brown && now <= Last) { var ring = Safe.Get<Material>(gun, fRing); if (ring != null) ring.color = rings[now]; Plugin.Show(now > Pink ? "Orange flare: the " + OwnMenu.BossName(Kit.GiantNow) : now == Pink ? "Pink flare: the Colossal Titan" : now == Blue ? "Blue flare: the Jaw Titan, " + Jaw.Who[Jaw.Picked] : now == Gold ? "Golden flare: the Attack Titan" : "Brown flare: the Beast Titan"); }
             }
             if (comesAt > 0f && t > comesAt) { comesAt = 0f; if (Games.Host && !Frost.Taken(comes)) Frost.Summon(comes); }
         }
@@ -92,11 +94,11 @@ namespace DoggoLeveling
         /// <summary>A brown or a golden flare of mine is about to be made: the word for it goes along with it.</summary>
         private static void Making(string __0, ref object[] __4)
         {
-            try { if (gun != null && colour >= Brown && colour <= Pink && __4 == null && !Rebels.Here && __0 != null && __0.StartsWith("WhiteFlare", StringComparison.Ordinal)) __4 = new object[] { Mark, colour - Brown + 1 }; }
+            try { if (gun != null && colour >= Brown && colour <= Last && __4 == null && !Rebels.Here && __0 != null && __0.StartsWith("WhiteFlare", StringComparison.Ordinal)) __4 = new object[] { Mark, colour - Brown + 1 }; }
             catch (Exception e) { Safe.WarnOnce("flare1", "flare: " + e); }
         }
 
-        private static int KindOf(object[] data) => data != null && data.Length > 1 && data[0] is string s && s == Mark && data[1] is int k && k > 0 && k < 5 ? k : 0;
+        private static int KindOf(object[] data) => data != null && data.Length > 1 && data[0] is string s && s == Mark && data[1] is int k && k > 0 && k <= Ours ? k : 0;
 
         /// <summary>A flare of mine has just left the gun, however it was fired: other mods load the gun again at once, so the gun itself does not tell.</summary>
         private static void Made(string __0, object[] __4, GameObject __result)
@@ -109,8 +111,8 @@ namespace DoggoLeveling
                 {
                     Safe.Log?.LogInfo("a " + called[kind] + " flare");
                     if (kind < 3) Link.SendOwn("ape", 5, kind);                // for older versions, which don't look at the flare itself
-                    if (!Games.Host) Plugin.Show($"Only the host's {called[kind]} flare calls the {comer[kind]}");
-                    else if (!Frost.Taken(Frost.BeastTitan + kind - 1)) { if (comesAt > 0f && comes != Frost.BeastTitan + kind - 1) Frost.Summon(comes); comes = Frost.BeastTitan + kind - 1; if (comesAt <= 0f) comesAt = Time.time + 0.8f; }
+                    if (!Games.Host) Plugin.Show(kind == 5 ? "Only the host's orange flare calls a giant" : $"Only the host's {called[kind]} flare calls the {comer[kind]}");
+                    else if (!Frost.Taken(Which(kind))) { if (comesAt > 0f && comes != Which(kind)) Frost.Summon(comes); comes = Which(kind); if (comesAt <= 0f) comesAt = Time.time + 0.8f; }
                     else Plugin.Show(Frost.Alone ? "There is a boss here who wants to be alone" : "He is here already");
                 }
                 else if (colour == Green && Games.Host && (Kit.Many > 0 || Kit.AnyComes) && __0.StartsWith("GreenFlare", StringComparison.Ordinal)) Frost.Dismiss();
@@ -136,14 +138,14 @@ namespace DoggoLeveling
                 else if (!v.IsMine && name.StartsWith("WhiteFlare", StringComparison.Ordinal))
                     for (int i = 0; i < expected.Count; i++) if (expected[i].Actor == v.OwnerActorNr) { Trails(__result, expected[i].Gold ? 2 : 1); expected.RemoveAt(i); break; }
                 var body = v.IsMine ? null : __result.GetComponent<Rigidbody>();
-                if (!v.IsMine && Kill && flying.Count < 12) flying.Add(new Shot { O = __result.transform, From = v.Owner != null ? v.Owner.NickName : "somebody", Born = Time.time, At = __result.transform.position });
+                if (Kill && flying.Count < 12) flying.Add(new Shot { O = __result.transform, Mine = v.IsMine, From = v.Owner != null ? v.Owner.NickName : "somebody", Born = Time.time, At = __result.transform.position });
                 if (body != null) body.isKinematic = true;       // it goes where its owner's one goes, and nowhere else
             }
             catch (Exception e) { Safe.WarnOnce("flare3", "flare: " + e); }
         }
 
         // those that fly just now, for who wants to die from them
-        private sealed class Shot { internal Transform O; internal string From; internal float Born; internal Vector3 At; }
+        private sealed class Shot { internal Transform O; internal string From; internal float Born; internal Vector3 At; internal bool Mine, Away; }
         private static readonly List<Shot> flying = new List<Shot>();
         private static float flareSafe;
         private static void HitsMe()
@@ -157,18 +159,25 @@ namespace DoggoLeveling
                 Vector3 was = f.At, at = f.At = f.O.position; float far = Vector3.Distance(was, at);
                 if (!have || far < 0.02f || far > 25f) continue;
                 var head = pm.centerEyeAnchor.transform.position;
+                float wide = 0.55f;
+                if (f.Mine && !f.Away)                           // mine starts in my hand: until it has been away from me, only one that I shoot at my own head counts
+                {
+                    if (Time.time - f.Born > 0.4f && Vector3.Distance(at, head) > 3f) f.Away = true;
+                    if (Vector3.Angle(at - was, head - was) > 25f) continue;
+                    wide = 0.25f;
+                }
                 for (int k = 0; k <= 8; k++)                     // still on its way, and the way is looked at in short steps
                 {
                     var p = Vector3.Lerp(was, at, k / 8f);
-                    if (Vector3.Distance(p, new Vector3(head.x, Mathf.Clamp(p.y, head.y - 1.5f, head.y + 0.15f), head.z)) > 0.55f) continue;
+                    if (Vector3.Distance(p, new Vector3(head.x, Mathf.Clamp(p.y, head.y - 1.5f, head.y + 0.15f), head.z)) > wide) continue;
                     have = false; flareSafe = Time.time + 8f; flying.RemoveAt(i);
-                    Kit.Kills("A flare from " + f.From + " got you", -2);
+                    Kit.Kills(f.Mine ? "Your own flare got you" : "A flare from " + f.From + " got you", -2);
                     break;
                 }
             }
         }
 
-        private static readonly Material[] smoke = new Material[4];
+        private static readonly Material[] smoke = new Material[Ours];
         /// <summary>The flare keeps the game's own smoke, only brown, golden, blue or pink. Its shader takes no colour, so the soft puff itself has it.</summary>
         private static void Trails(GameObject flare, int kind)
         {
@@ -183,7 +192,7 @@ namespace DoggoLeveling
                     for (int y = 0; y < n; y++) for (int x = 0; x < n; x++)
                     {
                         float r = new Vector2(x - 31.5f, y - 31.5f).magnitude / 31f, a = r < 1f ? (1f - r) * (1f - r) : 0f;
-                        c[y * n + x] = kind == 4 ? new Color(a, 0.22f * a, 0.58f * a, a) : kind == 3 ? new Color(0.08f * a, 0.42f * a, a, a) : kind == 2 ? new Color(a, 0.7f * a, 0.06f * a, a) : new Color(0.5f * a, 0.25f * a, 0f, a);
+                        c[y * n + x] = kind == 5 ? new Color(a, 0.36f * a, 0.02f * a, a) : kind == 4 ? new Color(a, 0.22f * a, 0.58f * a, a) : kind == 3 ? new Color(0.08f * a, 0.42f * a, a, a) : kind == 2 ? new Color(a, 0.7f * a, 0.06f * a, a) : new Color(0.5f * a, 0.25f * a, 0f, a);
                     }
                     puff.SetPixels(c);
                     puff.Apply(true, true);
@@ -221,7 +230,7 @@ namespace DoggoLeveling
         private static int Blade(GameObject whole, GameObject stub) => whole != null && whole.activeSelf ? 0 : stub != null && stub.activeSelf ? 1 : 2;
 
         private static int Held(NetworkAssign a, int ring, GameObject flareGun) =>
-            (ring > 7 ? 263 : ring) + (flareGun != null && flareGun.activeSelf ? Out : 0) + Blade(a.leftBlade, a.leftBladeStub) * 16 + Blade(a.rightBlade, a.rightBladeStub) * 64;
+            (ring > 7 ? 7 + (ring - 7) * 256 : ring) + (flareGun != null && flareGun.activeSelf ? Out : 0) + Blade(a.leftBlade, a.leftBladeStub) * 16 + Blade(a.rightBlade, a.rightBladeStub) * 64;
 
         private static void HandsTick()
         {
@@ -231,13 +240,13 @@ namespace DoggoLeveling
             var mine = gun != null && pm != null && pm.networkPlayer != null ? pm.networkPlayer.GetComponent<NetworkAssign>() : null;
             if (mine != null)
             {
-                int now = Held(mine, Mathf.Clamp(colour, 0, Pink), gun.flareGun);
+                int now = Held(mine, Mathf.Clamp(colour, 0, Last), gun.flareGun);
                 if (now == toldNew && now != told && (now != 0 || PhotonNetwork.LocalPlayer.CustomProperties.ContainsKey(HandsKey))) { told = now; Link.Publish(HandsKey, now); }
                 toldNew = now;                                   // only what stays that way for a moment
             }
             foreach (var p in PhotonNetwork.PlayerListOthers)
             {
-                if (!(p.CustomProperties != null && p.CustomProperties.ContainsKey(HandsKey) && p.CustomProperties[HandsKey] is int v) || v < 0 || v > 511) continue;
+                if (!(p.CustomProperties != null && p.CustomProperties.ContainsKey(HandsKey) && p.CustomProperties[HandsKey] is int v) || v < 0 || v > 2047 || Ring(v) > Last) continue;
                 if (!others.TryGetValue(p.ActorNumber, out var o)) others[p.ActorNumber] = o = new Hands();
                 if (o.Gun == null || o.Who == null)
                 {

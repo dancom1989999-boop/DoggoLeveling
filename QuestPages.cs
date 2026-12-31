@@ -54,7 +54,7 @@ namespace DoggoLeveling
             Gm("Dodgeball", P.I_BALL, 3, "in the gym"), Gm("Football", P.I_FOOTBALL, 3, "in the sports hall"), Gm("Volleyball", P.I_VOLLEY, 3, "in the sports hall"), Gm("Bowling", P.I_BOWLING, 3, "in the sports hall"), Gm("Parkour race", P.I_STAIRS, 3, "on the parkour")
         };
         private static int LastGame { get { int g = Progress.Get("set_lastgame"); string n = g >= 0 && g < Games.Names.Length ? Games.Names[g] : ""; return Mathf.Max(0, Array.FindIndex(games, x => x.Name == n)); } }
-        private static int LastBoss => Mathf.Clamp(Progress.Get("set_lastboss"), 0, Bosses - 1);
+        private static int LastBoss { get { int b = Mathf.Clamp(Progress.Get("set_lastboss"), 0, Bosses - 1); return b >= Frost.RodTitan ? Kit.GiantNow : b; } }
         private static void Start(string game) { int i = Array.IndexOf(Games.Names, game); if (i < 0) return; Progress.Put("set_lastgame", i); Games.Pick = i; Games.Start(); }
         private static void Keep(Game g) => Progress.Put("set_lastgame", Array.IndexOf(Games.Names, g.Name));
         private static string GameTip(Game g)
@@ -111,7 +111,7 @@ namespace DoggoLeveling
                 To(OwnMenu.BossName(b), () => Frost.Summon(b)).Face(P.BOSS_FROST + b).Shows("call this boss").Tells(bossTexts[b]).Doing("Press to call it");
                 Tiles(2, 74f);
                 To("Another game", () => Keep(games[(g + 1) % games.Length])).Face(P.I_AGAIN).Doing("Press for the next one");
-                To("Another boss", () => Progress.Put("set_lastboss", (b + 1) % Bosses)).Face(P.I_AGAIN).Doing("Press for the next one");
+                To("Another boss", () => Progress.Put("set_lastboss", b >= Frost.RodTitan ? 0 : b + 1)).Face(P.I_AGAIN).Doing("Press for the next one");
                 Tiles(1);
             }
             Title("Challenges of today");
@@ -122,6 +122,8 @@ namespace DoggoLeveling
             Title("Titans");
             To("New titans come", () => Theirs(Titans.Come)).Face(P.I_BOSS).Turned(Titans.ComeNow)
                 .Tells("Off: the game makes no new titans. Those that are there stay until they are killed.\n\n" + (Decide ? "It counts in the servers you host, and when you play alone." : "The host decides about it here."));
+            To("Smiling Titan", () => Theirs(Smile.On)).Face(P.I_FACE).Turned(Smile.OnNow)
+                .Tells("Very rarely one of the titans is the Smiling Titan. She walks slowly, always smiles, and grabs suddenly.\n\nOff: she never comes.\n\n<color=#8C94A6>Model by Prime Slayer3D, CC BY 4.0, changed.</color>" + (Decide ? "" : "\n\nThe host decides about it here."));
             To("Super abnormals among them", () => Theirs(Titans.Mad)).Face(P.I_FACE).Turned(Titans.MadNow)
                 .Tells("Titans that act weird: they dance, crawl backwards and run at you in circles.\n\nOff: no new titan is one of them." + (Decide ? "" : "\n\nThe host decides about it here."));
         }
@@ -288,7 +290,7 @@ namespace DoggoLeveling
 
         // ---- Bosses ----
 
-        private const int Bosses = 17;
+        private const int Bosses = 20;
         private static readonly string[] bossTexts =
         {
             "Break its 7 ice plates, then cut the glowing core in its nape.",
@@ -307,24 +309,28 @@ namespace DoggoLeveling
             "The real one of the game. Or shoot a <color=#C08A55>brown flare</color> (B changes the colour): he comes 3 seconds later, and a green flare sends him away.\n\nA cut of 1,000 takes off an arm or a leg. When his health is gone he calls four titans: kill them, then beat him once more. What you cut off grows back. With both legs off he is down: only his nape counts, and first you must cut off the hand he holds over it.\n\n<color=#8C94A6>Model, animations and voice by the makers of Attack on Quest, used with their permission.</color>",
             "A boxer, 22 metres tall. Or shoot a <color=#FFC83C>golden flare</color> (B changes the colour). A green one sends him away.\n\n- <b>1.</b> Cut his legs until he falls\n- <b>2. Crystal</b> on his calves, ankles and nape: 3 hits of 1,100 or more open a leg, then cut it 5 to 10 times, quickly. He does not limp: he gets wilder. Then the other leg, and he falls. One hit of 1,100 or more breaks his nape. If it is weaker he stands up: cut a leg 3 times, or hit his nape with 1,100\n- <b>3. Berserk:</b> lines glow on his body. He is much faster and hits 3 to 6 times in a row: six fists, a great leap, a bite, the back of his fist, a rock. Then he is too hot: cut his glowing back, below the nape.\n\n<color=#8C94A6>Made by the makers of Attack on Quest, used with their permission.</color>",
             "Two titans, and the host chooses who comes: on the page Bosses, at the side. Or shoot a <color=#3C96FF>blue flare</color>.\n\n- <b>Porco</b> climbs, leaps and bites. His mask is too hard. Cut him while he hangs or flies, and he falls\n- <b>Falco</b> flies and dives. Cut his wings, and he crashes\n\nThen only the nape counts.\n\n<color=#8C94A6>Models by HiGuys920, CC BY 4.0, changed.</color>",
-            "107 metres tall. Call him here, or with a <color=#FF5CA8>pink flare</color>. Stay away: he comes with an explosion.\n\nHook on to him and cut his nape. Or cut his ankles: he falls on his knees, and your cuts do much more.\n\n- <b>Steam</b> and gusts, often: get off him, or you burn\n- <b>His feet and fists</b> make waves over the ground, and rocks rain down: stay in the air\n- <b>He glows:</b> 5 seconds, then he explodes. Get 60 metres away\n- <b>His last attack:</b> smoke hides him. After 10 seconds it glows orange, 10 seconds later all of it explodes. Get more than 130 metres away! Then he is on his knees: finish him.\n\n<color=#8C94A6>Model by Falah3D, CC BY 4.0, changed.</color>"
+            "107 metres tall. Call him here, or with a <color=#FF5CA8>pink flare</color>. Stay away: he comes with an explosion.\n\nHook on to him and cut his nape. Or cut his ankles: he falls on his knees, and your cuts do much more.\n\n- <b>Steam</b> and gusts, often: get off him, or you burn\n- <b>His feet and fists</b> make waves over the ground, and rocks rain down: stay in the air\n- <b>He glows:</b> 5 seconds, then he explodes. Get 60 metres away\n- <b>His last attack:</b> smoke hides him. After 10 seconds it glows orange, 10 seconds later all of it explodes. Get more than 130 metres away! Then he is on his knees: finish him.\n\n<color=#8C94A6>Model by Falah3D, CC BY 4.0, changed.</color>",
+            "The burning giant: he crawls on his belly. Call him here, or with an <color=#FF6A10>orange flare</color>: the host chooses which of the three comes, on the page Bosses, at the side.\n\nLand on his back, not in front of him, and cut his nape. Close to him the air burns after a moment: keep moving.\n\n- <b>His arms</b> sweep and slam: a wave runs over the ground\n- <b>He shakes</b> his shoulders: jump off\n- <b>He rises up:</b> hit his open belly. Enough hits, and he falls and lies still\n- <b>He falls forward:</b> don't be under him\n- <b>At the end</b> he swells and glows, and bursts: get far away\n\n<color=#8C94A6>Model by Lightning McQueen productions, CC BY 4.0, changed.</color>",
+            "80 metres tall and silent. Call her here, or with an <color=#FF6A10>orange flare</color>: the host chooses which of the three comes, on the page Bosses, at the side.\n\nHook on to her and cut her nape. Or cut her ankles: she goes down on her knees.\n\n- <b>Her hand on the ground glows:</b> spikes of bone shoot up. Be in the air! You can hook on to them while they stand\n- <b>Spears</b> of bone fly at those who are far away\n- <b>A plate of bone</b> over her nape: break it, or cut her ankles\n- <b>Her scream</b> throws you back\n\nAt half of her health the spikes come twice.\n\n<color=#8C94A6>Model by HiGuys920, CC BY 4.0, changed.</color>",
+            "260 metres long, and he walks on his ribs. Call him here, or with an <color=#FF6A10>orange flare</color>: the host chooses which of the three comes, on the page Bosses, at the side.\n\nHook on to his ribs, climb up on his spine and run along it to his nape, behind the head. Or cut the ribs of one side: he sinks down on that side.\n\n- <b>Ribs</b> lift and stab down in a row\n- <b>Spikes</b> stand up along his spine: a warning runs along, then jump\n- <b>Splinters of bone</b> rain down on the marked places\n- <b>His head</b> sweeps over the ground in front of him\n\n<color=#8C94A6>Model by HiGuys920, CC BY 4.0, changed.</color>"
         };
+        internal static string TextOf(int boss) => bossTexts[boss];
         private static void Tell(string name, Action<int> order, int what) => To(name, () => order(what));
         private static int howBoss;                                           // the one you want to read about
-        private static readonly int[] flareOf = { Frost.BeastTitan, Frost.AttackTitan, Frost.JawTitan, Frost.ColossalTitan };
-        private static bool Along(int k) => k == Frost.BeastTitan ? Ape.Here : k == Frost.AttackTitan ? Eren.Here : k == Frost.JawTitan ? Jaw.Here : k == Frost.ColossalTitan ? Colossal.Here : Kinds()[k];
+        private static readonly int[] flareOf = { Frost.BeastTitan, Frost.AttackTitan, Frost.JawTitan, Frost.ColossalTitan, Frost.RodTitan };
+        private static bool Along(int k) => k >= Frost.BeastTitan ? Kit.Is(k - Frost.BeastTitan) : Kinds()[k];
         private static readonly bool[] kinds = new bool[Bosses];
         private static bool[] Kinds() { Array.Clear(kinds, 0, kinds.Length); Frost.WhoIsHere(kinds); return kinds; }
         private static void BossPage()
         {
             BossThere();
-            if (Kit.Many > 0 && Decide) Words("The Beast, Attack, Jaw and Colossal Titan can be here together. Choose one more and call it.");
+            if (Kit.Many > 0 && Decide) Words("Those who come with a flare can be here together. Choose one more and call it.");
             if (!BossHere && !Games.Host && !Solo.Can) Words(!PhotonNetwork.InRoom ? "Go to a map first." : "Only the host can call a boss.");
             int c = LastBoss, won = Progress.Get(OwnMenu.BossStat(c));
             Tiles(5, 226f);
-            for (int i = 0; i < Bosses; i++)
+            for (int i = 0; i <= Frost.RodTitan; i++)             // the three giants share one place
             {
-                int k = i, n = Progress.Get(OwnMenu.BossStat(k)), hard = Progress.Get("hard_" + OwnMenu.BossStat(k));
+                int k = i == Frost.RodTitan ? Kit.GiantNow : i, n = Progress.Get(OwnMenu.BossStat(k)), hard = Progress.Get("hard_" + OwnMenu.BossStat(k));
                 var t = To(OwnMenu.BossName(k), () => Progress.Put("set_lastboss", k)).Face(P.BOSS_FROST + k).Shows(n == 0 ? "not beaten yet" : hard > 0 ? In("#C39BEE", "beaten on hard") : In(Gold, "beaten " + n + " x"));
                 if (k == c) t.Is(S.On);
             }
@@ -335,7 +341,7 @@ namespace DoggoLeveling
             bool here = Along(c);
             Tiles(here && Decide ? 2 : 1);
             To(here ? "Call it again" : "Call it", () => Frost.Summon(c)).Face(P.I_BELL).Loud();
-            if (here && Decide) To("Send it away", () => { if (Array.IndexOf(flareOf, c) >= 0) Frost.DismissOne(c); else SendAway(); }).Face(P.I_STOP).Painted(Red_);
+            if (here && Decide) To("Send it away", () => { if (c >= Frost.BeastTitan) Frost.DismissOne(c); else SendAway(); }).Face(P.I_STOP).Painted(Red_);
             Tiles(1);
             if (c == Frost.JawTitan)
             {
@@ -343,12 +349,18 @@ namespace DoggoLeveling
                 for (int i = 0; i < 2; i++) { int k = i; To(Jaw.Who[k], () => Jaw.Picked = k).Turned(Jaw.Picked == k); }
                 Tiles(1);
             }
+            if (c >= Frost.RodTitan)
+            {
+                Tiles(3);
+                for (int i = 0; i < 3; i++) { int k = i; To(Kit.Giants[k], () => Kit.Giant = k).Turned(Kit.Giant == k); }
+                Tiles(1);
+            }
             if (c == Beasts.Jack + 2) To("His third phase", () => Beasts.Third = (Beasts.Third + 1) % Beasts.ThirdModes.Length).Face(P.I_TREE).Shows(Beasts.ThirdModes[Mathf.Clamp(Beasts.Third, 0, Beasts.ThirdModes.Length - 1)]);
             Tiles(2);
             To("Normal", () => Frost.SetHard(c, false)).Face(P.I_SWORDS).Turned(!Frost.HardOf(c));
             To("Hard", () => Frost.SetHard(c, true)).Face(P.I_FIRE).Turned(Frost.HardOf(c));
             Tiles(1);
-            int f = Array.IndexOf(flareOf, c);
+            int f = Array.IndexOf(flareOf, Mathf.Min(c, Frost.RodTitan));
             if (f >= 0) To(Flares.Titles[f], () => Flares.Tick(f, !Flares.Ticked(f))).Face(P.I_AIM).Turned(Flares.Ticked(f));
             else if (c >= 2) To("Call it with the Frost Titan", () => Frost.SummonPair(c)).Face(P.I_PEOPLE);
             To("How to beat it", () => { howBoss = c; ToPage(TutorialAt + 1); row = c; }).Face(P.I_BOOK);
@@ -763,7 +775,7 @@ namespace DoggoLeveling
             Tiles(2, 74f);
             for (int i = 0; i < Flares.Titles.Length; i++) { int k = i; To(Flares.Titles[k], () => Flares.Tick(k, !Flares.Ticked(k))).Face(P.I_FIRE).Turned(Flares.Ticked(k)).Tells("Calls the " + Flares.Calls(k) + ".\n\nOff: B leaves it out when you go through the colours of your flare gun."); }
             Tiles(1);
-            To("Die from flares", () => Flares.Kill = !Flares.Kill).Face(P.I_SKULL2).Turned(Flares.Kill).Tells("Hit by a flare of another player: you are dead.\n\nOnly for you. If all of you switch it on, you can fight with flares.");
+            To("Die from flares", () => Flares.Kill = !Flares.Kill).Face(P.I_SKULL2).Turned(Flares.Kill).Tells("Hit by a flare: you are dead. Your own flare counts too, so watch out when it comes down.\n\nOnly for you. If all of you switch it on, you can fight with flares.");
             Title("The boomerang fires with");
             ButtonsOf(Boomerang.Use);
             Title("The mod");
@@ -778,7 +790,7 @@ namespace DoggoLeveling
         private static readonly string[,] lessons =
         {
             { "The menu", "Hold X to open it, hold X again to shut it. Or press both sticks in.\n\nPoint with a hand and pull the trigger. The groups are on the left, their pages at the top. To scroll, hold the trigger on an arrow of the bar, or use the right stick.\n\n<b>Does a joystick drift?</b> Switch on Stick drift in the settings: then the joysticks do nothing in the menu.\n\nPress on a boss, and everything about it is on the right side." },
-            { "The flares", "Take your flare gun and press B: the colour changes. Then shoot.\n\n" + "- <color=#C08A55>Brown</color>: the Beast Titan\n- <color=#FFC83C>Golden</color>: the Attack Titan\n- <color=#3C96FF>Blue</color>: the Jaw Titan\n- <color=#FF5CA8>Pink</color>: the Colossal Titan\n- Green: sends them away\n\nOnly the host's flare calls a boss. You can leave a colour out: press on the boss, on the page Bosses." },
+            { "The flares", "Take your flare gun and press B: the colour changes. Then shoot.\n\n" + "- <color=#C08A55>Brown</color>: the Beast Titan\n- <color=#FFC83C>Golden</color>: the Attack Titan\n- <color=#3C96FF>Blue</color>: the Jaw Titan\n- <color=#FF5CA8>Pink</color>: the Colossal Titan\n- <color=#FF6A10>Orange</color>: Rod Reiss, Ymir or Eren: the host chooses\n- Green: sends them away\n\nOnly the host's flare calls a boss. You can leave a colour out: press on the boss, on the page Bosses." },
             { "Thunder spears", "Buy them in the shop.\n\n<b>Put them on:</b> press a stick in and hold the grip of the same hand for 2 seconds. They hang under your handles, and your blades are away. The same again puts them away.\n\n<b>Fire:</b> throw your arm forward and press the button of that hand, B or Y. The spear flies to the reticle of that hand and sticks where it hits. If it hits nothing, it explodes by itself after 15 seconds.\n\n<b>Explode:</b> pull that hand back. It works too when the spears are away again.\n\n<b>Only near the nape it hurts a titan.</b> The crystal legs of the Attack Titan break with two spears." },
             { "The boomerang", "Buy it in the shop. The buttons for it are in the settings. It flies, cuts and comes back." },
             { "Levels and coins", "Every titan gives XP and coins, and so do bosses, games and challenges. Each new level gives coins too." },

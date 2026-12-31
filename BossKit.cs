@@ -104,13 +104,19 @@ namespace DoggoLeveling
         }
 
         // ---- several at once ----
-        private static readonly float[] wide = { 9f, 8f, 5f, 30f };                          // Beast, Attack, Jaw, Colossal
-        internal static bool Is(int i) => i == 0 ? Ape.Here : i == 1 ? Eren.Here : i == 2 ? Jaw.Here : Colossal.Here;
-        internal static Vector3 At(int i) => i == 0 ? Ape.At : i == 1 ? Eren.At : i == 2 ? Jaw.At : Colossal.At;
-        internal static Vector3 Nearest(Vector3 me) { var p = Vector3.zero; float d = 1e9f; for (int i = 0; i < 4; i++) if (Is(i) && Vector3.Distance(At(i), me) < d) { d = Vector3.Distance(At(i), me); p = At(i); } return p; }
-        internal static int Many { get { int n = 0; for (int i = 0; i < 4; i++) if (Is(i)) n++; return n; } }
+        private static readonly float[] wide = { 9f, 8f, 5f, 30f, 60f, 22f, 90f };           // Beast, Attack, Jaw, Colossal, Rod Reiss, Ymir, Eren
+        internal const int Kinds = 7;
+        // Rod Reiss, Ymir and Eren are like the two Jaw Titans: one flare, one place in the menu, and the host chooses who comes. Only one of them at a time.
+        internal static readonly string[] Giants = { "Rod Reiss", "Ymir", "Eren" };
+        internal static int Giant { get => Mathf.Clamp(Progress.Get("set_giant"), 0, 2); set => Progress.Put("set_giant", value); }
+        internal static int GiantNow => Frost.RodTitan + Giant;
+        internal static bool AGiant { get { for (int i = 4; i < Kinds; i++) if (Is(i) || Comes(i)) return true; return false; } }
+        internal static bool Is(int i) => i == 0 ? Ape.Here : i == 1 ? Eren.Here : i == 2 ? Jaw.Here : i == 3 ? Colossal.Here : i == 4 ? Rod.Here : i == 5 ? Ymir.Here : Founder.Here;
+        internal static Vector3 At(int i) => i == 0 ? Ape.At : i == 1 ? Eren.At : i == 2 ? Jaw.At : i == 3 ? Colossal.At : i == 4 ? Rod.At : i == 5 ? Ymir.At : Founder.At;
+        internal static Vector3 Nearest(Vector3 me) { var p = Vector3.zero; float d = 1e9f; for (int i = 0; i < Kinds; i++) if (Is(i) && Vector3.Distance(At(i), me) < d) { d = Vector3.Distance(At(i), me); p = At(i); } return p; }
+        internal static int Many { get { int n = 0; for (int i = 0; i < Kinds; i++) if (Is(i)) n++; return n; } }
         /// <summary>A part of one of them.</summary>
-        internal static bool Part(Collider c) => Ape.Is(c) || Eren.Is(c) || Jaw.Is(c) || Colossal.Is(c);
+        internal static bool Part(Collider c) => Ape.Is(c) || Eren.Is(c) || Jaw.Is(c) || Colossal.Is(c) || Rod.Is(c) || Ymir.Is(c) || Founder.Is(c);
         private static float Flat(Vector3 a, Vector3 b) => new Vector2(a.x - b.x, a.z - b.z).magnitude;
         /// <summary>Where the next one can come: the place itself, or next to those who are there already.</summary>
         internal static Vector3 Free(int me, Vector3 place)
@@ -120,7 +126,7 @@ namespace DoggoLeveling
                 {
                     var p = place + Quaternion.Euler(0f, k * 30f + ring * 11f, 0f) * Vector3.forward * (ring * 32f);
                     bool ok = true;
-                    for (int i = 0; i < 4 && ok; i++) if (i != me && Is(i) && Flat(At(i), p) < wide[i] + wide[me] + 8f) ok = false;
+                    for (int i = 0; i < Kinds && ok; i++) if (i != me && Is(i) && Flat(At(i), p) < wide[i] + wide[me] + 8f) ok = false;
                     if (!ok) continue;
                     if (ring == 0) return place;
                     p.y = Frost.Ground(p, place.y);
@@ -131,7 +137,7 @@ namespace DoggoLeveling
         /// <summary>For the host: two of them don't stand in one another.</summary>
         internal static Vector3 Apart(int me, Vector3 p, float dt)
         {
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < Kinds; i++)
             {
                 if (i == me || !Is(i)) continue;
                 var d = p - At(i); d.y = 0f; float far = d.magnitude, least = (wide[i] + wide[me]) * 0.8f;
@@ -147,8 +153,8 @@ namespace DoggoLeveling
         internal const float Signs = 2.7f, Grows = 0.55f, Leaves = 1.9f, Fades = 4.5f;
         private sealed class Omen { internal int Which; internal Vector3 At; internal float From, Next, Bolt; internal bool Mine; }
         private static readonly System.Collections.Generic.List<Omen> omens = new System.Collections.Generic.List<Omen>();
-        private static readonly float[] tall = { 22f, 22f, 10f, 107f };
-        private static readonly Color32[] light = { new Color32(0xFF, 0xC8, 0x78, 0xFF), new Color32(0xFF, 0xE8, 0x9A, 0xFF), new Color32(0x9A, 0xCC, 0xFF, 0xFF), new Color32(0xFF, 0x9A, 0x50, 0xFF) };
+        private static readonly float[] tall = { 22f, 22f, 10f, 107f, 40f, 80f, 120f };
+        private static readonly Color32[] light = { new Color32(0xFF, 0xC8, 0x78, 0xFF), new Color32(0xFF, 0xE8, 0x9A, 0xFF), new Color32(0x9A, 0xCC, 0xFF, 0xFF), new Color32(0xFF, 0x9A, 0x50, 0xFF), new Color32(0xFF, 0x60, 0x20, 0xFF), new Color32(0xE8, 0xE0, 0xB0, 0xFF), new Color32(0xFF, 0xD0, 0xA0, 0xFF) };
         private static Color32 Faint(int i, float a) { var c = light[i]; c.a = (byte)Mathf.Clamp(a * 255f, 0f, 255f); return c; }
         internal static bool Comes(int i) { foreach (var o in omens) if (o.Which == i) return true; return false; }
         internal static bool AnyComes => omens.Count > 0;
@@ -187,13 +193,13 @@ namespace DoggoLeveling
             omens.RemoveAll(o => o.Which == which);
             omens.Add(new Omen { Which = which, At = at, From = Time.time, Mine = mine });
             Ape.Borrow();
-            Sfx.Play("bossomen", at + Vector3.up * 4f, 1f, which == 3 ? 260f : 130f, which == 3 ? 0.8f : which == 2 ? 1.2f : 1f);
-            Plugin.Show(which == 3 ? "The air is getting hot... get away!" : which == 2 ? "Something fast is coming..." : "Something great is coming...");
+            Sfx.Play("bossomen", at + Vector3.up * 4f, 1f, which >= 3 ? 260f : 130f, which >= 3 ? 0.8f : which == 2 ? 1.2f : 1f);
+            Plugin.Show(which == 6 ? "The ground is shaking... something enormous is coming!" : which == 5 ? "It is getting very quiet..." : which == 3 || which == 4 ? "The air is getting hot... get away!" : which == 2 ? "Something fast is coming..." : "Something great is coming...");
         }
         internal static bool Message(Photon.Realtime.Player from, string what, object[] d)
         {
             if (what != "kit") return false;
-            if (!from.IsMasterClient || Games.Host || d.Length < 3 || !(d[1] is int op) || !(d[2] is int which) || which < 0 || which > 3) return true;
+            if (!from.IsMasterClient || Games.Host || d.Length < 3 || !(d[1] is int op) || !(d[2] is int which) || which < 0 || which >= Kinds) return true;
             if (op == 0) { if (d.Length > 3 && d[3] is Vector3 at && at.sqrMagnitude < 1e8f && !Is(which)) Signs_(which, at, false); }
             else if (op == 1) omens.RemoveAll(o => o.Which == which);
             return true;

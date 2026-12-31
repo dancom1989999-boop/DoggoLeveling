@@ -14,9 +14,9 @@ namespace DoggoLeveling
 {
     internal static class Records
     {
-        internal static readonly string[] Stats = { "frost", "mountain", "monkey", "roc", "wyrm", "widow", "kraken", "ember", "golem", "samurai", "ripper", "jack", "rusk", "ape", "eren", "jaw", "colossal" };
+        internal static readonly string[] Stats = { "frost", "mountain", "monkey", "roc", "wyrm", "widow", "kraken", "ember", "golem", "samurai", "ripper", "jack", "rusk", "ape", "eren", "jaw", "colossal", "rod", "ymir", "founder" };
         internal const int Limit = 300;
-        internal static int LimitOf(int boss) => boss == Frost.AttackTitan ? 420 : boss == Frost.ColossalTitan ? 720 : Limit;       // three parts, and 84 metres to climb
+        internal static int LimitOf(int boss) => boss == Frost.AttackTitan ? 420 : boss >= Frost.ColossalTitan ? 720 : Limit;       // three parts, and 84 metres to climb
         internal static int Cost(int boss) => boss == Frost.BeastTitan ? 60 : 30;
         internal static readonly string[] Colours = { "As in the game", "White", "Red", "Orange", "Yellow", "Green", "Cyan", "Blue", "Purple", "Pink" };
         private static readonly Color[] tints = { Color.white, Color.white, new Color(1f, 0.25f, 0.2f), new Color(1f, 0.55f, 0.1f), new Color(1f, 0.87f, 0.2f), new Color(0.35f, 0.95f, 0.35f), new Color(0.3f, 0.95f, 1f), new Color(0.35f, 0.55f, 1f), new Color(0.72f, 0.42f, 1f), new Color(1f, 0.5f, 0.8f) };
@@ -170,7 +170,7 @@ namespace DoggoLeveling
                 }
                 if (Games.Host && r.Counts && !Frost.Whole) Spoil(b);
                 r.Share = (r.Whole ? 1f : 0.5f) * Mathf.Clamp01((Time.time - r.From) / 40f);
-                r.Left = b == Frost.ColossalTitan ? Colossal.Left01 : b == Frost.JawTitan ? Jaw.Left01 : b == Frost.AttackTitan ? Eren.Left01 : b == Frost.BeastTitan ? Ape.Left01 : Frost.Left;
+                r.Left = b == Frost.FounderTitan ? Founder.Left01 : b == Frost.YmirTitan ? Ymir.Left01 : b == Frost.RodTitan ? Rod.Left01 : b == Frost.ColossalTitan ? Colossal.Left01 : b == Frost.JawTitan ? Jaw.Left01 : b == Frost.AttackTitan ? Eren.Left01 : b == Frost.BeastTitan ? Ape.Left01 : Frost.Left;
                 if (!Games.Host) continue;
                 if (Time.time > r.NextTell) TellTime(b);
                 if (Time.time < r.End) continue;
@@ -181,7 +181,7 @@ namespace DoggoLeveling
                 if (b < Frost.BeastTitan) Frost.Dismiss(); else Frost.DismissOne(b);
             }
         }
-        private static string Name(int boss) => boss == Frost.ColossalTitan ? "The Colossal Titan" : boss == Frost.JawTitan ? "The Jaw Titan" : boss == Frost.AttackTitan ? "The Attack Titan" : boss == Frost.BeastTitan ? "The Beast Titan" : boss == Frost.Commander ? "Captain Rusk" : "The boss";
+        private static string Name(int boss) => boss == Frost.FounderTitan ? "The Eren Founding Titan" : boss == Frost.YmirTitan ? "The Ymir Founding Titan" : boss == Frost.RodTitan ? "The Rod Reiss Titan" : boss == Frost.ColossalTitan ? "The Colossal Titan" : boss == Frost.JawTitan ? "The Jaw Titan" : boss == Frost.AttackTitan ? "The Attack Titan" : boss == Frost.BeastTitan ? "The Beast Titan" : boss == Frost.Commander ? "Captain Rusk" : "The boss";
         internal static void HeardOver(int boss)
         {
             if (Games.Host || boss < 0 || boss >= Stats.Length) return;

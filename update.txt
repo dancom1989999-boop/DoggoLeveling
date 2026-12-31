@@ -1,15 +1,15 @@
-1.96.0
-DoggoLeveling-1.96.0.zip
-14affba79dfafc935b630480bc3a649e2b0fdb3840294384d6dfab8d67784f70
-72943069
+1.97.0
+DoggoLeveling-1.97.0.zip
+ef03abb66d3a2d0ac8121884b7e2d3256f672c2d33c4c34e20f54330801db59e
+82901074
 maps
-1.86.0
-DoggoMaps-1.86.0.zip
-2b142f0c960374f5f74840548309d41efe9f1075da0e8f951b4bb673b618c6e0
-69635156
+1.86.1
+DoggoMaps-1.86.1.zip
+4f85caa10bcb8cb57311d42cf008a5a94de00ab95594712e79bf733ab11c45bb
+69689199
 news
-Crystal Caverns: no more invisible barriers, and you hit what you see
-New cave for the host: Ember Caverns, as big as the original
-New for you alone: the original cave in clear blue crystal
-Shiganshina: the wall is fixed
-Colossal Titan: longer arms, bigger explosions, much more smoke
+Three giants on one orange flare: Rod Reiss, Ymir or Eren, the host chooses
+The Smiling Titan: very rarely she comes among the normal titans
+Die from flares: your own flare can kill you too
+Shiganshina: gates and undersides of the houses are closed
+Everyone in a fight with the giants needs 1.97.0

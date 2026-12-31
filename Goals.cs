@@ -167,6 +167,15 @@ namespace DoggoLeveling
             v = S("colossal");
             A("cl1", 1, v, "Taller Than The Wall", "Beat the Colossal Titan", 750);
             A("cl5", 5, v, "The Bigger They Are", "Beat the Colossal Titan 5 times", 2000);
+            v = S("rod");
+            A("rr1", 1, v, "Hot Stuff", "Beat the Rod Reiss Titan", 1000);
+            A("rr5", 5, v, "Belly Flop", "Beat the Rod Reiss Titan 5 times", 2500);
+            v = S("ymir");
+            A("ym1", 1, v, "Bone Collector", "Beat the Ymir Founding Titan", 1000);
+            A("ym5", 5, v, "Back To Sand", "Beat the Ymir Founding Titan 5 times", 2500);
+            v = S("founder");
+            A("fo1", 1, v, "The End Of The Walk", "Beat the Eren Founding Titan", 1500);
+            A("fo5", 5, v, "Rib Breaker", "Beat the Eren Founding Titan 5 times", 4000);
 
             group = Groups[3];
             v = S("best_force");

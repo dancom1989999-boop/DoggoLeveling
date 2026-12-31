@@ -14,7 +14,7 @@ namespace DoggoLeveling
         private const float Near = 25f;                  // further away it stands still
         // In the order of the bosses. A player's choice is saved as the place in the list of pets, so only add at the end.
         private static readonly string[] names = { "Mini Frost Titan", "Mini Mountain Titan", "Mini Monkey King", "Mini Storm Roc", "Mini Sand Wyrm", "Mini Widow Queen", "Mini Kraken", "Mini Ember Wyvern", "Mini Golem", "Mini Samurai", "Mini Ripper", "Mini Lumberjack",
-            "Mini Captain Rusk", "Mini Beast Titan", "Mini Attack Titan", "Mini Jaw Titan", "Mini Colossal Titan" };
+            "Mini Captain Rusk", "Mini Beast Titan", "Mini Attack Titan", "Mini Jaw Titan", "Mini Colossal Titan", "Mini Rod Reiss", "Mini Ymir", "Mini Eren Founder" };
 
         /// <summary>His picture on the board.</summary>
         internal static string Face(Pet p) => p.Boss == "widow" ? "spider" : p.Boss == "ember" ? "dragon" : p.Boss == "ape" ? "beast" : p.Boss == "eren" ? "attack" : p.Boss;

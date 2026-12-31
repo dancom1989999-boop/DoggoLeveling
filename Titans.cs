@@ -436,7 +436,7 @@ namespace DoggoLeveling
         {
             scary = false;
             if (t == null || !(t is TitanAI_Multi) && !(t is TitanAI) || t is TitanAI_Multi m && Mountain.Is(m)) return false;
-            if (!MadNow && !supers.ContainsKey(t.GetInstanceID())) return false;
+            if (!MadNow && !supers.ContainsKey(t.GetInstanceID()) || Smile.Could(t)) return false;
             int id = NumberOf(t);
             uint n = unchecked((uint)id);
             for (int i = 0; i < 2; i++) { n ^= n >> 16; n = unchecked(n * 0x45D9F3Bu); }      // well mixed: the numbers of one host are close together

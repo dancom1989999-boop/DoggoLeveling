@@ -62,6 +62,7 @@ namespace DoggoLeveling
             Try("graphics", Detail.Init);
             Try("pets", Pets.Init);
             Try("what titans see", () => Titans.Init(h));
+            Try("the Smiling Titan", Smile.Init);
             Try("titans for games", () => Spawner.Init(h));
             Try("playing with others", () => { Link.Init(h); linked = true; });
             Try("the Quest menu", QuestMenu.Init);
@@ -69,7 +70,7 @@ namespace DoggoLeveling
             UnityEngine.SceneManagement.SceneManager.sceneLoaded += (s, m) => 
             {
                 if (m == UnityEngine.SceneManagement.LoadSceneMode.Additive) return;
-                Lists.Clear(); Female.Clear(); Flares.Clear(); Tidy.Clear(); Arms.Forget(); Ruins.Clear(); Rip.Clear(); Forest.Clear(); Titans.Clear(); Night.Clear(); Rooms.Clear(); Boomerang.Clear(); Link.Clear(); Spears.Clear(); Skins.Clear(); Wear.Clear(); Pets.Clear(); Extra.Clear(); AwardPopup.Clear(); Gym.Clear(); Dungeon.Clear(); Frost.Clear(); Spawner.Clear(); Games.Clear();
+                Lists.Clear(); Female.Clear(); Flares.Clear(); Tidy.Clear(); Arms.Forget(); Ruins.Clear(); Rip.Clear(); Forest.Clear(); Titans.Clear(); Smile.Clear(); Night.Clear(); Rooms.Clear(); Boomerang.Clear(); Link.Clear(); Spears.Clear(); Skins.Clear(); Wear.Clear(); Pets.Clear(); Extra.Clear(); AwardPopup.Clear(); Gym.Clear(); Dungeon.Clear(); Frost.Clear(); Spawner.Clear(); Games.Clear();
                 Try("race course", Races.OnScene);
                 Try("graphics", Detail.Game);
             };
@@ -203,6 +204,9 @@ namespace DoggoLeveling
             try { Eren.Tick(); } catch (Exception e) { Safe.WarnOnce("eren", "Attack Titan: " + e); }
             try { Jaw.Tick(); } catch (Exception e) { Safe.WarnOnce("jaw", "Jaw Titan: " + e); }
             try { Colossal.Tick(); } catch (Exception e) { Safe.WarnOnce("colossal", "Colossal Titan: " + e); }
+            try { Rod.Tick(); } catch (Exception e) { Safe.WarnOnce("rod", "Rod Reiss Titan: " + e); }
+            try { Ymir.Tick(); } catch (Exception e) { Safe.WarnOnce("ymir", "Ymir Founding Titan: " + e); }
+            try { Founder.Tick(); } catch (Exception e) { Safe.WarnOnce("founder", "Eren Founding Titan: " + e); }
             try { Female.Tick(); } catch (Exception e) { Safe.WarnOnce("female", "Female Titan: " + e); }
             try { BossLooks.Tick(); } catch (Exception e) { Safe.WarnOnce("looks", "better bosses: " + e); }
             try { Rebels.Tick(); } catch (Exception e) { Safe.WarnOnce("rebels", "Captain Rusk: " + e); }
@@ -210,6 +214,7 @@ namespace DoggoLeveling
             try { Ruins.Tick(); } catch (Exception e) { Safe.WarnOnce("ruins", "houses: " + e); }
             try { Spawner.PlaceTick(); } catch (Exception e) { Safe.WarnOnce("place", "titans through the wall: " + e); }
             try { Titans.Tick(); } catch (Exception e) { Safe.WarnOnce("titans", "titans: " + e); }
+            try { Smile.Tick(); } catch (Exception e) { Safe.WarnOnce("smile-tick", "the Smiling Titan: " + e); }
             try { Night.Tick(); } catch (Exception e) { Safe.WarnOnce("nighttick", "night over Shiganshina: " + e); }
             try { Forest.Tick(); } catch (Exception e) { Safe.WarnOnce("forest", "better Titan Forest: " + e); }
             try { Records.Tick(); } catch (Exception e) { Safe.WarnOnce("records", "boss records: " + e); }
