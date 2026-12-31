@@ -817,7 +817,7 @@ namespace DoggoLeveling
             if (Time.time > fuse)
             {
                 string old = Name(it);
-                if (at.TryGetValue(it, out var place)) { Link.SendOwn("spearhit", place, 7f); Link.Boom(place, 7f); }
+                if (at.TryGetValue(it, out var place)) { Link.SendOwn("spearhit", place, 7f, -1); Link.Boom(place, 7f); }
                 alive.Remove(it);
                 if (alive.Count < 2) { Link.Announce($"BOOM! {old} is out"); LastOne(); return; }
                 it = alive[Random.Range(0, alive.Count)];

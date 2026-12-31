@@ -53,5 +53,35 @@ namespace DoggoLeveling
             var p = pm.scorePopup != null ? pm.scorePopup.GetComponent<ScorePopup>() : null;
             if (p != null) p.DisplayScore(force); else Plugin.Show(force.ToString());
         }
+
+        // ---- how big the number of a hit is ----
+
+        private static readonly int[] sizes = { 100, 50, 75, 125, 150, 200, 300 };
+        private static readonly System.Reflection.FieldInfo fText = AoQShared.Safe.Field(typeof(ScorePopup), "popupText");
+        private static int Size => sizes[Mathf.Clamp(Progress.Get("set_damagesize"), 0, sizes.Length - 1)];
+        internal static string SizeName() => Size + "%";
+        internal static void NextSize()
+        {
+            int now = System.Array.IndexOf(order, Size);
+            Progress.Put("set_damagesize", System.Array.IndexOf(sizes, order[(now + 1) % order.Length]));
+            SizeTick();
+            var pm = PlayerManager.instance;
+            var p = pm != null && pm.scorePopup != null ? pm.scorePopup.GetComponent<ScorePopup>() : null;
+            if (p != null) Resize(p);
+        }
+        private static readonly int[] order = { 50, 75, 100, 125, 150, 200, 300 };
+        private static void Resize(ScorePopup p)
+        {
+            var t = fText?.GetValue(p) as Component;
+            var want = Vector3.one * (Size / 100f);
+            if (t != null && t.transform.localScale != want) t.transform.localScale = want;
+        }
+        /// <summary>Twice a second is enough: every level has a new one.</summary>
+        internal static void SizeTick()
+        {
+            var pm = PlayerManager.instance;
+            var p = pm != null && pm.scorePopup != null ? pm.scorePopup.GetComponent<ScorePopup>() : null;
+            if (p != null) Resize(p);
+        }
     }
 }

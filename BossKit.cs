@@ -13,7 +13,7 @@ namespace DoggoLeveling
         {
             var pm = PlayerManager.instance;
             Plugin.Show(words);
-            Records.ByBoss(boss);
+            if (boss > -2) Records.ByBoss(boss);                 // -2: not a boss, a flare
             if (pm.loadCurrentScene != null) pm.loadCurrentScene.ResetPlayer();
             try
             {
@@ -104,7 +104,7 @@ namespace DoggoLeveling
         }
 
         // ---- several at once ----
-        private static readonly float[] wide = { 9f, 8f, 5f, 24f };                          // Beast, Attack, Jaw, Colossal
+        private static readonly float[] wide = { 9f, 8f, 5f, 30f };                          // Beast, Attack, Jaw, Colossal
         internal static bool Is(int i) => i == 0 ? Ape.Here : i == 1 ? Eren.Here : i == 2 ? Jaw.Here : Colossal.Here;
         internal static Vector3 At(int i) => i == 0 ? Ape.At : i == 1 ? Eren.At : i == 2 ? Jaw.At : Colossal.At;
         internal static Vector3 Nearest(Vector3 me) { var p = Vector3.zero; float d = 1e9f; for (int i = 0; i < 4; i++) if (Is(i) && Vector3.Distance(At(i), me) < d) { d = Vector3.Distance(At(i), me); p = At(i); } return p; }
@@ -147,7 +147,7 @@ namespace DoggoLeveling
         internal const float Signs = 2.7f, Grows = 0.55f, Leaves = 1.9f, Fades = 4.5f;
         private sealed class Omen { internal int Which; internal Vector3 At; internal float From, Next, Bolt; internal bool Mine; }
         private static readonly System.Collections.Generic.List<Omen> omens = new System.Collections.Generic.List<Omen>();
-        private static readonly float[] tall = { 22f, 22f, 10f, 84f };
+        private static readonly float[] tall = { 22f, 22f, 10f, 107f };
         private static readonly Color32[] light = { new Color32(0xFF, 0xC8, 0x78, 0xFF), new Color32(0xFF, 0xE8, 0x9A, 0xFF), new Color32(0x9A, 0xCC, 0xFF, 0xFF), new Color32(0xFF, 0x9A, 0x50, 0xFF) };
         private static Color32 Faint(int i, float a) { var c = light[i]; c.a = (byte)Mathf.Clamp(a * 255f, 0f, 255f); return c; }
         internal static bool Comes(int i) { foreach (var o in omens) if (o.Which == i) return true; return false; }

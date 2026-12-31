@@ -23,11 +23,33 @@ namespace DoggoLeveling
 {
     internal static class Notice
     {
-        internal static ConfigEntry<bool> All;
+        internal static ConfigEntry<bool> All, Tutorial;
         internal static void Init()
         {
             All = Plugin.Cfg.Bind("Progress", "ShowSmallMessages", false, "Also show the small messages: the number of every hit, what you switched on or off, and so on.");
+            Tutorial = Plugin.Cfg.Bind("Progress", "TutorialTips", false, "Cards in front of you that say what to do: in a boss fight, with the flares and with the weapons. Off = they are only in the menu, under Tutorial.");
             Chat.Init();
+        }
+
+        // Without the tips only results come: levels, rewards, who won, that something is locked, and in a game what its players have to know.
+        private static readonly string[] results = { "Level ", "level ", "beaten", " won", "won ", "cleared", "Your best", "New best", "best time", "award", "STRIKE", "gave you", "coins", "You are out", "You got ", "got you", "locked", "don't count", "admin", "Welcome back", "The time is over", "has left", "are off until", "work again", "quest done", "brought you here", "could not" };
+        private static bool InGame => Games.Running || Games.On != null || Gym.Inside || Races.Racing;
+        internal static bool Wanted(string s) => Tutorial == null || Tutorial.Value || digits.Replace(s, "").Length == 0 || InGame && !Frost.Here || Any(s, results);
+
+        // And a sentence that says which button to press or where to go is left out of those too, also in a game: "Your turn! Take the ball with a grip button" is only "Your turn!" then.
+        private static readonly string[] how = { "rigger", " grip", "thumbstick", " flare", "Menu: ", "menu, Play", "Stand at", "Stand on", "Cut ", "Buy ", "Bring ", "Jump from", "Gold = ", "Don't fall", "run into the ball", "hit the ball", "Touch it", "pistol" };
+        internal static string Rest(string s)
+        {
+            if (Tutorial == null || Tutorial.Value || !Any(s, how)) return s;
+            var left = new StringBuilder();
+            for (int from = 0, i = 0; i < s.Length; i++)
+            {
+                if (i < s.Length - 1 && !(s[i + 1] == ' ' && (s[i] == '.' || s[i] == '!' || s[i] == '?'))) continue;
+                string one = s.Substring(from, i + 1 - from).Trim();
+                from = i + 1;
+                if (!Any(one, how)) left.Append(left.Length > 0 ? " " : "").Append(one);
+            }
+            return left.ToString();
         }
 
         // ---- which ones are needed ----
@@ -166,6 +188,7 @@ namespace DoggoLeveling
             build.Length = 0;
             if (!hidden) foreach (var l in lines) { if (build.Length > 0) build.Append("\n<size=30%> </size>\n"); build.Append(Card(l.Text)); left = Mathf.Max(left, l.Until - now); }
             cards.Put(build.ToString(), Mathf.Clamp01(left / 0.4f));
+            if (hidden) Chat.Wait(now);                      // what came while a menu was open is still there when it closes
             string c = hidden ? "" : Chat.Now(now, out left);
             chat.Put(c, Mathf.Clamp01(left / 0.6f));
         }
@@ -212,18 +235,43 @@ namespace DoggoLeveling
             s = Plain(s, Longest);
             if (s == "") { Plugin.Say("Write something first", true); return; }
             if (!On.Value) { Plugin.Say("The chat is off", true); return; }
-            if (!PhotonNetwork.InRoom || Readers() == 0) { Plugin.Say("Nobody here has DoggoLeveling, so nobody can read it", true); return; }
+            if (!PhotonNetwork.InRoom) { Plugin.Say("You are in no server, so nobody can read it", true); return; }
             if (Time.unscaledTime < nextSend) { Plugin.Say("Not so fast", true); return; }
             nextSend = Time.unscaledTime + 1.5f;
-            Link.Send(ReceiverGroup.Others, "chat", s);
+            Sent++;
+            mine.Add(new KeyValuePair<int, string>(Sent, s));
+            if (mine.Count > Kept) mine.RemoveAt(0);
+            Link.SendOwn("chat", s, Sent);
+            if (Readers() == 0) Plugin.Say("Nobody here has DoggoLeveling yet. Who joins with it still gets your message", true);
             Keep("You", s);
             Draft = "";
         }
 
+        // Every message has a number, and "hi", which everybody says every few seconds, tells how many I have written. Whoever is missing one asks for it:
+        // so nobody misses a message, also not somebody who came in later, or whose game was still loading the level.
+        private const int Kept = 8;
+        internal static int Sent;
+        private static readonly List<KeyValuePair<int, string>> mine = new List<KeyValuePair<int, string>>();
+        private static readonly HashSet<long> got = new HashSet<long>();
+        /// <summary>The first one I can still send again.</summary>
+        internal static int Tail() => mine.Count == 0 ? 0 : mine[0].Key;
+        internal static void Hi(PunPlayer from, object[] d)
+        {
+            if (!On.Value || d.Length < 4 || !(d[2] is int n) || !(d[3] is int tail) || n <= 0 || tail <= 0 || muted.Contains(from.ActorNumber) || !Link.Ready(from, "chathi", 2f)) return;
+            for (int i = Mathf.Max(tail, n - Kept + 1); i <= n; i++) if (!got.Contains(((long)from.ActorNumber << 32) + i)) { Link.SendOwnTo(from.ActorNumber, "chatmiss", i); return; }
+        }
+        /// <summary>He misses my messages from this one on.</summary>
+        internal static void Asked(PunPlayer from, object[] d)
+        {
+            if (!On.Value || d.Length < 2 || !(d[1] is int first) || !Link.Ready(from, "chatmiss", 3f)) return;
+            foreach (var m in mine) if (m.Key >= first) Link.SendOwnTo(from.ActorNumber, "chat", m.Value, m.Key);
+        }
+
         internal static void Heard(PunPlayer from, object[] d)
         {
-            if (!On.Value || d.Length < 2 || !(d[1] is string s) || muted.Contains(from.ActorNumber) || !Link.Ready(from, "chat", 1f)) return;
-            if (s.Length > 400) return;
+            if (!On.Value || d.Length < 2 || !(d[1] is string s) || muted.Contains(from.ActorNumber)) return;
+            if (d.Length > 2 && d[2] is int k && !got.Add(((long)from.ActorNumber << 32) + k)) return;      // I have that one
+            if (s.Length > 400 || !Link.Few(from, "chat", 10, 8f)) return;
             s = Plain(s, Longest);
             if (s == "") return;
             string who = Plain(Plugin.Clean(from.NickName), 20);
@@ -271,10 +319,11 @@ namespace DoggoLeveling
             return b.ToString();
         }
 
+        internal static void Wait(float now) { for (int i = Mathf.Max(0, all.Count - 4); i < all.Count; i++) if (all[i].At + 9f > now) all[i].At = now; }
         internal static void SlowTick()
         {
             string now = PhotonNetwork.InRoom ? PhotonNetwork.CurrentRoom.Name : null;
-            if (now != room) { room = now; muted.Clear(); all.Clear(); }
+            if (now != room) { room = now; muted.Clear(); all.Clear(); got.Clear(); mine.Clear(); Sent = 0; }
         }
     }
 }

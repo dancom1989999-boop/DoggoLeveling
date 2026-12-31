@@ -35,7 +35,7 @@ namespace DoggoLeveling
             Safe.Patch(h, AccessTools.Method(typeof(PhotonNetwork), "NetworkInstantiate", new[] { typeof(InstantiateParameters), typeof(bool), typeof(bool) }), postfix: Safe.Hook(typeof(Flares), nameof(Came)));
         }
 
-        internal static void Clear() { comesAt = 0f; expected.Clear(); others.Clear(); }
+        internal static void Clear() { comesAt = 0f; expected.Clear(); others.Clear(); flying.Clear(); }
 
         // ---- my own gun ----
 
@@ -49,6 +49,8 @@ namespace DoggoLeveling
         /// <summary>One bit for each colour that is not ticked, so a new one is always there.</summary>
         internal static bool Ticked(int k) => (Progress.Get("set_noflares") >> k & 1) == 0;
         internal static void Tick(int k, bool on) { int v = Progress.Get("set_noflares"); Progress.Put("set_noflares", on ? v & ~(1 << k) : v | 1 << k); }
+        /// <summary>The flares of the others can kill me: my own switch.</summary>
+        internal static bool Kill { get => Progress.Get("set_flaredie") == 1; set => Progress.Put("set_flaredie", value ? 1 : 0); }
         private static int Mine() { int n = 0; for (int k = 0; k < 4; k++) if (Ticked(k)) n++; return n; }
         /// <summary>The place in the gun, and which colour is there.</summary>
         private static int Real(int place)
@@ -134,9 +136,36 @@ namespace DoggoLeveling
                 else if (!v.IsMine && name.StartsWith("WhiteFlare", StringComparison.Ordinal))
                     for (int i = 0; i < expected.Count; i++) if (expected[i].Actor == v.OwnerActorNr) { Trails(__result, expected[i].Gold ? 2 : 1); expected.RemoveAt(i); break; }
                 var body = v.IsMine ? null : __result.GetComponent<Rigidbody>();
+                if (!v.IsMine && Kill && flying.Count < 12) flying.Add(new Shot { O = __result.transform, From = v.Owner != null ? v.Owner.NickName : "somebody", Born = Time.time, At = __result.transform.position });
                 if (body != null) body.isKinematic = true;       // it goes where its owner's one goes, and nowhere else
             }
             catch (Exception e) { Safe.WarnOnce("flare3", "flare: " + e); }
+        }
+
+        // those that fly just now, for who wants to die from them
+        private sealed class Shot { internal Transform O; internal string From; internal float Born; internal Vector3 At; }
+        private static readonly List<Shot> flying = new List<Shot>();
+        private static float flareSafe;
+        private static void HitsMe()
+        {
+            var pm = PlayerManager.instance;
+            bool have = Kill && pm != null && pm.centerEyeAnchor != null && !Gym.Inside && !StaticVariables.killed && !StaticVariables.grabbed && Time.time > flareSafe;
+            for (int i = flying.Count - 1; i >= 0; i--)
+            {
+                var f = flying[i];
+                if (f.O == null || Time.time - f.Born > 12f) { flying.RemoveAt(i); continue; }
+                Vector3 was = f.At, at = f.At = f.O.position; float far = Vector3.Distance(was, at);
+                if (!have || far < 0.02f || far > 25f) continue;
+                var head = pm.centerEyeAnchor.transform.position;
+                for (int k = 0; k <= 8; k++)                     // still on its way, and the way is looked at in short steps
+                {
+                    var p = Vector3.Lerp(was, at, k / 8f);
+                    if (Vector3.Distance(p, new Vector3(head.x, Mathf.Clamp(p.y, head.y - 1.5f, head.y + 0.15f), head.z)) > 0.55f) continue;
+                    have = false; flareSafe = Time.time + 8f; flying.RemoveAt(i);
+                    Kit.Kills("A flare from " + f.From + " got you", -2);
+                    break;
+                }
+            }
         }
 
         private static readonly Material[] smoke = new Material[4];
@@ -238,6 +267,7 @@ namespace DoggoLeveling
         {
             if (!PhotonNetwork.InRoom) { if (others.Count > 0) others.Clear(); told = -1; return; }
             MyGun();
+            if (flying.Count > 0) HitsMe();
             for (int i = expected.Count - 1; i >= 0; i--) if (Time.time > expected[i].Until) expected.RemoveAt(i);
             HandsTick();
         }

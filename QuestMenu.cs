@@ -1,5 +1,5 @@
-// The menu of the Quest version, on the PC: a board in front of you that the mod draws itself (Board.cs). You switch it on in the settings; without AoQ Mod Manager it is
-// the only menu. On the left the groups, on top the pages of the group you are in, then what you can press, and on the right what the thing you are on is.
+// The menu of the Quest version, on the PC: a board in front of you that the mod draws itself (Board.cs). It is the menu you start with, and holding X opens and closes it;
+// in the settings you can take the pages in AoQ Mod Manager instead. On the left the groups, on top the pages of the group you are in, then what you can press, and on the right what the thing you are on is.
 // The same as menu.c of the Quest version. What is on the pages is in QuestPages.cs, the window about a new version is in News.cs.
 using System;
 using System.Collections.Generic;
@@ -57,7 +57,7 @@ namespace DoggoLeveling
 
         internal static void Init()
         {
-            on = Plugin.Cfg.Bind("Menu", "QuestMenu", false, "Use the menu of the Quest version: a board in front of you instead of the pages in AoQ Mod Manager.");
+            on = Plugin.Cfg.Bind("Menu", "OwnMenu", true, "Use the menu of this mod: a board in front of you that opens and closes when you hold X. Off = the pages in AoQ Mod Manager instead.");
             way = Plugin.Cfg.Bind("Menu", "QuestMenuOpens", Ways[0], new ConfigDescription("What opens and closes the Quest menu.", new AcceptableValueList<string>(Ways)));
             Key = Plugin.Cfg.Bind("Menu", "QuestMenuKey", "None", "A key on your keyboard that opens it too (a Unity KeyCode name).");
         }
@@ -83,7 +83,7 @@ namespace DoggoLeveling
         // ---- the board in the world ----
 
         private static OVRPlayerController walker;
-        private static bool walked;
+        private static bool walked, turned;
         private static readonly System.Reflection.FieldInfo fToggle = Safe.Field(typeof(OVRPlayerController), "menuToggle");
         private static OVRPlayerController Walker()
         {
@@ -99,6 +99,16 @@ namespace DoggoLeveling
             if (pc == null) return;
             if (yes) { walked = pc.EnableLinearMovement; pc.EnableLinearMovement = false; }
             else if (walked) pc.EnableLinearMovement = true;
+        }
+        /// <summary>The switch in the settings: pushing a stick does nothing while the menu is open.</summary>
+        internal static bool Drift { get => Progress.Get("set_drift") == 1; set => Progress.Put("set_drift", value ? 1 : 0); }
+        /// <summary>With "Stick drift" on the right stick does not turn you either. Every frame, because the game switches it on again when a roll is over. Without a headset the mouse looks around as before.</summary>
+        private static void NoTurning(bool yes)
+        {
+            if (walker == null) { turned = false; return; }
+            if (yes ? !walker.EnableRotation || !Headset : !turned) return;
+            turned = yes;
+            walker.EnableRotation = !yes;
         }
         internal static bool GameMenu { get { var pc = walker != null ? walker : null; return pc != null && pc.nonInteractMenu != null && pc.nonInteractMenu.activeSelf; } }
         /// <summary>The PC menu and the menu of the game close, so that there is only one.</summary>
@@ -133,7 +143,7 @@ namespace DoggoLeveling
             PointerAway();
             board.Gone();
             cursor.Gone();
-            if (open) Still(false);
+            if (open) { Still(false); NoTurning(false); }
             Sharp(false);
             open = false;
             Progress.Save();
@@ -186,6 +196,7 @@ namespace DoggoLeveling
             if (open) return true;
             if (!Board.Ready) { Plugin.Say("The Quest menu can't be shown: its picture is missing", true); return false; }
             if (Eyes() == null) return false;
+            if (News.Must) { Sfx.Me("pop", 0.3f); return false; }      // first the answer about the update
             ShutOthers();
             News.Away();
             if (lastIn == null) { lastIn = new int[groups.Length]; lastRow = new int[pages.Length]; }
@@ -214,6 +225,7 @@ namespace DoggoLeveling
             internal K Kind;
             internal S State;
             internal int Sw, Across, Pic, Line, Cost;            // Sw: 1 off, 2 on
+            internal bool Right;                                 // it stands on the right side, where otherwise the explanation is
             internal bool Big, Rests;                            // Big: a button that does something big. Rests: nothing happens when you press it
             internal string Name, Value, Sub, Tip, Does, Again, Title;
             internal uint Tint;
@@ -222,7 +234,7 @@ namespace DoggoLeveling
 
             internal Thing Clean(K kind)
             {
-                Kind = kind; State = S.None; Sw = Line = Cost = 0; Across = 1; Pic = -1; Big = Rests = false; Tint = 0; Press = null; Part = -1f; X = Y = W = H = 0f;
+                Kind = kind; State = S.None; Sw = Line = Cost = 0; Across = 1; Pic = -1; Big = Rests = false; Right = beside; Tint = 0; Press = null; Part = -1f; X = Y = W = H = 0f;
                 Name = Value = Sub = Tip = Does = Again = Title = null;
                 return this;
             }
@@ -247,6 +259,10 @@ namespace DoggoLeveling
         private static int itemN, tileAcross;
         private static float tileHigh, allHigh;
         private static bool plainPage;
+        private static bool beside;                                           // from here on things stand on the right side
+        private static int listRow;                                           // where you were on the left, when you are on the right
+        private const int RightLine = 10000;
+        private static void Beside() { beside = true; Tiles(1); }
         private static int aboutPic;                                          // the right side while nothing explains itself
         private static string aboutTitle, aboutText;
 
@@ -291,13 +307,43 @@ namespace DoggoLeveling
             tabsLow = y + 56f + 18f;
         }
 
+        private const float SidePic = 190f;
+        private static float sideText;                                        // how high the words above the things on the right are
+        private static void LayRight()
+        {
+            const float wide = RightW - 28f, off = RightX + 14f - ListX;
+            sideText = Board.Words(0f, 0f, RightW - 52f, 26f, 34f, Board.Text_, 0, aboutText, false);
+            float y = tabsLow + 14f + SidePic + 82f + sideText + 14f, high = 0f;
+            int col = 0, line = RightLine - 1, across = 0;
+            for (int i = 0; i < itemN; i++)
+            {
+                var t = things[i];
+                if (!t.Right) continue;
+                bool free = t.Kind <= K.Key;
+                if (!free || t.Across != across || col >= across) { if (col > 0) y += high + 7f; col = 0; high = 0f; across = free ? t.Across : 0; if (free) line++; }
+                if (free)
+                {
+                    float w = (wide - 7f * (t.Across - 1)) / t.Across;
+                    t.X = off + (w + 7f) * col; t.Y = y; t.W = w; t.Line = line;
+                    if (t.H < 1f) t.H = 62f;
+                    if (t.H > high) high = t.H;
+                    col++;
+                    continue;
+                }
+                t.X = off; t.Y = y; t.W = wide; t.Line = -1;
+                t.H = t.Kind == K.Head ? 44f : t.Kind == K.Text ? Board.Words(0f, 0f, wide - 20f, 27f, 36f, Board.Text_, 0, t.Name, false) + 4f : 40f;
+                y += t.H + 4f;
+            }
+        }
         private static void LayOut()
         {
+            if (beside) LayRight();
             float y = 0f, wide = ListWide, high = 0f;
             int col = 0, line = -1, across = 0;
             for (int i = 0; i < itemN; i++)
             {
                 var t = things[i];
+                if (t.Right) continue;
                 bool free = t.Kind <= K.Key;
                 if (!free || t.Across != across || col >= across) { if (col > 0) y += high + Gap; col = 0; high = 0f; across = free ? t.Across : 0; if (free) line++; }
                 if (free)
@@ -323,7 +369,7 @@ namespace DoggoLeveling
         /// <summary>The thing you are on is in sight, with what stands above it.</summary>
         private static void ShowRow()
         {
-            if (row < 0 || row >= focus.Count) return;
+            if (row < 0 || row >= focus.Count || things[focus[row]].Right) return;
             var t = things[focus[row]];
             float top = t.Y, low = t.Y + t.H;
             int i = focus[row];
@@ -442,6 +488,26 @@ namespace DoggoLeveling
             Board.Plain = false;
         }
 
+        /// <summary>The right side when there is something to press on it: the picture and the name of what it is about, and its things below.</summary>
+        private static void DrawRight()
+        {
+            const float x = RightX, w = RightW;
+            float y = tabsLow;
+            Board.Box(x, y, w, Low - y, 20f, Deep);
+            y += 14f;
+            Board.Box(x + 14f, y, w - 28f, SidePic, 14f, 0x3A564AFF);
+            Board.Glow(x + w / 2f - 270f, y + 6f, 540f, SidePic - 12f, 0x8FB39BA0);
+            if (aboutPic >= 0) Board.Picture(aboutPic, x + 14f, y + 6f, w - 28f, SidePic - 6f);
+            y += SidePic;
+            Board.Plain = true;
+            Board.Text(x + 26f, y + 62f, Board.Fit(aboutTitle, 54f, Board.Head, w - 52f), Board.Head, Paper, aboutTitle);
+            Board.Plain = false;
+            Board.Clip(tabsLow, Low);
+            Board.Words(x + 26f, y + 82f, w - 52f, 26f, 34f, Board.Text_, 0xD5DCCBFF, aboutText);
+            for (int i = 0; i < itemN; i++) if (things[i].Right) DrawItem(i, 0f);
+            Board.Clip();
+        }
+
         /// <summary>The right side: what the thing you are on is, what it costs, and what a press does.</summary>
         private static void DrawSide()
         {
@@ -458,6 +524,7 @@ namespace DoggoLeveling
             if (pic >= 0 && !icon)
             {
                 float ph = wide ? (w - 28f) * 9f / 16f : Cape(pic) ? 360f : low - y > 800f ? 320f : 290f;
+                if (!wide) ph = Mathf.Max(150f, Mathf.Min(ph, low - (t != null && !t.Rests ? 76f : 14f) - y - 92f - Board.Words(0f, 0f, iw, 28f, 37f, Board.Text_, 0, text, false)));      // a long text gets the room of the picture
                 if (wide) Board.Fill(pic, x + 14f, y, w - 28f, ph);
                 else
                 {
@@ -490,7 +557,9 @@ namespace DoggoLeveling
             }
             if (page == 0 && !own) y = HomeSide(left_, y, iw);
             Board.Clip(tabsLow, low - (t != null && !t.Rests ? 76f : 14f));
-            Board.Words(left_, y, iw, 28f, 37f, Board.Text_, 0xD5DCCBFF, text);
+            float room = low - (t != null && !t.Rests ? 76f : 14f) - y, letters = 28f;      // and if that is not enough, smaller letters
+            while (letters > 23f && Board.Words(0f, 0f, iw, letters, letters * 37f / 28f, Board.Text_, 0, text, false) > room) letters -= 1f;
+            Board.Words(left_, y, iw, letters, letters * 37f / 28f, Board.Text_, 0xD5DCCBFF, text);
             Board.Clip(tabsLow, low);
             if (t != null && !t.Rests)
             {
@@ -511,7 +580,7 @@ namespace DoggoLeveling
             // what is on the page
             itemN = 0; focus.Clear();
             Tiles(1);
-            plainPage = false;
+            plainPage = beside = false;
             aboutPic = -1; aboutTitle = aboutText = "";
             pages[page].Fill();
             if (row >= focus.Count) row = Mathf.Max(0, focus.Count - 1);
@@ -564,7 +633,7 @@ namespace DoggoLeveling
             }
             // the page
             Board.Clip(tabsLow, Low);
-            for (int i = 0; i < itemN; i++) DrawItem(i, tabsLow - scroll);
+            for (int i = 0; i < itemN; i++) if (!things[i].Right) DrawItem(i, tabsLow - scroll);
             Board.Clip();
             if (allHigh > SeeHigh + 1f)                                       // more than fits: how far down you are, and two arrows
             {
@@ -574,14 +643,14 @@ namespace DoggoLeveling
                 Board.Picture(P.I_UP, bx - 9f, tabsLow + 4f, 27f, 27f, overArrow == 1 ? Sheet : scroll > 1f ? Brass : 0x4A5F54FFu);
                 Board.Picture(P.I_DOWN, bx - 9f, Low - 31f, 27f, 27f, overArrow == 2 ? Sheet : scroll < allHigh - SeeHigh - 1f ? Brass : 0x4A5F54FFu);
             }
-            if (!plainPage) DrawSide();
+            if (beside) DrawRight(); else if (!plainPage) DrawSide();
             // the line at the bottom: a message, or what the buttons do
             float fy = High - 30f;
             if (Time.unscaledTime < noteUntil) { Board.Picture(P.I_BELL, ListX, fy - 27f, 32f, 32f, Brass); Board.Text(ListX + 46f, fy, Board.Fit(note, 32f, Board.Bold, Wide - ListX - 80f), Board.Bold, Brass, note); }
             else
             {
                 float hx = ListX;
-                foreach (var k in Headset ? hints : keys)
+                foreach (var k in !Headset ? keys : Drift ? hintsNoSticks : hints)
                 {
                     if (k[0] == "Y" && Way == 2) continue;
                     hx = Board.Text(hx, fy, 26f, Board.Bold, 0xC9D2C4FF, k[0] ?? (Way == 2 ? "Hold Y" : Way == 3 ? "Both sticks in" : "Hold X")) + 9f;
@@ -591,6 +660,7 @@ namespace DoggoLeveling
             board.Show("DoggoLeveling_Menu", Wide, High, 500);
         }
         private static readonly string[][] hints = { new[] { "Trigger", "press" }, new[] { "Left stick", "move, turn pages" }, new[] { "X", "press" }, new[] { "Right stick", "scroll" }, new[] { "Y", "the groups on the left" }, new[] { null, "close" } },
+            hintsNoSticks = { new[] { "Point and pull the trigger", "press" }, new[] { "Hold it on an arrow", "scroll" }, new[] { "X", "press" }, new[] { "Y", "next page" }, new[] { null, "close" } },
             keys = { new[] { "Mouse", "point and click" }, new[] { "Arrow keys", "move, turn pages" }, new[] { "Enter", "press" }, new[] { "Mouse wheel", "scroll" }, new[] { "Tab", "the groups on the left" }, new[] { "Esc", "close" } };
 
         // ---- moving around ----
@@ -625,16 +695,26 @@ namespace DoggoLeveling
         {
             if (focus.Count == 0) return false;
             var me = things[focus[row]];
+            if (!me.Right) listRow = row;
             int want = me.Line + way_, best = -1;
             float mid = me.X + me.W / 2f, far = float.MaxValue;
             if (want < 0) return false;
             for (int i = 0; i < focus.Count; i++) { var t = things[focus[i]]; float d = Mathf.Abs(t.X + t.W / 2f - mid); if (t.Line == want && d < far) { far = d; best = i; } }
+            if (best < 0 && me.Right) return true;                            // the right side ends here
             row = best >= 0 ? best : way_ > 0 ? 0 : focus.Count - 1;          // down from the last line: the first
             return true;
         }
         private static bool StepSide(int way_)
         {
             int to = row + way_;
+            if (beside && focus.Count > 0)                                    // from the list to the right side and back
+            {
+                bool there = things[focus[row]].Right;
+                int first = focus.FindIndex(i => things[i].Right);
+                bool same = to >= 0 && to < focus.Count && things[focus[to]].Line == things[focus[row]].Line;
+                if (!same && !there && way_ > 0 && first >= 0) { listRow = row; row = first; return true; }
+                if (!same && there && way_ < 0) { row = Mathf.Clamp(listRow, 0, Mathf.Max(0, first - 1)); return true; }
+            }
             if (focus.Count == 0 || to < 0 || to >= focus.Count || things[focus[to]].Line != things[focus[row]].Line) return false;
             row = to;
             return true;
@@ -647,7 +727,7 @@ namespace DoggoLeveling
         private static Mesh beamMesh;
         private static int hand = 1;
         private static readonly bool[] wasPull = new bool[2];
-        private static bool pointing;
+        private static bool pointing, aimPull;                    // aimPull: the trigger of the hand that points is pulled, or the button of the mouse
         private static void PointerAway()
         {
             if (beam != null) Object.Destroy(beam);
@@ -702,6 +782,7 @@ namespace DoggoLeveling
                 if (pull && !wasPull[i]) { click = hand == i; hand = i; }
                 wasPull[i] = pull;
             }
+            aimPull = wasPull[hand];
             if (!to.There) { PointerAway(); return false; }
             Vector3 at, dir;
             Quaternion turn;
@@ -719,6 +800,7 @@ namespace DoggoLeveling
                 var ray = cam.ScreenPointToRay(Input.mousePosition);
                 at = ray.origin; dir = ray.direction; turn = Quaternion.LookRotation(dir);
                 click |= Input.GetMouseButtonDown(0);
+                aimPull |= Input.GetMouseButton(0);
             }
             var tr = to.Go.transform;
             var back = Quaternion.Inverse(tr.rotation);
@@ -745,23 +827,26 @@ namespace DoggoLeveling
         }
 
         private static bool Inside(float x, float y, float bx, float by, float w, float h) => x >= bx && x < bx + w && y >= by && y < by + h;
-        private static float lastX, lastY;
-        /// <summary>What the beam is on lights up, and the trigger presses it.</summary>
-        private static void Pointer()
+        private static float lastX, lastY, rollFrom;
+        private static bool byKeys;                          // the last thing you moved with was the keyboard, not the pointer
+        /// <summary>What the beam is on lights up, and the trigger presses it. An arrow scrolls on as long as the trigger is held. Without the sticks X does the same as the trigger: tap goes off when it was for something besides the page.</summary>
+        private static void Pointer(float now, float dt, ref bool tap)
         {
             if (!Aim(board, scale, out float x, out float y, out bool click)) return;
             bool moved = click || Mathf.Abs(x - lastX) + Mathf.Abs(y - lastY) > 12f, oc = Inside(x, y, Wide - 112f, 14f, 100f, 92f);      // the hand rests: then the stick decides
-            if (moved) { lastX = x; lastY = y; }
+            if (moved) { lastX = x; lastY = y; byKeys = false; } else moved = Drift && !byKeys;
             int og = -1, ot = -1, oa = 0;
             if (x < Side && y > Top + 10f) { int i = (int)((y - Top - 16f) / 106f); if (i >= 0 && i < groups.Length) og = i; }
             for (int i = 0; i < tabs.Count; i++) if (Inside(x, y, tabs[i].X - 4f, tabs[i].Y - 3f, tabs[i].W + 8f, tabs[i].H + 6f)) ot = i;
             if (allHigh > SeeHigh + 1f) { float bx = plainPage ? RightX + RightW + 4f : ListX + ListWide + 11f; if (x > bx - 22f && x < bx + 34f) oa = Inside(x, y, bx - 22f, tabsLow - 10f, 56f, 90f) ? 1 : Inside(x, y, bx - 22f, Low - 80f, 56f, 96f) ? 2 : 0; }
             if (og != overGroup || ot != overTab || oc != overClose || oa != overArrow) { if (nextDraw > 0f) nextDraw = 0f; overGroup = og; overTab = ot; overClose = oc; overArrow = oa; }
+            if (!aimPull || oa == 0) rollFrom = 0f; else if (rollFrom > 0f && now > rollFrom) { scrollTo += (oa == 1 ? -1f : 1f) * dt * 1900f; KeepIn(); }
+            if (tap && Drift && !byKeys && (oc || og >= 0 || ot >= 0 || oa != 0)) { click = true; tap = false; }
             if (click && (oc || og >= 0 || ot >= 0 || oa != 0))
             {
                 Sfx.Me("beep", 0.2f);
                 if (oc) { Close(); return; }
-                if (oa != 0) { scrollTo += (oa == 1 ? -1f : 1f) * SeeHigh * 0.75f; KeepIn(); return; }
+                if (oa != 0) { scrollTo += (oa == 1 ? -1f : 1f) * SeeHigh * 0.75f; KeepIn(); rollFrom = now + 0.4f; return; }
                 onBar = false;
                 TurnTo(og >= 0 ? GroupPage(og, page) : tabs[ot].Page);
                 return;
@@ -770,7 +855,7 @@ namespace DoggoLeveling
             for (int i = 0; i < focus.Count; i++)
             {
                 var it = things[focus[i]];
-                if (!Inside(x, y + scroll - tabsLow, ListX + it.X - 4f, it.Y - 4f, it.W + 8f, it.H + 8f)) continue;
+                if (!Inside(x, it.Right ? y : y + scroll - tabsLow, ListX + it.X - 4f, it.Y - 4f, it.W + 8f, it.H + 8f)) continue;
                 if (i != row || onBar) { row = i; onBar = false; nextDraw = 0f; }
                 if (click) { Sfx.Me("beep", 0.2f); Press(); }
                 return;
@@ -779,7 +864,7 @@ namespace DoggoLeveling
 
         // ---- every frame ----
 
-        private static bool xWas, withStick, yWas, pcWas, oursWas;
+        private static bool xWas, yWas, tabWas, pcWas, oursWas;
         private static float held, was;
         internal static void Tick()
         {
@@ -789,10 +874,7 @@ namespace DoggoLeveling
             int how = Way;
             bool x = Down(But.Three), tap = false, sticks = how != 1 && how != 2 && Down(But.PrimaryThumbstick) && Down(But.SecondaryThumbstick);
             bool want = sticks || (how == 2 ? Down(But.Four) : how != 3 && x);
-            if (x && !open && Down(But.PrimaryThumbstick) && !sticks) withStick = true;      // left stick click + X fires a spear, so that is not for the menu
-            if (!x) withStick = false;
-            if (withStick) held = -1f;
-            else if (!want) { if (xWas && !x && held >= 0f && held < 1e17f) tap = true; held = 0f; }
+            if (!want) { if (xWas && !x && held >= 0f && held < 1e17f) tap = true; held = 0f; }
             else if (held == 0f) held = now;
             else if (held > 0f && held < 1e17f && now - held >= 0.6f)
             {
@@ -821,14 +903,17 @@ namespace DoggoLeveling
             bool K_(KeyCode k) => !typing && Input.GetKey(k);
             if (!typing && Input.GetKeyDown(KeyCode.Escape)) { Close(); return; }
 
-            int go = Pushed(1, Down(But.PrimaryThumbstickRight) || K_(KeyCode.RightArrow), now) - Pushed(0, Down(But.PrimaryThumbstickLeft) || K_(KeyCode.LeftArrow), now),
-                step = Pushed(3, Down(But.PrimaryThumbstickDown) || K_(KeyCode.DownArrow), now) - Pushed(2, Down(But.PrimaryThumbstickUp) || K_(KeyCode.UpArrow), now),
-                roll = Pushed(5, Down(But.SecondaryThumbstickDown) || K_(KeyCode.PageDown), now) - Pushed(4, Down(But.SecondaryThumbstickUp) || K_(KeyCode.PageUp), now);
-            bool y = how != 2 && Down(But.Four) || K_(KeyCode.Tab), top = y && !yWas;
-            yWas = y;
+            bool sticks_ = !Drift;                               // keys always work
+            NoTurning(!sticks_);
+            int go = Pushed(1, sticks_ && Down(But.PrimaryThumbstickRight) || K_(KeyCode.RightArrow), now) - Pushed(0, sticks_ && Down(But.PrimaryThumbstickLeft) || K_(KeyCode.LeftArrow), now),
+                step = Pushed(3, sticks_ && Down(But.PrimaryThumbstickDown) || K_(KeyCode.DownArrow), now) - Pushed(2, sticks_ && Down(But.PrimaryThumbstickUp) || K_(KeyCode.UpArrow), now),
+                roll = Pushed(5, sticks_ && Down(But.SecondaryThumbstickDown) || K_(KeyCode.PageDown), now) - Pushed(4, sticks_ && Down(But.SecondaryThumbstickUp) || K_(KeyCode.PageUp), now);
+            bool b4 = how != 2 && Down(But.Four), turn = !sticks_ && b4 && !yWas, tab = K_(KeyCode.Tab), top = sticks_ && b4 && !yWas || tab && !tabWas;
+            yWas = b4; tabWas = tab;
             if (!typing && (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))) tap = true;
-            if (go != 0 || step != 0 || top) { sure = -1; nextDraw = nextDraw < 0f ? -1f : 0f; Sfx.Me("pop", 0.12f); }
-            if (top) onBar = !onBar;                             // Y: to the groups and back
+            if (go != 0 || step != 0 || top || turn) { byKeys = !turn; sure = -1; nextDraw = nextDraw < 0f ? -1f : 0f; Sfx.Me("pop", 0.12f); }
+            if (turn) { onBar = false; TurnTo((page + 1) % pages.Length); }      // Y without the sticks: the next page
+            else if (top) onBar = !onBar;                        // Y: to the groups and back
             else if (onBar)                                      // there up and down go to the next group, left and right back to the page
             {
                 if (step != 0) TurnTo(GroupPage((GroupOf(page) + step + groups.Length) % groups.Length, page));
@@ -840,7 +925,7 @@ namespace DoggoLeveling
             float wheel = Input.GetAxis("Mouse ScrollWheel");
             if (wheel != 0f) { scrollTo -= wheel * 900f; KeepIn(); }
             if (nextDraw < 0f) { Draw(); nextDraw = now + 0.5f; if (row > 0) ShowRow(); scroll = scrollTo; }      // another page: at once, so that the pointer knows where things are
-            Pointer();
+            Pointer(now, dt, ref tap);
             if (!open) return;
             if (tap && !onBar) { Sfx.Me("beep", 0.2f); Press(); if (!open) return; }
             lastIn[GroupOf(page)] = page;

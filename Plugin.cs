@@ -44,6 +44,7 @@ namespace DoggoLeveling
             Boomerang.Init();
             Spears.Init();
             Try("hook and dash perks", () => Perks.Init(h));
+            Try("thunder spears", () => Spears.Patch(h));
             Games.Init();
             Races.Init();
             Try("gym", Gym.Init);
@@ -226,12 +227,15 @@ namespace DoggoLeveling
             nextSlow = Time.unscaledTime + 0.5f;
             try { FairPlay.SlowTick(); } catch (Exception e) { Safe.WarnOnce("fairplay-slow", "leaderboard: " + e); }
             try { Gym.SlowTick(); } catch (Exception e) { Safe.WarnOnce("gym-slow", "gym: " + e); }
+            try { Spears.SlowTick(); } catch (Exception e) { Safe.WarnOnce("spears2", "spears: " + e); }
             try { Arms.SlowTick(); } catch (Exception e) { Safe.WarnOnce("arms", "dungeon weapons: " + e); }
             try { Paintball.SlowTick(); } catch (Exception e) { Safe.WarnOnce("paintball-slow", "paintball: " + e); }
             try { Races.SlowTick(); } catch (Exception e) { Safe.WarnOnce("races-slow", "races: " + e); }
             try { Skins.Tick(); } catch (Exception e) { Safe.WarnOnce("skins", "grips and handles: " + e); }
             try { Wear.Tick(); } catch (Exception e) { Safe.WarnOnce("wear", "blades and capes: " + e); }
             try { Tidy.SlowTick(); } catch (Exception e) { Safe.WarnOnce("tidy", "names and swords: " + e); }
+            try { Cuts.SizeTick(); } catch (Exception e) { Safe.WarnOnce("damagesize", "the damage numbers: " + e); }
+            try { Updater.SlowTick(); } catch (Exception e) { Safe.WarnOnce("updates", "updates: " + e); }
             try { Chat.SlowTick(); } catch (Exception e) { Safe.WarnOnce("chat", "chat: " + e); }
             try { Admin.SlowTick(); } catch (Exception e) { Safe.WarnOnce("admin", "admin: " + e); }
             try { Spawner.SlowTick(); Games.SlowTick(); } catch (Exception e) { Safe.WarnOnce("games", "games: " + e); }
@@ -263,13 +267,15 @@ namespace DoggoLeveling
         {
             Safe.Log?.LogInfo(msg);
             if (!warn && Notice.All != null && !Notice.All.Value && Notice.Small(msg)) return;       // the menu shows it already
+            if (!warn && !Menus.Open && (!Notice.Wanted(msg) || (msg = Notice.Rest(msg)) == "")) return;
             Menus.Say(msg, warn);
         }
 
         /// <summary>In your view while you play, or in the menu while that is open.</summary>
-        internal static void Show(string msg)
+        internal static void Show(string msg, bool sure = false)
         {
             if (Notice.All != null && !Notice.All.Value && Notice.Small(msg)) return;
+            if (!sure && (!Notice.Wanted(msg) || (msg = Notice.Rest(msg)) == "")) return;
             if (Menus.Open) { Menus.Say(msg); return; }
             Notice.Add(msg);
         }

@@ -1,15 +1,15 @@
-1.92.0
-DoggoLeveling-1.92.0.zip
-232f1f27c11533c6be32feb75593157b615c690404a4fc34b608a2a8cd5f46bb
-69910014
+1.93.0
+DoggoLeveling-1.93.0.zip
+294554b3e1d2f10220ed43222df9e90635ba4d03040c8611eb014cc430b79db8
+70137038
 maps
 1.84.0
 DoggoMaps-1.84.0.zip
 c7c0020a0a0d547dcc9acee1c0893bc4aa8a49274f46611944573b5e17decd49
 61386433
 news
-Flare bosses can come together, with better moves, own sounds and exact hit boxes
-Colossal Titan: 84 metres, much harder, and his explosion throws you far
-Attack Titan: his nape needs ONE hit of 1,100. Then a blast, and he goes berserk
-Fixed: the Female Titan no longer slides when she falls
+Colossal, Attack and Jaw Titan: bigger, faster, new attacks, much better moves
+Thunder spears: stick and grip for 2 seconds, fire, pull your hand back to explode
+Menu: PC has the Quest menu now, new Tutorial page, Stick drift, Die from flares
+Fixed: chat messages of all players, and the window with the updates
 Everyone in the fight needs this version

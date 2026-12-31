@@ -572,7 +572,6 @@ namespace DoggoLeveling
 
         // ---- other players' guns ----
 
-        private static readonly System.Reflection.FieldInfo fLeft = Safe.Field(typeof(NetworkCosmetics), "leftHandle"), fRight = Safe.Field(typeof(NetworkCosmetics), "rightHandle");
         private static readonly Dictionary<int, NetworkCosmetics> looks = new Dictionary<int, NetworkCosmetics>();
 
         private static void Look()
@@ -602,14 +601,13 @@ namespace DoggoLeveling
             {
                 if (kv.Value == null) continue;
                 bool left = PhotonNetwork.InRoom && PhotonNetwork.CurrentRoom.GetPlayer(kv.Key)?.CustomProperties?["dgLeft"] is bool l && l;
-                var handle = Safe.Get<MeshRenderer>(kv.Value, left ? fLeft : fRight);
-                if (handle == null) continue;
+                if (!Wear.Hand(kv.Value, !left, out var hand, out var turn)) continue;
                 if (!guns.TryGetValue(kv.Key, out var g)) guns[kv.Key] = g = Build(Colour(kv.Key), GunOf(kv.Key));
                 if (g.Go == null) continue;
                 bool show = (!outs.TryGetValue(kv.Key, out float until) || Time.time > until) && !IsProp(kv.Key);
                 if (show && Gym.Kind == "lobby") show = players.TryGetValue(kv.Key, out var there) && there != null && Link.Head(there, out var where) && NewGames.Counter(where - Gym.Place);
                 if (g.Go.activeSelf != show) g.Go.SetActive(show);
-                g.Go.transform.SetPositionAndRotation(handle.transform.position, Quaternion.LookRotation(-handle.transform.forward, handle.transform.up));     // the blade points along -z
+                g.Go.transform.SetPositionAndRotation(hand, turn);
             }
         }
 

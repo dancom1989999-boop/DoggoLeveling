@@ -1084,6 +1084,13 @@ namespace DoggoLeveling
         }
 
         /// <summary>My boomerang or thunder spear came by here.</summary>
+        /// <summary>A thunder spear went off here. Those with a nape are only hurt close to it, the others close to what counts just now.</summary>
+        internal static void Speared(Vector3 p, int amount)
+        {
+            if (Rebels.Here || Kit.Many == 0) { Thrown(p, Rebels.Here ? 5f : 3.5f, amount); return; }
+            Ape.Speared(p, amount); Eren.Speared(p, amount); Jaw.Speared(p, amount); Colossal.Speared(p, amount);
+        }
+
         internal static void Thrown(Vector3 p, float reach, int amount)
         {
             if (Rebels.Here) { Rebels.Thrown(p, reach, amount); return; }

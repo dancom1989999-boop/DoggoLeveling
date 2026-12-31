@@ -6,12 +6,41 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 > spears never count. Switch perks off in the Shop if you want your kills to count. See *Leaderboards* below.
 
 ## Download
-**[Download DoggoLeveling-1.92.0.zip](../../raw/main/DoggoLeveling-1.92.0.zip)** (version 1.92.0, test version)
+**[Download DoggoLeveling-1.93.0.zip](../../raw/main/DoggoLeveling-1.93.0.zip)** (version 1.93.0, test version)
 
 ## Install
 1. Install BepInEx 5 (x64) and start the game once.
 2. Install AoQ Mod Manager 2. The levels, shop and settings are in its **DoggoLeveling** tab: Home, Play, Bosses, Maps, Shop, Me, Chat and Settings. Or use the menu of the Quest version: *Settings*, **Use the Quest menu**, then hold **X**.
 3. Close the game, unzip the download, and put the folder with `DoggoLeveling.dll` in `BepInEx/plugins`. The better maps (*Doggo Maps*) come by themselves: the mod asks you when the game starts. Or put them there by hand: **[Download DoggoMaps-1.84.0.zip](../../raw/main/DoggoMaps-1.84.0.zip)**. Delete any older DoggoLeveling folder there, so there is only one copy.
+
+## New in 1.93.0
+**The Colossal Titan** is 107 metres tall now. When he stands at the wall, his chin is at its top.
+* When he comes, a huge blast breaks the houses near him.
+* His steps make waves on the ground, rocks rain down, and steam comes much more often. He has new blows.
+* **His last attack:** a wave of smoke, 10 seconds later an orange glow in it, and 10 seconds after that the biggest explosion of all. Get more than 130 metres away.
+
+**The Attack Titan**
+* Berserk he has glowing lines on his body instead of lava. He is much faster, strings his blows together and has five new ones.
+* The crystal looks like real ice, and it is only on his calves, ankles and nape.
+* A cut leg makes him wilder, he does not limp. He walks better, and his mouth moves with his scream.
+
+**The Jaw Titan** bites just as he lands. He finds a free way around trees and houses or jumps to another one, and Porco runs like a big cat.
+
+**Thunder spears** work in a new way:
+* Press a thumbstick in and hold the grip for 2 seconds: the spears take the place of your blades. The same again puts them away.
+* Jolt your arm forward and press B or Y: it flies, and it sticks. **Pull that hand back, and it explodes.**
+* It only does damage close to the nape.
+
+**Menu**
+* On PC the menu is the one from Quest now. Hold **X** to open and close it. The old one is still there: switch it on in the settings.
+* Press a boss, and his settings are beside him.
+* New page **Tutorial**: how everything works. The tips on the screen are off, and you can switch them on there.
+* New in the settings: the size of the damage numbers, **Stick drift** (the joysticks do nothing in the menu) and **Die from flares** (a flare of another player kills you, only if you want).
+* **The window with the updates** opens by itself and stays until you choose.
+
+* **Fixed: messages in the chat** from other players did not always show.
+* **Foxwood Camp:** the small one is gone. The camp is on or off.
+* **Everyone in the fight needs 1.93 or newer.**
 
 ## New in 1.92.0
 **The bosses that come with a flare (Beast, Attack, Jaw and Colossal Titan) are much better.**
@@ -823,6 +852,10 @@ Don't like them? Swap all three for 200 coins.
 ## Awards
 218 of them, shown with the same pop-up as the achievements of the game. Each pays coins and XP once, from 100 for an easy one to 20,000 for unlocking every other award.
 
+## Menu
+Hold X to open and close it, or press both sticks in. Point with a hand and pull the trigger, or tap X. The left stick moves and turns pages, the right stick scrolls, Y goes to the groups on the left. You can also pull the trigger on an arrow of the bar beside the page to scroll, and hold it to go on.
+**Does a joystick drift?** Settings, **Stick drift**: then the joysticks do nothing in this menu, and Y goes to the next page. Without a headset: the mouse, or the arrow keys, Page Up and Down, Enter, Tab and Esc.
+
 ## Pets
 25 pets that follow you: 21 to buy for 1,500 to 15,000 coins, and 4 you get for 40, 80, 120 and 160 awards. They walk, hop or fly beside you
 and keep up while you swing. They are only for looks. Players with DoggoLeveling see each other's pets.
@@ -832,8 +865,8 @@ Costs 6,000 coins. Hold the left stick in and press Y to throw it (any button or
 It doesn't hurt the game's own bosses, but it does hurt the bosses of this mod and the monsters in the dungeon. Other players with DoggoLeveling see it fly.
 
 ## Thunder spears
-Cost 10,000 coins. Hold the left stick in and press X to fire one (any button or stick works, see Settings). It explodes when it hits a titan, kills titans close by
-and hurts the Armored and the Warhammer Titan. Other players with DoggoLeveling see them.
+Cost 10,000 coins. Press a stick in and hold the grip of the same hand for 2 seconds to put them on or away. Throw your arm forward and press B or Y to fire.
+The spear sticks: pull that hand back and it explodes. It only hurts near the nape. The Warhammer Titan has none: hit her anywhere. Other players with DoggoLeveling see them.
 
 ## Games
 The host of a server can start a game in the Games tab: wave survival, boss rush, titan rain, horde, size rounds, tag, hide and seek,

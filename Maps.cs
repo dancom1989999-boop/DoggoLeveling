@@ -225,11 +225,14 @@ namespace DoggoLeveling
 
         internal static class Camp
         {
-            internal static readonly string[] Sizes = { "Off", "Small", "Whole" };
+            internal static readonly string[] Sizes = { "Off", "On" };
             internal static bool Up => M.CampUp;
             internal static int Wanted() => M.CampWanted;
-            internal static int Choice() => M.CampChoice;
-            internal static void Choose(int i) => M.CampChoose(i);
+            internal static int Choice() => M.CampChoice > 0 ? 1 : 0;
+            internal static void Choose(int i) => M.CampChoose(i > 0 ? 2 : 0);
+            private static bool grown;
+            /// <summary>The small camp is gone: who had it gets the whole one.</summary>
+            internal static void Grow() { if (grown || M.CampChoice == 0) return; if (M.CampChoice == 1) { if (!Games.Host) return; M.CampChoose(2); } grown = true; }
             internal static string Status() => M.CampStatus;
             internal static bool LookOnly() => M.CampLookOnly;
             internal static void SetLook(bool on) => M.CampSetLook(on);
@@ -251,7 +254,7 @@ namespace DoggoLeveling
     internal static class Town
     {
         private static MapsApi M => MapsApi.Now;
-        internal static void Tick() => M.TownTick();
+        internal static void Tick() { M.TownTick(); Forest.Camp.Grow(); }
         internal static bool Look() => M.TownLook;
         internal static void SetLook(bool on) => M.TownSetLook(on);
         internal static string Status() => M.TownStatus;

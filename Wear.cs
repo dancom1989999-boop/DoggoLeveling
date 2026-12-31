@@ -87,6 +87,22 @@ namespace DoggoLeveling
 
         // ---- putting it on ----
 
+        private static readonly FieldInfo fHandleL = Safe.Field(typeof(NetworkCosmetics), "leftHandle"), fHandleR = Safe.Field(typeof(NetworkCosmetics), "rightHandle");
+        /// <summary>How the game puts the handle into a hand: 40 degrees up, and its middle a bit under the hand.</summary>
+        internal static readonly Quaternion Grip = Quaternion.Euler(-40f, 0f, 0f);
+        internal static readonly Vector3 GripAt = new Vector3(0f, -0.066f, -0.008f);
+        /// <summary>The hand of another player, like leftHandAnchor and rightHandAnchor of my own. The handle's own place is far beside what you see of it.</summary>
+        internal static bool Hand(NetworkCosmetics nc, bool right, out Vector3 at, out Quaternion turn)
+        {
+            var h = nc != null ? Safe.Get<MeshRenderer>(nc, right ? fHandleR : fHandleL) : null;
+            at = Vector3.zero; turn = Quaternion.identity;
+            if (h == null || !h.gameObject.activeInHierarchy) return false;
+            var blade = Quaternion.LookRotation(-h.transform.forward, h.transform.up);       // the blade points along -z
+            at = h.transform.position + blade * new Vector3(0.129f, -0.003f, -0.341f);
+            turn = blade * Quaternion.Inverse(Grip);
+            return true;
+        }
+
         private static readonly FieldInfo fLeft = Safe.Field(typeof(NetworkCosmetics), "leftBlade"), fRight = Safe.Field(typeof(NetworkCosmetics), "rightBlade"),
             fCloak = Safe.Field(typeof(NetworkCosmetics), "cloak"), fMesh = Safe.Field(typeof(NetworkCosmetics), "cloakMesh"), fCloaks = Safe.Field(typeof(NetworkCosmetics), "cloaks"),
             fMats = Safe.Field(typeof(NetworkCosmetics), "handleMat");

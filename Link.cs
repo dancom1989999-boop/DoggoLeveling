@@ -115,7 +115,7 @@ namespace DoggoLeveling
         internal static void Announce(string text)
         {
             Plugin.Show(text);
-            if (Games.Host) Send(ReceiverGroup.Others, "say", text);
+            if (Games.Host) Send(ReceiverGroup.Others, "say", text + "  ");      // two spaces: the mod says it, not the host himself
         }
 
         // Whoever talks to us in our own words has the mod, also when his version did not get here.
@@ -126,20 +126,20 @@ namespace DoggoLeveling
         private static void OnOwnEvent(PunPlayer from, object[] d)
         {
             if (spoke.Add(from.ActorNumber) && (from.CustomProperties == null || !from.CustomProperties.ContainsKey(Mine))) Safe.Log?.LogInfo("player " + from.ActorNumber + " has DoggoLeveling, but his version did not get here");
-            if (d[0] as string == "hi") return;
+            if (d[0] as string == "hi") { Chat.Hi(from, d); return; }
             if (!(d[0] is string what))
             {
                 if (Is(See) && d.Length > 1 && d[0] is Vector3 p && d[1] is Vector3 dir && Ready(from, "throw", 1f)) Boomerang.Seen(from.ActorNumber, p, dir, d.Length > 2 && d[2] is float far ? far : 45f);
             }
-            else if (what == "spear") { if (Is(See) && d.Length > 2 && d[1] is Vector3 at && d[2] is Vector3 vel && Ready(from, "spear", 0.5f)) Spears.Fired(from, at, vel); }
+            else if (what == "spear") { if (Is(See) && d.Length > 2 && d[1] is Vector3 at && d[2] is Vector3 vel && Ready(from, "spear" + (d.Length > 3 && d[3] is int w && w == 0 ? "l" : ""), 0.5f)) Spears.Fired(from, at, vel, d.Length > 3 && d[3] is int h ? h : 1); }
             else if (what == "petpos") { if (Is(See)) Pets.Message(from, what, d); }
-            else if (what == "spearstuck") { if (d.Length > 1 && d[1] is Vector3 at) Spears.Stuck(from.ActorNumber, at); }
+            else if (what == "spearstuck") { if (d.Length > 1 && d[1] is Vector3 at) Spears.Stuck(from.ActorNumber, at, d.Length > 2 && d[2] is int h ? h : 1, d.Length > 2, d.Length > 3 && d[3] is bool t && t); }
             else if (what == "spearhit")
             {
-                Spears.Remove(from.ActorNumber);
-                if (Is(See) && d.Length > 2 && d[1] is Vector3 at && d[2] is float size && booms.Count < 30 && Ready(from, "spearhit", 0.5f)) Boom(at, Mathf.Clamp(size, 1f, 30f));
+                if (d.Length > 2 && d[1] is Vector3 at && d[2] is float size) Spears.Exploded(from.ActorNumber, at, size, d.Length > 3 && d[3] is int h ? h : 1, Is(See) && size > 0f && Ready(from, "spearhit" + (d.Length > 3 && d[3] is int k && k == 0 ? "l" : ""), 0.5f));
             }
             else if (what == "chat") Chat.Heard(from, d);
+            else if (what == "chatmiss") Chat.Asked(from, d);
             else if (Admin.Message(from, what, d) || Gym.Message(from, what, d)) return;
             else if (Dodge.Message(from, what, d) || Ctf.Message(from, what, d) || Paintball.Message(from, what, d) || Frost.Message(from, what, d) || Mountain.Message(from, what, d) || Titans.Message(from, what, d)) return;
             else if (Kit.Message(from, what, d) || Beasts.Message(from, what, d) || Rebels.Message(from, what, d) || Ape.Message(from, what, d) || Eren.Message(from, what, d) || Jaw.Message(from, what, d) || Colossal.Message(from, what, d) || Dungeon.Message(from, what, d) || Games.Message(from, what, d) || Extra.Message(from, what, d) || NewGames.Message(from, what, d)) return;
@@ -166,8 +166,9 @@ namespace DoggoLeveling
                     case "say":
                         if (Is(See) && host && d.Length > 1 && d[1] is string text)
                         {
+                            bool typed = !text.EndsWith("  ", StringComparison.Ordinal);      // what the host writes himself always shows
                             text = Plugin.Clean(text);
-                            Plugin.Show(text.Length > 80 ? text.Substring(0, 80) : text);
+                            Plugin.Show(text.Length > 80 ? text.Substring(0, 80) : text, typed);
                         }
                         break;
                     case "boom":
@@ -279,7 +280,7 @@ namespace DoggoLeveling
             }
             if (Time.time > polesUntil) foreach (var p in poles) if (p != null) p.SetActive(false);
             if (!PhotonNetwork.InRoom) { spoke.Clear(); return; }
-            if (Time.unscaledTime > nextHi) { nextHi = Time.unscaledTime + 6f; SendOwn("hi", ModInfo.Version); }
+            if (Time.unscaledTime > nextHi) { nextHi = Time.unscaledTime + 6f; SendOwn("hi", ModInfo.Version, Chat.Sent, Chat.Tail()); }
             Publish(Tidy.DeviceKey, "PC");
             Publish(Mine, ModInfo.Version);
             if (ExtrasHere) return;

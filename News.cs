@@ -1,4 +1,4 @@
-// The window about a new version. It opens by itself as soon as there is one, when you stand still and no fight is on: what is new, what you can take, what happens then.
+// The window about a new version. It opens by itself the moment there is one, whatever you are doing, and stays until you have pressed Update now or Not now: what is new, what you can take, what happens then.
 // While it is loaded it shows how far it is, and at the end that the game must be started again. It is there with either menu. The same as news.inc of the Quest version.
 using System;
 using AoQShared;
@@ -15,12 +15,14 @@ namespace DoggoLeveling
             private struct Hot { internal float X, Y, W, H; internal Action Press; internal int Part; }
             private static readonly Hot[] hot = new Hot[6];
             private static int hotN, at = -1;
-            private static bool shown, back, seenReady, wasReady;            // back: a fight or another level took it away, so it comes again
+            private static bool shown, seenReady, wasReady;
             private static float size = 1f, high, next, calm;
 
             private enum Is { Nothing, Asks, Loads, Ready, Trouble }
             private static Is Kind => Updater.Asks ? Is.Asks : Updater.Percent(0) >= 0 || Updater.Percent(1) >= 0 ? Is.Loads : Updater.Trouble != "" ? Is.Trouble : Updater.Ready(0) || Updater.Ready(1) || Updater.MapsCame ? Is.Ready : Is.Nothing;
             internal static bool Shown => shown;
+            /// <summary>It waits for your answer: nothing else closes it, and no menu opens over it.</summary>
+            internal static bool Must => shown && Updater.Asks;
 
             internal static void Away()
             {
@@ -154,12 +156,11 @@ namespace DoggoLeveling
             {
                 if (Kind == Is.Nothing || !Board.Ready || Eyes() == null) return;
                 if (open) Close();
-                if (asked) { Updater.Told(); ShutOthers(); }
+                if (asked || Updater.Asks) { Updater.Told(); ShutOthers(); }
                 at = -1;
                 Paint();
                 if (!Place(window, 0.02f, out size)) { window.Gone(); return; }
                 shown = true;
-                back = false;
                 next = 0f;
                 Sfx.Me("beep", 0.3f);
             }
@@ -176,18 +177,33 @@ namespace DoggoLeveling
                 return wasShut;
             }
 
+            private static float lost;                                    // since when it is out of sight
+            /// <summary>In front of you again, when you have turned away from it or it is far off.</summary>
+            private static void Follow(float now)
+            {
+                var eye = Eyes();
+                if (eye == null || !window.There) return;
+                var to = window.Go.transform.position - eye.position;
+                bool gone = to.magnitude > 3f || Vector3.Angle(Vector3.ProjectOnPlane(eye.forward, Vector3.up), Vector3.ProjectOnPlane(to, Vector3.up)) > 65f;
+                if (!gone) { lost = 0f; return; }
+                if (lost <= 0f) lost = now;
+                if (now - lost < 0.7f) return;
+                lost = 0f;
+                Place(window, 0.02f, out size);
+            }
+
             internal static void Tick(float now, bool tap)
             {
                 var kind = Kind;
-                bool done = kind == Is.Ready || kind == Is.Trouble;
+                bool done = kind == Is.Ready || kind == Is.Trouble, must = Updater.Asks;
                 if (!done) wasReady = seenReady = false;
-                if (!Updater.Asks) back = false;
-                bool asks = Updater.Waits || back, wants = asks || done && !wasReady && !seenReady;
+                bool wants = must || done && !wasReady && !seenReady;
                 if (!shown && !wants) { calm = 0f; return; }
-                bool busy = StaticVariables.killed || StaticVariables.grabbed || Games.Running || Games.On != null || BossHere || Races.Racing || Menus.Pc || OwnGameMenu();
+                bool dead = StaticVariables.killed || StaticVariables.grabbed, busy = !must && (dead || Games.Running || Games.On != null || BossHere || Races.Racing || Menus.Pc || OwnGameMenu());
                 if (shown)
                 {
-                    if (!window.There || busy || open || kind == Is.Nothing) { back = Updater.Asks && !open; Away(); return; }      // another level, or a fight
+                    if (!window.There || busy || open || kind == Is.Nothing) { Away(); return; }      // another level, or a fight. As long as it needs an answer it comes again at once
+                    if (must) Follow(now);
                     int on_ = -1;
                     if (Aim(window, size, out float x, out float y, out bool click))
                     {
@@ -207,12 +223,14 @@ namespace DoggoLeveling
                     return;
                 }
                 var pm = PlayerManager.instance;
-                if (open || busy || pm == null || pm.player == null) { calm = 0f; return; }
-                var place = pm.player.transform.position;                     // not while you fly or run. Whether you are on the ground can't be asked: in the levels for one player the game does not know it
+                if (busy || dead || pm == null || pm.player == null || must && now < next) { calm = 0f; return; }
+                if (must) { next = now + 1f; Updater.Told(); Show(false); return; }         // at once, whatever you are doing
+                if (open) { calm = 0f; return; }
+                var place = pm.player.transform.position;                     // it is ready: not while you fly or run
                 if (calm <= 0f || Vector3.Distance(place, stood) > 1.2f) { calm = now; stood = place; }
                 if (now - calm < 2f) return;
                 calm = 0f;
-                if (asks) Updater.Told(); else wasReady = seenReady = true;
+                wasReady = seenReady = true;
                 Show(false);
             }
         }

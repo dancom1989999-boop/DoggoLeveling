@@ -279,8 +279,8 @@ namespace DoggoLeveling
 
             p = menu.Page("weapons", "Weapons");
             ForSale(p, "Boomerang", "i_boomerang", "Throw a blade that cuts napes on the way out and back.", Boomerang.Cost, Boomerang.Use, () => Boomerang.Owned, Boomerang.Buy);
-            ForSale(p, "Thunder Spears", "i_spear", "Explodes when it hits a titan and kills every titan close by. Also hurts the Armored and the Warhammer Titan.",
-                Spears.Cost, Spears.Use, () => Spears.Owned, Spears.Buy);
+            ForSale(p, "Thunder Spears", "i_spear", "Stick and grip of one hand for 2 seconds: put them on or away. Throw your arm forward and press B or Y: fire. It sticks. Pull that hand back: it explodes, and hurts only near the nape.",
+                Spears.Cost, null, () => Spears.Owned, Spears.Buy);
 
             p = menu.Page("perks", "Perks");
             p.Status("Coins", Coins).Pic("i_coins").Id("PerkCoins")
@@ -331,7 +331,7 @@ namespace DoggoLeveling
         {
             p.Trigger(name, buy, $"{cost:N0} coins").Pic(pic).Id("Buy_" + name).Confirm($"Buy the {name}? Kills with it never count for the leaderboard.").When(() => !owned()).EnabledWhen(() => Progress.Get("coins") >= cost, "Not enough coins yet")
                 .Status(name, () => Paint("Yours", Green)).Pic(pic).Id("Have_" + name).When(owned)
-                .Text(() => Small(owned() ? "Fires with " + button + ". Change that in Settings." : text)).Id("About_" + name)
+                .Text(() => Small(owned() && button != null ? "Fires with " + button + ". Change that in Settings." : text)).Id("About_" + name)
                 .Text(Warning("Kills with it don't count for the leaderboard.")).Id("Warn_" + name);
         }
 
@@ -518,7 +518,7 @@ namespace DoggoLeveling
         private static void TrainingPage(PageBuilder p)
         {
             p.Text("Only the " + Paint("host of the server", Gold) + " can switch these. Everyone with the mod sees them.").Id("CampHost")
-                .Choice("Foxwood Camp", Forest.Camp.Sizes, Forest.Camp.Choice, Forest.Camp.Choose).Flags(EntryFlags.MasterOnly).Id("FoxwoodCamp").Tip("Off = the map as it always was. The small one is quicker to walk through and easier for the game.")
+                .Choice("Foxwood Camp", Forest.Camp.Sizes, Forest.Camp.Choice, Forest.Camp.Choose).Flags(EntryFlags.MasterOnly).Id("FoxwoodCamp").Tip("Off = the map as it always was. On = the camp in the woods.")
                 .Text(Forest.Camp.Status).Id("FoxwoodCampText");
             DayAndNight(p, "Camp");
             p.Header("Only for you")
@@ -925,7 +925,7 @@ namespace DoggoLeveling
                 .Trigger("Send her away", () => Frost.Dismiss(), "Send away").Flags(host).When(() => Frost.Here)
                 .Trigger("Take me there", () => Frost.GoThere(), "Go").When(() => Rebels.Here)
                 .Header("How to beat her")
-                .Text("The commander of Foxwood Camp speaks to her soldiers, and somebody ate her plum cake. She thinks it was you. " + Paint("Only on the Training map.", Orange) + " If the camp is off, the small one is switched on first.")
+                .Text("The commander of Foxwood Camp speaks to her soldiers, and somebody ate her plum cake. She thinks it was you. " + Paint("Only on the Training map.", Orange) + " If the camp is off, it is switched on first.")
                 .Text("<b>1. Her soldiers:</b> 24 of them, and 8 more for every other player. One cut or one bullet is enough for each. They lift their sword before they strike: step back, or go up.")
                 .Text("<b>The pistol:</b> in this fight your " + Paint("flare gun is a pistol", Gold) + ". 8 shots. To reload, point it at the ground for 2 seconds, or refill your gas or blades.")
                 .Text("<b>2. Captain Rusk:</b> her coat is too thick for blades and bullets, until she " + Paint("staggers", Gold) + ". Then hit her as hard as you can.")
@@ -995,19 +995,19 @@ namespace DoggoLeveling
                 .Header("How to beat him")
                 .Text("He is 22 metres tall, and it is three fights in one. You have " + Paint("7 minutes", Gold) + ". Every player more makes it a bit longer.")
                 .Text("<b>1. His legs.</b> Cut his legs " + Paint("5 times", Gold) + " and he falls.")
-                .Text("<b>2. Crystal.</b> He gets up with hard crystal on his legs and his nape. Hit one leg 3 times with " + Paint("1,100 or more", Gold) + ": come fast, or use a thunder spear. Weaker hits do nothing. Then the leg is bare: cut it " + Paint("5 to 10 times in 25 seconds", Orange) + ", or it gets hard again. Then the other leg. He falls, and " + Paint("one hit of 1,100 or more on his nape", Orange) + " breaks the last crystal. A weaker one does not: he stands up and his legs heal slowly. Until they are hard again, cut a leg 3 times and he falls again, or hit his nape while he stands.")
-                .Text("<b>3. Berserk.</b> When the nape breaks, a blast throws everyone away. Then he burns, is much faster and hits several times in a row. His great blows make him too hot, and your cuts do too. When it is too much he breaks down, and " + Paint("his back glows", Orange) + ": only that counts, for 6 seconds. It can take 9,000.")
+                .Text("<b>2. Crystal.</b> He gets up with hard crystal on his calves, his ankles and his nape. Hit one leg 3 times with " + Paint("1,100 or more", Gold) + ": come fast. Weaker hits do nothing. Then the leg is bare: cut it " + Paint("5 to 10 times in 25 seconds", Orange) + ", or it gets hard again. He does not limp then: he gets wilder. Then the other leg. He falls, and " + Paint("one hit of 1,100 or more on his nape", Orange) + " breaks the last crystal. A thunder spear can do that too. A weaker hit does not: he stands up and his legs heal slowly. Until they are hard again, cut a leg 3 times and he falls again, or hit his nape while he stands.")
+                .Text("<b>3. Berserk.</b> When the nape breaks, a blast throws everyone away. Glowing lines run over his body, he is much faster and hits " + Paint("3 to 6 times in a row", Orange) + ". His great blows make him too hot, and your cuts do too. When it is too much he breaks down, and " + Paint("his back glows below the nape", Orange) + ": only that counts, for 6 seconds. It can take 12,000.")
                 .Header("His attacks")
                 .Text("<b>On the ground near him:</b> he stomps, sweeps a leg around, and brings both fists down. The wave throws you back. Go up.")
                 .Text("<b>In front of him in the air:</b> jab, cross and hook, a haymaker, an uppercut, a heel kick and a spinning kick. Get behind him. Even a near miss throws you back.")
                 .Text("<b>20 to 35 metres away:</b> a flying kick or a shoulder charge. He ducks first: then move to the side.")
-                .Text("<b>While he burns:</b> five fast punches and a great one, and fire runs along the ground when his fists hit it.")
+                .Text("<b>While he is berserk:</b> five fast punches and a great one. Five new attacks too: six fists into the ground, a great leap, a bite, the back of his fist, and a rock he throws at you. Waves and fire run over the ground.")
                 .Text("<b>One hit and you are dead.</b>")
                 .Header("Reward")
                 .Text(BossPay(Frost.AttackTitan, ""))
                 .Header("Credit")
                 .Text(Eren.Credit)
-                .Text(Small("Everyone in the fight needs 1.91 or newer."));
+                .Text(Small("Everyone in the fight needs 1.93 or newer."));
         }
 
         /// <summary>The Colossal Titan: see ColossalTitan.cs.</summary>
@@ -1020,17 +1020,18 @@ namespace DoggoLeveling
                 .Trigger("Take me there", () => Frost.GoThere(), "Go").When(() => Colossal.Here)
                 .Text("Or with a flare: press B with the flare gun in your hand until its ring is " + Paint("pink", "#FF5CA8") + ", and shoot. He comes 3 seconds later. A " + Paint("green", Green) + " flare sends him away. Only the host's flares do this.")
                 .Header("How to beat him")
-                .Text("He is " + Paint("84 metres tall", Gold) + ". Hook on to him, climb up his back, and " + Paint("cut his nape", Gold) + ". Or cut his ankles until he falls on his knees: then it is only half as high, he keeps still, and your cuts do " + Paint("twice as much", Gold) + ". Nothing else of him can be hurt.")
-                .Text("After a while he lets out " + Paint("hot steam", Orange) + ". Get off him, or you burn. Later he gets faster, and " + Paint("he explodes twice", Orange) + ": you have 5 seconds to get 46 metres away. Further out it doesn't kill, but it throws you far.")
+                .Text("He is " + Paint("107 metres tall", Gold) + ". Hook on to him, climb up his back, and " + Paint("cut his nape", Gold) + ". Or cut his ankles until he falls on his knees: then it is only half as high, he keeps still, and your cuts do " + Paint("two and a half times as much", Gold) + ". Nothing else of him can be hurt.")
+                .Text("He often lets out " + Paint("hot steam", Orange) + ", and short gusts of it. Get off him, or you burn. He explodes when he comes, and " + Paint("twice more", Orange) + ": he glows, and you have 5 seconds to get 60 metres away. Further out it doesn't kill, but it throws you far.")
+                .Text("<b>His last attack</b> comes when he has less than 15% health. Smoke hides him. After 10 seconds it glows orange, and 10 seconds later all of it explodes: get " + Paint("more than 130 metres away", Orange) + ". Then he falls on his knees, and you can finish him.")
                 .Header("What he does")
-                .Text("He is slow. Wide sweeps low over the ground, kicks through houses, the back of his hand for those who fly, and burning rubble for those who are far away. He can't move while he steams, and every time " + Paint("he gets thinner and takes more damage", Gold) + ".")
+                .Text("He is slow, but when his feet or fists come down, " + Paint("waves run over the ground and rocks rain down", Orange) + ". Stay in the air. Wide sweeps low over the ground, kicks through houses, claps and grabs for those who fly, and burning rubble for those who are far away. With less than 60% health he gets faster.")
                 .Header("Health")
-                .Text("The nape can take 30,000, and more with more players. You have 12 minutes. <b>If he gets you, you are dead.</b>")
+                .Text("The nape can take 52,000, and more with more players. You have 12 minutes. <b>If he gets you, you are dead.</b>")
                 .Header("Reward")
                 .Text(BossPay(Frost.ColossalTitan, ""))
                 .Header("Credit")
                 .Text(Colossal.Credit)
-                .Text(Small("Everyone in the fight needs 1.91 or newer."));
+                .Text(Small("Everyone in the fight needs 1.93 or newer."));
         }
 
         /// <summary>The Jaw Titan: see JawTitan.cs.</summary>
@@ -1057,7 +1058,7 @@ namespace DoggoLeveling
                 .Text(BossPay(Frost.JawTitan, ""))
                 .Header("Credit")
                 .Text(Jaw.Credit)
-                .Text(Small("Everyone in the fight needs 1.91 or newer."));
+                .Text(Small("Everyone in the fight needs 1.93 or newer."));
         }
 
         // ---- hard bosses, two at once, the boss rush, trophies ----
@@ -1101,7 +1102,7 @@ namespace DoggoLeveling
                 "The real one of the game. Cut off his arms and legs, and stay away when he throws. Or shoot a brown flare to call him.",
                 "A boxer in three parts: cut his legs, break his crystal with hits of 1,100, then he goes berserk. Or shoot a golden flare to call him.",
                 "Small and fast, and you choose who comes: Porco climbs, leaps and bites, Falco flies and dives. Or shoot a blue flare to call him.",
-                "84 metres tall. Climb him and cut his nape, and get off him when he steams. Or shoot a pink flare to call him."
+                "107 metres tall. Climb him and cut his nape, and get off him when he steams. Or shoot a pink flare to call him."
             };
             var pages = new[] { "frost", "mountain", "monkey", "roc", "wyrm", "widow", "kraken", "ember", "golem", "samurai", "ripper", "jack", "rusk", "ape", "eren", "jaw", "colossal" };
             var groups = new[] { new[] { 0, 1, 13, 14, 15, 16 }, new[] { 2, 8, 9 }, new[] { 3, 4, 5, 6, 7 }, new[] { 10, 11, 12 } };
@@ -1587,7 +1588,10 @@ namespace DoggoLeveling
                 .Toggle("Use the Quest menu", () => QuestMenu.Wanted, QuestMenu.Set).Id("QuestMenu").Tip("The menu of the Quest version: a large board in front of you with pictures, instead of these pages. You can switch back in its Settings.")
                 .Choice("It opens with", QuestMenu.Ways, () => QuestMenu.Way, i => QuestMenu.Way = i).Id("QuestMenuOpens")
                 .KeyBindName("Or this key", QuestMenu.Key).Id("QuestMenuKey")
+                .Toggle("Stick drift", () => QuestMenu.Drift, on => QuestMenu.Drift = on).Id("StickDrift").Tip("On: the joysticks do nothing in the Quest menu, point and pull the trigger.")
                 .Header("Messages");
+            p.Trigger("Size of the damage numbers", Cuts.NextSize, "Change").Id("DamageSize").Tip("The number you see when you hit something.").Text(() => Small("Now " + Cuts.SizeName())).Id("DamageSizeText");
+            p.Toggle("Tips while you play", Notice.Tutorial).Id("Tutorial").Tip("Cards in front of you that say what to do in a fight, with the flares and with the weapons. Off = nothing pops up.");
             p.Toggle("Pop-up messages", Progress.Messages).Tip("Level-ups, challenges and awards on your screen while you play.")
                 .Toggle("Small messages too", Notice.All).Tip("The number of every hit, what you switched on or off, and so on.")
                 .Float("Loudness of this mod's sounds", Sfx.Volume, 0f, 1f, 0.1f, "0.0").Tip("Bosses, paintball, flags and the shop. 0 = silent.");
@@ -1602,8 +1606,9 @@ namespace DoggoLeveling
             p.Header("Flares in your flare gun")
                 .Text(Small("Press B with the flare gun in your hand to go from one to the next. The ones you untick are left out."));
             for (int i = 0; i < Flares.Titles.Length; i++) { int k = i; p.Toggle(Flares.Titles[k], () => Flares.Ticked(k), on => Flares.Tick(k, on)).Id("Flare" + k).Tip("Calls the " + Flares.Calls(k) + "."); }
+            p.Toggle("Die from flares", () => Flares.Kill, on => Flares.Kill = on).Id("FlareDie").Tip("Hit by a flare of another player: you are dead. Only for you.");
             Weapon(p, "Boomerang", Boomerang.On, Boomerang.Use);
-            Weapon(p, "Thunder Spears", Spears.On, Spears.Use);
+            p.Header("Thunder Spears").Toggle("Use the Thunder Spears", Spears.On);
 #if !DOGGO_TEST
             if (Link.Race != null)
                 p.Header("Playing with others").SubPage("What other players can do in your game", "others");

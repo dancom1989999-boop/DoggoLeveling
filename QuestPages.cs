@@ -11,7 +11,7 @@ namespace DoggoLeveling
     {
         private struct Page { internal string Name; internal Action Fill; }
         private struct Group { internal string Name; internal int Pic, First; }
-        private const int HomeAt = 0, PlayAt = 1, JoinAt = 2, BossAt = 7, MapsAt = 11, ForestAt = 12, TrainingAt = 13, UtgardAt = 14, TownAt = 15, CavernAt = 16, ShopAt = 17, CapesAt = 23, MeAt = 29, SettingsAt = 33, UpdatesAt = 34, ChatAt = 35;
+        private const int HomeAt = 0, PlayAt = 1, JoinAt = 2, BossAt = 7, MapsAt = 11, ForestAt = 12, TrainingAt = 13, UtgardAt = 14, TownAt = 15, CavernAt = 16, ShopAt = 17, CapesAt = 23, MeAt = 29, SettingsAt = 33, UpdatesAt = 34, ChatAt = 35, TutorialAt = 37;
         private static Page Pg(string name, Action fill) => new Page { Name = name, Fill = fill };
         // Left and right walk through all of them. The numbers above are places in this list.
         private static readonly Page[] pages =
@@ -22,12 +22,13 @@ namespace DoggoLeveling
             Pg("Weapons", WeaponPage), Pg("Fight perks", () => PerkPage(true)), Pg("Reward perks", () => PerkPage(false)), Pg("Pets", PetPage), Pg("Blades", () => WearPage(false)), Pg("Cloak shapes", CloakPage), Pg("Cloak designs", () => WearPage(true)),
             Pg("Handles", () => SkinPage(false)), Pg("Grips", () => SkinPage(true)), Pg("Style", StylePage), Pg("Paint guns", GunPage), Pg("Dungeon gear", GearPage),
             Pg("Quests and skills", QuestPage), Pg("Awards", AwardPage), Pg("Stats", StatPage), Pg("Clan and gifts", FriendPage),
-            Pg("Settings", SettingsPage), Pg("Updates", UpdatesPage), Pg("Chat", ChatPage), Pg("Quick messages", QuickPage)
+            Pg("Settings", SettingsPage), Pg("Updates", UpdatesPage), Pg("Chat", ChatPage), Pg("Quick messages", QuickPage),
+            Pg("Tutorial", TutorialPage), Pg("Beat the bosses", BossHowPage), Pg("Play the games", GameHowPage)
         };
         private static Group Gr(string name, int pic, int first) => new Group { Name = name, Pic = pic, First = first };
         private static readonly Group[] groups =
         {
-            Gr("Home", P.I_HOME, HomeAt), Gr("Play", P.I_PLAY, PlayAt), Gr("Bosses", P.I_BOSS, BossAt), Gr("Maps", P.I_MAPS, MapsAt), Gr("Shop", P.I_SHOP, ShopAt), Gr("Me", P.I_ME, MeAt), Gr("Settings", P.I_SETTINGS, SettingsAt), Gr("Chat", P.I_CHAT, ChatAt)
+            Gr("Home", P.I_HOME, HomeAt), Gr("Play", P.I_PLAY, PlayAt), Gr("Bosses", P.I_BOSS, BossAt), Gr("Maps", P.I_MAPS, MapsAt), Gr("Shop", P.I_SHOP, ShopAt), Gr("Me", P.I_ME, MeAt), Gr("Settings", P.I_SETTINGS, SettingsAt), Gr("Chat", P.I_CHAT, ChatAt), Gr("Tutorial", P.I_BOOK, TutorialAt)
         };
 
         private static bool Decide => !PhotonNetwork.InRoom || PhotonNetwork.IsMasterClient;
@@ -304,39 +305,52 @@ namespace DoggoLeveling
             In(Blue, "Only in the Better Titan Forest.") + " He sleeps in the giant house. Press Take me to it.\n\n- Axe: cut the glowing notch in both his boots, then BOTH hooks into him and pull him over\n- Chainsaw: cut open his three red cans of fuel, then hit the saw: sparks set him on fire\n- If he gets up again: pull the trees with a glowing ring down on him, with both hooks",
             In(Blue, "Only on Training, in Foxwood Camp.") + " She gives a speech, points at one of you, and all her soldiers come. One cut or one bullet each: your flare gun is a pistol now.\n\nThen she fights herself: jump away from her lunge, or shoot the three buckles off her coat. Hit her while she staggers.",
             "The real one of the game. Or shoot a <color=#C08A55>brown flare</color> (B changes the colour): he comes 3 seconds later, and a green flare sends him away.\n\nA cut of 1,000 takes off an arm or a leg. When his health is gone he calls four titans: kill them, then beat him once more. What you cut off grows back. With both legs off he is down: only his nape counts, and first you must cut off the hand he holds over it.\n\n<color=#8C94A6>Model, animations and voice by the makers of Attack on Quest, used with their permission.</color>",
-            "A boxer, 22 metres tall. Or shoot a <color=#FFC83C>golden flare</color> (B changes the colour): he comes 3 seconds later, and a green one sends him away.\n\n<b>1.</b> Cut his legs until he falls. <b>2. Crystal:</b> 3 hits of 1,100 or more open a leg, then cut it 5 to 10 times, quickly. Then the other leg, and one hit of 1,100 or more on his nape. A weaker one is not enough: he stands up and his legs heal slowly. Then cut a leg 3 times, or hit his nape while he stands. <b>3. Berserk:</b> when he is too hot, cut his glowing back.\n\n<color=#8C94A6>Model, animations and sounds by the makers of Attack on Quest, used with their permission.</color>",
-            "Two titans, and the host chooses who comes: the button above. Or shoot a <color=#3C96FF>blue flare</color>.\n\n<b>Porco</b> climbs, leaps and bites. His mask is too hard. Cut him while he hangs or flies, and he falls.\n<b>Falco</b> flies and dives. Cut his wings, and he crashes.\n\nThen only the nape counts.\n\n<color=#8C94A6>Models by HiGuys920, CC BY 4.0, changed.</color>",
-            "84 metres tall and very strong. Call him here, or with a <color=#FF5CA8>pink flare</color>.\n\nHook on to him and cut his nape. Or cut his ankles: then he falls on his knees. Nothing else counts, and his nape only half while he stands.\n\n<b>Steam:</b> get off him, or you burn.\n\n<b>He glows:</b> he explodes in 5 seconds. Within 46 metres it kills, further away it throws you far.\n\n<color=#8C94A6>Model by Falah3D, CC BY 4.0, changed.</color>"
+            "A boxer, 22 metres tall. Or shoot a <color=#FFC83C>golden flare</color> (B changes the colour). A green one sends him away.\n\n- <b>1.</b> Cut his legs until he falls\n- <b>2. Crystal</b> on his calves, ankles and nape: 3 hits of 1,100 or more open a leg, then cut it 5 to 10 times, quickly. He does not limp: he gets wilder. Then the other leg, and he falls. One hit of 1,100 or more breaks his nape. If it is weaker he stands up: cut a leg 3 times, or hit his nape with 1,100\n- <b>3. Berserk:</b> lines glow on his body. He is much faster and hits 3 to 6 times in a row: six fists, a great leap, a bite, the back of his fist, a rock. Then he is too hot: cut his glowing back, below the nape.\n\n<color=#8C94A6>Made by the makers of Attack on Quest, used with their permission.</color>",
+            "Two titans, and the host chooses who comes: on the page Bosses, at the side. Or shoot a <color=#3C96FF>blue flare</color>.\n\n- <b>Porco</b> climbs, leaps and bites. His mask is too hard. Cut him while he hangs or flies, and he falls\n- <b>Falco</b> flies and dives. Cut his wings, and he crashes\n\nThen only the nape counts.\n\n<color=#8C94A6>Models by HiGuys920, CC BY 4.0, changed.</color>",
+            "107 metres tall. Call him here, or with a <color=#FF5CA8>pink flare</color>. Stay away: he comes with an explosion.\n\nHook on to him and cut his nape. Or cut his ankles: he falls on his knees, and your cuts do much more.\n\n- <b>Steam</b> and gusts, often: get off him, or you burn\n- <b>His feet and fists</b> make waves over the ground, and rocks rain down: stay in the air\n- <b>He glows:</b> 5 seconds, then he explodes. Get 60 metres away\n- <b>His last attack:</b> smoke hides him. After 10 seconds it glows orange, 10 seconds later all of it explodes. Get more than 130 metres away! Then he is on his knees: finish him.\n\n<color=#8C94A6>Model by Falah3D, CC BY 4.0, changed.</color>"
         };
         private static void Tell(string name, Action<int> order, int what) => To(name, () => order(what));
+        private static int howBoss;                                           // the one you want to read about
+        private static readonly int[] flareOf = { Frost.BeastTitan, Frost.AttackTitan, Frost.JawTitan, Frost.ColossalTitan };
+        private static bool Along(int k) => k == Frost.BeastTitan ? Ape.Here : k == Frost.AttackTitan ? Eren.Here : k == Frost.JawTitan ? Jaw.Here : k == Frost.ColossalTitan ? Colossal.Here : Kinds()[k];
+        private static readonly bool[] kinds = new bool[Bosses];
+        private static bool[] Kinds() { Array.Clear(kinds, 0, kinds.Length); Frost.WhoIsHere(kinds); return kinds; }
         private static void BossPage()
         {
             BossThere();
-            if (Ape.Here && Decide) { Title("Tell him"); Tiles(3, 74f); Tell("Come to me", Ape.Order, -1); Tell("Slam the ground", Ape.Order, Ape.Slam); Tell("Swing your arms", Ape.Order, Ape.Sweep); Tell("Snatch upwards", Ape.Order, Ape.Grab); Tell("Throw something", Ape.Order, Ape.Pick); Tiles(1); }
-            if (Eren.Here && Decide)
-            {
-                Title("Tell him");
-                Tiles(3, 74f);
-                Tell("Come to me", Eren.Order, -1); Tell("Punch", Eren.Order, Eren.Hook); Tell("Jab, cross and hook", Eren.Order, Eren.Combo); Tell("Shoulder charge", Eren.Order, Eren.Charge);
-                Tell("Both fists down", Eren.Order, Eren.Hammer); Tell("Spinning kick", Eren.Order, Eren.Spin); Tell("Flying kick", Eren.Order, Eren.Jump); Tell("Stomp", Eren.Order, Eren.Stomp);
-                Tiles(1);
-            }
-            if (Kit.Many > 0 && Decide) Words("The Beast, Attack, Jaw and Colossal Titan can be here together. Call one more, or shoot another flare.");
+            if (Kit.Many > 0 && Decide) Words("The Beast, Attack, Jaw and Colossal Titan can be here together. Choose one more and call it.");
             if (!BossHere && !Games.Host) Words(!PhotonNetwork.InRoom ? "Bosses come in a server. Host one first, it can be a private one." : "Only the host can call a boss.");
-            Tiles(1);
-            To("Jaw Titan: who comes", () => Jaw.Picked = 1 - Jaw.Picked).Shows(Jaw.Who[Jaw.Picked]).Tells("Porco runs, climbs and leaps. Falco flies and dives.\n\nThe one you choose comes when you call the Jaw Titan or shoot a blue flare.").Doing("Press to change");
+            int c = LastBoss, won = Progress.Get(OwnMenu.BossStat(c));
             Tiles(5, 226f);
             for (int i = 0; i < Bosses; i++)
             {
                 int k = i, n = Progress.Get(OwnMenu.BossStat(k)), hard = Progress.Get("hard_" + OwnMenu.BossStat(k));
-                string time = n > 0 ? Records.Line(k) : "";
-                To(OwnMenu.BossName(k), () => { Progress.Put("set_lastboss", k); Frost.Summon(k); }).Face(P.BOSS_FROST + k).Shows(n == 0 ? "not beaten yet" : hard > 0 ? In("#C39BEE", "beaten on hard") : In(Gold, "beaten " + n + " x"))
-                    .Tells(bossTexts[k] + "\n\n" + (time.Length > 0 ? In(Gold, "Your best: ") + time + "\n\n" : "") + "Reward for everyone with the mod: " + N(Worth.BossOf(k) * (Frost.Hard ? 2 : 1)) + " coins and XP" + (Frost.Hard ? ", and a purple trophy" : "") + ". You have " + Records.LimitOf(k) / 60 + " minutes, and each death costs " + (k == Frost.BeastTitan ? "1 minute." : "30 seconds."))
-                    .Doing("Press to call it");
+                var t = To(OwnMenu.BossName(k), () => Progress.Put("set_lastboss", k)).Face(P.BOSS_FROST + k).Shows(n == 0 ? "not beaten yet" : hard > 0 ? In("#C39BEE", "beaten on hard") : In(Gold, "beaten " + n + " x"));
+                if (k == c) t.Is(S.On);
             }
+            // what you have chosen, on the right side
+            string time = won > 0 ? Records.Line(c) : "";
+            About(P.BOSS_FROST + c, OwnMenu.BossName(c), N(Worth.BossOf(c) * (Frost.Hard ? 2 : 1)) + " coins and XP, " + Records.LimitOf(c) / 60 + " minutes." + (time.Length > 0 ? "\n" + In(Gold, "Your best: ") + time : ""));
+            Beside();
+            bool here = Along(c);
+            Tiles(here && Decide ? 2 : 1);
+            To(here ? "Call it again" : "Call it", () => Frost.Summon(c)).Face(P.I_BELL).Loud();
+            if (here && Decide) To("Send it away", () => { if (Array.IndexOf(flareOf, c) >= 0) Frost.DismissOne(c); else SendAway(); }).Face(P.I_STOP).Painted(Red_);
             Tiles(1);
-            To("Hard version", () => Frost.SetHard(!Frost.Hard)).Face(P.I_FIRE).Turned(Frost.Hard).Tells("Twice the health, and faster. For it you get twice the coins and XP, and a purple trophy.");
-            About(P.I_BOSS, "Bosses", "Point at one to see how to beat it, and pull the trigger to call it.\n\nThey come on a normal map. Three of them live on one map only.\n\nIf the time runs out you still get up to half of the reward, by how much health it lost.");
+            if (c == Frost.JawTitan)
+            {
+                Tiles(2);
+                for (int i = 0; i < 2; i++) { int k = i; To(Jaw.Who[k], () => Jaw.Picked = k).Turned(Jaw.Picked == k); }
+                Tiles(1);
+            }
+            if (c == Beasts.Jack + 2) To("His third phase", () => Beasts.Third = (Beasts.Third + 1) % Beasts.ThirdModes.Length).Face(P.I_TREE).Shows(Beasts.ThirdModes[Mathf.Clamp(Beasts.Third, 0, Beasts.ThirdModes.Length - 1)]);
+            To("Hard version", () => Frost.SetHard(!Frost.Hard)).Face(P.I_FIRE).Turned(Frost.Hard);
+            int f = Array.IndexOf(flareOf, c);
+            if (f >= 0) To(Flares.Titles[f], () => Flares.Tick(f, !Flares.Ticked(f))).Face(P.I_AIM).Turned(Flares.Ticked(f));
+            else if (c >= 2) To("Call it with the Frost Titan", () => Frost.SummonPair(c)).Face(P.I_PEOPLE);
+            To("How to beat it", () => { howBoss = c; ToPage(TutorialAt + 1); row = c; }).Face(P.I_BOOK);
+            if (Decide && here && c == Frost.BeastTitan) { Title("Tell him"); Tiles(2, 54f); Tell("Come to me", Ape.Order, -1); Tell("Slam", Ape.Order, Ape.Slam); Tell("Swing", Ape.Order, Ape.Sweep); Tell("Snatch", Ape.Order, Ape.Grab); Tell("Throw", Ape.Order, Ape.Pick); }
+            if (Decide && here && c == Frost.AttackTitan) { Title("Tell him"); Tiles(3, 50f); foreach (var o in Eren.Orders) Tell(o.Value, Eren.Order, o.Key); }
         }
 
         private static readonly string[] inks = { "#F2E8D0", "#FFFFFF", "#FF5A4A", "#FF9A3C", "#FFE14A", "#7CE36A", "#5FE3E3", "#6FA8FF", "#B98CFF", "#FF8AD0" };
@@ -345,7 +359,7 @@ namespace DoggoLeveling
             int best = Progress.Get("rush_best"), last = LastBoss;
             Title("More than one");
             To("The Frost Titan and one more", () => { if (last < 2) Note("Pick another one: the second is the Frost Titan"); else Frost.SummonPair(last); }).Face(P.I_PEOPLE)
-                .Tells($"Two at once: the Frost Titan, and the one you called last ({OwnMenu.BossName(last)}). Both have a bit less health, and each gives half of its reward.").Doing("Press to call them");
+                .Tells($"Two at once: the Frost Titan, and the one you chose on the page All bosses ({OwnMenu.BossName(last)}). Both have a bit less health, and each gives half of its reward.").Doing("Press to call them");
             var rush = To(Frost.Rushing ? "Stop the boss rush" : "Boss rush", Frost.BossRush).Face(P.I_WATCH).Tells($"Nine bosses against the clock, with less than half of their health.\n\nEach gives half of its reward, and at the end {N(Worth.Rush)} more.").Doing(Frost.Rushing ? "Press to stop it" : "Press to start it");
             if (best > 0) rush.Shows($"best {best / 60}:{best % 60:00}");
             Title("Where they come");
@@ -355,8 +369,6 @@ namespace DoggoLeveling
             To("Show me the place", Frost.Mark).Face(P.I_EYE).Tells("A light in the sky for ten seconds.").Doing("Press to see it");
             To("Take me there", Frost.GoThere).Face(P.I_ENTER).Tells(Frost.Where()).Doing("Press to go there");
             Tiles(1);
-            Title("The lumberjack");
-            To("His third phase", () => Beasts.Third = (Beasts.Third + 1) % Beasts.ThirdModes.Length).Face(P.I_TREE).Shows(Beasts.ThirdModes[Mathf.Clamp(Beasts.Third, 0, Beasts.ThirdModes.Length - 1)]).Tells("In it he gets up once more with both weapons, and you must pull trees down on him.").Doing(NextChoice);
             Title("The clock on your handle");
             Tiles(2, 74f);
             int a = Records.TimerColour(), b = Records.KillsColour();
@@ -367,8 +379,6 @@ namespace DoggoLeveling
         }
         private static void TrophyPage()
         {
-            Tiles(1);
-            To("Jaw Titan: who comes", () => Jaw.Picked = 1 - Jaw.Picked).Shows(Jaw.Who[Jaw.Picked]).Tells("Porco runs, climbs and leaps. Falco flies and dives.\n\nThe one you choose comes when you call the Jaw Titan or shoot a blue flare.").Doing("Press to change");
             Tiles(5, 226f);
             for (int i = 0; i < Bosses; i++)
             {
@@ -430,8 +440,8 @@ namespace DoggoLeveling
         }
         private static void TrainingPage()
         {
-            int c = Mathf.Clamp(Forest.Camp.Choice(), 0, 2);
-            To("Foxwood Camp", () => Forest.Camp.Choose((c + 1) % 3)).Face(P.I_CAMP).Shows(Forest.Camp.Sizes[c]).Under(Some(Forest.Camp.Status())).Tells("It comes in two sizes. If the whole one gets slow, take the small one.\n\n" + Who).Doing(NextChoice);
+            int c = Mathf.Clamp(Forest.Camp.Choice(), 0, 1);
+            To("Foxwood Camp", () => Forest.Camp.Choose(1 - c)).Face(P.I_CAMP).Shows(Forest.Camp.Sizes[c]).Under(Some(Forest.Camp.Status())).Tells("The camp with all its houses.\n\n" + Who).Doing(NextChoice);
             To("Only the better look, for me", () => Forest.Camp.SetLook(!Forest.Camp.LookOnly())).Face(P.I_EYE).Turned(Forest.Camp.LookOnly()).Under(Some(Forest.Camp.LookStatus())).Tells("The trees and the meadow.\n\n" + OnlyLook);
             Day();
             Nature();
@@ -471,18 +481,19 @@ namespace DoggoLeveling
             To("Hold", () => b.Hold.Value = After(b.Hold.Value)).Face(P.I_FIST).Shows(b.Hold.Value).Tells("The button you hold meanwhile, so that it never goes off by accident.").Doing("Press for the next button");
             Tiles(1);
         }
-        private static void Weapon(string name, int pic, string text, int cost, bool have, Action buy, ConfigEntry<bool> use, Buttons b)
+        private static void Weapon(string name, int pic, string text, int cost, bool have, Action buy, ConfigEntry<bool> use, Buttons b = null)
         {
             Title(name);
             const string board_ = "\n\n<color=#F0A650>Kills with it don't count for the leaderboard.</color>";
             if (have) To("Use it", () => Flip(use)).Face(pic).Called(name).Turned(use.Value).Tells(text + board_); else To("Buy it", buy).Face(pic).Called(name).Price(cost).Tells(text + board_);
-            ButtonsOf(b);
+            if (b != null) ButtonsOf(b);
         }
+        private const string SpearText = "Press a stick in and hold the grip of the same hand for 2 seconds: that puts them on, and away again.\n\nThrow your arm forward and press <b>B</b> or <b>Y</b> to fire. The spear sticks. Pull that hand back and it explodes. It only hurts near the nape.";
         private static void WeaponPage()
         {
             LockWord();
             Weapon("Boomerang", P.I_BOOMERANG, "Flies out, cuts napes on the way and comes back to your hand.", Boomerang.Cost, Boomerang.Owned, Boomerang.Buy, Boomerang.On, Boomerang.Use);
-            Weapon("Thunder spears", P.I_ROCKET, "Explode when they hit a titan and kill every titan close by. They also hurt the Armoured and the Warhammer Titan.", Spears.Cost, Spears.Owned, Spears.Buy, Spears.On, Spears.Use);
+            Weapon("Thunder spears", P.I_ROCKET, SpearText, Spears.Cost, Spears.Owned, Spears.Buy, Spears.On);
             About(P.I_ROCKET, "Weapons", "For the fight against titans. Buy them once, and they are yours for good.\n\n<color=#F0A650>Kills with these don't count for the leaderboard.</color>");
         }
 
@@ -730,8 +741,11 @@ namespace DoggoLeveling
             if (AoQMM.ModMenu.HostPresent) To("Use the Quest menu", () => Set(!Wanted)).Face(P.I_VR).Turned(Wanted).Tells("Off: this mod is in the Mods menu of the game again, with its own pages. There you can switch this one on again: Settings.");
             To("It opens with", () => Way = (Way + 1) % Ways.Length).Face(P.I_HAND).Shows(Ways[Way]).Doing(NextChoice);
             if (AoQMM.ModMenu.HostPresent) To("Open the PC menu once", () => ToPc("home")).Face(P.I_PC).Tells("It has a few things more: each boss and game explained on its own page, a keyboard for the chat, and pictures of a map.").Doing("Press to open it");
+            To("Stick drift", () => Drift = !Drift).Face(P.I_HAND).Turned(Drift).Tells("On: the joysticks do nothing in this menu. Point and pull the trigger. Hold it on an arrow of the bar to scroll, and Y goes to the next page.\n\nOff: the joysticks move, turn pages and scroll.");
             Title("While you play");
-            To("Messages", () => Flip(Progress.Messages)).Face(P.I_BELL).Turned(Progress.Messages.Value).Tells("The cards in front of you: levels, awards, bosses, who joins.");
+            To("Size of the damage numbers", () => Cuts.NextSize()).Face(P.I_SIZES).Shows(Cuts.SizeName()).Tells("The number you see when you hit something, from very small to very big.").Doing(NextChoice);
+            To("Tips while you play", () => Flip(Notice.Tutorial)).Face(P.I_BOOK).Turned(Notice.Tutorial.Value).Tells("Cards in front of you that say what to do: in a boss fight, with the flares and with the weapons.\n\nOff: they are only on the pages of the tutorial.");
+            To("Levels, awards and results", () => Flip(Progress.Messages)).Face(P.I_BELL).Turned(Progress.Messages.Value).Tells("A new level, an award, a boss that is beaten, who won.");
             To("Use my perks", () => Flip(Progress.UsePerks)).Face(P.I_FIST).Turned(Progress.UsePerks.Value).Under(Progress.UsePerks.Value && Link.Locked ? "On, but locked now" : null).Tells("Off: you play as if you had none, and your kills count for the leaderboard.");
             To("Graphics", () => Detail.Set((Detail.Level + 1) % Detail.Names.Length)).Face(P.I_SCREEN).Shows(Detail.Names[Detail.Level]).Tells(Detail.About[Detail.Level]).Doing(NextChoice);
             To("Also the game's own graphics", () => Flip(Detail.GameToo)).Face(P.I_SCREEN).Turned(Detail.GameToo.Value).Tells("Shadows, sharpness and distance of the whole game go along. Good = the game's own settings.");
@@ -741,15 +755,48 @@ namespace DoggoLeveling
             Tiles(2, 74f);
             for (int i = 0; i < Flares.Titles.Length; i++) { int k = i; To(Flares.Titles[k], () => Flares.Tick(k, !Flares.Ticked(k))).Face(P.I_FIRE).Turned(Flares.Ticked(k)).Tells("Calls the " + Flares.Calls(k) + ".\n\nOff: B leaves it out when you go through the colours of your flare gun."); }
             Tiles(1);
+            To("Die from flares", () => Flares.Kill = !Flares.Kill).Face(P.I_SKULL2).Turned(Flares.Kill).Tells("Hit by a flare of another player: you are dead.\n\nOnly for you. If all of you switch it on, you can fight with flares.");
             Title("The boomerang fires with");
             ButtonsOf(Boomerang.Use);
-            Title("The thunder spears fire with");
-            ButtonsOf(Spears.Use);
             Title("The mod");
             To("Updates and Doggo Maps", () => ToPage(UpdatesAt)).Face(P.I_GET).Shows(Updater.Asks ? In(Green, "something new") : ModInfo.Version).Doing("Press to open the page");
             To("Look for new versions by itself", () => Updater.Set(!Updater.Wanted())).Face(P.I_AGAIN).Turned(Updater.Wanted()).Tells("It looks when you start the game and every quarter of an hour. Nothing is loaded before you say yes.");
             To("Reset everything", Progress.Reset).Face(P.I_TRASH).Painted(Red_).Asks("Press again to lose everything").Tells("Your level, coins, awards and everything you bought. It can't be undone.");
             About(P.I_SETTINGS, "Settings", "Leaderboard: " + FairPlay.Status() + "\n\nYour save is in BepInEx, config, DoggoLeveling. The Quest version uses the same.\n\n<color=#8C94A6>DoggoLeveling " + ModInfo.Version + ". Letters: Fira Sans and Grenze. Icons: Font Awesome.</color>");
+        }
+
+        // ---- Tutorial ----
+
+        private static readonly string[,] lessons =
+        {
+            { "The menu", "Hold X to open it, hold X again to shut it. Or press both sticks in.\n\nPoint with a hand and pull the trigger. The groups are on the left, their pages at the top. To scroll, hold the trigger on an arrow of the bar, or use the right stick.\n\n<b>Does a joystick drift?</b> Switch on Stick drift in the settings: then the joysticks do nothing in the menu.\n\nPress on a boss, and everything about it is on the right side." },
+            { "The flares", "Take your flare gun and press B: the colour changes. Then shoot.\n\n" + "- <color=#C08A55>Brown</color>: the Beast Titan\n- <color=#FFC83C>Golden</color>: the Attack Titan\n- <color=#3C96FF>Blue</color>: the Jaw Titan\n- <color=#FF5CA8>Pink</color>: the Colossal Titan\n- Green: sends them away\n\nOnly the host's flare calls a boss. You can leave a colour out: press on the boss, on the page Bosses." },
+            { "Thunder spears", "Buy them in the shop.\n\n<b>Put them on:</b> press a stick in and hold the grip of the same hand for 2 seconds. They hang under your handles, and your blades are away. The same again puts them away.\n\n<b>Fire:</b> throw your arm forward and press the button of that hand, B or Y. The spear sticks where it hits.\n\n<b>Explode:</b> pull that hand back. It works too when the spears are away again.\n\n<b>Only near the nape it hurts a titan.</b>" },
+            { "The boomerang", "Buy it in the shop. The buttons for it are in the settings. It flies, cuts and comes back." },
+            { "Levels and coins", "Every titan gives XP and coins, and so do bosses, games and challenges. Each new level gives coins too." },
+            { "Perks", "You buy them in the shop with coins. While they are on, your kills don't count for the leaderboard. You can switch them off in the settings." },
+            { "Playing with others", "Boomerang, spears and perks work while everyone in the server has DoggoLeveling. Bosses, games and chat need the mod too." },
+            { "The clock on your handle", "In a boss fight it shows the time that is left. If you die it costs time." }
+        };
+        private static readonly int[] lessonPics = { P.I_MENU, P.I_FIRE, P.I_ROCKET, P.I_BOOMERANG, P.I_RANK, P.I_FIST, P.I_PEOPLE, P.I_CLOCK };
+        private static void TutorialPage()
+        {
+            To("Tips while you play", () => Flip(Notice.Tutorial)).Face(P.I_BELL).Turned(Notice.Tutorial.Value).Tells("On: cards in front of you say what to do in a fight, with the flares and with the weapons.\n\nOff: nothing pops up, and you read it here.");
+            Title("How it works");
+            for (int i = 0; i < lessonPics.Length; i++) To(lessons[i, 0], null).Still().Face(lessonPics[i]).Tells(lessons[i, 1]);
+            About(P.I_BOOK, "Tutorial", "Point at something to read about it.");
+        }
+        private static void BossHowPage()
+        {
+            Tiles(5, 226f);
+            for (int i = 0; i < Bosses; i++) To(OwnMenu.BossName(i), null).Still().Face(P.BOSS_FROST + i).Shows(" ").Tells(bossTexts[i]);
+            About(P.I_BOSS, "Beat the bosses", "Point at a boss to read how to beat it.\n\nIf the time runs out you still get up to half of the reward, by how much health it lost.");
+        }
+        private static void GameHowPage()
+        {
+            Tiles(2, 74f);
+            foreach (var g in games) To(g.Name, null).Still().Face(g.Pic).Painted(kindTints[g.Kind]).Tells(GameTip(g));
+            About(P.I_PLAY, "Play the games", "Point at a game to read how it goes.");
         }
 
         private static readonly string[] parts = { "DoggoLeveling", "Doggo Maps" };

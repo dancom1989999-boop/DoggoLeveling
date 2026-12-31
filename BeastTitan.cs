@@ -1177,6 +1177,13 @@ namespace DoggoLeveling
         }
 
         /// <summary>My boomerang or thunder spear came by here.</summary>
+        /// <summary>A thunder spear went off here: only close to his nape it does something.</summary>
+        internal static void Speared(Vector3 p, int amount)
+        {
+            if (!(Here && Hurts) || bone == null || Vector3.Distance(p, Nape) > 3.4f) return;
+            if (Lying && Counts(5)) Hurt(5, amount, p); else Past(p);
+        }
+
         internal static void Thrown(Vector3 p, float reach, int amount)
         {
             if (!Hurts || Time.time < nextThrown) return;

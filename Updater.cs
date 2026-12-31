@@ -41,10 +41,10 @@ namespace DoggoLeveling
         private static IEnumerator Again()
         {
             running = true;
-            yield return new WaitForSecondsRealtime(8f);
+            yield return new WaitForSecondsRealtime(3f);
             while (Wanted())
             {
-                if (!asks && !busy) { yield return Work(); Safe.Log?.LogInfo("Updates: " + Status() + " " + MapsStatus()); }
+                if (!asks && !busy) { looked = Time.unscaledTime; yield return Work(); Safe.Log?.LogInfo("Updates: " + Status() + " " + MapsStatus()); }
                 yield return new WaitForSecondsRealtime(900f);
             }
             running = false;
@@ -145,6 +145,15 @@ namespace DoggoLeveling
             trouble = "";
             if (!QuestMenu.News.Shown) Plugin.Say("It is loaded in the background. You can go on playing", true);
             owner.StartCoroutine(Bring());
+        }
+        private static float looked = -999f;
+        private static bool inRoom;
+        /// <summary>You come into a server: it looks again, if the last time was a while ago.</summary>
+        internal static void SlowTick()
+        {
+            bool now = Photon.Pun.PhotonNetwork.InRoom;
+            if (now && !inRoom && Wanted() && !asks && !busy && owner != null && Time.unscaledTime > looked + 120f) { looked = Time.unscaledTime; owner.StartCoroutine(Work()); }
+            inRoom = now;
         }
         internal static void LookNow() { refused = ""; if (!asks && !busy) owner.StartCoroutine(Work()); }
 

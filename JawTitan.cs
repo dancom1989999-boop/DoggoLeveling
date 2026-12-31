@@ -20,26 +20,26 @@ namespace DoggoLeveling
         internal const int Porco = 0, Falco = 1;
         internal static readonly string[] Who = { "Porco", "Falco" };
         // the moves, in the order of the packs
-        private const int Rest = 0, Guard = 1, Walk = 2, Run = 3, Killed = 16, Down = 15, Moves_ = 18;
-        private const int Cling = 4, Climb = 5, Leap = 6, Air = 7, Land = 8, Bite = 9, ClawL = 10, ClawR = 11, Flurry = 12, Pounce = 13, Roar = 14, Shield = 17;
+        private const int Rest = 0, Guard = 1, Walk = 2, Run = 3, Killed = 16, Down = 15, Moves_ = 21;
+        private const int Cling = 4, Climb = 5, Leap = 6, Air = 7, Land = 8, Bite = 9, ClawL = 10, ClawR = 11, Flurry = 12, Pounce = 13, Roar = 14, Shield = 17, SwingL = 18, SwingR = 19 /* that hand holds on to what he goes around */, AirBite = 20;
         private const int Fly = 3, Glide = 4, Hover = 5, TakeOff = 6, FLand = 7, Dive = 8, Talons = 9, Screech = 10, Gust = 11, Claw = 12, FBite = 13, Falling = 14;
         private const int Off = 0, Coming = 1, Fight = 2, Over = 3;
         private const int Ground = 0, Path = 1, Hangs = 2, Flies = 3;       // where he is
-        private const int PLeap = 0, PAttack = 1, PFall = 2, PUp = 3, PLand = 4;       // what kind of way through the air
+        private const int PLeap = 0, PAttack = 1, PFall = 2, PUp = 3, PLand = 4, PThrough = 5 /* Porco: he bites in the middle of it */;       // what kind of way through the air
         private const int VRoar = 0, VHurt = 1, VKill = 2, VGrowl = 3;
         // ---- the numbers, the same as in jaw.c ----
         private const float Health = 6000f, WornPorco = 2500f, WornFalco = 2200f, Knock = 300f /* such a cut takes Porco out of the air */, NapeFrom = 1.5f, NapeTo = 8f, Safe_ = 5f, Forgets = 260f;
         private static readonly float[][] Lasts =
         {
-            new[] { 0f, 0f, 0f, 0f, 0f, 0f, 0.7f, 0f, 0.6f, 1.1f, 1f, 1f, 2.6f, 1.4f, 3f, 10f, 1e9f, 0f },
-            new[] { 0f, 0f, 0f, 0f, 0f, 0f, 1.2f, 1.2f, 0f, 1.2f, 2.5f, 2.4f, 1.6f, 1.1f, 0f, 10f, 1e9f, 0f }
+            new[] { 0f, 0f, 0f, 0f, 0f, 0f, 0.7f, 0f, 0.6f, 1.1f, 1f, 1f, 2.6f, 1.25f, 3f, 10f, 1e9f, 0f, 0f, 0f, 0f },
+            new[] { 0f, 0f, 0f, 0f, 0f, 0f, 1.2f, 1.2f, 0f, 1.2f, 2.5f, 2.4f, 1.6f, 1.1f, 0f, 10f, 1e9f, 0f, 0f, 0f, 0f }
         };
         // when a blow gets you: the move, what of him (key bones), from when to when, how close
         private struct Blow { internal int Kind, Move, With; internal float From, To, Wide; internal Blow(int k, int m, int w, float f, float t, float d) { Kind = k; Move = m; With = w; From = f; To = t; Wide = d; } }
         private static readonly Blow[] Blows =
         {
             new Blow(0, Bite, Head, 0.34f, 0.5f, 1.8f), new Blow(0, ClawL, LHand, 0.36f, 0.54f, 1.8f), new Blow(0, ClawR, RHand, 0.36f, 0.54f, 1.8f), new Blow(0, Flurry, RHand, 0.42f, 0.58f, 1.8f), new Blow(0, Flurry, LHand, 0.7f, 0.86f, 1.8f), new Blow(0, Flurry, RHand, 0.98f, 1.14f, 1.8f), new Blow(0, Flurry, LHand, 1.26f, 1.42f, 1.8f),
-            new Blow(0, Flurry, Head, 1.76f, 1.92f, 1.8f), new Blow(0, Pounce, LHand, 0.24f, 0.42f, 1.8f), new Blow(0, Pounce, RHand, 0.24f, 0.42f, 1.8f), new Blow(0, Pounce, Head, 0.76f, 0.92f, 1.8f),
+            new Blow(0, Flurry, Head, 1.76f, 1.92f, 1.8f), new Blow(0, Pounce, LHand, 0.14f, 0.44f, 1.8f), new Blow(0, Pounce, RHand, 0.14f, 0.44f, 1.8f), new Blow(0, Pounce, Head, 0.28f, 0.5f, 2.3f), new Blow(0, Pounce, Head, 0.7f, 0.86f, 1.9f),
             new Blow(1, Claw, RHand, 0.37f, 0.55f, 1.8f), new Blow(1, Claw, LHand, 0.86f, 1.04f, 1.8f), new Blow(1, FBite, Head, 0.36f, 0.56f, 2.2f)
         };
         private static readonly Kit.Voice[] voices = { new Kit.Voice("porroar|porhurt1,porhurt2,porhurt3|porkill|porgrowl1,porgrowl2", new[] { 1f, 0.85f, 0.95f, 1f }, new[] { 1f, 1f, 1f, 1f }), new Kit.Voice("falroar|falhurt1,falhurt2,falhurt3|falkill|falcall1,falcall2", new[] { 1f, 0.85f, 0.95f, 0.9f }, new[] { 1f, 1f, 1f, 1f }) };
@@ -144,7 +144,7 @@ namespace DoggoLeveling
         private const int Walks = 1, Runs = 2, Wild = 4, Hovers = 8;
         // what I see
         private static GameObject root; private static Transform[] bone;
-        private static Vector3 shown, hipWas, hipNow, shoved; private static float syaw, moveTime, blendAt, blendFor, oldTime, safeUntil, nextThrown, shoveAgain, toldOnly, nextStep, nextWind;
+        private static Vector3 shown, hipWas, hipNow, shoved; private static float syaw, goes, bitten, moveTime, blendAt, blendFor, oldTime, safeUntil, nextThrown, shoveAgain, toldOnly, nextStep, nextWind;
         private static int playing = -1, before = -1;
         private static Quaternion[] was, now;
 
@@ -241,15 +241,72 @@ namespace DoggoLeveling
         }
         /// <summary>A jump from here to there, over the middle.</summary>
         private static void Jump(int what, Vector3 to, float speed) { float far = Vector3.Distance(pos, to); Go(what, to, (pos + to) / 2f + Vector3.up * Mathf.Clamp(far * 0.35f, 4f, 16f), Mathf.Clamp(far / speed, 0.6f, 2.2f)); }
-        /// <summary>Through somebody, and down behind him.</summary>
-        private static void Attack(Vector3 head, float speed)
+        /// <summary>Something that stands there between these two places. Players, titans and stones that fly do not count.</summary>
+        private static bool Wall(Vector3 a, Vector3 b) { var d = b - a; return Physics.Raycast(a, d.normalized, out var h, d.magnitude, ~0, QueryTriggerInteraction.Ignore) && h.collider.attachedRigidbody == null && h.collider.GetComponentInParent<Rigidbody>() == null && !(h.collider is CharacterController); }
+        /// <summary>He fits through on this curve: his middle and both his sides. until: how much of it, because at the end there may be the trunk he goes to.</summary>
+        private static bool Fits(Vector3 a, Vector3 c, Vector3 b, float until)
         {
-            var dir = head - pos; dir.y = 0f; dir = dir.sqrMagnitude < 1f ? Ahead(yaw) : dir.normalized;
-            var end = head + dir * (kind == Porco ? 9f : 26f);
-            float floor = Frost.Ground(new Vector3(end.x, head.y, end.z), head.y - 1.6f);
-            end.y = kind == Porco ? floor : Mathf.Max(floor + 14f, head.y + 12f);
-            var mid = head + Vector3.down * (kind == Porco ? 3.5f : 5f);      // that is where his feet are when his mouth or his claws are at the head
-            Go(PAttack, end, 2f * mid - (pos + end) / 2f, Mathf.Clamp((Vector3.Distance(pos, mid) + Vector3.Distance(mid, end)) / speed, 0.8f, 2.6f));
+            var side = Vector3.Cross(Vector3.up, b - a); side.y = 0f; side = side.sqrMagnitude < 0.01f ? Vector3.right : side.normalized;
+            float wide = kind == Porco ? 1.3f : 3.2f;
+            for (int s = -1; s <= 1; s++)
+            {
+                var was_ = a + side * (s * wide * 0.4f) + Vector3.up * 2.6f;
+                for (int i = 1; i <= 6; i++)
+                {
+                    float u = until * i / 6f;
+                    var p = Vector3.Lerp(Vector3.Lerp(a, c, u), Vector3.Lerp(c, b, u), u) + side * (s * wide) + Vector3.up * 2.6f;
+                    if (Wall(was_, p)) return false;
+                    was_ = p;
+                }
+            }
+            return true;
+        }
+        /// <summary>A free way from here to there: over the middle, higher, or around what stands there, on this side or on that.</summary>
+        private static bool FreeWay(Vector3 a, Vector3 b, float until, out Vector3 bend)
+        {
+            float far = Vector3.Distance(a, b); var m = (a + b) / 2f;
+            var side = Vector3.Cross(Vector3.up, b - a); side.y = 0f; side = side.sqrMagnitude < 0.01f ? Vector3.right : side.normalized;
+            float up = Mathf.Clamp(far * 0.3f, 3f, 13f); int s = Rolls(2) * 2 - 1;
+            bend = m + Vector3.up * up;
+            if (Fits(a, bend, b, until)) return true;
+            for (int i = 0; i < 4; i++) { bend = m + side * (s * (i % 2 == 0 ? 1f : -1f) * Mathf.Clamp(far * (i < 2 ? 0.45f : 0.85f), 7f, 34f)) + Vector3.up * up * 0.8f; if (Fits(a, bend, b, until)) return true; }
+            bend = m + Vector3.up * (up + 14f);
+            return Fits(a, bend, b, until);
+        }
+        // whom he looks at, and how that one moves: he leaps to where you will be
+        private static int seen_ = -1; private static Vector3 seenAt, seenGoes; private static float seenWhen;
+        private static void Watch(Vector3 head)
+        {
+            float t = Time.time, d = t - seenWhen;
+            if (seen_ != target || d > 1f) { seen_ = target; seenGoes = Vector3.zero; seenAt = head; seenWhen = t; return; }
+            if (d < 0.1f) return;
+            seenGoes = Vector3.Lerp(seenGoes, Vector3.ClampMagnitude((head - seenAt) / d, 30f), 0.4f); seenAt = head; seenWhen = t;
+        }
+        /// <summary>At somebody. Porco comes down right in front of him and bites as he lands, or bites on the way if he is up in the air. Falco goes through with his claws. False: there is no free way.</summary>
+        private static bool Attack(Vector3 head, float speed)
+        {
+            float soon_ = Mathf.Clamp(Vector3.Distance(pos, head) / speed, 0f, 1.2f);
+            var at = head + new Vector3(seenGoes.x, seenGoes.y * 0.4f, seenGoes.z) * (soon_ * 0.6f) + Vector3.down * 0.4f;
+            var dir = at - pos; dir.y = 0f; dir = dir.sqrMagnitude < 1f ? Ahead(yaw) : dir.normalized;
+            if (kind == Porco)
+            {
+                var stands = at - dir * 3f; float floor = Frost.Ground(new Vector3(stands.x, at.y + 1f, stands.z), at.y - 1.2f);
+                if (at.y - floor < 4.2f)
+                {
+                    stands.y = floor;
+                    if (!FreeWay(pos, stands, 0.95f, out var bend)) return false;
+                    float l = Vector3.Distance(pos, bend) * 0.5f + Vector3.Distance(bend, stands) * 0.5f + Vector3.Distance(pos, stands) * 0.5f;
+                    Go(PAttack, stands, bend, Mathf.Clamp(l / speed, 0.5f, 2.2f)); return true;
+                }
+            }
+            var end = at + dir * (kind == Porco ? 8f : 26f);
+            float low = Frost.Ground(new Vector3(end.x, at.y, end.z), at.y - 1.6f);
+            end.y = kind == Porco ? low : Mathf.Max(low + 14f, at.y + 12f);
+            var mid = at - dir * (kind == Porco ? 3.5f : 0f) + Vector3.down * (kind == Porco ? 2.8f : 5f);      // that is where his feet are when his mouth or his claws are at you
+            var c = 2f * mid - (pos + end) / 2f;
+            if (!Fits(pos, c, end, 0.95f)) return false;
+            Go(kind == Porco ? PThrough : PAttack, end, c, Mathf.Clamp((Vector3.Distance(pos, mid) + Vector3.Distance(mid, end)) / speed, 0.7f, 2.6f));
+            return true;
         }
         private static void Falls()
         {
@@ -261,23 +318,37 @@ namespace DoggoLeveling
             Go(PFall, to, (pos + to) / 2f + Vector3.up * 2f, Mathf.Clamp(Mathf.Sqrt(Mathf.Max(0.5f, pos.y - to.y) / 12f), 0.4f, 1.8f));
         }
 
-        /// <summary>A trunk or a wall to hold on to: all around, not too far. He ends up high on it, with his face to it.</summary>
-        private static bool Perch(Vector3 near, out Vector3 at, out float turn)
+        /// <summary>A trunk or a wall to hold on to: all around, not too far, with a free way to it, and best with a free way from it to you. He ends up high on it, with his face to it.</summary>
+        private static bool Perch(Vector3 near, out Vector3 at, out float turn, out Vector3 bend)
         {
-            at = pos; turn = yaw;
-            int from = Rolls(36); float high = UnityEngine.Random.Range(11f, 19f);
-            for (int i = 0; i < 36; i++)
+            at = bend = pos; turn = yaw;
+            int from = Rolls(36), tries = 0; bool any = false; float high = mode == Hangs ? UnityEngine.Random.Range(-3f, 6f) : UnityEngine.Random.Range(11f, 19f);
+            for (int i = 0; i < 36 && tries < 7; i++)
             {
                 var d = Ahead((from + i * 7) % 36 * 10f);
                 var a = pos + Vector3.up * high;
                 if (!Physics.Raycast(a, d, out var h, 90f, ~0, QueryTriggerInteraction.Ignore) || h.distance < 9f || Mathf.Abs(h.normal.y) > 0.4f || h.collider.attachedRigidbody != null || h.collider.GetComponentInParent<Rigidbody>() != null) continue;
-                if (!Physics.Raycast(a - Vector3.up * 5f, d, out var low, h.distance + 3f, ~0, QueryTriggerInteraction.Ignore) || Flat(h.point, near) > 75f || Flat(h.point, near) < 8f) continue;
-                at = h.point + h.normal * HangsOff; at.y -= 4f; turn = YawOf(-h.normal);
-                return true;
+                if (!Physics.Raycast(a - Vector3.up * 5f, d, out _, h.distance + 3f, ~0, QueryTriggerInteraction.Ignore) || Flat(h.point, near) > 75f || Flat(h.point, near) < 8f) continue;
+                var p = h.point + h.normal * HangsOff; p.y -= 4f; tries++;
+                if (!FreeWay(pos, p, 0.8f, out var b)) continue;
+                bool good = FreeWay(p, near + (p - near).normalized * 3f + Vector3.down * 1.5f, 0.9f, out _);
+                if (any && !good) continue;
+                any = true; at = p; bend = b; turn = YawOf(-h.normal);
+                if (good) return true;
             }
-            return false;
+            return any;
+        }
+        /// <summary>Up something, and from there at you.</summary>
+        private static bool Climbs(Vector3 head, float t)
+        {
+            if (!Perch(head, out var at, out turnTo, out var bend)) return false;
+            hangsTo = t + 60f;
+            Go(PLeap, at, bend, Mathf.Clamp((Vector3.Distance(pos, bend) + Vector3.Distance(bend, at) + Vector3.Distance(pos, at)) * 0.5f / (31f * Quick), 0.5f, 2.2f));
+            hangsTo = t + wayFor + Wait(0.35f, 0.8f);
+            return true;
         }
         private const float HangsOff = 0.95f;
+        private const float Hit_ = 0.34f;                            // in Pounce his feet are down and his teeth shut, in AirBite they shut
 
         private static void Lead(float dt)
         {
@@ -313,7 +384,7 @@ namespace DoggoLeveling
             if (d.sqrMagnitude > 1e-8f) pos = Ways.Step(pos, pos + Quaternion.Euler(0f, yaw, 0f) * new Vector3(d.x, 0f, d.y));
         }
         private static Vector2 Gone(int m, float time) { var o = moves[m]; float f = Mathf.Clamp(time * fps, 0f, o.Frames - 1.001f); int a = (int)f; return Vector2.Lerp(o.Goes[a], o.Goes[a + 1], f - a); }
-        private static float turnTo;
+        private static float turnTo, pace_; private static int links_;
         private static void Arrives(float t)
         {
             int what = way;
@@ -323,9 +394,9 @@ namespace DoggoLeveling
             {
                 if (what == PLeap && hangsTo > t) { mode = Hangs; yaw = turnTo; Say(VGrowl); return; }
                 mode = Ground;
-                if (what == PAttack) { Do(Pounce); actAt = t - 0.28f * wayFor; } else Do(Land);
-                nextAttack = t + 1.4f;
-                if (Mad && Rolls(100) < 55) nextTrick = t + 1.5f;
+                if (what == PAttack) { Do(Pounce); actAt = t - Hit_; } else Do(Land);      // his teeth are shut now: he began to bite in the air
+                nextAttack = t + (what == PAttack ? 1f : 0.65f); links_ = 0;
+                if (Rolls(100) < (Mad ? 60 : 25)) nextTrick = t + 1.1f;
                 return;
             }
             if (what == PLand) { mode = Ground; landsAt = t + 9f; nextAttack = t + 0.8f; return; }
@@ -353,30 +424,36 @@ namespace DoggoLeveling
         {
             flags = Mad ? Wild : 0;
             bool have = Place(target, out var head) && hunting;
+            if (have) Watch(head);
             if (mode == Hangs)
             {
                 if (t < hangsTo) return;
-                if (have) { Say(VRoar); Attack(head, 34f * Quick); nextTrick = t + Wait(6f, 9f); }
-                else { var to = pos + Quaternion.Euler(0f, yaw, 0f) * Vector3.back * 8f; to.y = Frost.Ground(to, pos.y - 12f); hangsTo = 0f; Jump(PLeap, to, 22f); }
+                if (have)
+                {
+                    if (Attack(head, 36f * Quick)) { Say(VRoar); nextTrick = t + Wait(4f, 7f); return; }
+                    if (links_ < 3 && Climbs(head, t)) { links_++; return; }      // something is in the way: on to another one, and from there
+                }
+                { var to = pos + Quaternion.Euler(0f, yaw, 0f) * Vector3.back * 8f; to.y = Frost.Ground(to, pos.y - 12f); hangsTo = 0f; links_ = 0; Jump(PLeap, to, 22f); }
                 return;
             }
-            if (mode == Path || IsDown) return;
+            if (mode == Path || IsDown) { pace_ = 0f; return; }
             if (!have) { Roams(t, dt, 9f); return; }
             float far = Flat(head, pos), high = head.y - 1.6f - pos.y;
             if (act >= 0) { if (act != Land && t - actAt < 0.35f && far > 2f) yaw = Mathf.MoveTowardsAngle(yaw, YawOf(head - pos), 260f * dt); return; }
             if (t > nextTrick)                                       // up something, and from there at you. If there is nothing: straight from the ground
             {
-                nextTrick = t + Wait(6f, 10f);
-                if (Perch(head, out var at, out turnTo)) { hangsTo = t + 60f; Jump(PLeap, at, 30f * Quick); hangsTo = t + wayFor + Wait(0.9f, 1.6f); return; }
-                if (far > 8f && far < 60f) { Attack(head, 32f * Quick); return; }
+                nextTrick = t + Wait(4f, 7f);
+                if (far > 9f && far < 38f && Rolls(100) < 45 && Attack(head, 34f * Quick)) return;
+                if (Climbs(head, t)) return;
+                if (far > 8f && far < 60f && Attack(head, 34f * Quick)) return;
                 if (far <= 8f) { var back = pos - Ahead(yaw) * 17f; back.y = Frost.Ground(back, pos.y); if (Mathf.Abs(back.y - pos.y) < 6f && !Physics.Raycast(pos + Vector3.up * 5f, -Ahead(yaw), 19f, ~0, QueryTriggerInteraction.Ignore)) { float y = yaw; hangsTo = 0f; Jump(PLeap, back, 26f); yaw = y; nextTrick = t + wayFor + 0.7f; return; } }
             }
-            if (high > 9f && far < 30f) nextTrick = Mathf.Min(nextTrick, t + 1.2f);      // you are too high for him: he jumps soon
+            if (high > 9f && far < 30f) nextTrick = Mathf.Min(nextTrick, t + 0.7f);      // you are too high for him: he jumps soon
             if (t > nextAttack && far < 8.5f && high < 9f)
             {
                 int r = Rolls(Mad ? 5 : 4), b = r == 0 ? Bite : r == 1 ? ClawL : r == 2 ? ClawR : Flurry;
                 yaw = Mathf.MoveTowardsAngle(yaw, YawOf(head - pos), 60f);
-                Do(b); nextAttack = t + Lasts[Porco][b] + Wait(0.7f, 1.6f);
+                Do(b); nextAttack = t + Lasts[Porco][b] + Wait(0.3f, 0.8f);
                 return;
             }
             Runs_(head, far, 27f, 5f, dt);
@@ -385,9 +462,13 @@ namespace DoggoLeveling
         {
             float want = far > 25f ? Ways.Steer(pos, Ways.Corner(5, pos, to), out _) : YawOf(to - pos);
             yaw = Mathf.MoveTowardsAngle(yaw, want, 230f * dt);
-            if (far < stop || Mathf.Abs(Mathf.DeltaAngle(yaw, want)) > 70f) return;
-            flags |= Walks | (speed > 12f && far > 12f ? Runs : 0);
-            float step = Mathf.Min((flags & Runs) != 0 ? speed * Quick : (kind == Porco ? 9f : 6.5f) * Quick, far - stop + 2f) * dt;
+            float off = Mathf.Abs(Mathf.DeltaAngle(yaw, want));
+            if (far < stop || kind == Falco && off > 70f) { pace_ = 0f; return; }
+            bool runs = speed > 12f && far > (pace_ > 12f ? 9f : 13f);
+            float most_ = (runs ? speed : kind == Porco ? 8f : 6.5f) * Quick * (off > 70f ? 0.25f : off > 35f ? 0.6f : 1f);      // he slows down for a sharp corner
+            pace_ = Mathf.MoveTowards(pace_, most_, (most_ > pace_ ? 34f : 60f) * dt);
+            flags |= Walks | (runs && pace_ > 11f ? Runs : 0);
+            float step = Mathf.Min(pace_, far - stop + 2f) * dt;
             pos = Forest.Around(Ways.Step(pos, pos + Ahead(yaw) * step), to, 2.4f, step);
         }
         private static void Roams(float t, float dt, float speed)
@@ -403,11 +484,12 @@ namespace DoggoLeveling
         {
             flags = Mad ? Wild : 0;
             bool have = Place(target, out var head) && hunting;
+            if (have) Watch(head);
             if (mode == Path || IsDown) return;
             float far = have ? Flat(head, pos) : 1e9f;
             if (mode == Ground)
             {
-                if (t > landsAt && (act < 0 || act == Land)) { attacks = 0; var up = pos + Ahead(yaw) * 14f + Vector3.up * 22f; Go(PUp, up, pos + Vector3.up * 14f, 1.5f); nextAttack = t + Wait(3f, 4.5f); return; }
+                if (t > landsAt && (act < 0 || act == Land)) { attacks = 0; var up = pos + Ahead(yaw) * 14f + Vector3.up * 22f; for (int i = 1; i < 8 && !Fits(pos, pos + Vector3.up * 14f, up, 1f); i++) up = pos + Ahead(yaw + i * 45f) * (i < 7 ? 14f : 1f) + Vector3.up * 22f; Go(PUp, up, pos + Vector3.up * 14f, 1.5f); nextAttack = t + Wait(3f, 4.5f); return; }
                 if (act >= 0) return;
                 if (!have) { Roams(t, dt, 9f); return; }
                 if (t > nextAttack && far < 9f && head.y - pos.y < 11f) { int b = Rolls(2) == 0 ? Claw : FBite; yaw = Mathf.MoveTowardsAngle(yaw, YawOf(head - pos), 60f); Do(b); nextAttack = t + Lasts[Falco][b] + Wait(0.8f, 1.6f); return; }
@@ -427,14 +509,20 @@ namespace DoggoLeveling
                 nextAttack = t + Wait(3f, 5f);
                 if (attacks >= (Mad ? 5 : 3))
                 {
-                    var to = head + (pos - head).normalized * 14f; to.y = Frost.Ground(new Vector3(to.x, head.y, to.z), head.y - 1.6f);
-                    attacks = 0; Go(PLand, to, new Vector3((pos.x + to.x) / 2f, Mathf.Max(pos.y, to.y) + 3f, (pos.z + to.z) / 2f), Mathf.Clamp(Vector3.Distance(pos, to) / 18f, 1.4f, 3.5f));
+                    var from = (pos - head).normalized * 14f; Vector3 to = pos, over = pos;
+                    for (int i = 0; i < 6; i++)
+                    {
+                        to = head + Quaternion.Euler(0f, (i % 2 == 0 ? -1f : 1f) * ((i + 1) / 2) * 50f, 0f) * from; to.y = Frost.Ground(new Vector3(to.x, head.y, to.z), head.y - 1.6f);
+                        over = new Vector3((pos.x + to.x) / 2f, Mathf.Max(pos.y, to.y) + 3f, (pos.z + to.z) / 2f);
+                        if (Fits(pos, over, to, 0.95f)) break;
+                    }
+                    attacks = 0; Go(PLand, to, over, Mathf.Clamp(Vector3.Distance(pos, to) / 18f, 1.4f, 3.5f));
                     return;
                 }
                 attacks++;
                 if (Rolls(100) < 28 && far < 45f) { Do(Gust); return; }
-                Say(VRoar); Attack(head, 30f * Quick);
-                return;
+                if (Attack(head, 30f * Quick)) { Say(VRoar); return; }
+                attacks--; nextAttack = t + 0.7f;                   // something is in the way: once more from further round
             }
             // the circle
             var off = pos - c; off.y = 0f; if (off.sqrMagnitude < 1f) off = Vector3.forward;
@@ -492,7 +580,7 @@ namespace DoggoLeveling
                 if (!who.IsMasterClient || Games.Host || Time.time < quiet || passage.Going || !(d[2] is float[] f) || f.Length < 27) return true;
                 foreach (float x in f) if (!(x > -1e9f && x < 1e9f)) return true;
                 int k = (int)f[0], p = (int)f[1], a = (int)f[6], mo = (int)f[11];
-                if (k < 0 || k > 1 || p <= Off || p > Over || a < -1 || a >= Moves_ || p == Over && phase == Off || mo < 0 || mo > Flies) return true;
+                if (k < 0 || k > 1 || p <= Off || p > Over || a < -1 || a >= (k == Porco ? Moves_ : 18) || p == Over && phase == Off || mo < 0 || mo > Flies) return true;
                 if (phase != Off && k != kind) { if (root != null) Object.Destroy(root); Clear(); }
                 bool fresh = phase == Off, dies = p == Over && phase != Over;
                 kind = k;
@@ -501,7 +589,7 @@ namespace DoggoLeveling
                 if (fresh) { Clear(); shown = pos; syaw = yaw; }
                 float at = Time.time - Mathf.Max(0f, f[7]);
                 if (a != act || a >= 0 && Mathf.Abs(at - actAt) > 0.5f) { act = a; actAt = at; cues = 0; }
-                part01 = Mathf.Clamp01(f[8]); flags = (int)f[9]; target = (int)f[10]; hunting = target >= 0; way = Mathf.Clamp((int)f[12], 0, 4);
+                part01 = Mathf.Clamp01(f[8]); flags = (int)f[9]; target = (int)f[10]; hunting = target >= 0; way = Mathf.Clamp((int)f[12], 0, 5);
                 var from = new Vector3(f[13], f[14], f[15]); float began = Time.time - f[22];
                 if (mode != mo || mo == Path && ((from - wa).sqrMagnitude > 0.01f || Mathf.Abs(began - wayAt) > 0.4f)) wayAt = began;
                 mode = mo; wa = from; wc = new Vector3(f[16], f[17], f[18]); wb = new Vector3(f[19], f[20], f[21]); wayFor = Mathf.Clamp(f[23], 0.05f, 10f);
@@ -577,7 +665,15 @@ namespace DoggoLeveling
             if (mode == Path)
             {
                 float u = Along, s = Time.time - wayAt;
-                if (kind == Porco) { if (way == PFall) return Air; if (way == PAttack && u > 0.72f) { at = (u - 0.72f) * wayFor; return Pounce; } if (s < 0.3f) { at = 0.4f + s; return Leap; } return Air; }
+                if (kind == Porco) { 
+                    if (way == PFall) return Air;
+                    float left_ = wayFor - s, bites = s - 0.5f * wayFor + Hit_;
+                    if (way == PAttack && left_ < Hit_) { at = Hit_ - left_; return Pounce; }      // his mouth opens in the air and shuts as he lands
+                    if (way == PThrough && bites > 0f && bites < 0.8f) { at = bites; return AirBite; }
+                    if (s < 0.3f) { at = 0.4f + s; return Leap; }
+                    var l = wb - wa; float aside = (l.x * (wc.z - wa.z) - l.z * (wc.x - wa.x)) / Mathf.Max(1f, new Vector2(l.x, l.z).magnitude);      // how far to his left this way bends
+                    return u > 0.2f && u < 0.72f && Mathf.Abs(aside) > 5f ? aside > 0f ? SwingR : SwingL : Air;
+                }
                 if (way == PFall) return Falling;
                 if (way == PUp) { at = s; return TakeOff; }
                 if (way == PLand) { float left = wayFor - s; if (left < 1.2f) { at = 1.2f - left; return FLand; } return Glide; }
@@ -589,7 +685,7 @@ namespace DoggoLeveling
             if (mode == Flies) return (flags & Hovers) != 0 ? Hover : Mathf.Repeat(Time.time, 7f) < 3.2f ? Glide : Fly;
             return (flags & Walks) == 0 ? hunting ? kind == Porco && Mad ? Shield : Guard : Rest : kind == Porco && (flags & Runs) != 0 ? Run : Walk;
         }
-        private static readonly float[][] Pace = { new[] { 1.98f, 1.15f }, new[] { 1.95f, 1f } };      // how fast he goes against how fast the move was made for
+        private static readonly float[][] Pace = { new[] { 5.79f, 25.77f }, new[] { 3.33f, 3.33f } };      // for how fast each move was made, metres a second
         private static void Pose(float dt)
         {
             int m = Now(out float at);
@@ -609,7 +705,7 @@ namespace DoggoLeveling
             }
             var o = moves[m];
             float mix = Mathf.SmoothStep(0f, 1f, (Time.time - blendAt) / Mathf.Max(0.01f, blendFor));
-            moveTime = at >= 0f ? Mathf.Min(at, o.Ends) : moveTime + dt * (mode == Ground && (flags & Walks) != 0 ? Quick * Pace[kind][(flags & Runs) != 0 ? 1 : 0] : 1f);
+            moveTime = at >= 0f ? Mathf.Min(at, o.Ends) : moveTime + dt * (mode == Ground && (flags & Walks) != 0 && (m == Walk || kind == Porco && m == Run) ? Mathf.Clamp(goes / Pace[kind][m == Run ? 1 : 0], 0.45f, 2.6f) : 1f);
             if (o.Loop) moveTime %= o.Ends; else moveTime = Mathf.Min(moveTime, o.Ends);
             if (mix < 1f && before >= 0) { oldTime = (oldTime + dt) % moves[before].Ends; Sample(before, oldTime, was, out hipWas); }
             Sample(m, moveTime, now, out hipNow);
@@ -658,7 +754,7 @@ namespace DoggoLeveling
             var feet = me + Vector3.down * 1.4f;
             if (phase == Coming && Time.time - phaseAt < 2f && Flat(me, shown) < 6f && me.y < shown.y + 14f) { GotMe(); return; }
             if (phase != Fight) return;
-            if (mode == Path && way == PAttack && Along > 0.12f && Along < 0.9f)
+            if (mode == Path && (way == PAttack || way == PThrough) && Along > 0.12f && Along < (kind == Porco && way == PAttack ? 1f : 0.9f))
             {
                 float d = Mathf.Min(ToLine(bone[key[Head]].position, me, feet), Mathf.Min(ToLine(bone[key[kind == Porco ? LHand : LFoot]].position, me, feet), ToLine(bone[key[kind == Porco ? RHand : RFoot]].position, me, feet)));
                 if (d < 1.9f) { GotMe(); return; }
@@ -721,6 +817,13 @@ namespace DoggoLeveling
                 Hurt(limb, force, at, true);
             }
         }
+        /// <summary>A thunder spear went off here: only close to his nape it does something.</summary>
+        internal static void Speared(Vector3 p, int amount)
+        {
+            if (!(Here && phase == Fight) || bone == null || Vector3.Distance(p, Nape) > 2.4f) return;
+            if (Counts(2)) Hurt(2, amount, p); else Past(p);
+        }
+
         internal static void Thrown(Vector3 p, float reach, int amount)
         {
             if (!(phase == Fight) || Time.time < nextThrown) return;
@@ -758,7 +861,9 @@ namespace DoggoLeveling
             var to = mode == Path ? Curve(Along) : pos;
             float k = 1f - Mathf.Exp(-(mode == Path ? 18f : 10f) * dt);
             if (Vector3.Distance(shown, to) > 60f) shown = to;
+            var stood = shown;
             shown = Vector3.Lerp(shown, to, k);
+            goes = Mathf.Lerp(goes, Mathf.Min(40f, Flat(shown, stood) / dt), 1f - Mathf.Exp(-8f * dt));
             syaw = Mathf.LerpAngle(syaw, yaw, 1f - Mathf.Exp(-9f * dt));
             if (phase == Coming && passage.New) { if (Time.time - phaseAt < 1.5f) passage.Come(shown); }
             float over = phase == Over && !passage.Going ? Time.time - phaseAt : -1f;
@@ -772,6 +877,8 @@ namespace DoggoLeveling
             if (phase == Coming && Cue(1, 0.8f)) Speaks(VRoar);
             if (act == Down && Cue(2, kind == Porco ? 0.9f : 0.3f)) { Sfx.Play("slam", shown, 1f, 60f, 1.1f); Dust(shown, 8f, 10); }
             if (act == Killed && Cue(2, kind == Porco ? 1.8f : 2.05f)) { Sfx.Play("slam", shown, 1f, 60f, 1f); Dust(shown, 8f, 10); }
+            if (kind == Porco && act == Pounce && Cue(2, Hit_ - 0.02f)) { Sfx.Play("thud", shown, 1f, 45f, 0.75f); Dust(shown, 6f, 8); }
+            if (kind == Porco && mode == Path && way == PThrough && bitten != wayAt && Time.time - wayAt > 0.5f * wayFor - 0.04f) { bitten = wayAt; Sfx.Play("bite", bone[key[Head]].position, 1f, 30f, 0.7f); }
             if (kind == Porco && act == Land && Cue(2, 0.02f)) { Sfx.Play("thud", shown, 1f, 40f, 0.8f); Dust(shown, 5f, 7); }
             foreach (var b in Blows) if (b.Kind == kind && b.Move == act && Cue(4 + (int)(b.From * 6f) % 20, Mathf.Max(0f, b.From - 0.1f))) Sfx.Play(b.With == Head ? "bite" : "throw", bone[key[b.With]].position, 1f, 25f, b.With == Head ? 0.7f : 1.1f);
             if (kind == Falco && act == Gust) for (int i = 0; i < 3; i++) if (Cue(i, GustAt[i])) { Sfx.Play("wings", shown + Vector3.up * 6f, 1f, 60f, 0.55f); Dust(shown + Ahead(syaw) * 8f, 14f, 9); }

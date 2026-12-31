@@ -471,6 +471,7 @@ namespace DoggoLeveling
                     uv.Add(strips ? new Vector2((colours.IndexOf(part.Colour) + 0.03f + 0.94f * on.x) / colours.Count, 0.02f + 0.96f * (down ? 1f - on.y : on.y)) : new Vector2(Detail.Fancy ? (colours.IndexOf(part.Colour) + 0.1f + 0.8f * on.x) / colours.Count : u, 0.5f + 0.4f * outward.y));
                 }
                 if (part.Shape == 'b') { if (Detail.Fancy && !strips && !part.Coarse) Detail.SoftBox(Add, tri, first, part.Size); else Box(Add, tri, first); }
+                else if (part.Shape == 'y') Tube(Add, tri, first, strips);
                 else Round(Add, tri, first, part.Shape == 'c', strips, part.Coarse);
                 for (int i = firstTri; i < tri.Count; i += 3)        // every side has to face out, also on the mirrored ones
                 {
@@ -523,6 +524,25 @@ namespace DoggoLeveling
         }
 
         /// <summary>A ball, or a cone standing on its flat side.</summary>
+        /// <summary>A tube with flat ends, along its y.</summary>
+        private static void Tube(Action<Vector3, Vector3, Vector2> add, List<int> tri, int at, bool fine)
+        {
+            int around = Mathf.Max(6, Detail.Around(false, fine));
+            for (int i = 0; i < 6; i++)
+                for (int j = 0; j <= around; j++)
+                {
+                    float a = Mathf.PI * 2f * j / around, x = Mathf.Cos(a), z = Mathf.Sin(a), r = i == 0 || i == 5 ? 0f : 1f, side = i == 2 || i == 3 ? 1f : 0f;
+                    add(new Vector3(r * x, i < 3 ? -1f : 1f, r * z), new Vector3(side * x, i < 2 ? -1f : i > 3 ? 1f : 0f, side * z), new Vector2(j / (float)around, i < 3 ? 0f : 1f));
+                }
+            for (int i = 0; i < 6; i += 2)
+                for (int j = 0; j < around; j++)
+                {
+                    int a = at + i * (around + 1) + j, b = a + around + 1;
+                    if (i > 0) tri.AddRange(new[] { a, b, a + 1 });
+                    if (i < 4) tri.AddRange(new[] { a + 1, b, b + 1 });
+                }
+        }
+
         private static void Round(Action<Vector3, Vector3, Vector2> add, List<int> tri, int at, bool cone, bool fine, bool coarse = false)
         {
             int around = coarse ? 5 : Detail.Around(cone, fine), rings = cone ? 4 : coarse ? 4 : Detail.Rings(fine);

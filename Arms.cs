@@ -156,7 +156,6 @@ namespace DoggoLeveling
         private static readonly List<Renderer> hidden = new List<Renderer>();
         private static readonly List<Flying> flying = new List<Flying>();
         private static readonly Dictionary<int, Held> theirs = new Dictionary<int, Held>();
-        private static readonly System.Reflection.FieldInfo fLeft = Safe.Field(typeof(NetworkCosmetics), "leftHandle"), fRight = Safe.Field(typeof(NetworkCosmetics), "rightHandle");
 
         private static void Drop(ref GameObject g) { if (g != null) Object.Destroy(g); g = null; }
 
@@ -541,9 +540,8 @@ namespace DoggoLeveling
                 int w = kv.Value.Kind % 10;
                 if (kv.Value.Look == null) continue;
                 bool lefty = PhotonNetwork.InRoom && PhotonNetwork.CurrentRoom.GetPlayer(kv.Key)?.CustomProperties?["dgLeft"] is bool l && l;
-                MeshRenderer main = Safe.Get<MeshRenderer>(kv.Value.Look, lefty ? fLeft : fRight), off = Safe.Get<MeshRenderer>(kv.Value.Look, lefty ? fRight : fLeft), on = w == Bow ? off : main;
-                if (w > 0 && w < All.Length && on != null) Show(ref kv.Value.Weapon, All[w].Model, on.transform.position, Quaternion.LookRotation(-on.transform.forward, on.transform.up));       // the blade points along -z
-                if (kv.Value.Kind >= 10 && off != null) Show(ref kv.Value.Shield, "w_shield", off.transform.position, Quaternion.LookRotation(-off.transform.forward, off.transform.up));
+                if (w > 0 && w < All.Length && Wear.Hand(kv.Value.Look, w == Bow == lefty, out var at, out var turn)) Show(ref kv.Value.Weapon, All[w].Model, at, turn);
+                if (kv.Value.Kind >= 10 && Wear.Hand(kv.Value.Look, lefty, out at, out turn)) Show(ref kv.Value.Shield, "w_shield", at, turn);
             }
         }
 

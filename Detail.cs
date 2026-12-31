@@ -49,7 +49,7 @@ namespace DoggoLeveling
             Beasts.Redo();
             Frost.Redo();
             Dungeon.Rebuild();
-            Arms.Rebuild();
+            Arms.Rebuild(); Spears.Rebuild();
             Gym.Redo();
             Forest.Again();
             Pictures();
