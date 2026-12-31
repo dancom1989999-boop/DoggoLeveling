@@ -290,8 +290,10 @@ namespace DoggoLeveling
 
             p = menu.Page("weapons", "Weapons");
             ForSale(p, "Boomerang", "i_boomerang", "Throw a blade that cuts napes on the way out and back.", Boomerang.Cost, Boomerang.Use, () => Boomerang.Owned, Boomerang.Buy);
-            ForSale(p, "Thunder Spears", "i_spear", "Stick and grip of one hand for 2 seconds: put them on or away. Throw your arm forward and press B or Y: it flies to your reticle and sticks. Pull that hand back: it explodes, and hurts only near the nape.",
+            ForSale(p, "Thunder Spears", "i_spear", "They hang at your hips, 3 on each side: press the grip with a hand at them to put them on or away. Press the grip of a hand twice: its spear flies to your reticle and sticks. Pull that hand back: it explodes, and hurts only near the nape. Refill them at a refill station.",
                 Spears.Cost, null, () => Spears.Owned, Spears.Buy);
+            p.Trigger("Longer cord", Spears.BuyRange, $"{Spears.RangeCost:N0} coins").Pic("i_spear").Id("SpearRange").When(() => Spears.Owned && Spears.RangeLevel < Spears.RangeLevels).EnabledWhen(() => Progress.Get("coins") >= Spears.RangeCost, "Not enough coins yet")
+                .Text(() => Small($"A thunder spear explodes at the end of its cord: {Spears.Range} metres now. Level {Spears.RangeLevel} of {Spears.RangeLevels}, each makes it 10 metres longer.")).Id("SpearRangeText").When(() => Spears.Owned);
 
             p = menu.Page("perks", "Perks");
             p.Status("Coins", Coins).Pic("i_coins").Id("PerkCoins")

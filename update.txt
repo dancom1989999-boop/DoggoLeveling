@@ -1,17 +1,17 @@
-1.98.0
-DoggoLeveling-1.98.0.zip
-acfff9ec3625898488d7486c0a6070bceeaed1bac35d9bf2d899db0cc86c6d82
-45424861
+1.99.0
+DoggoLeveling-1.99.0.zip
+22cd69c83e130859a64238697e221a09159ef793687e401b7cfb04ddedbf6611
+45424693
 maps
 1.86.1
 DoggoMaps-1.86.1.zip
 4f85caa10bcb8cb57311d42cf008a5a94de00ab95594712e79bf733ab11c45bb
 69689199
 bosses
-1.98.0
-DoggoBosses-1.98.0.zip
-4aaf0ae79ebb1a89ccb8efb5ab458a5e5be5088f77bc6d086238e47b1f762504
-39904005
+1.99.0
+DoggoBosses-1.99.0.zip
+8e3bc34fff12b3e6e500d1a905c1a5793fadc8102c3b73283f2c47b2b9619b8d
+39904189
 games
 1.98.0
 DoggoGames-1.98.0.zip
@@ -23,7 +23,8 @@ DoggoDungeon-1.98.0.zip
 c2e73b0c10727064be7a27fd3e0a3edad4bbc5088872aa63880f482a39be85fb
 134816
 news
-The mod is five parts now: DoggoLeveling, Doggo Maps, Doggo Bosses, Doggo Games, Doggo Dungeon
-Tick what you want in this window. The mod fetches the parts itself
-Without a part the menu says "This needs Doggo Bosses" and where you get it
-The shop capes are repainted: sharper, with their patterns
+Thunder spears hang at your hips: press the grip with a hand at them to take them
+Press the grip twice to fire. Pull your hand back: it explodes, also while it flies
+3 spears on each side, refill at a refill station. Your swords stay out
+The cord is 110 m, then it explodes. Longer cord: 5 levels in the shop
+600 damage, a smaller spot at the nape, one spear breaks Eren's nape crystal when he is down

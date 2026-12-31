@@ -519,12 +519,17 @@ namespace DoggoLeveling
             if (have) To("Use it", () => Flip(use)).Face(pic).Called(name).Turned(use.Value).Tells(text + board_); else To("Buy it", buy).Face(pic).Called(name).Price(cost).Tells(text + board_);
             if (b != null) ButtonsOf(b);
         }
-        private const string SpearText = "Press a stick in and hold the grip of the same hand for 2 seconds: that puts them on, and away again.\n\nThrow your arm forward and press <b>B</b> or <b>Y</b> to fire. The spear flies to the reticle of that hand and sticks. Pull that hand back and it explodes. It only hurts near the nape.";
+        private const string SpearText = "They hang at your hips, 3 on each side. Press the grip with a hand at them: that puts them under your handles, and away again. Your blades stay.\n\nPress the <b>grip</b> of a hand <b>twice</b> to fire. The spear flies to the reticle of that hand and sticks. Pull that hand back and it explodes, also while it flies. At the end of its cord it explodes by itself. It only hurts near the nape.\n\nA refill station gives you all six again.";
         private static void WeaponPage()
         {
             LockWord();
             Weapon("Boomerang", P.I_BOOMERANG, "Flies out, cuts napes on the way and comes back to your hand.", Boomerang.Cost, Boomerang.Owned, Boomerang.Buy, Boomerang.On, Boomerang.Use);
             Weapon("Thunder spears", P.I_ROCKET, SpearText, Spears.Cost, Spears.Owned, Spears.Buy, Spears.On);
+            if (Spears.Owned)
+            {
+                var cord = To("Longer cord", Spears.BuyRange).Face(P.I_ROCKET).Shows(Spears.Range + " m").Tells($"A thunder spear explodes at the end of its cord: {Spears.Range} metres now.\n\nEach of the {Spears.RangeLevels} levels makes it 10 metres longer. You have level {Spears.RangeLevel}.");
+                if (Spears.RangeLevel < Spears.RangeLevels) cord.Price(Spears.RangeCost).Doing("Press to buy the next level"); else cord.Doing("As long as it gets");
+            }
             About(P.I_ROCKET, "Weapons", "For the fight against titans. Buy them once, and they are yours for good.\n\n<color=#F0A650>Kills with these don't count for the leaderboard.</color>");
         }
 
@@ -804,7 +809,7 @@ namespace DoggoLeveling
         {
             { "The menu", "Hold X to open it, hold X again to shut it. Or press both sticks in.\n\nPoint with a hand and pull the trigger. The groups are on the left, their pages at the top. To scroll, hold the trigger on an arrow of the bar, or use the right stick.\n\n<b>Does a joystick drift?</b> Switch on Stick drift in the settings: then the joysticks do nothing in the menu.\n\nPress on a boss, and everything about it is on the right side." },
             { "The flares", "Take your flare gun and press B: the colour changes. Then shoot.\n\n" + "- <color=#C08A55>Brown</color>: the Beast Titan\n- <color=#FFC83C>Golden</color>: the Attack Titan\n- <color=#3C96FF>Blue</color>: the Jaw Titan\n- <color=#FF5CA8>Pink</color>: the Colossal Titan\n- <color=#FF6A10>Orange</color>: Rod Reiss, Ymir or Eren: the host chooses\n- Green: sends them away\n\nOnly the host's flare calls a boss. You can leave a colour out: press on the boss, on the page Bosses." },
-            { "Thunder spears", "Buy them in the shop.\n\n<b>Put them on:</b> press a stick in and hold the grip of the same hand for 2 seconds. They hang under your handles, and your blades are away. The same again puts them away.\n\n<b>Fire:</b> throw your arm forward and press the button of that hand, B or Y. The spear flies to the reticle of that hand and sticks where it hits. If it hits nothing, it explodes by itself after 15 seconds.\n\n<b>Explode:</b> pull that hand back. It works too when the spears are away again.\n\n<b>Only near the nape it hurts a titan.</b> The crystal legs of the Attack Titan break with two spears." },
+            { "Thunder spears", "Buy them in the shop.\n\n<b>Put them on:</b> they hang at your hips, 3 on each side. Press the grip with a hand at them. They hang under your handles then, and your blades stay. The same again puts them away.\n\n<b>Fire:</b> press the grip of a hand twice. The spear flies to the reticle of that hand and sticks.\n\n<b>Explode:</b> pull that hand back, also while the spear still flies. At the end of its cord (110 metres, more when you buy a longer cord) it explodes by itself. It only hurts near the nape. The crystal on a leg of the Attack Titan breaks with two spears, and the crystal on his nape with one when he is down.\n\n<b>Refill:</b> put a hand into a refill station." },
             { "The boomerang", "Buy it in the shop. The buttons for it are in the settings. It flies, cuts and comes back." },
             { "Levels and coins", "Every titan gives XP and coins, and so do bosses, games and challenges. Each new level gives coins too." },
             { "Perks", "You buy them in the shop with coins. While they are on, your kills don't count for the leaderboard. You can switch them off in the settings." },

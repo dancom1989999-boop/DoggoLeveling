@@ -1083,6 +1083,7 @@ namespace DoggoLeveling
             life.Struck(root.transform, at, limb < 2 ? 12f : 22f);
             int hits = 1;
             if (limb < 2) hits = Mathf.Clamp(Cracks - legs[limb].Count, 1, (Cracks + 1) / 2);
+            else if (IsDown && !Mends) { napeCracked = 0f; Plugin.Show("600! He is down: one spear breaks the crystal on his nape!"); }
             else if (Time.time > napeCracked) { napeCracked = Time.time + 15f; Plugin.Show("600! The crystal on his nape cracks. One more spear!"); return; }
             else { napeCracked = 0f; Plugin.Show("600! The crystal on his nape breaks!"); }
             for (int i = 0; i < hits; i++) if (Games.Host) Damage(limb, limb < 2 ? Strong : NapeBreaks, Me); else Link.SendOwn("eren2", 1, limb, limb < 2 ? Strong : NapeBreaks, at);
