@@ -525,6 +525,22 @@ namespace DoggoLeveling
         }
         /// <summary>What it was in is not there any more.</summary>
         private static bool Loose(Spear s) => s.Held && (s.To == null || !s.To.gameObject.activeInHierarchy || !ReferenceEquals(s.In, null) && (s.In == null || !s.In.enabled));
+        /// <summary>A hand wipes over this place: what is stuck there is gone, without an explosion. Everybody does it for the own ones, and the others are told. Returns how many of mine.</summary>
+        internal static int Wiped(Vector3 at, float wide)
+        {
+            int n = 0;
+            for (int k = 0; k < 2; k++)
+            {
+                var s = mine[k];
+                if (s == null || s.Go == null || !s.Stuck || Vector3.Distance(s.Where, at) > wide) continue;
+                Brushed(s.Where); Lose(k); n++;
+                Bits.Buzz(k == 0, 0.8f, 0.2f);
+                Link.SendOwn("spearhit", Vector3.zero, 0f, k);
+            }
+            foreach (var s in flying.Values) if (s.Go != null && s.Stuck && Vector3.Distance(s.Where, at) <= wide) Brushed(s.Where);      // gone when its owner says so
+            return n;
+        }
+        private static void Brushed(Vector3 at) { Sfx.Play("tink", at, 1f, 40f, 0.5f); for (int i = 0; i < 4; i++) Air.Smoke(at, UnityEngine.Random.onUnitSphere * 3f, 1.2f, 0.7f, new Color32(0xDC, 0xD8, 0xD0, 0x80)); }
         private static void Fall(Spear s) { s.Stuck = s.Held = s.Armed = false; s.Falls = true; s.To = null; s.In = null; s.Vel = Vector3.down * 0.5f; s.Gone = 0f; s.Until = Time.time + Flies; Surface(s); }
         /// <summary>A boss that goes takes it along into the ground: then it comes loose down there, with nothing below it, and has to be on the ground.</summary>
         private static void Surface(Spear s)

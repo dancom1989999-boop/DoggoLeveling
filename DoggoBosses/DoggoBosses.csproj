@@ -3,7 +3,7 @@
   <PropertyGroup>
     <AssemblyName>DoggoBosses</AssemblyName>
     <RootNamespace>DoggoBosses</RootNamespace>
-    <Version>2.0.1</Version>
+    <Version>2.0.2</Version>
     <ModGuid>doggo.aoq.bosses</ModGuid>
     <ModName>DoggoBosses</ModName>
     <AoQIncludeShared>false</AoQIncludeShared>

@@ -1110,6 +1110,7 @@ namespace DoggoLeveling
             }
             if ((act == SweepL || act == SweepR) && Cue(29, 1.75f)) { var p = bone[key[act == SweepL ? LHand : RHand]].position; Rain(p, shown + Ahead(syaw) * 105f, 45f, Mad ? 9 : 7, 7f); }      // half a street flies
             if (act == Kick && Cue(29, 1.3f)) { var p = bone[key[RFoot]].position; if (Games.Host) Ruins.Smash(shown + Ahead(yaw) * 30f + Vector3.up * 4f, 24f, 8); Dust(p, 24f, 10); Rain(p + Vector3.up * 2f, shown + Ahead(syaw) * 125f, 38f, Mad ? 11 : 8, 9f); }
+            if (act == Swat && Cue(29, 1.7f) && Spears.Wiped(Nape, NapeWide + 4f) > 0) Plugin.Show("He wiped your thunder spear off his nape!");      // his hand is on it
             if (act == Clap && Cue(29, 1.62f)) { var p = Between; Sfx.Play("coloslam1", p, 1f, 260f, 1.15f); for (int i = Detail.Much(16); i > 0; i--) { var d = UnityEngine.Random.onUnitSphere; Air.Smoke(p + d * 4f, d * 30f, 11f, 1.1f, White); } }
             if (act == Throw && Games.Host && Cue(28, ThrowAt))
             {
