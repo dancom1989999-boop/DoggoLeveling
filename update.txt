@@ -1,17 +1,17 @@
-1.99.1
-DoggoLeveling-1.99.1.zip
-c6fe1bef6009b1d029ec88b3acaac3710b78b4876b40ae14c977651a24fc33d2
-45425202
+1.99.2
+DoggoLeveling-1.99.2.zip
+f84054c922f528fa7df19b3f07ebdb4c9e389a496d72c6a376abc0b08756383b
+45465655
 maps
 1.86.2
 DoggoMaps-1.86.2.zip
 002ae8495c3484230bb0aa2d2c39b150ff564316f59046e81d2e919263d385c7
 69690078
 bosses
-1.99.1
-DoggoBosses-1.99.1.zip
-ecce2e3f5a1a5c3f11c99e613dc3b80ef6b243c45fe12953f81be168094b1f81
-39916182
+1.99.2
+DoggoBosses-1.99.2.zip
+6eddaa3301a62d79732c48ab27d8f53b95c2d7d7343467d66c2f01e157d46e15
+39917221
 games
 1.98.0
 DoggoGames-1.98.0.zip
@@ -23,8 +23,7 @@ DoggoDungeon-1.98.0.zip
 c2e73b0c10727064be7a27fd3e0a3edad4bbc5088872aa63880f482a39be85fb
 134816
 news
-Thunder spears: take one from your hip with the grip, grip twice to fire. One titan per spear
-Spears refill with your gas and blades at a station, and when you die. They aim at your crosshair
-Colossal Titan grabs houses in Shiganshina and throws them
-Rod Reiss holds on to the wall and smashes homes. Throw the barrels on the wall at him
-Fixes: menus not small in your face, pets on Quest, Crystal Caverns seen through the tunnel
+Thunder spears hang on the outer side of your blade boxes, in a holder of their own
+New mount under the handle: it turns with the spear, and your handle skins stay visible
+Other players' spears are at their hips, not at their shoulders
+The Attack Titan has his jaw again

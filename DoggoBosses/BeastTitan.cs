@@ -86,7 +86,7 @@ namespace DoggoLeveling
                 {
                     sv[i] = V3(r); sn[i] = V3(r); suv[i] = new Vector2(r.ReadSingle(), r.ReadSingle()); st[i] = new Vector4(r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
                     var w = new BoneWeight { boneIndex0 = r.ReadByte(), boneIndex1 = r.ReadByte(), boneIndex2 = r.ReadByte(), boneIndex3 = r.ReadByte() };
-                    w.weight0 = r.ReadByte() / 255f; w.weight1 = r.ReadByte() / 255f; w.weight2 = r.ReadByte() / 255f; w.weight3 = r.ReadByte() / 255f;
+                    w.weight0 = r.ReadByte() / 255f; w.weight1 = r.ReadByte() / 255f; w.weight2 = r.ReadByte() / 255f; w.weight3 = r.ReadByte() / 255f; BossWeights.Sort(ref w);
                     sw[i] = w;
                 }
                 for (int i = 0; i < 5; i++) { from[i] = r.ReadInt32(); count[i] = r.ReadInt32(); }

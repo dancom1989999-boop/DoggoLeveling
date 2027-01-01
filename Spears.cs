@@ -1,5 +1,5 @@
-// Thunder spears: bought once with coins. They hang at your hips, next to the boxes of the blades, three on each side. Press the grip with
-// a hand at them: that hand takes one, and it hangs in a frame under its handle. Your blades stay. Press the grip of that hand twice: its spear flies to where
+// Thunder spears: bought once with coins. While you have them, the box of the blades at each hip wears a holder (art/holder.bin, made by
+// quest/tools/holder.py): three spears on the outer side of it. Press the grip with a hand at them: that hand takes one, and it hangs under its handle: a clamp on the handle, and in its swivel a cradle with the spear. Your blades stay. Press the grip of that hand twice: its spear flies to where
 // the game's own reticle of that hand is and sticks where it hits, with a cord to your hand. It explodes when you pull that hand back, also
 // while it still flies, and at the end of its cord (110 metres, more when bought). Only what is close to a nape is hurt.
 // For the next one you reach to your hip again. When a refill station fills your gas and blades, the spears of that side come with them, and when you die all six.
@@ -55,13 +55,14 @@ namespace DoggoLeveling
             public Transform To; public Collider In; public bool Held;        // in something that moves: At and Turn are then as that sees them
             public Vector3 Where => Go.transform.position;
         }
-        private sealed class Rack { public GameObject Frame, Full; }
+        private sealed class Rack { public GameObject Clamp, Frame, Full; }
 
         private static readonly Spear[] mine = new Spear[2];
         private static readonly Rack[] racks = { new Rack(), new Rack() };
         private static readonly float[] next = new float[2], pressed = { -9f, -9f }, shift = { -1f, -1f };
         private static readonly int[] count = { Most, Most };
-        private static readonly GameObject[] hips = new GameObject[2 * Most];
+        private static readonly GameObject[] hips = new GameObject[2 * Most], holders = new GameObject[2];
+        private static bool told;                         // the others know my numbers
         private static bool wasDead;
         private static readonly Vector3[] last = new Vector3[2], speed = new Vector3[2];
         private static readonly bool[] full = { true, true };
@@ -69,7 +70,7 @@ namespace DoggoLeveling
         private static GameObject reticle;                // the game had it off, and I switched it on
 
         private static readonly Dictionary<int, Spear> flying = new Dictionary<int, Spear>();      // of the others: actor * 2 + hand
-        private sealed class Other { public NetworkCosmetics Look; public NetworkAssign Body; public int Count = Most + Most * 4; public bool Wears; public readonly Rack[] Racks = { new Rack(), new Rack() }; public readonly GameObject[] Hips = new GameObject[2 * Most]; }
+        private sealed class Other { public NetworkCosmetics Look; public NetworkAssign Body; public int Count = Most + Most * 4; public bool Wears, Has; public readonly Rack[] Racks = { new Rack(), new Rack() }; public readonly GameObject[] Hips = new GameObject[2 * Most], Holders = new GameObject[2]; }
         private static readonly Dictionary<int, Other> others = new Dictionary<int, Other>();
         private static readonly List<int> gone = new List<int>();
         private static float nextLook;
@@ -101,12 +102,14 @@ namespace DoggoLeveling
         internal static void Clear()
         {
             flying.Clear(); others.Clear(); spear = blade = null;
-            for (int k = 0; k < 2; k++) { mine[k] = null; racks[k].Frame = racks[k].Full = null; next[k] = 0f; full[k] = true; on[k] = false; count[k] = Most; shift[k] = -1f; pressed[k] = -9f; }
+            for (int k = 0; k < 2; k++) { mine[k] = null; racks[k].Clamp = racks[k].Frame = racks[k].Full = null; next[k] = 0f; full[k] = true; on[k] = false; count[k] = Most; shift[k] = -1f; pressed[k] = -9f; }
             for (int i = 0; i < hips.Length; i++) hips[i] = null;
-            wears = false; reticle = null;
+            holders[0] = holders[1] = null;
+            wears = told = false; reticle = null;
         }
         /// <summary>Other graphics: they are built again.</summary>
-        internal static void Rebuild() { foreach (var r in racks) Empty(r); for (int i = 0; i < hips.Length; i++) Empty(ref hips[i]); foreach (var o in others.Values) { foreach (var r in o.Racks) Empty(r); for (int i = 0; i < o.Hips.Length; i++) Empty(ref o.Hips[i]); } }
+        internal static void Rebuild() { foreach (var r in racks) Empty(r); for (int i = 0; i < hips.Length; i++) Empty(ref hips[i]); for (int k = 0; k < 2; k++) Empty(ref holders[k]); foreach (var o in others.Values) Gone(o); metal = null; }
+        private static void Gone(Other o) { foreach (var r in o.Racks) Empty(r); for (int i = 0; i < o.Hips.Length; i++) Empty(ref o.Hips[i]); for (int k = 0; k < 2; k++) Empty(ref o.Holders[k]); }
 
         internal static void Tick()
         {
@@ -142,7 +145,13 @@ namespace DoggoLeveling
             if (mine[0] == null && mine[1] == null && flying.Count == 0) return;
             try { Late(); } catch (Exception e) { Safe.WarnOnce("spears3", "spears: " + e); }
         }
-        internal static void SlowTick() { if (!PhotonNetwork.InRoom) return; Link.Publish("dgSpear", wears ? 1 : 0); if (Owned && On.Value) Link.Publish("dgSpearN", count[0] + count[1] * 4 + (on[0] ? 16 : 0) + (on[1] ? 32 : 0) + (mine[0] != null ? 64 : 0) + (mine[1] != null ? 128 : 0) + 256); }      // 256: the hands are told one by one
+        internal static void SlowTick()
+        {
+            if (!PhotonNetwork.InRoom) return;
+            Link.Publish("dgSpear", wears ? 1 : 0);
+            if (Owned && On.Value) { told = true; Link.Publish("dgSpearN", count[0] + count[1] * 4 + (on[0] ? 16 : 0) + (on[1] ? 32 : 0) + (mine[0] != null ? 64 : 0) + (mine[1] != null ? 128 : 0) + 256); }      // 256: the hands are told one by one
+            else if (told) Link.Publish("dgSpearN", 0);      // switched off: no spears and no holder at my hips any more
+        }
 
         // ---- mine ----
 
@@ -174,8 +183,8 @@ namespace DoggoLeveling
                 var hand = k == 0 ? l : r;
                 bool here = k == 0 || pm.rightSword == null || pm.rightSword.activeInHierarchy;      // the right one is away while the flare gun is out
                 var turn = hand.rotation * Wear.Grip; var grip = hand.position + hand.rotation * Wear.GripAt + turn * Vector3.down * Shift(k);      // where the handle is and where its blade would point: the frame hangs at its lower end
-                Rack_(racks[k], here && (on[k] || mine[k] != null), on[k], grip, turn, hand);
-                if (here && on[k] && racks[k].Full != null) racks[k].Full.transform.rotation = Quaternion.LookRotation(Aim(hand, Seat(grip, turn)), turn * Vector3.up);      // it points at where the reticle of this hand is: there it will fly
+                var points = here && on[k] ? Quaternion.LookRotation(Aim(hand, Seat(grip, turn)), turn * Vector3.up) : Looks(turn);      // it points at where the reticle of this hand is: there it will fly
+                Rack_(racks[k], here && (on[k] || mine[k] != null), on[k], grip, turn, points, hand);
                 if (can && !dead && !menu && OVRInput.GetDown(k == 0 ? Raw.LHandTrigger : Raw.RHandTrigger))
                 {
                     int hip = AtHip(hand.position);
@@ -189,50 +198,132 @@ namespace DoggoLeveling
 
         // ---- at the hips, and the stations ----
 
-        private static readonly Vector3[] hipAt = new Vector3[2], hipWay = new Vector3[2];
-        /// <summary>Where the spears of a side hang: beside the box of its blades, pointing forward and a bit down. Without that box: under the head.</summary>
-        private static bool HipPlace(GameObject mine_, GameObject other, Vector3 head, Vector3 looks, int k, out Vector3 at, out Quaternion turn, out Transform on)
+        private static readonly Vector3[] hipAt = new Vector3[2], hipBase = new Vector3[2];
+        private static readonly Quaternion[] hipTurn = { Quaternion.identity, Quaternion.identity };
+        private static readonly Quaternion Lies = Quaternion.Euler(90f, 0f, 0f), BoxTurn = Quaternion.Euler(-110f, 0f, 0f);      // Lies: a spear in the holder points along the box, to the front. BoxTurn: how the game has its box on the body
+        /// <summary>Where the holder of a side is: on the game's box of the blades itself, turned like it. Only without that box: under this head, where the game has its boxes.</summary>
+        private static void HipPlace(GameObject box, Vector3 head, Vector3 looks, int k, out Vector3 at, out Quaternion turn, out Transform on)
         {
+            if (box != null && box.activeInHierarchy) { on = box.transform; at = on.position; turn = on.rotation; return; }
             Vector3 flat = looks; flat.y = 0f;
             if (flat.sqrMagnitude < 0.01f) flat = Vector3.forward;
-            flat.Normalize();
-            Vector3 side = Vector3.Cross(Vector3.up, flat) * (k == 0 ? -1f : 1f);
-            on = null;
-            if (mine_ != null && other != null && mine_.activeInHierarchy && Hip(mine_.transform.position, head) && Hip(other.transform.position, head))
-            {
-                Vector3 across = mine_.transform.position - other.transform.position; across.y = 0f;
-                if (across.sqrMagnitude > 0.0004f) { side = across.normalized; flat = Vector3.Cross(side, Vector3.up) * (k == 0 ? -1f : 1f); }
-                at = mine_.transform.position + side * 0.1f; on = mine_.transform;
-            }
-            else at = head + Vector3.down * 0.72f + side * 0.3f - flat * 0.05f;
-            turn = Quaternion.LookRotation((flat + Vector3.down * 0.3f).normalized, Vector3.up);
-            at -= turn * Vector3.forward * 0.12f;                     // most of it is behind you
-            return true;
+            var body = Quaternion.LookRotation(flat.normalized);
+            on = null; at = head + body * new Vector3(k == 0 ? -0.24f : 0.3f, -0.8f, -0.3f); turn = body * BoxTurn;
         }
-        /// <summary>That is where a hip can be: under the head, and not far from it.</summary>
-        private static bool Hip(Vector3 p, Vector3 head) { float down = head.y - p.y; p.y = head.y; return down > 0.3f && down < 1.3f && (p - head).sqrMagnitude < 0.36f; }
+        /// <summary>Where a spear of a hip sits, as its box sees it: outside. The lowest goes last.</summary>
+        private static Vector3 Slot(int k, int i) => k == 1 ? slots[i] : new Vector3(-slots[i].x, slots[i].y, slots[i].z);
+        /// <summary>The holder of one hip and the spears that are left in it.</summary>
+        private static void HipShow(GameObject[] holder, GameObject[] spears, int k, bool wears_, int shown, Vector3 at, Quaternion turn, Transform on)
+        {
+            var shape = wears_ ? Shape(k == 1 ? 0 : 1) : null;
+            if (shape == null) Empty(ref holder[k]);
+            else
+            {
+                if (holder[k] == null) holder[k] = Metal(shape, "tholder");
+                if (holder[k] == null) shape = null;
+                else { if (on != null && holder[k].transform.parent != on) holder[k].transform.SetParent(on, true); holder[k].transform.SetPositionAndRotation(at, turn); }
+            }
+            for (int i = 0; i < Most; i++)
+            {
+                if (shape == null || i >= shown) { Empty(ref spears[k * Most + i]); continue; }
+                bool fresh = spears[k * Most + i] == null;
+                Show(ref spears[k * Most + i], "tspear", at + turn * Slot(k, i), turn * Lies * Quaternion.Euler(0f, 0f, k == 1 ? 90f : -90f), on, fresh ? racked : 0f);
+            }
+        }
         private static void Hips(PlayerManager pm, Transform eye, bool can)
         {
             for (int k = 0; k < 2; k++)
             {
-                int shown = can ? count[k] : 0;
-                HipPlace(k == 0 ? pm.leftHolder : pm.rightHolder, k == 0 ? pm.rightHolder : pm.leftHolder, eye.position, eye.forward, k, out var at, out var turn, out var on);
-                hipAt[k] = at; hipWay[k] = turn * Vector3.forward;
-                for (int i = 0; i < Most; i++)
-                    if (i < shown) Show(ref hips[k * Most + i], "tspear", at + turn * new Vector3(0f, 0.045f - 0.09f * i, 0f), turn, on); else Empty(ref hips[k * Most + i]);
+                HipPlace(k == 0 ? pm.leftHolder : pm.rightHolder, eye.position, eye.forward, k, out var at, out var turn, out var on);
+                Shape(0);
+                hipBase[k] = at; hipTurn[k] = turn; hipAt[k] = at + turn * Slot(k, 1);
+                HipShow(holders, hips, k, can, can ? count[k] : 0, at, turn, on);
             }
         }
-        /// <summary>At the spears of which hip a hand is: 0 the left one, -1 at none.</summary>
+        /// <summary>At the holder of which hip a hand is: 0 the left one, -1 at none. All along its spears, and in to the middle of the box.</summary>
         private static int AtHip(Vector3 hand)
         {
             int best = -1; float near = Reach;
             for (int k = 0; k < 2; k++)
             {
-                float along = Mathf.Clamp(Vector3.Dot(hand - hipAt[k], hipWay[k]), -0.55f, 0.6f), d = Vector3.Distance(hand, hipAt[k] + hipWay[k] * along);
-                if (d < near) { near = d; best = k; }
+                var q = Quaternion.Inverse(hipTurn[k]) * (hand - hipBase[k]);
+                if (k == 0) q.x = -q.x;
+                q.x -= Mathf.Clamp(q.x, 0f, slots[1].x); q.y -= Mathf.Clamp(q.y, slots[1].y - 0.52f * racked, slots[1].y + 0.464f * racked); q.z -= Mathf.Clamp(q.z, slots[0].z, slots[2].z);
+                if (q.magnitude < near) { near = q.magnitude; best = k; }
             }
             return best;
         }
+
+        // ---- the metal: art/holder.bin, clamp.bin and cradle.bin, made by quest/tools/holder.py ----
+
+        private static readonly string[] files = { "holder.bin", "holder.bin", "clamp.bin", "cradle.bin" };      // the holder of the right hip, the same in a mirror for the left one, what is bolted to a handle, what grips the spear
+        private static readonly Mesh[] shapes = new Mesh[4];
+        private static readonly bool[] shapeRead = new bool[4];
+        private static Material metal;
+        private static Pet metalPet;                      // only its colours
+        private static float racked = 0.8f;               // a spear in the holder is shown this much smaller
+        private static readonly Vector3[] slots = { new Vector3(0.139f, 0.03f, -0.087f), new Vector3(0.139f, 0.03f, -0.014f), new Vector3(0.139f, 0.03f, 0.059f) };      // where the three spears sit, as the right box sees it. The file says it again
+        /// <summary>One of the four shapes: the corners, where they look, and the number of the colour of each, as where it is on the strip of colours.</summary>
+        private static Mesh Shape(int which)
+        {
+            if (shapeRead[which]) return shapes[which];
+            shapeRead[which] = true;
+            try
+            {
+                using (var st = typeof(Spears).Assembly.GetManifestResourceStream(files[which]))
+                {
+                    if (st == null) { Safe.Log.LogWarning("A part of the thunder spears is missing from the mod: " + files[which]); return null; }
+                    using (var r = new System.IO.BinaryReader(st))
+                    {
+                        if (r.ReadInt32() != 0x31484744) return null;       // "DGH1"
+                        float small = r.ReadSingle();
+                        var at = new Vector3[Most];
+                        for (int i = 0; i < Most; i++) at[i] = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
+                        if (which < 2) { racked = small; at.CopyTo(slots, 0); }
+                        int cn = r.ReadInt32(), vn = r.ReadInt32(), tn = r.ReadInt32();
+                        var colours = new Pet { Id = "tholder", Name = "spear holder", Moves = "walk" };
+                        for (int i = 0; i < cn; i++) colours.Parts.Add(new Pet.Part { Shape = 'b', Group = 'b', Size = Vector3.one, Colour = r.ReadInt32() });
+                        metalPet = metalPet ?? colours;                     // the same four in every file
+                        Vector3[] v = new Vector3[vn], n = new Vector3[vn];
+                        var uv = new Vector2[vn];
+                        var t = new int[tn];
+                        for (int i = 0; i < vn; i++) v[i] = new Vector3(r.ReadInt16(), r.ReadInt16(), r.ReadInt16()) / 32767f;
+                        for (int i = 0; i < vn; i++) n[i] = new Vector3(r.ReadSByte(), r.ReadSByte(), r.ReadSByte()) / 127f;
+                        for (int i = 0; i < vn; i++) uv[i] = new Vector2((r.ReadByte() + 0.5f) / cn, 0.5f + 0.4f * (which < 2 ? n[i].z : n[i].y));      // lighter where it looks up
+                        for (int i = 0; i < tn; i++) t[i] = r.ReadUInt16();
+                        if (which == 1)
+                        {
+                            for (int i = 0; i < vn; i++) { v[i].x = -v[i].x; n[i].x = -n[i].x; }
+                            for (int i = 0; i + 2 < tn; i += 3) { int x = t[i]; t[i] = t[i + 1]; t[i + 1] = x; }
+                        }
+                        shapes[which] = new Mesh { name = "DoggoLeveling_spears" + which, hideFlags = HideFlags.HideAndDontSave, vertices = v, normals = n, uv = uv, triangles = t };
+                        shapes[which].RecalculateBounds();
+                    }
+                }
+            }
+            catch (Exception e) { Safe.WarnOnce("spears5", "spears: " + e); shapes[which] = null; }
+            return shapes[which];
+        }
+        private static GameObject Metal(Mesh shape, string name)
+        {
+            if (shape == null || metalPet == null) return null;
+            if (metal == null) metal = Pets.Paint(metalPet);
+            if (metal == null) return null;
+            var g = new GameObject("DoggoLeveling_" + name);
+            g.AddComponent<MeshFilter>().sharedMesh = shape;
+            var look = g.AddComponent<MeshRenderer>();
+            look.sharedMaterial = metal;
+            Detail.Dress(look);
+            return g;
+        }
+        private static void Hang(ref GameObject g, int which, string name, Vector3 at, Quaternion turn, Transform on)
+        {
+            if (g == null) g = Metal(Shape(which), name);
+            if (g == null) return;
+            if (on != null && g.transform.parent != on) g.transform.SetParent(on, true);
+            g.transform.SetPositionAndRotation(at, turn);
+        }
+
         /// <summary>A hand at a hip: it takes a spear from there, or hangs the one it has back.</summary>
         private static void Take(int k, int hip)
         {
@@ -273,27 +364,29 @@ namespace DoggoLeveling
         internal static void Refill() { RefillSide(0); RefillSide(1); }
 
         /// <summary>How far under the grip the frame hangs: at the lowest point of the handle that one sees. The frame begins 2.6 cm under the middle of the grip by itself.</summary>
+        private const int Fine = 13;
+        private const float Usual = 0.0534f;             // of the game's own handle: when it cannot be measured
         private static float Shift(int k)
         {
             if (shift[k] >= 0f) return shift[k];
             var pm = PlayerManager.instance;
             var handle = pm == null ? null : k == 0 ? pm.leftSwordHandle : pm.rightSwordHandle;
             var hand = pm == null ? null : k == 0 ? pm.leftHandAnchor : pm.rightHandAnchor;
-            if (handle == null || hand == null) return 0.03f;
+            if (handle == null || hand == null) return Usual;
             float low = 0f; bool any = false;
             var turn = hand.rotation * Wear.Grip; var grip = hand.position + hand.rotation * Wear.GripAt;
             foreach (var mf in handle.GetComponentsInChildren<MeshFilter>())
             {
                 if (mf.sharedMesh == null || mf.GetComponent<MeshRenderer>() == null || !mf.GetComponent<MeshRenderer>().enabled || mf.name.StartsWith("DoggoLeveling", StringComparison.Ordinal)) continue;
                 var b = mf.sharedMesh.bounds;
-                for (int i = 0; i < 8; i++)
+                for (int i = 0; i < Fine * Fine * Fine; i++)      // all through its box, not only the corners: those are at its two ends, further from the grip than what counts
                 {
-                    var p = mf.transform.TransformPoint(b.center + Vector3.Scale(b.extents, new Vector3((i & 1) == 0 ? -1f : 1f, (i & 2) == 0 ? -1f : 1f, (i & 4) == 0 ? -1f : 1f)));
+                    var p = mf.transform.TransformPoint(b.center + Vector3.Scale(b.extents, new Vector3(i % Fine, i / Fine % Fine, i / (Fine * Fine)) * (2f / (Fine - 1)) - Vector3.one));
                     var q = Quaternion.Inverse(turn) * (p - grip);
                     if (Mathf.Abs(q.z) < 0.12f && Mathf.Abs(q.x) < 0.08f) { low = any ? Mathf.Min(low, q.y) : q.y; any = true; }      // only what is around the grip, not the blade's end
                 }
             }
-            return shift[k] = any ? Mathf.Clamp(-low - 0.026f, 0f, 0.12f) : 0.03f;
+            return shift[k] = any ? Mathf.Clamp(-low - 0.026f, 0f, 0.12f) : Usual;
         }
 
         private static readonly FieldInfo fHook = Safe.Field(typeof(global::GrapplingHook), "leftReticle");
@@ -308,21 +401,24 @@ namespace DoggoLeveling
         }
 
         /// <summary>on: what it is a part of from then on, so that it moves with it in the same moment, however fast that is.</summary>
-        private static void Show(ref GameObject g, string model, Vector3 at, Quaternion turn, Transform on = null)
+        private static void Show(ref GameObject g, string model, Vector3 at, Quaternion turn, Transform on = null, float size = 0f)
         {
             if (g == null) { g = Bits.Thing(model); if (g != null) g.name = "DoggoLeveling_" + model; }
             if (g == null) return;
+            if (size > 0f) g.transform.localScale = Vector3.one * size;
             if (on != null && g.transform.parent != on) g.transform.SetParent(on, true);
             g.transform.SetPositionAndRotation(at, turn);
         }
         private static void Empty(ref GameObject g) { if (g != null) Object.Destroy(g); g = null; }
-        private static void Empty(Rack r) { Empty(ref r.Frame); Empty(ref r.Full); }
+        private static void Empty(Rack r) { Empty(ref r.Clamp); Empty(ref r.Frame); Empty(ref r.Full); }
         private static Vector3 Seat(Vector3 hand, Quaternion turn) => hand + turn * new Vector3(0f, -Under, 0f);      // its middle is right under the middle of the grip
-        private static Vector3 Drum(Vector3 hand, Quaternion turn) => hand + turn * new Vector3(0f, -0.105f, -0.19f);
-        private static void Rack_(Rack r, bool here, bool loaded, Vector3 hand, Quaternion turn, Transform on)
+        private static Quaternion Looks(Quaternion turn) => turn * Quaternion.Inverse(Wear.Grip);      // the blade looks up from the hand, the spear looks where the hand does
+        private static Vector3 Drum(Vector3 hand, Quaternion turn) => Seat(hand, turn) + Looks(turn) * new Vector3(0f, 0.079f, -0.3f);      // the reel on the cradle (REEL in holder.py)
+        /// <summary>points: where the spear looks. The cradle that grips it turns with it, in the swivel of the clamp on the handle.</summary>
+        private static void Rack_(Rack r, bool here, bool loaded, Vector3 hand, Quaternion turn, Quaternion points, Transform on)
         {
-            if (here) Show(ref r.Frame, "track", hand, turn, on); else Empty(ref r.Frame);
-            if (here && loaded) Show(ref r.Full, "tspear", Seat(hand, turn), turn, on); else Empty(ref r.Full);
+            if (here) { Hang(ref r.Clamp, 2, "tclamp", hand, turn, on); Hang(ref r.Frame, 3, "track", Seat(hand, turn), points, on); } else { Empty(ref r.Clamp); Empty(ref r.Frame); }
+            if (here && loaded) Show(ref r.Full, "tspear", Seat(hand, turn), points, on); else Empty(ref r.Full);
         }
 
         /// <summary>Which way it has to fly from its frame to come to where the reticle of this hand is: the reticle lies on a straight line out of the hand, on the first thing there.</summary>
@@ -635,7 +731,7 @@ namespace DoggoLeveling
         private static readonly FieldInfo fHandL = Safe.Field(typeof(NetworkCosmetics), "leftHandle"), fHandR = Safe.Field(typeof(NetworkCosmetics), "rightHandle");
         /// <summary>What moves with the handle of another player: the object his handle is in.</summary>
         private static Transform Holds(Other o, int k) { var h = o.Look != null ? Safe.Get<MeshRenderer>(o.Look, k == 1 ? fHandR : fHandL) : null; return h == null ? null : h.transform.parent != null ? h.transform.parent : h.transform; }
-        private static bool Handle(Other o, int k, out Vector3 at, out Quaternion turn) { bool ok = Wear.Hand(o.Look, k == 1, out at, out turn); at += turn * Wear.GripAt; turn *= Wear.Grip; return ok; }
+        private static bool Handle(Other o, int k, out Vector3 at, out Quaternion turn) { bool ok = Wear.Hand(o.Look, k == 1, out at, out turn); at += turn * Wear.GripAt; turn *= Wear.Grip; at += turn * Vector3.down * (shift[k] >= 0f ? shift[k] : Usual); return ok; }      // his handle is taken to be like mine
 
         // The owner's machine says where it ends.
         private static void Theirs(float dt)
@@ -649,12 +745,16 @@ namespace DoggoLeveling
                     bool each = (o.Count & 256) != 0, away = flying.ContainsKey(Key(kv.Key, k));      // each: from 1.99.1 on every hand is told by itself
                     bool full_ = each ? (o.Count >> (4 + k) & 1) != 0 : !away && (o.Count >> (k * 2) & 3) > 0;
                     bool here = (each ? full_ || away || (o.Count >> (6 + k) & 1) != 0 : o.Wears) && Handle(o, k, out at, out turn);
-                    if (here) Rack_(o.Racks[k], true, full_, at, turn, Holds(o, k)); else Empty(o.Racks[k]);
+                    if (here) Rack_(o.Racks[k], true, full_, at, turn, Looks(turn), Holds(o, k)); else Empty(o.Racks[k]);
                     int shown = Mathf.Min(Most, o.Count >> (k * 2) & 3) - (!each && here && full_ ? 1 : 0);
-                    bool hip = o.Body != null && Link.Head(o.Body, out head);
-                    if (hip) HipPlace(k == 0 ? o.Body.leftHolder : o.Body.rightHolder, k == 0 ? o.Body.rightHolder : o.Body.leftHolder, head, o.Body.transform.forward, k, out at, out turn, out _);
-                    for (int i = 0; i < Most; i++)
-                        if (hip && i < shown) Show(ref o.Hips[k * Most + i], "tspear", at + turn * new Vector3(0f, 0.045f - 0.09f * i, 0f), turn); else Empty(ref o.Hips[k * Most + i]);
+                    bool hip = o.Body != null && o.Has;
+                    Transform box = null;
+                    if (hip)
+                    {
+                        if (!Link.HeadPose(o.Body, out head, out _)) head = o.Body.transform.position;       // only for someone without the boxes: his head as the game shows it, not his name
+                        HipPlace(k == 0 ? o.Body.leftHolder : o.Body.rightHolder, head, o.Body.transform.forward, k, out at, out turn, out box);
+                    }
+                    HipShow(o.Holders, o.Hips, k, hip, hip ? shown : 0, at, turn, box);
                 }
             if (flying.Count == 0) return;
             gone.Clear();
@@ -687,13 +787,12 @@ namespace DoggoLeveling
                     if (!others.TryGetValue(who.ActorNumber, out var o)) others[who.ActorNumber] = o = new Other();
                     if (o.Look != nc) o.Look = nc;
                     o.Wears = on == 1; o.Count = counts ? (int)who.CustomProperties["dgSpearN"] : 5;       // an older version: one on each handle, none at the hips
+                    o.Has = counts && o.Count != 0;                                                    // 0: he has switched them off
                     if (o.Body == null) foreach (var na in Games.People()) if (na != null && na.photonView != null && na.photonView.OwnerActorNr == who.ActorNumber) o.Body = na;
                 }
             foreach (var a in gone)
             {
-                var o = others[a];
-                foreach (var r in o.Racks) Empty(r);
-                for (int i = 0; i < o.Hips.Length; i++) Empty(ref o.Hips[i]);
+                Gone(others[a]);
                 others.Remove(a);
             }
         }

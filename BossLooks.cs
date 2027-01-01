@@ -84,7 +84,7 @@ namespace DoggoLeveling
                     {
                         p.V[k] = V3(); p.N[k] = V3(); p.U[k] = new Vector2(r.ReadSingle(), r.ReadSingle()); p.T[k] = new Vector4(r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
                         var w = new BoneWeight { boneIndex0 = r.ReadByte(), boneIndex1 = r.ReadByte(), boneIndex2 = r.ReadByte(), boneIndex3 = r.ReadByte() };
-                        w.weight0 = r.ReadByte() / 255f; w.weight1 = r.ReadByte() / 255f; w.weight2 = r.ReadByte() / 255f; w.weight3 = r.ReadByte() / 255f;
+                        w.weight0 = r.ReadByte() / 255f; w.weight1 = r.ReadByte() / 255f; w.weight2 = r.ReadByte() / 255f; w.weight3 = r.ReadByte() / 255f; Weights.Sort(ref w);
                         p.W[k] = w;
                     }
                     p.Tris = new int[subs][];
@@ -289,6 +289,16 @@ namespace DoggoLeveling
             }
             foreach (var r in Lists.Of<SkinnedMeshRenderer>(1.5f))
                 if (r != null && !Better(r)) { next = Time.unscaledTime + 0.05f; break; }          // the next picture in the next moment
+        }
+    }
+    /// <summary>Unity takes the first of a corner's four bones when it counts fewer than four (the game's quality setting decides), so the strongest have to come first. Without this a part that hangs on a bone added later, like the Attack Titan's jaw, is not there.</summary>
+    internal static class Weights
+    {
+        internal static void Sort(ref BoneWeight w)
+        {
+            var b = new[] { w.boneIndex0, w.boneIndex1, w.boneIndex2, w.boneIndex3 }; var x = new[] { w.weight0, w.weight1, w.weight2, w.weight3 };
+            for (int a = 1; a < 4; a++) for (int k = a; k > 0 && x[k] > x[k - 1]; k--) { float t = x[k]; x[k] = x[k - 1]; x[k - 1] = t; int i = b[k]; b[k] = b[k - 1]; b[k - 1] = i; }
+            w.boneIndex0 = b[0]; w.boneIndex1 = b[1]; w.boneIndex2 = b[2]; w.boneIndex3 = b[3]; w.weight0 = x[0]; w.weight1 = x[1]; w.weight2 = x[2]; w.weight3 = x[3];
         }
     }
 }

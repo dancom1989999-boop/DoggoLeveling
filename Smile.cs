@@ -158,7 +158,7 @@ namespace DoggoLeveling
                     var t = new Vector3(r.ReadSByte(), r.ReadSByte(), r.ReadSByte()).normalized; ta[i] = new Vector4(t.x, t.y, t.z, r.ReadSByte() < 0 ? -1f : 1f);
                     u[i] = new Vector2(r.ReadUInt16() / 65535f, r.ReadUInt16() / 65535f);
                     var x = new BoneWeight { boneIndex0 = r.ReadByte(), boneIndex1 = r.ReadByte(), boneIndex2 = r.ReadByte(), boneIndex3 = r.ReadByte() };
-                    x.weight0 = r.ReadByte() / 255f; x.weight1 = r.ReadByte() / 255f; x.weight2 = r.ReadByte() / 255f; x.weight3 = r.ReadByte() / 255f;
+                    x.weight0 = r.ReadByte() / 255f; x.weight1 = r.ReadByte() / 255f; x.weight2 = r.ReadByte() / 255f; x.weight3 = r.ReadByte() / 255f; Weights.Sort(ref x);
                     w[i] = x;
                 }
                 // it stays readable: from this body the game makes the shapes that hooks and feet land on

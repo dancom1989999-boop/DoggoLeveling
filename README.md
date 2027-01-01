@@ -6,7 +6,7 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 > spears never count. Switch perks off in the Shop if you want your kills to count. See *Leaderboards* below.
 
 ## Download
-**[Download DoggoLeveling-1.99.1.zip](../../raw/main/DoggoLeveling-1.99.1.zip)** (version 1.99.1, test version)
+**[Download DoggoLeveling-1.99.2.zip](../../raw/main/DoggoLeveling-1.99.2.zip)** (version 1.99.2, test version)
 
 ## Install
 1. Install BepInEx 5 (x64) and start the game once.
@@ -19,9 +19,9 @@ From 1.98.0 the mod is five mods that come together. Only `DoggoLeveling.dll` is
 
 | File | What it is | Download by hand |
 |---|---|---|
-| `DoggoLeveling.dll` | The mod itself: levels, XP, coins, perks, awards, pets, shop, the menu, the gym, the Frost Titan and the Smiling Titan. Always needed. | [DoggoLeveling-1.99.1.zip](../../raw/main/DoggoLeveling-1.99.1.zip), 43 MB |
+| `DoggoLeveling.dll` | The mod itself: levels, XP, coins, perks, awards, pets, shop, the menu, the gym, the Frost Titan and the Smiling Titan. Always needed. | [DoggoLeveling-1.99.2.zip](../../raw/main/DoggoLeveling-1.99.2.zip), 43 MB |
 | `DoggoMaps.dll` | *Doggo Maps*: the better maps. | [DoggoMaps-1.86.2.zip](../../raw/main/DoggoMaps-1.86.2.zip), 70 MB |
-| `DoggoBosses.dll` | *Doggo Bosses*: the seven bosses that come with a flare: the Beast, Attack, Jaw and Colossal Titan, the Rod Reiss Titan, and the Ymir and Eren Founding Titans. | [DoggoBosses-1.99.1.zip](../../raw/main/DoggoBosses-1.99.1.zip), 40 MB |
+| `DoggoBosses.dll` | *Doggo Bosses*: the seven bosses that come with a flare: the Beast, Attack, Jaw and Colossal Titan, the Rod Reiss Titan, and the Ymir and Eren Founding Titans. | [DoggoBosses-1.99.2.zip](../../raw/main/DoggoBosses-1.99.2.zip), 40 MB |
 | `DoggoGames.dll` | *Doggo Games*: the games of the host: paintball, capture the flag, dodgeball, the races and the rest. | [DoggoGames-1.98.0.zip](../../raw/main/DoggoGames-1.98.0.zip), under 1 MB |
 | `DoggoDungeon.dll` | *Doggo Dungeon*: the dungeon and its weapons, the ten monster bosses, the Mountain Titan and Captain Rusk. | [DoggoDungeon-1.98.0.zip](../../raw/main/DoggoDungeon-1.98.0.zip), under 1 MB |
 
@@ -29,6 +29,15 @@ From 1.98.0 the mod is five mods that come together. Only `DoggoLeveling.dll` is
 * **Without a part** the menu says "This needs Doggo Bosses" (or the name of the other part) where it is missing, and where you get it.
 * **What needs what:** every part needs DoggoLeveling. The games *Dungeon*, *Zombies* and *Protect the castle* of Doggo Games need Doggo Dungeon too. The dungeon is started like a game, so Doggo Dungeon needs Doggo Games.
 * **To remove a part,** delete its folder (`DoggoBosses-...` and so on) in `BepInEx/plugins`. In the update window, untick it, so the mod does not offer it alone again.
+
+## New in 1.99.2
+**Thunder spears**
+* **A holder for blades and spears:** while you have the spears, each blade box wears a holder with three spears strapped to its outer side. Reach for the side of your gear: the top one goes first.
+* **A real mount on the handle:** a clamp on the foot of the handle and a cradle that grips the spear and turns with it to your crosshair. Handle skins and colours stay free.
+* Another player's spears hang at his hips now, not at his shoulders, and the one on his handle points where his hand does.
+
+**Bosses**
+* **The Attack Titan has his jaw again.** Other bosses move more exactly at their joints too.
 
 ## New in 1.99.1
 **Thunder spears**
