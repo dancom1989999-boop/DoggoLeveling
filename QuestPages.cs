@@ -11,7 +11,7 @@ namespace DoggoLeveling
     {
         private struct Page { internal string Name; internal Action Fill; }
         private struct Group { internal string Name; internal int Pic, First; }
-        private const int HomeAt = 0, PlayAt = 1, JoinAt = 2, BossAt = 7, MapsAt = 11, ForestAt = 12, TrainingAt = 13, UtgardAt = 14, TownAt = 15, CavernAt = 16, ShopAt = 17, CapesAt = 23, MeAt = 29, SettingsAt = 33, UpdatesAt = 34, ChatAt = 35, TutorialAt = 37;
+        private const int HomeAt = 0, PlayAt = 1, JoinAt = 2, BossAt = 7, MapsAt = 11, ForestAt = 12, TrainingAt = 13, UtgardAt = 14, TownAt = 15, CavernAt = 16, ShopAt = 17, CapesAt = 23, MeAt = 29, FriendsAt = 32, AddAt = 33, ClanAt = 34, ClansAt = 35, SettingsAt = 37, UpdatesAt = 38, ChatAt = 39, TutorialAt = 41;
         private static Page Pg(string name, Action fill) => new Page { Name = name, Fill = fill };
         // Left and right walk through all of them. The numbers above are places in this list.
         private static readonly Page[] pages =
@@ -21,14 +21,15 @@ namespace DoggoLeveling
             Pg("All maps", MapsPage), Pg("Titan Forest", ForestPage), Pg("Training", TrainingPage), Pg("Utgard", UtgardPage), Pg("Shiganshina", TownPage), Pg("Crystal Caverns", CavernPage),
             Pg("Weapons", WeaponPage), Pg("Fight perks", () => PerkPage(true)), Pg("Reward perks", () => PerkPage(false)), Pg("Pets", PetPage), Pg("Blades", () => WearPage(false)), Pg("Cloak shapes", CloakPage), Pg("Cloak designs", () => WearPage(true)),
             Pg("Handles", () => SkinPage(false)), Pg("Grips", () => SkinPage(true)), Pg("Style", StylePage), Pg("Paint guns", GunPage), Pg("Dungeon gear", GearPage),
-            Pg("Quests and skills", QuestPage), Pg("Awards", AwardPage), Pg("Stats", StatPage), Pg("Clan and gifts", FriendPage),
+            Pg("Quests and skills", QuestPage), Pg("Awards", AwardPage), Pg("Stats", StatPage),
+            Pg("Friends", FriendsPage), Pg("Add a friend", AddPage), Pg("My clan", ClanPage), Pg("All clans", ClansPage), Pg("Give coins", GiftPage),
             Pg("Settings", SettingsPage), Pg("Updates", UpdatesPage), Pg("Chat", ChatPage), Pg("Quick messages", QuickPage),
             Pg("Tutorial", TutorialPage), Pg("Beat the bosses", BossHowPage), Pg("Play the games", GameHowPage)
         };
         private static Group Gr(string name, int pic, int first) => new Group { Name = name, Pic = pic, First = first };
         private static readonly Group[] groups =
         {
-            Gr("Home", P.I_HOME, HomeAt), Gr("Play", P.I_PLAY, PlayAt), Gr("Bosses", P.I_BOSS, BossAt), Gr("Maps", P.I_MAPS, MapsAt), Gr("Shop", P.I_SHOP, ShopAt), Gr("Me", P.I_ME, MeAt), Gr("Settings", P.I_SETTINGS, SettingsAt), Gr("Chat", P.I_CHAT, ChatAt), Gr("Tutorial", P.I_BOOK, TutorialAt)
+            Gr("Home", P.I_HOME, HomeAt), Gr("Play", P.I_PLAY, PlayAt), Gr("Bosses", P.I_BOSS, BossAt), Gr("Maps", P.I_MAPS, MapsAt), Gr("Shop", P.I_SHOP, ShopAt), Gr("Me", P.I_ME, MeAt), Gr("Friends", P.I_PEOPLE, FriendsAt), Gr("Settings", P.I_SETTINGS, SettingsAt), Gr("Chat", P.I_CHAT, ChatAt), Gr("Tutorial", P.I_BOOK, TutorialAt)
         };
 
         private static bool Decide => !PhotonNetwork.InRoom || PhotonNetwork.IsMasterClient;
@@ -754,28 +755,6 @@ namespace DoggoLeveling
             About(P.CHEST, "Where coins come from", "Coins and XP come together, the same number of both.\n\n"
                 + $"- Titan {Worth.Titan}, crawler {Worth.Crawler}, abnormal {Worth.Abnormal}\n- Hard cut {Worth.Hard} more, and 1 more for each kill in a row, up to {Worth.Row}\n- Boss {N(Worth.GameBoss)} to {N(Worth.BigBoss)}, twice that on hard\n"
                 + $"- Game {Worth.Minute} a minute, {Worth.Minute * 2} if you win\n- Dungeon {Worth.Room(1)} to {Worth.Room(30)} a room\n- Waves {Worth.Wave(1)} to {Worth.Wave(20)}\n- Challenge 250 to 650\n- Quest {Worth.Quest}, of the week {N(Worth.Weekly)}\n- Award 100 to 20,000\n- New level: ten times its number");
-        }
-        private static void FriendPage()
-        {
-            bool clan = Extra.Clan.Length > 0;
-            int people = 0, sum = clan ? Extra.ClanKills(out people) : 0;
-            Title("My clan");
-            Tiles(4, 96f);
-            for (int i = 0; i < 4; i++) { int k = i; To(Extra.Letters[Extra.Letter(i)], () => Extra.Letter(k, (Extra.Letter(k) + 1) % 27)).AsKey().Called("Letter " + (i + 1)).Tells("Choose 2 to 4 letters. Everyone with the same letters is in one clan.").Doing("Press for the next letter"); }
-            Tiles(1);
-            if (clan)
-            {
-                Fact("Titans killed together this week", N(sum)).Filled(sum / (float)Extra.ClanGoals[2]);
-                for (int i = 0; i < 3; i++) Fact(N(Extra.ClanGoals[i]) + " titans", Extra.ClanGot(i) ? In(Green, N(Extra.ClanCoins[i]) + " coins") : N(Extra.ClanCoins[i]) + " coins");
-                To("Leave the clan", Extra.LeaveClan).Face(P.I_LEAVE).Painted(Red_).Asks("Press again to leave it");
-            }
-            Title("Give coins");
-            Tiles(2, 74f);
-            To("To", Extra.NextFriend).Face(P.I_ME).Shows(Extra.FriendName()).Doing("Press for the next player");
-            To("How much", () => Extra.GiftCoins = (Extra.GiftCoins + 1) % Extra.GiftNames.Length).Face(P.COIN).Shows(Extra.GiftNames[Mathf.Clamp(Extra.GiftCoins, 0, Extra.GiftNames.Length - 1)]).Doing("Press for more");
-            Tiles(1);
-            To("Give them", Extra.Gift).Face(P.I_GIFT).Loud().Asks("Press again to give them");
-            About(P.I_PEOPLE, "Clan and gifts", (clan ? people <= 1 ? "You are the only one of your clan so far.\n\n" : "You hear how much the others did when you are in the same server.\n\n" : "") + "Choose 2 to 4 letters. Everyone with the same letters is one clan, and what you kill in a week counts together.");
         }
 
         // ---- Settings ----

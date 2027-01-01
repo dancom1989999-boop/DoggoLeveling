@@ -1302,9 +1302,10 @@ namespace DoggoLeveling
         private static void ClanPage(PageBuilder p)
         {
             p.Header("Your clan")
-                .Text("Pick 2 to 4 letters. Everyone with the same letters is one clan, and the letters show above your head.");
-            for (int i = 0; i < 4; i++) { int k = i; p.Choice("Letter " + (k + 1), Extra.Letters, () => Extra.Letter(k), c => Extra.Letter(k, c)).Inputs(ChoiceInput.Cycle | ChoiceInput.Dropdown).Id("ClanLetter" + k); }
-            p.Trigger("Leave the clan", () => Extra.LeaveClan(), "Leave").When(() => Extra.Clan.Length > 0)
+                .Text(() => Extra.Clan.Length > 0 ? "You are in the clan [" + Extra.Clan + "]." : "You are in no clan.").Id("ClanNow")
+                .Text("Friends and clans have their own pages in the menu of this mod: make a clan, join one, and see where your friends are.")
+                .Trigger("Open friends", () => { ModMenu.Close(); QuestMenu.GoFriends(false); }, "Open")
+                .Trigger("Open my clan", () => { ModMenu.Close(); QuestMenu.GoFriends(true); }, "Open")
                 .Header("Goals for this week").When(() => Extra.Clan.Length > 0)
                 .Text(() => { int kills = Extra.ClanKills(out int people); return $"[{Extra.Clan}] killed {kills:N0} titans this week, {people} {(people == 1 ? "player" : "players")} that you met."; }).Id("ClanKills").When(() => Extra.Clan.Length > 0);
             for (int i = 0; i < 3; i++)
@@ -1312,8 +1313,7 @@ namespace DoggoLeveling
                 int k = i;
                 p.Status($"{Extra.ClanGoals[k]:N0} titans together", () => Extra.ClanGot(k) ? Paint($"+{Extra.ClanCoins[k]:N0}", Green) : Paint($"{Extra.ClanCoins[k]:N0} coins", Gold)).Id("ClanGoal" + k).When(() => Extra.Clan.Length > 0);
             }
-            p.Text(Small("There is no server for this mod: you hear how much the others did when you are in the same server with them."))
-                .Header("Give coins")
+            p.Header("Give coins")
                 .Trigger("To", () => Extra.NextFriend(), "Next player").Flags(EntryFlags.InRoomOnly)
                 .Status("Player", () => Extra.FriendName()).Id("GiftTo")
                 .Choice("How much", Extra.GiftNames, () => Extra.GiftCoins, i => Extra.GiftCoins = i).Id("GiftCoins")

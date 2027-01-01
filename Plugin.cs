@@ -67,6 +67,7 @@ namespace DoggoLeveling
             Try("titans for games", () => Spawner.Init(h));
             Try("playing with others", () => { Link.Init(h); linked = true; });
             Try("the Quest menu", QuestMenu.Init);
+            Try("friends and clans", () => Online.Init(this));
             Try("menu", OwnMenu.Build);
             UnityEngine.SceneManagement.SceneManager.sceneLoaded += (s, m) => 
             {
@@ -199,6 +200,7 @@ namespace DoggoLeveling
             try { Bits.Tick(); } catch (Exception e) { Safe.WarnOnce("bits", "dust and splinters: " + e); }
             try { Beasts.Tick(); } catch (Exception e) { Safe.WarnOnce("beasts", "bosses: " + e); }
             try { QuestMenu.Tick(); } catch (Exception e) { Safe.WarnOnce("questmenu", "the Quest menu: " + e); }
+            try { Online.Tick(); } catch (Exception e) { Safe.WarnOnce("friends", "friends and clans: " + e); }
             try { Updater.Show(); } catch (Exception e) { Safe.WarnOnce("updates", "updates: " + e); }
             try { Flares.Tick(); } catch (Exception e) { Safe.WarnOnce("flares", "flares: " + e); }
             try { Kit.Tick(); } catch (Exception e) { Safe.WarnOnce("kit", "a boss on his way: " + e); }

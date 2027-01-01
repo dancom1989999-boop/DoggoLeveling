@@ -338,6 +338,14 @@ namespace DoggoLeveling
 
         internal static int Letter(int i) => Mathf.Clamp(Progress.Get("clan_l" + i), 0, 26);
         internal static void Letter(int i, int c) { Progress.Put("clan_l" + i, Mathf.Clamp(c, 0, 26)); Progress.Put("clan_n", 0); }
+        internal static int ThisWeek => Week;
+        internal static int MyWeek { get { ClanFresh(); return Progress.Get("clan_mine"); } }
+        /// <summary>What the database says about my clan: the letters above my head follow it.</summary>
+        internal static void InClan(string tag)
+        {
+            if (tag == Clan) return;
+            for (int i = 0; i < 4; i++) Letter(i, i < tag.Length ? tag[i] - 'A' + 1 : 0);
+        }
         internal static void LeaveClan() { for (int i = 0; i < 4; i++) Letter(i, 0); Plugin.Say("You left the clan"); }
 
         /// <summary>"ABCD:week:kills", what others say about themselves.</summary>
@@ -380,6 +388,13 @@ namespace DoggoLeveling
         internal static int ClanKills(out int people)
         {
             ClanFresh();
+            if (Online.On && Online.Mine != null)
+            {
+                int all = Progress.Get("clan_mine");
+                foreach (var p in Online.Mine.In) if (p.Uid != Online.Uid && p.Week == Week) all += p.WeekKills;
+                people = Online.Mine.In.Count;
+                return all;
+            }
             int n = Mathf.Clamp(Progress.Get("clan_n"), 0, 30), sum = Progress.Get("clan_mine");
             for (int i = 0; i < n; i++) sum += Progress.Get("clan_k" + i);
             people = n + 1;

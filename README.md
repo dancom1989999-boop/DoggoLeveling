@@ -6,7 +6,7 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 > spears never count. Switch perks off in the Shop if you want your kills to count. See *Leaderboards* below.
 
 ## Download
-**[Download DoggoLeveling-2.0.2.zip](../../raw/main/DoggoLeveling-2.0.2.zip)** (version 2.0.2, test version)
+**[Download DoggoLeveling-2.1.0.zip](../../raw/main/DoggoLeveling-2.1.0.zip)** (version 2.1.0, test version)
 
 ## Install
 1. Install BepInEx 5 (x64) and start the game once.
@@ -19,7 +19,7 @@ From 1.98.0 the mod is five mods that come together. Only `DoggoLeveling.dll` is
 
 | File | What it is | Download by hand |
 |---|---|---|
-| `DoggoLeveling.dll` | The mod itself: levels, XP, coins, perks, awards, pets, shop, the menu, the gym, the Frost Titan and the Smiling Titan. Always needed. | [DoggoLeveling-2.0.2.zip](../../raw/main/DoggoLeveling-2.0.2.zip), 43 MB |
+| `DoggoLeveling.dll` | The mod itself: levels, XP, coins, perks, awards, pets, shop, the menu, the gym, the Frost Titan and the Smiling Titan. Always needed. | [DoggoLeveling-2.1.0.zip](../../raw/main/DoggoLeveling-2.1.0.zip), 43 MB |
 | `DoggoMaps.dll` | *Doggo Maps*: the better maps. | [DoggoMaps-1.87.0.zip](../../raw/main/DoggoMaps-1.87.0.zip), 77 MB |
 | `DoggoBosses.dll` | *Doggo Bosses*: the seven bosses that come with a flare: the Beast, Attack, Jaw and Colossal Titan, the Rod Reiss Titan, and the Ymir and Eren Founding Titans. | [DoggoBosses-2.0.2.zip](../../raw/main/DoggoBosses-2.0.2.zip), 40 MB |
 | `DoggoGames.dll` | *Doggo Games*: the games of the host: paintball, capture the flag, dodgeball, the races and the rest. | [DoggoGames-2.0.1.zip](../../raw/main/DoggoGames-2.0.1.zip), under 1 MB |
@@ -29,6 +29,21 @@ From 1.98.0 the mod is five mods that come together. Only `DoggoLeveling.dll` is
 * **Without a part** the menu says "This needs Doggo Bosses" (or the name of the other part) where it is missing, and where you get it.
 * **What needs what:** every part needs DoggoLeveling. The games *Dungeon*, *Zombies* and *Protect the castle* of Doggo Games need Doggo Dungeon too. The dungeon is started like a game, so Doggo Dungeon needs Doggo Games.
 * **To remove a part,** delete its folder (`DoggoBosses-...` and so on) in `BepInEx/plugins`. In the update window, untick it, so the mod does not offer it alone again.
+
+## New in 2.1.0
+**Friends** (new group in the menu, beside Me and Shop)
+* Add friends with a code, or with one press when they are in your server.
+* See who is online, their level, kills and awards, and in which server and on which map they are. Only friends see where you are, and you can switch that off.
+
+**Clans, new**
+* Every clan name exists only once. Make one, or ask to join one: its leader lets you in.
+* See who is in a clan, who is online, and what all of you killed, this week and in all. All clans are in a list.
+* What your clan kills in a week now counts together in different servers too.
+* If you wore clan letters before: switch this on and make your clan, before somebody else takes the name.
+
+**What is sent:** nothing, until you switch it on. Then: your name in the game, level, kills, awards, clan, when you were last online, and for your friends your server and map. The maker of this mod can see the name, level, kills, awards and if you are online. It is kept in a Firebase database of Google. You can delete all of it on the page Friends.
+
+For PC now. The Quest version gets it later.
 
 ## New in 2.0.2
 * **Colossal Titan:** when he wipes his hand over his nape, thunder spears that are stuck there are gone, without an explosion. Pull back before he does it.

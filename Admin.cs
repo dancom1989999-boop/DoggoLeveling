@@ -16,6 +16,11 @@ namespace DoggoLeveling
 {
     public static class Admin
     {
+        /// <summary>For Doggo Control: everyone who has switched on friends and clans. The database only tells it to the maker of the mod.</summary>
+        internal static string[] AllPlayers() => Online.Everyone.ConvertAll(p => p.Name.Replace('|', ' ') + "|" + p.Level + "|" + p.Kills + "|" + p.Awards + "|" + (p.On ? 1 : 0) + "|" + (long)((Online.Now() - p.Seen) / 60000.0)).ToArray();
+        internal static string AllPlayersState() => !Online.On ? "off" : Online.EveryoneRefused ? "refused" : "";
+        internal static string LoadAllPlayers() { if (Online.On) Online.LoadEveryone(null); return AllPlayersState(); }
+
         private static int asking = -1, admin = -1;
         private static string askName, adminName, room, fresh;
         private static int freshFor = -1;
