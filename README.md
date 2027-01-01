@@ -6,7 +6,7 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 > spears never count. Switch perks off in the Shop if you want your kills to count. See *Leaderboards* below.
 
 ## Download
-**[Download DoggoLeveling-2.0.0.zip](../../raw/main/DoggoLeveling-2.0.0.zip)** (version 2.0.0, test version)
+**[Download DoggoLeveling-2.0.1.zip](../../raw/main/DoggoLeveling-2.0.1.zip)** (version 2.0.1, test version)
 
 ## Install
 1. Install BepInEx 5 (x64) and start the game once.
@@ -19,16 +19,29 @@ From 1.98.0 the mod is five mods that come together. Only `DoggoLeveling.dll` is
 
 | File | What it is | Download by hand |
 |---|---|---|
-| `DoggoLeveling.dll` | The mod itself: levels, XP, coins, perks, awards, pets, shop, the menu, the gym, the Frost Titan and the Smiling Titan. Always needed. | [DoggoLeveling-2.0.0.zip](../../raw/main/DoggoLeveling-2.0.0.zip), 43 MB |
+| `DoggoLeveling.dll` | The mod itself: levels, XP, coins, perks, awards, pets, shop, the menu, the gym, the Frost Titan and the Smiling Titan. Always needed. | [DoggoLeveling-2.0.1.zip](../../raw/main/DoggoLeveling-2.0.1.zip), 43 MB |
 | `DoggoMaps.dll` | *Doggo Maps*: the better maps. | [DoggoMaps-1.87.0.zip](../../raw/main/DoggoMaps-1.87.0.zip), 77 MB |
-| `DoggoBosses.dll` | *Doggo Bosses*: the seven bosses that come with a flare: the Beast, Attack, Jaw and Colossal Titan, the Rod Reiss Titan, and the Ymir and Eren Founding Titans. | [DoggoBosses-2.0.0.zip](../../raw/main/DoggoBosses-2.0.0.zip), 40 MB |
-| `DoggoGames.dll` | *Doggo Games*: the games of the host: paintball, capture the flag, dodgeball, the races and the rest. | [DoggoGames-2.0.0.zip](../../raw/main/DoggoGames-2.0.0.zip), under 1 MB |
+| `DoggoBosses.dll` | *Doggo Bosses*: the seven bosses that come with a flare: the Beast, Attack, Jaw and Colossal Titan, the Rod Reiss Titan, and the Ymir and Eren Founding Titans. | [DoggoBosses-2.0.1.zip](../../raw/main/DoggoBosses-2.0.1.zip), 40 MB |
+| `DoggoGames.dll` | *Doggo Games*: the games of the host: paintball, capture the flag, dodgeball, the races and the rest. | [DoggoGames-2.0.1.zip](../../raw/main/DoggoGames-2.0.1.zip), under 1 MB |
 | `DoggoDungeon.dll` | *Doggo Dungeon*: the dungeon and its weapons, the ten monster bosses, the Mountain Titan and Captain Rusk. | [DoggoDungeon-1.98.0.zip](../../raw/main/DoggoDungeon-1.98.0.zip), under 1 MB |
 
 * **By hand:** unzip a part and put its folder in `BepInEx/plugins`, beside the folder of DoggoLeveling. The new parts need DoggoLeveling 1.98.0 or newer.
 * **Without a part** the menu says "This needs Doggo Bosses" (or the name of the other part) where it is missing, and where you get it.
 * **What needs what:** every part needs DoggoLeveling. The games *Dungeon*, *Zombies* and *Protect the castle* of Doggo Games need Doggo Dungeon too. The dungeon is started like a game, so Doggo Dungeon needs Doggo Games.
 * **To remove a part,** delete its folder (`DoggoBosses-...` and so on) in `BepInEx/plugins`. In the update window, untick it, so the mod does not offer it alone again.
+
+## New in 2.0.1
+**Thunder spears**
+* A spear does **1,000 damage** where a titan or a boss can be hurt: the nape of a titan, and any open part of a boss. The game shows its number, as for a cut with a blade.
+
+**Armoured Titan: hard mode**
+* A new switch for the host in the bosses tab. Shoot the black flare and he comes in the armour of *Fight for Shiganshina*, with the same rules, on any map. Everyone with the mod is lent thunder spears while he is here.
+* It works in a server (a private one too), not in single player. It needs Doggo Games.
+
+**Fixed**
+* Fight for Shiganshina: you can leave the house again.
+* Opening the menu no longer makes the screen go black. *Sharper while the menu is open* is off unless you switch it on.
+* With *Die from flares* on, your own flare can kill you too.
 
 ## New in 2.0.0
 **New game: Fight for Shiganshina**

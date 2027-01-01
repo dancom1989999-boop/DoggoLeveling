@@ -80,6 +80,7 @@ namespace DoggoLeveling
         private static void SendAway() { if (Frost.Rushing) Frost.BossRush(); else Frost.Dismiss(); }
         private static void BossThere()
         {
+            if (Shigan.Hard) Words(In(Green, "<b>Here now</b>") + "  Armoured Titan, hard. " + Shigan.HardStatus());
             if (!BossHere) return;
             Words(In(Green, "<b>Here now</b>") + "  " + Frost.Status());
             Tiles(2, 74f);
@@ -390,6 +391,10 @@ namespace DoggoLeveling
                 .Tells($"Two at once: the Frost Titan, and the one you chose on the page All bosses ({OwnMenu.BossName(last)}). Both have a bit less health, and each gives half of its reward.").Doing("Press to call them");
             var rush = To(Frost.Rushing ? "Stop the boss rush" : "Boss rush", Frost.BossRush).Face(P.I_WATCH).Tells($"Nine bosses against the clock, with less than half of their health.\n\nEach gives half of its reward, and at the end {N(Worth.Rush)} more.").Doing(Frost.Rushing ? "Press to stop it" : "Press to start it");
             if (best > 0) rush.Shows($"best {best / 60}:{best % 60:00}");
+            Title("The game's Armoured Titan");
+            int armoured = Progress.Get("hard_armoured");
+            var arm = To("Hard: with his armour", () => Frost.SetHardArmoured(!Frost.HardOf(Frost.Armoured))).Face(P.I_SHIELD).Turned(Frost.HardOf(Frost.Armoured)).Tells(OwnMenu.HardArmoured + (Decide ? "" : "\n\nThe host decides about this one.")).Doing("Press to switch it");
+            if (armoured > 0) arm.Shows(In("#C39BEE", armoured + " x beaten"));
             Title("Where they come");
             Tiles(2, 74f);
             To("Here, where I stand", () => Frost.SetPlace(true)).Face(P.I_HERE).Tells("On this map, for all bosses. It is saved. The host's place counts.");
@@ -415,6 +420,8 @@ namespace DoggoLeveling
                 To(OwnMenu.BossName(i), null).Still().Face(P.BOSS_FROST + i).Shows(n == 0 ? "not yet" : hard > 0 ? In("#C39BEE", n + " x, " + hard + " hard") : In(Gold, n + " x"))
                     .Tells(n == 0 ? "Not beaten yet." : $"Beaten {n} times, {hard} of them on hard.\n\n{In(Gold, "Best times")}\n\n{(time.Length > 0 ? time : "none yet")}");
             }
+            int armoured = Progress.Get("hard_armoured");
+            To("Armoured Titan", null).Still().Face(P.I_SHIELD).Shows(armoured == 0 ? "not on hard yet" : In("#C39BEE", armoured + " x hard")).Tells(armoured == 0 ? "The game's own, with his armour: not beaten yet.\n\nSwitch him to hard on the page Options." : $"The game's own, with his armour: beaten {armoured} times.");
             About(P.TROPHY, "Trophies", "Your best time for each boss.\n\nA gold star: without dying. Purple: on hard.\n\nThere is no time in the boss rush, with two at once, or if you came later.");
         }
         private static void LooksPage()
@@ -788,7 +795,7 @@ namespace DoggoLeveling
             To("Graphics", () => Detail.Set((Detail.Level + 1) % Detail.Names.Length)).Face(P.I_SCREEN).Shows(Detail.Names[Detail.Level]).Tells(Detail.About[Detail.Level]).Doing(NextChoice);
             To("Also the game's own graphics", () => Flip(Detail.GameToo)).Face(P.I_SCREEN).Turned(Detail.GameToo.Value).Tells("Shadows, sharpness and distance of the whole game go along. Good = the game's own settings.");
             To("Loudness of this mod", () => { float v = Sfx.Volume.Value; Sfx.Volume.Value = v >= 0.95f ? 0f : Mathf.Floor(v * 5f + 1.01f) / 5f; }).Face(P.I_BELL).Shows(Mathf.RoundToInt(Sfx.Volume.Value * 100f) + "%").Tells("Bosses, paintball, flags and the shop.").Doing(NextChoice);
-            To("Sharper while the menu is open", () => { Progress.Put("set_softmenu", Soft ? 0 : 1); Sharp(!Soft); }).Face(P.I_EYE).Turned(!Soft).Tells("The picture in the headset has a quarter more dots while you read. Off: if the menu makes the game slow, or it flickers when it opens.");
+            To("Sharper while the menu is open", () => { Progress.Put("set_sharpmenu", Soft ? 1 : 0); Sharp(!Soft); }).Face(P.I_EYE).Turned(!Soft).Tells("The picture in the headset has a quarter more dots while you read.\n\n<color=#F0A650>The screen goes black for a moment each time the menu opens and closes, and on some PCs the game can crash.</color> Leave it off if that happens.");
             Title("Flares in your flare gun");
             Tiles(2, 74f);
             for (int i = 0; i < Flares.Titles.Length; i++) { int k = i; To(Flares.Titles[k], () => Flares.Tick(k, !Flares.Ticked(k))).Face(P.I_FIRE).Turned(Flares.Ticked(k)).Tells("Calls the " + Flares.Calls(k) + ".\n\nOff: B leaves it out when you go through the colours of your flare gun."); }

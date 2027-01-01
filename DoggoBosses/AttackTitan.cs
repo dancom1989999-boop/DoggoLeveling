@@ -1014,7 +1014,7 @@ namespace DoggoLeveling
             else if (limb == 2) { Plugin.Show(amount >= NapeBreaks ? $"{amount:0}! The crystal on his nape breaks!" : $"{amount:0} is not enough. It takes one hit of 1,100 or more"); Bits.Buzz(true, 1f, 0.2f); Bits.Buzz(false, 1f, 0.2f); }
             else if (hard && amount < Strong) { if (Time.time > toldOnly) { toldOnly = Time.time + 2f; Plugin.Show($"{amount:0} is too weak. His crystal needs 1,100 or more"); } }
             else if (limb == 3) { Plugin.Show($"His back! {amount:0}"); for (int i = 0; i < 5; i++) Air.Fire(at, UnityEngine.Random.insideUnitSphere * 5f + Vector3.up * 5f, 1.6f, 0.5f); }
-            else if (!blade) Plugin.Show($"{amount:0}");
+            else if (!blade && !Kit.SpearNow) Plugin.Show($"{amount:0}");
             if (Games.Host) Damage(limb, amount, Me); else Link.SendOwn("eren2", 1, limb, amount, at);
         }
 
@@ -1059,7 +1059,7 @@ namespace DoggoLeveling
             if (Vector3.Distance(p, Nape) <= close)
             {
                 if (Counts(2)) SpearedCrystal(2, p);
-                else if (Counts(3)) { Cuts.Done(PlayerManager.instance, 1, 600, 0); Hurt(3, 600f, p); }       // too hot: his back is right below it
+                else if (Counts(3)) { Cuts.Done(PlayerManager.instance, 1, amount, 0); Hurt(3, amount, p, true); }       // too hot: his back is right below it
                 else Past(p);
                 return;
             }
@@ -1077,15 +1077,15 @@ namespace DoggoLeveling
         /// <summary>His crystal takes two spears. The host counts strong hits, so for him one spear is half of those it needs.</summary>
         private static void SpearedCrystal(int limb, Vector3 at)
         {
-            Cuts.Done(PlayerManager.instance, 1, 600, 0);            // the game's own number
+            Cuts.Done(PlayerManager.instance, 1, 1000, 0);           // the game's own number
             Sfx.Play("swordclang", at, 1f, 20f, 0.7f);
             for (int i = 0; i < 8; i++) Bits.AddBit("bspark", at, UnityEngine.Random.insideUnitSphere * 8f + Vector3.up * 3f, 0.6f, 0.3f, 0.02f, true);
             life.Struck(root.transform, at, limb < 2 ? 12f : 22f);
             int hits = 1;
             if (limb < 2) hits = Mathf.Clamp(Cracks - legs[limb].Count, 1, (Cracks + 1) / 2);
-            else if (IsDown && !Mends) { napeCracked = 0f; Plugin.Show("600! He is down: one spear breaks the crystal on his nape!"); }
-            else if (Time.time > napeCracked) { napeCracked = Time.time + 15f; Plugin.Show("600! The crystal on his nape cracks. One more spear!"); return; }
-            else { napeCracked = 0f; Plugin.Show("600! The crystal on his nape breaks!"); }
+            else if (IsDown && !Mends) { napeCracked = 0f; Plugin.Show("1000! He is down: one spear breaks the crystal on his nape!"); }
+            else if (Time.time > napeCracked) { napeCracked = Time.time + 15f; Plugin.Show("1000! The crystal on his nape cracks. One more spear!"); return; }
+            else { napeCracked = 0f; Plugin.Show("1000! The crystal on his nape breaks!"); }
             for (int i = 0; i < hits; i++) if (Games.Host) Damage(limb, limb < 2 ? Strong : NapeBreaks, Me); else Link.SendOwn("eren2", 1, limb, limb < 2 ? Strong : NapeBreaks, at);
         }
 

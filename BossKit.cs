@@ -28,8 +28,11 @@ namespace DoggoLeveling
         // ---- a cut: blood where it is, and never the same sound twice in a row ----
         private static int lastCut;
         private static float cutAt, dullAt;
+        /// <summary>SpearNow: a thunder spear goes off just now, and what it hurts shows the game's own number. SpearHit: it has hurt something.</summary>
+        internal static bool SpearNow, SpearHit;
         internal static void Cut(Vector3 at, float amount)
         {
+            if (SpearNow && !SpearHit) { SpearHit = true; Cuts.Number(Mathf.RoundToInt(amount)); }
             Ape.Blood(at, amount > 700f ? 12 : 5);
             if (Time.time - cutAt < 0.07f) return;                   // both blades at once
             cutAt = Time.time;

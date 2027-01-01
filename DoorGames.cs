@@ -347,6 +347,8 @@ namespace DoggoLeveling
         internal static bool Blast(Vector3 at) => M.Blast(at);
         internal static bool Fresh => M.Fresh;
         internal static Vector3 Goal => M.Goal;
+        internal static bool Hard => M.Hard;
+        internal static string HardStatus() => M.HardStatus();
         internal static bool Lends => M.Lends;
         internal static bool On => M.On;
         internal static string Status() => M.Status();
@@ -357,6 +359,8 @@ namespace DoggoLeveling
         internal virtual bool Blast(Vector3 at) { return default; }
         internal virtual bool Fresh => default;
         internal virtual Vector3 Goal => default;
+        internal virtual bool Hard => default;
+        internal virtual string HardStatus() { return ""; }
         internal virtual bool Lends => default;
         internal virtual bool On => default;
         internal virtual string Status() { return ""; }

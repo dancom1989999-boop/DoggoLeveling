@@ -48,9 +48,18 @@ namespace DoggoLeveling
         /// <summary>The cut counts: the blade wears off and the game shows its number.</summary>
         internal static void Done(PlayerManager pm, int h, int force, int wear)
         {
+            if (Kit.SpearNow) Kit.SpearHit = true;
             if (h == 0) StaticVariables.leftBladeHealth -= wear; else StaticVariables.rightBladeHealth -= wear;
             Bits.Buzz(h == 0, 0.8f, 0.08f);
             var p = pm.scorePopup != null ? pm.scorePopup.GetComponent<ScorePopup>() : null;
+            if (p != null) p.DisplayScore(force); else Plugin.Show(force.ToString());
+        }
+
+        /// <summary>The game's own number for a hit, as for a cut with a blade: for what a thunder spear does.</summary>
+        internal static void Number(int force)
+        {
+            var pm = PlayerManager.instance;
+            var p = pm != null && pm.scorePopup != null ? pm.scorePopup.GetComponent<ScorePopup>() : null;
             if (p != null) p.DisplayScore(force); else Plugin.Show(force.ToString());
         }
 

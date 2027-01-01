@@ -784,7 +784,7 @@ namespace DoggoLeveling
         {
             Kit.Cut(at, amount);
             if (limb == 2) { Plugin.Show($"His nape! {(IsDown ? amount : amount * Standing):0}"); Bits.Buzz(true, 1f, 0.2f); Bits.Buzz(false, 1f, 0.2f); }
-            else if (!blade) Plugin.Show($"{amount:0}");
+            else if (!blade && !Kit.SpearNow) Plugin.Show($"{amount:0}");
             if (Games.Host) Damage(limb, amount, Me); else Link.SendOwn("found", 1, limb, amount, at);
         }
         /// <summary>What of him this line cuts, of all that can be hurt just now. -1: nothing. past: it goes into another part of him, and that does nothing.</summary>

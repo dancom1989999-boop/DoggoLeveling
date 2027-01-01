@@ -1,30 +1,30 @@
-2.0.0
-DoggoLeveling-2.0.0.zip
-70e8806fd386a936d6c0b1a044b4f37c482c7956ff76510a50decab0548a7853
-45471900
+2.0.1
+DoggoLeveling-2.0.1.zip
+03655d907709610948574a4a81090afc4f7d3e6f1ac4e41bc4a71c26f4d9e40e
+45469085
 maps
 1.87.0
 DoggoMaps-1.87.0.zip
 60f25ea37ace66ba16f800756f633a95953000d7a38862b1b572adaf602a9e3d
 77825835
 bosses
-2.0.0
-DoggoBosses-2.0.0.zip
-dba5d15ea7098bc7257d79174b25feaf69d9fa0704d9439c1f6cc2140abcd21e
-39918817
+2.0.1
+DoggoBosses-2.0.1.zip
+53073b0cfa8ca3ceb57f6b5987077efe901519057dd6d07cf8a661a4526d6890
+39918886
 games
-2.0.0
-DoggoGames-2.0.0.zip
-9746bee4fa524213d9a95b1d1e56c3bfdfcda9ff0d1e4c13d9a402b8af9a9291
-95826
+2.0.1
+DoggoGames-2.0.1.zip
+437be87240e7501eaa8e41f68aa0155afc8a0187bd86cb44e512648fdd3e9b2a
+98379
 dungeon
 1.98.0
 DoggoDungeon-1.98.0.zip
 c2e73b0c10727064be7a27fd3e0a3edad4bbc5088872aa63880f482a39be85fb
 134816
 news
-New game: Fight for Shiganshina. Break the Armoured Titan's armour with thunder spears
-Rod Reiss comes from outside the wall in Shiganshina. Throw barrels, then save the homes
-Deep Caverns is 4 times bigger, darker the deeper you go, with 70 refill outposts
-Titans no longer run into walls and houses in Greywatch and our other maps
-Thunder spears stay on with unmodded players. The menu no longer keeps you sliding
+Thunder spears do 1,000 damage where a titan or boss can be hurt, and the game shows the number
+Hard Armoured Titan: a switch in the bosses tab, then the black flare. You are lent spears
+Fight for Shiganshina: you can leave the house again
+Opening the menu no longer makes the screen go black
+With Die from flares on, your own flare can kill you too

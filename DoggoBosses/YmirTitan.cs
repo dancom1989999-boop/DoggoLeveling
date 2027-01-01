@@ -815,7 +815,7 @@ namespace DoggoLeveling
             if (limb == 2 && plate01 > 0f) { Kit.Dull(at); Debris(at, 2, 6f); Plugin.Show($"The bone over her nape: {100f * plate01:0}% left"); Bits.Buzz(true, 0.7f, 0.1f); Bits.Buzz(false, 0.7f, 0.1f); if (Games.Host) Damage(limb, amount, Me); else Link.SendOwn("ymir", 1, limb, amount, at); return; }
             Kit.Cut(at, amount);
             if (limb == 2) { life.Struck(root.transform, at, 5f); Plugin.Show($"Her nape! {(IsDown ? amount : amount * Standing):0}"); Bits.Buzz(true, 1f, 0.2f); Bits.Buzz(false, 1f, 0.2f); }
-            else if (!blade) Plugin.Show($"{amount:0}");
+            else if (!blade && !Kit.SpearNow) Plugin.Show($"{amount:0}");
             if (Games.Host) Damage(limb, amount, Me); else Link.SendOwn("ymir", 1, limb, amount, at);
         }
         /// <summary>What of her this line cuts, of all that can be hurt just now. -1: nothing. past: it goes into another part of her, and that does nothing.</summary>

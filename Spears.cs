@@ -28,7 +28,7 @@ namespace DoggoLeveling
         private const float Speed = 90f, Shown = 11.5f, Reload = 2.5f, Twice = 0.35f /* two presses of the grip */, Reach = 0.28f /* a hand at the spears on the hip */, Flies = 20f, Lasts = 40f, Under = 0.135f, Deep = 0.42f /* from its middle to what it sticks in: the rest of it is inside */;
         private const float Pull = 1.5f;                  // metres a second your hand has to go back
         internal const int Most = 3, RangeCost = 2000, RangeLevels = 5;
-        private const int BossDamage = 600, Force = 600, Sees = ~0xC804;     // Sees: the layers the game's reticle stops at. Not 2 (zones nobody sees), 11, 14 (me) and 15
+        private const int BossDamage = 1000, Force = 1000, Sees = ~0xC804;     // Sees: the layers the game's reticle stops at. Not 2 (zones nobody sees), 11, 14 (me) and 15
 
         internal static ConfigEntry<bool> On;
         internal static bool Owned => Progress.Get("own_spear") == 1;
@@ -644,12 +644,13 @@ namespace DoggoLeveling
             || c.GetComponentInParent<WarhammerController>() != null || c.GetComponentInParent<NetworkArmouredTitanController>() != null
             || c.GetComponentInParent<FemaleControllerMulti>() != null || c.GetComponentInParent<NetworkEnemyController>() != null || Frost.Is(c);
 
-        private static readonly FieldInfo fArmNape = Safe.Field(typeof(NetworkArmouredTitanController), "nape");
+        private static readonly FieldInfo fArmNape = Safe.Field(typeof(NetworkArmouredTitanController), "nape"), fArmLegL = Safe.Field(typeof(NetworkArmouredTitanController), "leftLeg"), fArmLegR = Safe.Field(typeof(NetworkArmouredTitanController), "rightLeg"),
+            fHer = Safe.Field(typeof(FemaleBodyStrikeMulti), "femaleControllerMulti"), fHerPart = Safe.Field(typeof(FemaleBodyStrikeMulti), "location");
 
         /// <summary>Only what has its nape close to it is hurt.</summary>
         private static void Blast(Vector3 at)
         {
-            if (Dungeon.Fight) { Dungeon.Thrown(at, 3.5f, 800, Dungeon.Stunned); return; }
+            if (Dungeon.Fight) { Dungeon.Thrown(at, 3.5f, Force, Dungeon.Stunned); return; }
             Frost.Speared(at, Force);
             bool shigan = Shigan.Blast(at);                  // there the Armoured Titan has plates, and rules of his own
             Component one = null; float best = float.MaxValue;      // no blast that kills all around: only the one whose nape it is closest to, and it has to be right at it
@@ -660,12 +661,31 @@ namespace DoggoLeveling
                 float d = Vector3.Distance(p, at);
                 if (d < 0.85f + 0.1f * Mathf.Abs(p.y - t.transform.position.y) && d < best) { best = d; one = t; }
             }
-            if (one != null && Plugin.Cut(one, "spear")) Progress.MostHits("best_spear", 1);
+            if (one != null && Plugin.Cut(one, "spear")) { Progress.MostHits("best_spear", 1); Cuts.Number(Force); }
             foreach (var a in Lists.Of<NetworkArmouredTitanController>(1f))
             {
                 if (shigan) break;
                 var nape = Safe.Get<GameObject>(a, fArmNape);
-                if (nape != null && Vector3.Distance(nape.transform.position, at) < 4f) a.NapeHit(BossDamage);
+                if (nape != null && Vector3.Distance(nape.transform.position, at) < 4f) { a.NapeHit(BossDamage); continue; }
+                int leg = -1; float near = 4f;               // else the leg it went off at: the game shows the number itself
+                for (int k = 0; k < 2; k++) { var l = Safe.Get<GameObject>(a, k == 0 ? fArmLegL : fArmLegR); if (l == null) continue; float d = Vector3.Distance(l.transform.position, at); if (d < near) { near = d; leg = k; } }
+                if (leg >= 0) a.LegStrike(leg, BossDamage);
+            }
+            FemaleBodyStrikeMulti part = null; float nearest = 3.5f;      // the Female Titan: the part of her it went off at, like a cut there
+            foreach (var f in Lists.Of<FemaleBodyStrikeMulti>(1f))
+            {
+                if (f == null) continue;
+                var c = f.GetComponent<Collider>();
+                float d = Vector3.Distance(f.transform.position, at); if (c != null && c.enabled) { var b = c.bounds; d = Mathf.Min(d, Vector3.Distance(Vector3.Min(Vector3.Max(at, b.min), b.max), at) + 1f); }
+                if (d < nearest) { nearest = d; part = f; }
+            }
+            var her = part != null ? Safe.Get<FemaleControllerMulti>(part, fHer) : null;
+            if (her != null && her.photonView != null)
+            {
+                int where = Safe.Get(part, fHerPart, 0);
+                her.photonView.RPC("BloodSpray_RPC", RpcTarget.All, where);
+                Cuts.Number(BossDamage);
+                her.photonView.RPC("SwordStrike_RPC", RpcTarget.MasterClient, BossDamage, where);
             }
             foreach (var w in Lists.Of<WarhammerController>(1f))          // she has no nape: anywhere on her
                 if (Vector3.Distance(w.transform.position + Vector3.up * 6f, at) < 6.8f) w.DamageTaken(at, BossDamage, w.transform);

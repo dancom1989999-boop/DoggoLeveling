@@ -7,7 +7,7 @@ using BepInEx;
 namespace DoggoLeveling
 {
     [BepInPlugin(Guid, "DoggoBosses", DoggoBosses.ModInfo.Version)]
-    [BepInDependency("doggo.aoq.leveling", "2.0.0")]
+    [BepInDependency("doggo.aoq.leveling", "2.0.1")]
     public class BossesPlugin : BaseUnityPlugin
     {
         internal const string Guid = "doggo.aoq.bosses";

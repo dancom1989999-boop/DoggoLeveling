@@ -1117,6 +1117,7 @@ namespace DoggoLeveling
         // ---- hard bosses, two at once, the boss rush, trophies ----
 
         private static int pairWith;
+        internal const string HardArmoured = "The game's own Armoured Titan, called by the host's black flare. Hard: he wears his armour, as in Fight for Shiganshina. Break the plates of a leg with thunder spears, cut behind his knee until he goes down, put 3 spears in his nape, then cut it. Everyone with the mod gets thunder spears while he is here.";
         private static string HardOnes() { string s = ""; for (int i = 0; i < DoggoLeveling.Records.Stats.Length; i++) if (Frost.HardOf(i)) s += (s.Length > 0 ? ", " : "") + BossName(i); return s.Length > 0 ? s : "none"; }
         /// <summary>What hard changes for this boss.</summary>
         internal static string HardText(int c) => c == Frost.AttackTitan ? "Hard: he goes berserk." : c == Frost.JawTitan ? "Normal: he roars before he leaps at you. Hard: much faster, and he leaps to where you are going." : c == Frost.ColossalTitan ? "Normal: half the health, less steam. Hard: far bigger explosions, much more smoke." : c > Frost.ColossalTitan ? "Hard: twice the health, faster, and less warning." : "Hard: twice the health, faster.";
@@ -1137,6 +1138,8 @@ namespace DoggoLeveling
                 .Text(() => Small(!Photon.Pun.PhotonNetwork.InRoom ? "You are in no server. Host one first, it can be a private one." : Games.Host ? "Press Summon. You have 5 minutes, and every time the boss kills somebody costs 30 seconds." : "Only the host can summon a boss.")).Id("BossNone").When(none)
                 .Text(() => Paint("Hard bosses: ", Orange) + HardOnes()).Id("HardList")
                 .Trigger("Hard or normal: " + "the boss you chose last", () => { int k = Mathf.Clamp(Progress.Get("set_lastboss"), 0, DoggoLeveling.Records.Stats.Length - 1); Frost.SetHard(k, !Frost.HardOf(k)); }, "Change").Id("HardOn").Tip("Every boss has its own switch. Hard: more health, faster or with new attacks. It pays twice as much, and a golden trophy. In the menu from Quest it is beside each boss.")
+                .Trigger("Armoured Titan of the black flare: hard or normal", () => Frost.SetHardArmoured(!Frost.HardOf(Frost.Armoured)), "Change").Id("HardArmoured").Tip(HardArmoured)
+                .Text(() => (Shigan.Hard ? Paint("HERE NOW", Green) + "   " + Shigan.HardStatus() + "\n" : "") + Paint(Frost.HardOf(Frost.Armoured) ? "Hard. " : "Normal. ", Orange) + (Progress.Get("hard_armoured") > 0 ? Paint($"Beaten {Progress.Get("hard_armoured"):N0}x on hard. ", Gold) : "") + Small(HardArmoured)).Id("HardArmouredAbout")
                 .SubPage("Boss rush and two at once", "bossrush").Pic("i_rush").Id("ToRush")
                 .SubPage("Trophies, best times and the clock", "trophies").Pic("i_stats").Id("ToTrophies")
                 .SubPage("Better bosses: a new look for the game's own", "betterbosses").Pic("i_custom").Id("ToLooks");
@@ -1217,6 +1220,7 @@ namespace DoggoLeveling
                     return n == 0 ? Paint("not beaten yet", Grey) : Paint($"beaten {n:N0}x", Gold) + (hard > 0 ? "   " + Paint($"hard {hard:N0}x", Orange) : "");
                 }).Id("Trophy" + k);
             }
+            p.Status("Armoured Titan", () => { int hard = Progress.Get("hard_armoured"); return hard == 0 ? Paint("not beaten on hard yet", Grey) : Paint($"hard {hard:N0}x", Orange); }).Id("TrophyArmoured");
             p.Text(Warning("Every player needs DoggoLeveling 1.33 or newer."));
         }
 

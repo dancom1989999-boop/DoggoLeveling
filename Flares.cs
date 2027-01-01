@@ -148,7 +148,23 @@ namespace DoggoLeveling
         // those that fly just now, for who wants to die from them
         private sealed class Shot { internal Transform O; internal string From; internal float Born; internal Vector3 At; internal bool Mine, Away; }
         private static readonly List<Shot> flying = new List<Shot>();
-        private static float flareSafe;
+        private static float flareSafe, nextAlone;
+        private const float Lives = 30f, OwnAfter = 0.25f, OwnWide = 0.9f, OwnLies = 6f;      // the same as in flares.c
+        /// <summary>Alone the game makes its flares without the server: those are found here, ten times a second, while the switch is on.</summary>
+        private static void Alone()
+        {
+            if (Kill && Time.time > nextAlone)
+            {
+                nextAlone = Time.time + 0.1f;
+                foreach (var d in UnityEngine.Object.FindObjectsOfType<DestroyFlare>())
+                {
+                    var t = d.transform; bool known = false;
+                    foreach (var f in flying) known |= f.O == t;
+                    if (!known && flying.Count < 12) flying.Add(new Shot { O = t, Mine = true, From = "you", Born = Time.time, At = t.position });
+                }
+            }
+            if (flying.Count > 0) HitsMe();
+        }
         private static void HitsMe()
         {
             var pm = PlayerManager.instance;
@@ -156,17 +172,18 @@ namespace DoggoLeveling
             for (int i = flying.Count - 1; i >= 0; i--)
             {
                 var f = flying[i];
-                if (f.O == null || Time.time - f.Born > 12f) { flying.RemoveAt(i); continue; }
+                if (f.O == null || Time.time - f.Born > Lives) { flying.RemoveAt(i); continue; }
                 Vector3 was = f.At, at = f.At = f.O.position; float far = Vector3.Distance(was, at);
-                if (!have || far < 0.02f || far > 25f) continue;
+                if (!have || far > 25f) continue;
                 var head = pm.centerEyeAnchor.transform.position;
-                float wide = 0.55f;
-                if (f.Mine && !f.Away)                           // mine starts in my hand: until it has been away from me, only one that I shoot at my own head counts
+                float wide = 0.55f; bool still = false;
+                if (f.Mine)                                      // mine starts in my hand: while it leaves the barrel, only one that I shoot at my own head counts
                 {
-                    if (Time.time - f.Born > 0.4f && Vector3.Distance(at, head) > 3f) f.Away = true;
-                    if (Vector3.Angle(at - was, head - was) > 25f) continue;
-                    wide = 0.25f;
+                    float age = Time.time - f.Born;
+                    if (age < OwnAfter) { if (Vector3.Angle(at - was, head - was) > 25f) continue; wide = 0.25f; }
+                    else { wide = OwnWide; still = age < OwnLies; }      // after that it gets me wherever it is at my body: at my feet, back off a wall, coming down again
                 }
+                if (far < 0.02f && !still) continue;             // one that lies somewhere for long hurts nobody
                 for (int k = 0; k <= 8; k++)                     // still on its way, and the way is looked at in short steps
                 {
                     var p = Vector3.Lerp(was, at, k / 8f);
@@ -275,7 +292,7 @@ namespace DoggoLeveling
 
         internal static void Tick()
         {
-            if (!PhotonNetwork.InRoom) { if (others.Count > 0) others.Clear(); told = -1; return; }
+            if (!PhotonNetwork.InRoom) { if (others.Count > 0) others.Clear(); told = -1; Alone(); return; }
             MyGun();
             if (flying.Count > 0) HitsMe();
             for (int i = expected.Count - 1; i >= 0; i--) if (Time.time > expected[i].Until) expected.RemoveAt(i);

@@ -120,6 +120,8 @@ namespace DoggoLeveling
         internal override bool Blast(Vector3 at) => Shigan.Blast(at);
         internal override bool Fresh => Shigan.Fresh;
         internal override Vector3 Goal => Shigan.Goal;
+        internal override bool Hard => Shigan.Hard;
+        internal override string HardStatus() => Shigan.HardStatus();
         internal override bool Lends => Shigan.Lends;
         internal override bool On => Shigan.On;
         internal override string Status() => Shigan.Status();

@@ -320,6 +320,18 @@ namespace DoggoLeveling
         internal static bool Rushing => rush >= 0;
         /// <summary>Which bosses are the hard ones here: a bit for each. The host's choice, it stays for the next server too.</summary>
         internal static bool HardOf(int which) => which >= 0 && which < 31 && ((PhotonNetwork.InRoom && !Solo.On ? Link.Room(HardKey) is int n ? n : 0 : Progress.Get("set_hardb")) & 1 << which) != 0;
+        /// <summary>The game's own Armoured Titan has a bit there too: hard = he wears his plates when the host's black flare calls him. He is no boss of ours: see Plates.cs of Doggo Games.</summary>
+        internal const int Armoured = 24;
+        internal static void SetHardArmoured(bool on)
+        {
+            if (PhotonNetwork.InRoom && !Games.Host) { Plugin.Say(Games.Not("do that"), true); return; }
+            if (!Parts.Here(Parts.Games)) { Parts.Need(Parts.Games); return; }
+            var pm = PlayerManager.instance;
+            if (Shigan.Hard || PhotonNetwork.InRoom && pm != null && pm.armouredTitan != null) { Plugin.Say("Not while he is here. Send him away first", true); return; }
+            int n = Progress.Get("set_hardb"); n = on ? n | 1 << Armoured : n & ~(1 << Armoured);
+            Progress.Put("set_hardb", n); nextHard = 0f; HardTick();
+            Plugin.Say(on ? "Armoured Titan: hard. The host's black flare calls him with his armour" : "Armoured Titan: normal");
+        }
         internal static void SetHard(int which, bool on)
         {
             if (PhotonNetwork.InRoom && !Games.Host) { Plugin.Say(Games.Not("do that"), true); return; }
@@ -1105,11 +1117,18 @@ namespace DoggoLeveling
         }
 
         /// <summary>My boomerang or thunder spear came by here.</summary>
-        /// <summary>A thunder spear went off here. Those with a nape are only hurt close to it, the others close to what counts just now.</summary>
+        private const float SpearReach = 4f;
+        /// <summary>A thunder spear went off here: it hurts what can be hurt there just now, the nape from a bit further.</summary>
         internal static void Speared(Vector3 p, int amount)
         {
-            if (Rebels.Here || Kit.Many == 0) { Thrown(p, Rebels.Here ? 5f : 3.5f, amount); return; }
-            Ape.Speared(p, amount); Eren.Speared(p, amount); Jaw.Speared(p, amount); Colossal.Speared(p, amount); Rod.Speared(p, amount); Ymir.Speared(p, amount); Founder.Speared(p, amount);
+            Kit.SpearNow = true; Kit.SpearHit = false;       // what it hurts shows the game's number, like a cut of that strength
+            try
+            {
+                if (Rebels.Here || Kit.Many == 0) { Thrown(p, Rebels.Here ? 5f : 3.5f, amount); return; }
+                Ape.Speared(p, amount); Eren.Speared(p, amount); Jaw.Speared(p, amount); Colossal.Speared(p, amount); Rod.Speared(p, amount); Ymir.Speared(p, amount); Founder.Speared(p, amount);
+                if (!Kit.SpearHit) Thrown(p, SpearReach, amount);      // not at a nape: then at whatever of him can be hurt just now
+            }
+            finally { Kit.SpearNow = false; }
         }
 
         internal static void Thrown(Vector3 p, float reach, int amount)

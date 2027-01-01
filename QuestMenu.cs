@@ -143,9 +143,9 @@ namespace DoggoLeveling
         private static bool byHand;                              // the PC menu was asked for from here
         internal static void ToPc(string to) { Close(); byHand = true; pcWas = oursWas = true; AoQMM.ModMenu.Open(ModInfo.Guid, to); }
 
-        // while it is open the picture in the headset has more dots
+        // while it is open the picture in the headset has more dots: only for who switches it on
         private static float eyesWere;
-        internal static bool Soft => Progress.Get("set_softmenu") != 0;
+        internal static bool Soft => Progress.Get("set_sharpmenu") != 1;      // off unless asked for: the headset makes its picture anew when this changes, which is black for a moment and can crash
         internal static void Sharp(bool on)
         {
             if (on == eyesWere > 0f || on && (Soft || Detail.Level < 2 || !Headset)) return;
