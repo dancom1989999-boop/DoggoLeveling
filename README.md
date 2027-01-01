@@ -43,7 +43,7 @@ From 1.98.0 the mod is five mods that come together. Only `DoggoLeveling.dll` is
 
 **What is sent:** nothing, until you switch it on. Then: your name in the game, level, kills, awards, clan, when you were last online, and for your friends your server and map. The maker of this mod can see the name, level, kills, awards and if you are online. It is kept in a Firebase database of Google. You can delete all of it on the page Friends.
 
-For PC now. The Quest version gets it later.
+Players on PC and on Quest are in the same lists.
 
 ## New in 2.0.2
 * **Colossal Titan:** when he wipes his hand over his nape, thunder spears that are stuck there are gone, without an explosion. Pull back before he does it.
