@@ -424,6 +424,7 @@ namespace DoggoLeveling
             {
                 if (pair || second || rush >= 0) { Plugin.Say("The " + OwnMenu.BossName(which) + " does not come with these", true); return; }
                 if (pm == null || pm.player == null || Gym.Inside || !Place(out var there, out _)) { Plugin.Say("Not now. Go to the normal map and try again", true); return; }
+                if (which == RodTitan && Breach.Map) there = Breach.Outside;      // in Shiganshina he comes from outside the wall
                 Kit.Call(which - BeastTitan, there);
                 return;
             }

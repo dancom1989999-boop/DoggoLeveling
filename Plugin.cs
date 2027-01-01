@@ -71,7 +71,7 @@ namespace DoggoLeveling
             UnityEngine.SceneManagement.SceneManager.sceneLoaded += (s, m) => 
             {
                 if (m == UnityEngine.SceneManagement.LoadSceneMode.Additive) return;
-                Lists.Clear(); Female.Clear(); Flares.Clear(); Tidy.Clear(); Arms.Forget(); Ruins.Clear(); Rip.Clear(); Forest.Clear(); Titans.Clear(); Smile.Clear(); Night.Clear(); Rooms.Clear(); Boomerang.Clear(); Link.Clear(); Spears.Clear(); Skins.Clear(); Wear.Clear(); Pets.Clear(); Extra.Clear(); AwardPopup.Clear(); Gym.Clear(); Dungeon.Clear(); Frost.Clear(); Spawner.Clear(); Games.Clear();
+                Lists.Clear(); Female.Clear(); Flares.Clear(); Tidy.Clear(); Arms.Forget(); Ruins.Clear(); Rip.Clear(); Breach.Clear(); Forest.Clear(); Titans.Clear(); Smile.Clear(); Night.Clear(); Rooms.Clear(); Boomerang.Clear(); Link.Clear(); Spears.Clear(); Skins.Clear(); Wear.Clear(); Pets.Clear(); Extra.Clear(); AwardPopup.Clear(); Gym.Clear(); Dungeon.Clear(); Frost.Clear(); Spawner.Clear(); Games.Clear();
                 Try("race course", Races.OnScene);
                 Try("graphics", Detail.Game);
             };
@@ -115,7 +115,7 @@ namespace DoggoLeveling
         /// <summary>A kill by something thrown ("boom" or "spear"), with the game's normal kill credit.</summary>
         internal static bool Cut(Component t, string by)
         {
-            if (t == null || Link.Locked || Titans.Hidden || Dead(t) || t is TitanAI_Multi boss && Mountain.Is(boss) || !Link.LastHit(t)) return false;
+            if (t == null || Link.Locked && by != "spear" || Titans.Hidden || Dead(t) || t is TitanAI_Multi boss && Mountain.Is(boss) || !Link.LastHit(t)) return false;
             thrown = by;
             try
             {
@@ -227,6 +227,7 @@ namespace DoggoLeveling
             try { Sky.Tick(); } catch (Exception e) { Safe.WarnOnce("sky", "day, night and birds: " + e); }
             try { Air.Tick(); } catch (Exception e) { Safe.WarnOnce("airtick", "dust and trails: " + e); }
             try { Rip.Tick(); } catch (Exception e) { Safe.WarnOnce("rip", "the wall of Shiganshina: " + e); }
+            try { Breach.Tick(); } catch (Exception e) { Safe.WarnOnce("breach", "the hole in the wall: " + e); }
             try { Dungeon.Tick(); Games.Tick(); } catch (Exception e) { Safe.WarnOnce("dungeon", "dungeon and games: " + e); }
             try { NewGames.Tick(); Bits.StopBuzz(); } catch (Exception e) { Safe.WarnOnce("party", "new games: " + e); }
             try { Extra.Tick(); } catch (Exception e) { Safe.WarnOnce("extra", "quests and looks: " + e); }

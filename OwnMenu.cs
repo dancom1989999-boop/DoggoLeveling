@@ -220,7 +220,7 @@ namespace DoggoLeveling
                 .SubPage("How it works, and what pays coins", "help").Pic("i_help").Id("MeHelp")
                 .Header("Does it count?")
                 .Status("Leaderboard", () => Paint(FairPlay.Status(), FairPlay.Counts ? Green : Grey)).Tip("Kills with perks, the boomerang or thunder spears never count there, and are not in the game's own total.")
-                .Status("Perks, boomerang, spears", () => Link.Locked ? Paint("Locked: " + Link.LockedBy + " has no mod", Orange) : Paint("Unlocked", Green)).Id("LockState").Tip("They only work when everyone in the server has DoggoLeveling.");
+                .Status("Perks, boomerang", () => Link.Locked ? Paint("Locked: " + Link.LockedBy + " has no mod", Orange) : Paint("Unlocked", Green)).Id("LockState").Tip("They only work when everyone in the server has DoggoLeveling. Thunder spears always work.");
         }
 
         /// <summary>Pick a game and start it, without looking for its page. It remembers the last one.</summary>
@@ -605,7 +605,7 @@ namespace DoggoLeveling
         private static readonly string[] kindNames = { "All games", "Together against monsters", "Against each other", "Shooting", "Sports", "Titans" };
         private static readonly string[][] kinds =
         {
-            new string[0], new[] { "Dungeon", "Zombies", "Protect the castle" },
+            new string[0], new[] { "Dungeon", "Zombies", "Protect the castle", "Fight for Shiganshina" },
             new[] { "Tag", "Hide and seek", "Battle royale", "Blade fight", "Team blade fight", "King of the hill", "Hot potato", "Kill race", "Floor is lava" },
             new[] { "Paintball", "Gun game", "Prop hunt", "Capture the flag" }, new[] { "Dodgeball", "Football", "Volleyball", "Bowling", "Parkour race" }, new[] { "Wave survival", "Horde", "Size rounds", "Boss rush", "Titan rain" }
         };

@@ -87,7 +87,8 @@ namespace DoggoLeveling
             "In the sports hall, two teams. Run into the ball or hit it with your hands. 5 goals win.",
             "In the sports hall, two teams. Hit the ball over the net with your hands. 11 points win.",
             "In the sports hall. One after the other, five rounds with two balls each.",
-            "Everyone on the same course. The first at the end wins."
+            "Everyone on the same course. The first at the end wins.",
+            "Together, only on Shiganshina. The Colossal Titan breaks the gate and the Armoured Titan runs in. Break his armour with thunder spears, cut behind his knees, then his nape, before the town has fallen. Everyone gets thunder spears."
         };
         internal static string AboutOf(int i) => About[i];
         internal static void Choose(int side) => M.Choose(side);
@@ -108,7 +109,7 @@ namespace DoggoLeveling
         internal static ConfigEntry<int> Minutes;
         internal static void MyKill() => M.MyKill();
         internal static int MyPick => M.MyPick;
-        internal static readonly string[] Names = { "Wave survival", "Boss rush", "Titan rain", "Horde", "Size rounds", "Tag", "Hide and seek", "Capture the flag", "Blade fight", "Team blade fight", "Dodgeball", "Paintball", "Dungeon", "King of the hill", "Hot potato", "Kill race", "Floor is lava", "Zombies", "Protect the castle", "Battle royale", "Gun game", "Prop hunt", "Football", "Volleyball", "Bowling", "Parkour race" };
+        internal static readonly string[] Names = { "Wave survival", "Boss rush", "Titan rain", "Horde", "Size rounds", "Tag", "Hide and seek", "Capture the flag", "Blade fight", "Team blade fight", "Dodgeball", "Paintball", "Dungeon", "King of the hill", "Hot potato", "Kill race", "Floor is lava", "Zombies", "Protect the castle", "Battle royale", "Gun game", "Prop hunt", "Football", "Volleyball", "Bowling", "Parkour race", "Fight for Shiganshina" };
         internal static string On => M.On;
         internal static bool OwnSpawns => M.OwnSpawns;
         internal static ConfigEntry<bool> PaintFort;
@@ -337,5 +338,27 @@ namespace DoggoLeveling
         internal virtual void StartRace(bool everyone) { Parts.Need(Parts.Games); }
         internal virtual string Status() { return ""; }
         internal virtual void Tick() {  }
+    }
+
+    internal static class Shigan
+    {
+        internal static ShiganApi M = new ShiganApi();
+        internal static bool AtCentre => M.AtCentre;
+        internal static bool Blast(Vector3 at) => M.Blast(at);
+        internal static bool Fresh => M.Fresh;
+        internal static Vector3 Goal => M.Goal;
+        internal static bool Lends => M.Lends;
+        internal static bool On => M.On;
+        internal static string Status() => M.Status();
+    }
+    internal class ShiganApi
+    {
+        internal virtual bool AtCentre => default;
+        internal virtual bool Blast(Vector3 at) { return default; }
+        internal virtual bool Fresh => default;
+        internal virtual Vector3 Goal => default;
+        internal virtual bool Lends => default;
+        internal virtual bool On => default;
+        internal virtual string Status() { return ""; }
     }
 }

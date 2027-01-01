@@ -39,6 +39,7 @@ namespace DoggoLeveling
             private static float next, nextRoom, push;
             private static string at = "", problem = "";
             internal static bool Up => upSize > 0;
+            internal static bool Small => upSize == 2;
             internal static float[] Circles => camps;
             internal static float[] Trees => trees;
 

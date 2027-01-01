@@ -21,8 +21,9 @@ namespace DoggoLeveling
         private static readonly float[] towerY = new float[Towers];
         private static float shakeAt;
         private static bool wasShaking;
-        private sealed class Shape { internal Vector3[] Pos; internal Vector2[] Uv; internal int[] Tri; }
+        internal sealed class Shape { internal Vector3[] Pos; internal Vector2[] Uv; internal int[] Tri; }
 
+        internal static readonly Vector3 WallsMost = new Vector3(410.94f, 91.23f, 466.91f), BrickMost = new Vector3(16.77f, 87.76f, 464.46f);      // how big the two are
         private static readonly List<House> hs = new List<House>();
         private static readonly GameObject[] wallGo = new GameObject[6];      // mine: the rest, the left half, the right half, each as wall and as bricks
         private static readonly Mesh[] wallMesh = new Mesh[6];
@@ -255,10 +256,12 @@ namespace DoggoLeveling
         }
 
         /// <summary>Every file of the game that can hold shapes, until the one with this name and this size is found.</summary>
-        private static Shape Find(string name, Vector3 most)
+        private static Shape Find(string name, Vector3 most) => Find(Application.dataPath, name, most);
+        /// <summary>data: where the game's files are. Breach.cs asks for it on another thread, and only the main one may ask the game.</summary>
+        internal static Shape Find(string data, string name, Vector3 most)
         {
-            var files = new List<string>(Directory.GetFiles(Application.dataPath, "sharedassets*.assets"));
-            string first = Path.Combine(Application.dataPath, "sharedassets2.assets");      // where it is in the build I know
+            var files = new List<string>(Directory.GetFiles(data, "sharedassets*.assets"));
+            string first = Path.Combine(data, "sharedassets2.assets");      // where it is in the build I know
             files.Sort((x, y) => string.Equals(x, first, StringComparison.OrdinalIgnoreCase) ? -1 : string.Equals(y, first, StringComparison.OrdinalIgnoreCase) ? 1 : string.CompareOrdinal(x, y));
             foreach (string file in files)
             {
@@ -269,7 +272,7 @@ namespace DoggoLeveling
                 while (FindMesh(d, name, from, out int verts, out int idx, out long iAt, out long vAt, out string resName, out int found))
                 {
                     from = found + 1;
-                    string res = Path.Combine(Application.dataPath, resName);
+                    string res = Path.Combine(data, resName);
                     if (!File.Exists(res)) continue;
                     var s = Read(d, res, verts, vAt, idx, iAt, most);
                     if (s != null) return s;
@@ -356,7 +359,7 @@ namespace DoggoLeveling
 
         /// <summary>One piece of mine: a copy of the game's own wall with another shape in it, so it has the same stone, the same light and shade,
         /// and you bump into it and can hook it the same way.</summary>
-        private static GameObject PieceGo(Mesh mesh, GameObject like, Vector3 at)
+        internal static GameObject PieceGo(Mesh mesh, GameObject like, Vector3 at)
         {
             if (mesh == null || like == null) return null;
             var go = Object.Instantiate(like);
@@ -370,7 +373,7 @@ namespace DoggoLeveling
             return go;
         }
 
-        private static void Show(GameObject go, bool on)
+        internal static void Show(GameObject go, bool on)
         {
             if (go == null) return;
             var r = go.GetComponent<MeshRenderer>();
@@ -407,8 +410,8 @@ namespace DoggoLeveling
             Shape w = null, b = null;
             try
             {
-                w = Find("Walls", new Vector3(410.94f, 91.23f, 466.91f));
-                b = w != null ? Find("Brick", new Vector3(16.77f, 87.76f, 464.46f)) : null;
+                w = Find("Walls", WallsMost);
+                b = w != null ? Find("Brick", BrickMost) : null;
                 why = w == null ? "the wall was not found in the game's files" : b == null ? "the gate was not found in the game's files" : "";
             }
             catch (Exception e) { why = "reading the game's files: " + e.Message; Safe.Log.LogWarning("Reading the wall's shape: " + e.Message); }

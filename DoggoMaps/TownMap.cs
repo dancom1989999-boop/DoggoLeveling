@@ -1,7 +1,7 @@
 // The new Shiganshina: tall gates with a crowned sun, the headquarters of the Garrison with its clock tower, six churches, watch towers, stone bridges, boats on
 // the canal, a home with a garden near the inner gate, houses you can walk into, stalls, carts, barrels, lamps, trees, and a wood on the hills outside.
 // Made from our Blender map by tools/town/townmap.py of the Quest version. The host switches it, and everybody with the mod sees it. The game's houses stay where they
-// are, but for the few that ours replace, and the streets stay free, so titans walk as before. While the Wall Ripper is there it all sinks into the ground, and
+// are, but for the few that ours replace, and the streets stay free. Floor.cs leads the titans. While the Wall Ripper is there it all sinks into the ground, and
 // the game's own houses stand in their places again, so he has all of them. The same as townmap.inc of the Quest version.
 using System;
 using System.Collections.Generic;
@@ -52,6 +52,7 @@ namespace DoggoLeveling
         internal static bool OldWanted => Which == 2;
         internal static bool Here => Wanted && Map;
         internal static bool OldHere => OldWanted && Map;
+        internal static int Stands => up && hid && !Rip.Open ? cur : 0;      // 1 the new one, 2 the old one: for the ground that titans walk on (Floor.cs)
         internal static string Status() => !Wanted ? Forest.Mine ? "The new Shiganshina is off." : "The new Shiganshina is off. Only the host of this server can switch it." : problem != "" ? problem : up ? Rip.Open ? "It is under the ground while the Wall Ripper is here." : "The new Shiganshina is on." : "The new Shiganshina is on. You see it on the map Shiganshina.";
         internal static string OldStatus() => !OldWanted ? Forest.Mine ? "The old Shiganshina is off." : "The old Shiganshina is off. Only the host of this server can switch it." : problem != "" ? problem : up && cur == 2 ? hid ? "The old Shiganshina stands." : "Being built.." : Map ? "Being built.." : "You see it on the map Shiganshina.";
         internal static void Set(bool yes) => Choose(yes ? 1 : 0);
@@ -292,12 +293,7 @@ namespace DoggoLeveling
         private static readonly List<KeyValuePair<Transform, Vector3>> beginsWas = new List<KeyValuePair<Transform, Vector3>>();
         private static readonly List<GameObject> floors = new List<GameObject>();
         private static readonly List<Object> floorThings = new List<Object>();
-        private static NavMeshData[] waysWas;
-        private static readonly List<NavMeshData> ways = new List<NavMeshData>();
-        private static readonly List<NavMeshDataInstance> laid = new List<NavMeshDataInstance>();
-        private static AsyncOperation digging;
         private static bool hadRoot;
-        private static int dug;
         private static bool arrive, away;
         private static float nextMove, moveEnds;
 
@@ -331,7 +327,6 @@ namespace DoggoLeveling
                     int k;
                     if (b.Key != null && b.Key.name.StartsWith("Titan", StringComparison.Ordinal) && int.TryParse(b.Key.name.Substring(5), out k) && k > 0 && k <= plan.Titans.Length) b.Key.position = new Vector3(plan.Titans[k - 1].x, b.Value.y, plan.Titans[k - 1].y);
                 }
-                Dig();
                 arrive = true; away = false;
             }
             else
@@ -340,7 +335,6 @@ namespace DoggoLeveling
                 if (field != null) field.enabled = true;
                 foreach (var f in floors) if (f != null) f.SetActive(false);
                 foreach (var b in beginsWas) if (b.Key != null) b.Key.position = b.Value;
-                Fill();
                 if (spawn != null) { spawn.transform.position = spawnWas; arrive = away = true; }
             }
             nextMove = 0f; moveEnds = Time.unscaledTime + 20f;
@@ -391,72 +385,17 @@ namespace DoggoLeveling
         }
         private static readonly List<Material> grounds = new List<Material>();
 
-        /// <summary>The ways of titans belong to the streets of today. For the old streets new ones are worked out, beside the game.</summary>
-        private static void Dig()
-        {
-            if (ways.Count > 0) { if (digging == null) Open(); return; }
-            var from = new List<NavMeshBuildSource> { new NavMeshBuildSource { shape = NavMeshBuildSourceShape.Box, size = new Vector3(660f, 0.2f, 700f), transform = Matrix4x4.TRS(new Vector3(0f, -0.1f, -17f), Quaternion.identity, Vector3.one), area = 0 } };
-            foreach (var b in plan.Blocks) from.Add(new NavMeshBuildSource { shape = NavMeshBuildSourceShape.Box, size = new Vector3(b[2], 30f, b[3]), transform = Matrix4x4.TRS(new Vector3(b[0], 14f, b[1]), Quaternion.Euler(0f, -b[4] * Mathf.Rad2Deg, 0f), Vector3.one), area = 1 });
-            sources = from;
-            for (int i = 0; i < NavMesh.GetSettingsCount(); i++) ways.Add(new NavMeshData(NavMesh.GetSettingsByIndex(i).agentTypeID));
-            dug = 0;
-            DigNext();
-        }
-        private static List<NavMeshBuildSource> sources;
-        private static void DigNext()
-        {
-            if (dug >= ways.Count) { digging = null; sources = null; Open(); return; }
-            var how = NavMesh.GetSettingsByIndex(dug);
-            how.agentRadius = Mathf.Max(how.agentRadius, 1.5f);
-            digging = NavMeshBuilder.UpdateNavMeshDataAsync(ways[dug], how, sources, new Bounds(new Vector3(0f, 5f, -17f), new Vector3(662f, 40f, 702f)));
-            dug++;
-        }
-        private static void Open()
-        {
-            if (waysWas == null) waysWas = Array.FindAll(Resources.FindObjectsOfTypeAll<NavMeshData>(), w => !ways.Contains(w));
-            foreach (var i in laid) i.Remove();
-            laid.Clear();
-            NavMesh.RemoveAllNavMeshData();
-            foreach (var w in ways) laid.Add(NavMesh.AddNavMeshData(w));
-            Settle();
-        }
-        private static void Fill()                               // back to the ways of today
-        {
-            foreach (var i in laid) i.Remove();              // only ours: after another level was loaded, its own are there already
-            laid.Clear();
-            if (waysWas == null) return;
-            if (oldRoot == null) { waysWas = null; return; }
-            foreach (var w in waysWas) if (w != null) NavMesh.AddNavMeshData(w);
-            waysWas = null;
-            Settle();
-        }
-        /// <summary>Whoever is walking already gets a place on the new ways.</summary>
-        private static void Settle()
-        {
-            foreach (var a in Object.FindObjectsOfType<NavMeshAgent>())
-            {
-                if (!a.enabled) continue;
-                Vector3 at = a.transform.position;
-                if (!NavMesh.SamplePosition(at, out var on, 90f, NavMesh.AllAreas)) continue;
-                a.enabled = false;
-                a.transform.position = on.position;
-                a.enabled = true;
-            }
-        }
-
         private static void Down()
         {
-            if (digging != null) { foreach (var w in ways) if (w != null) NavMeshBuilder.Cancel(w); digging = null; }
             if (plan != null) foreach (var q in plan.Pieces) Drop(q);
-            if (hid) Hide(false); else Fill();
+            if (hid) Hide(false);
             foreach (var o in fills) if (o != null) Object.Destroy(o);
             fills.Clear(); oldFills = null;
             foreach (var f in floors) if (f != null) Object.Destroy(f);
             foreach (var g in grounds) Forest.Drop(g);
             foreach (var t in floorThings) if (t != null) Object.Destroy(t);
-            foreach (var w in ways) if (w != null) Object.Destroy(w);
-            floors.Clear(); grounds.Clear(); floorThings.Clear(); ways.Clear(); beginsWas.Clear();
-            oldRoot = spawn = begins = null; field = null; waysWas = null; sources = null;
+            floors.Clear(); grounds.Clear(); floorThings.Clear(); beginsWas.Clear();
+            oldRoot = spawn = begins = null; field = null;
             olds.Clear();
             if (sum != null) Forest.Drop(sum); else if (near != null) Object.Destroy(near);
             if (sheet != null) Object.Destroy(sheet);
@@ -467,7 +406,6 @@ namespace DoggoLeveling
         {
             Ask();
             if (level != Plugin.Map) { level = Plugin.Map; Down(); arrive = false; problem = ""; next = Time.unscaledTime + 0.2f; began = Time.unscaledTime; }
-            if (digging != null && digging.isDone) DigNext();
             Move();
             if (up && (cur != Which || hid && (cur == 2 ? hadRoot && oldRoot == null : olds.Count > 0 && olds[0].C == null))) { Down(); next = Time.unscaledTime + 0.5f; began = Time.unscaledTime; }      // another one is wanted, or the same level was loaded once more
             if (up)                                          // the Wall Ripper: everything of ours goes into the ground, and the game's own houses are his

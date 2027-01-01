@@ -138,7 +138,7 @@ namespace DoggoLeveling
     internal static class Maps
     {
         /// <summary>The oldest Doggo Maps that this version can work with.</summary>
-        internal const string Needs = "1.84.0";
+        internal const string Needs = "1.87.0";
         internal static string Version = "";                     // which one is here, or ""
         private static Assembly from;
         private static float next;
@@ -176,7 +176,7 @@ namespace DoggoLeveling
             if (!PhotonNetwork.InRoom) { told = ""; return; }
             string room = PhotonNetwork.CurrentRoom.Name;
             if (told == room) return;
-            foreach (var k in new[] { "dgForest", "dgCamp", "dgUtgard", "dgTown", "dgCave" })
+            foreach (var k in new[] { "dgForest", "dgCamp", "dgUtgard", "dgTown", "dgCave", "dgDeep" })
                 if (Link.Room(k) is int n && n > 0) { told = room; Plugin.Say("This server uses Doggo Maps and you don't have it, so your map looks different. " + Updater.MapsStatus(), true); return; }
         }
     }
@@ -298,7 +298,7 @@ namespace DoggoLeveling
     internal static class TownMap
     {
         private static MapsApi M => MapsApi.Now;
-        internal static void Tick() => M.TownMapTick();
+        internal static void Tick() { M.TownMapTick(); Ways.Gates(); }
         internal static int Which => M.TownWhich;
         internal static bool Wanted => M.TownWhich == 1;
         internal static bool OldWanted => M.TownWhich == 2;

@@ -21,9 +21,9 @@ namespace DoggoLeveling
         private const string Waves = "Wave survival", Rush = "Boss rush", Rain = "Titan rain", Horde = "Horde", Sizes = "Size rounds",
             Tag = "Tag", Hide = "Hide and seek", Flags = "Capture the flag", Fight = "Blade fight", Teams = "Team blade fight", Ball = "Dodgeball", Guns = "Paintball",
             Crawl = "Dungeon", Hill = "King of the hill", Potato = "Hot potato", Race = "Kill race", Lava = "Floor is lava",
-            Undead = "Zombies", Castle = "Protect the castle", Royal = "Battle royale", Gunner = "Gun game", Props = "Prop hunt", Football = "Football", Volley = "Volleyball", Bowl = "Bowling", Park = "Parkour race";
+            Undead = "Zombies", Castle = "Protect the castle", Royal = "Battle royale", Gunner = "Gun game", Props = "Prop hunt", Football = "Football", Volley = "Volleyball", Bowl = "Bowling", Park = "Parkour race", Town = "Fight for Shiganshina";
         internal const string KillsKey = "dgKills", LavaKey = "dgLava";
-        internal static readonly string[] Names = { Waves, Rush, Rain, Horde, Sizes, Tag, Hide, Flags, Fight, Teams, Ball, Guns, Crawl, Hill, Potato, Race, Lava, Undead, Castle, Royal, Gunner, Props, Football, Volley, Bowl, Park };
+        internal static readonly string[] Names = { Waves, Rush, Rain, Horde, Sizes, Tag, Hide, Flags, Fight, Teams, Ball, Guns, Crawl, Hill, Potato, Race, Lava, Undead, Castle, Royal, Gunner, Props, Football, Volley, Bowl, Park, Town };
         /// <summary>The first of the games of 1.33.</summary>
         internal static readonly int NewOnes = Array.IndexOf(Names, Undead);
         private static readonly string[] About =
@@ -53,7 +53,8 @@ namespace DoggoLeveling
             "In the sports hall, two teams. Run into the ball or hit it with your hands. 5 goals win.",
             "In the sports hall, two teams. Hit the ball over the net with your hands. 11 points win.",
             "In the sports hall. One after the other, five rounds with two balls each.",
-            "Everyone on the same course. The first at the end wins."
+            "Everyone on the same course. The first at the end wins.",
+            "Together, only on Shiganshina. The Colossal Titan breaks the gate and the Armoured Titan runs in. Break his armour with thunder spears, cut behind his knees, then his nape, before the town has fallen. Everyone gets thunder spears."
         };
         private static readonly string[] SizeNames = { "Tiny", "Small", "Normal", "Big", "Giant" };
         private static readonly float[] SizeValues = { 0.5f, 1f, 2.2f, 5f, 9f };
@@ -84,7 +85,7 @@ namespace DoggoLeveling
         /// <summary>Why you can't: you are in no server, or you are not its host.</summary>
         internal static string Not(string what) => (PhotonNetwork.InRoom ? "Only the host can " : "You are in no server. Host one first, then you can ") + what;
         /// <summary>The game's own spawner waits.</summary>
-        internal static bool OwnSpawns => running == Waves || running == Rush;
+        internal static bool OwnSpawns => running == Waves || running == Rush || running == Town;
         internal static bool Running => running != null || eventName != null;
         internal static bool FromSky => running == Rain;
         private static bool PlayerGame => running != null && Array.IndexOf(Names, running) >= 5;
@@ -121,6 +122,7 @@ namespace DoggoLeveling
 
         internal static void Clear()                     // a new level
         {
+            Shigan.Forget();
             running = waiting = null;
             Dodge.Clear();
             Paintball.Clear();
@@ -149,7 +151,7 @@ namespace DoggoLeveling
             if (!PhotonNetwork.InRoom) return "You are not in a server";
             if (!Host) return "Only the host can start a game";
             string s = waiting != null ? "Opening the map..." : running == null ? "No game running" : running == Waves ? $"Wave {wave}, {left} titans left" : running == Horde ? $"The horde, wave {wave}" : running == Rush ? $"Boss {wave}"
-                : running == Sizes ? SizeNames[size] + " titans" : PlayerGame ? running == Flags || Fights(running) || running == Race || running == Bowl || running == Park ? $"{running}. {Scores()}" : $"{running}, {Mathf.Max(0f, ends - Time.time):0} s left. {Scores()}" : running;
+                : running == Town ? Shigan.Status() : running == Sizes ? SizeNames[size] + " titans" : PlayerGame ? running == Flags || Fights(running) || running == Race || running == Bowl || running == Park ? $"{running}. {Scores()}" : $"{running}, {Mathf.Max(0f, ends - Time.time):0} s left. {Scores()}" : running;
             return eventName != null ? s + ". Event: " + eventName : s;
         }
 
@@ -159,6 +161,7 @@ namespace DoggoLeveling
         {
             if (!Host) { Plugin.Say(Not("start games"), true); return; }
             string pick = Names[Pick];
+            if (pick == Town) { Shiganshina(); return; }
             if (Fights(pick) && !Parts.Here(Parts.Dungeon)) { Parts.Need(Parts.Dungeon); return; }
             List<PunPlayer> l = null;
             if (Pick >= 5)
@@ -280,12 +283,29 @@ namespace DoggoLeveling
             Publish();
         }
 
+        private static void Shiganshina()
+        {
+            string no = Shigan.Why();
+            if (no != null) { Plugin.Say(no, true); return; }
+            if (Link.ExtrasHere && !Link.Playing(PhotonNetwork.LocalPlayer)) { Plugin.Say("Switch on Join Party Games in Doggo Extras first", true); return; }
+            waiting = null;
+            if (running != null) Stop(null);
+            Reset();
+            running = Town;
+            Spawner.DismissBosses();
+            Shigan.Begin();
+            Publish();
+        }
+        /// <summary>Host: the Armoured Titan is beaten, and everybody with the mod gets what a won game pays.</summary>
+        internal static void ShiganWon() { foreach (var p in Players(false)) RewardOne(p.ActorNumber); }
+
         internal static void Stop(string why)
         {
             if (running == null && eventName == null) return;
             bool players = PlayerGame;
             string s = players && !(running == Flags && why == flagsText) ? Scores() : "";
             running = null;
+            Shigan.End();
             if (Host) { Dodge.End(); Paintball.End(); Ctf.End(); Dungeon.End(); NewGames.SportEnd(); NewGames.RoyaleEnd(); }
             Spawner.DismissBosses();
             Reset();
@@ -314,6 +334,7 @@ namespace DoggoLeveling
         {
             if (running != null || eventName != null) return;
             bool boss = Frost.Here || Frost.Rushing, place = Gym.Asked, game = Link.Room(FairPlay.GameKey) is bool g && g || Link.Room(Link.FightKey) is int f && f > 0 || Link.Room(KillsKey) is int k && k > 0 || Link.Room(LavaKey) is int l && l > 0;
+            Shigan.End();
             if (!Link.ExtrasHere) { Dodge.End(); Paintball.End(); Ctf.End(); Dungeon.Left(); NewGames.SportEnd(); NewGames.RoyaleEnd(); if (game) Publish(); }
             Frost.Dismiss();
             if (place) Gym.Close();
@@ -337,6 +358,7 @@ namespace DoggoLeveling
             if (host != null || room == null) { lastHost = host != null ? host.ActorNumber : 0; lastRoom = name; }
             if (!left) return;
             Races.HostLeft();
+            if (!Host) Shigan.Left();
             if (Host) TakeOver(); else if (!Link.Playing(host)) NobodyLeads();
         }
 
@@ -374,7 +396,7 @@ namespace DoggoLeveling
                 else if (Ctf.Guns.Value) Paintball.HostTick();
                 return;
             }
-            if (Fights(running) || running == Race) return;        // no clock: the dungeon goes on every frame, the race until someone has enough
+            if (Fights(running) || running == Race || running == Town) return;        // no clock: the dungeon goes on every frame, the race until someone has enough
             if (Time.time > ends && running == Props)
             {
                 foreach (var kv in team) if (Paintball.IsProp(kv.Key)) RewardOne(kv.Key);
@@ -622,6 +644,7 @@ namespace DoggoLeveling
             if (!PhotonNetwork.InRoom) return "You are not in a server. Games are played in one.";
             if (now == null) return "No game is on right now. The host starts them.";
             var d = SidesNow();
+            if (now == Town) return $"<b>{now}</b> is on. " + Shigan.Status();
             if (!Sided) return $"<b>{now}</b> is on." + (d.Count > 0 && GymGame(now) ? " In it: " + Names_(d, -1) : " Everyone with the mod is in it.");
             return $"<b>{now}</b> is on.\n<color=#FF6B60>Red:</color> {Names_(d, 0)}\n<color=#6BA8FF>Blue:</color> {Names_(d, 1)}";
         }
@@ -653,7 +676,7 @@ namespace DoggoLeveling
             int a = p.ActorNumber;
             if (running == null) { Answer(p, "No game is on. You are in when the next one starts"); return; }
             if (!PlayerGame) { Answer(p, running + ": everyone in the server is in it"); return; }
-            if (running == Tag || running == Hide || running == Fight || running == Race) { Answer(p, running + ": you are in it already"); return; }
+            if (running == Tag || running == Hide || running == Fight || running == Race || running == Town) { Answer(p, running + ": you are in it already"); return; }
             if (running == Potato || running == Lava || running == Royal || running == Bowl) { Answer(p, running + ": you are in when the next one starts"); return; }
             var n = new int[2];
             foreach (var kv in team) if (kv.Key != a && PhotonNetwork.CurrentRoom.GetPlayer(kv.Key) != null) n[kv.Value == 0 ? 0 : 1]++;
@@ -742,7 +765,7 @@ namespace DoggoLeveling
             if (Fights(running)) return Dungeon.Status();
             if (running == Props) return $"{Paintball.Hiding} still hide";
             if (running == Bowl) return NewGames.BowlStatus();
-            if (running == Park) return "";
+            if (running == Park || running == Town) return "";
             if (running == Potato || running == Lava || running == Royal) return alive.Count == 1 ? "1 player left" : alive.Count + " players left";
             if (running == Ball || running == Guns || SportOf(running) > 0) return $"Red {caps[0]} - Blue {caps[1]}";
             if (running == Hide) return seekers.Count == 1 ? "1 seeker" : seekers.Count + " seekers";
@@ -914,6 +937,7 @@ namespace DoggoLeveling
         /// <summary>Every frame: the dungeon for the host, and the rules that every player's own game looks after.</summary>
         internal static void Tick()
         {
+            Shigan.Tick();
             if (!PhotonNetwork.InRoom) { lava = false; killGoal = 0; return; }
             if (running != null && Fights(running) && Host && !Dungeon.HostTick(Mathf.Min(Time.deltaTime, 0.1f))) Stop(running == Crawl ? "The dungeon is over" : "The game is over");
             if (Time.time > nextRules)
@@ -947,6 +971,7 @@ namespace DoggoLeveling
         /// <summary>True if the message was one of these.</summary>
         internal static bool Message(PunPlayer from, string what, object[] d)
         {
+            if (Shigan.Message(from, what, d)) return true;
             if (what == "jointeam") { if (Host && d.Length > 1 && d[1] is int side && side >= -1 && side <= 1 && Link.Ready(from, "jointeam", 1f)) Join(from, side); return true; }
             if (what == "joined") { if (from.IsMasterClient && d.Length > 1 && d[1] is string text && Link.Ready(from, "joined", 0.5f)) { text = Plugin.Clean(text); Plugin.Say(text.Length > 90 ? text.Substring(0, 90) : text); } return true; }
             if (what == "gamekill") { if (Host && Link.Few(from, "gamekill", 6, 1.8f)) RaceKill(from.ActorNumber); return true; }
@@ -1098,6 +1123,7 @@ namespace DoggoLeveling
         private static bool InIt(string game)
         {
             if (!Link.Playing(PhotonNetwork.LocalPlayer)) return false;
+            if (game == Town) return Shigan.On;              // alone too
             if (Array.IndexOf(sided, game) < 0 && !GymGame(game)) return Players(false).Count > 1;      // these are for everyone in the server
             var d = SidesNow();
             return d.Count > 1 && d.ContainsKey(PhotonNetwork.LocalPlayer.ActorNumber);

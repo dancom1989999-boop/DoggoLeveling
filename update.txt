@@ -1,30 +1,30 @@
-1.99.3
-DoggoLeveling-1.99.3.zip
-75364bb35eb88b323bd725c922993678b36e4815c361451c35994d6d72ccae28
-45465665
+2.0.0
+DoggoLeveling-2.0.0.zip
+70e8806fd386a936d6c0b1a044b4f37c482c7956ff76510a50decab0548a7853
+45471900
 maps
-1.86.2
-DoggoMaps-1.86.2.zip
-002ae8495c3484230bb0aa2d2c39b150ff564316f59046e81d2e919263d385c7
-69690078
+1.87.0
+DoggoMaps-1.87.0.zip
+60f25ea37ace66ba16f800756f633a95953000d7a38862b1b572adaf602a9e3d
+77825835
 bosses
-1.99.2
-DoggoBosses-1.99.2.zip
-6eddaa3301a62d79732c48ab27d8f53b95c2d7d7343467d66c2f01e157d46e15
-39917221
+2.0.0
+DoggoBosses-2.0.0.zip
+dba5d15ea7098bc7257d79174b25feaf69d9fa0704d9439c1f6cc2140abcd21e
+39918817
 games
-1.98.0
-DoggoGames-1.98.0.zip
-b13fd3f8df79579f32f02ed0ce14364d29b564ae76ecb8092dbe1ada4c9dcb88
-54576
+2.0.0
+DoggoGames-2.0.0.zip
+9746bee4fa524213d9a95b1d1e56c3bfdfcda9ff0d1e4c13d9a402b8af9a9291
+95826
 dungeon
 1.98.0
 DoggoDungeon-1.98.0.zip
 c2e73b0c10727064be7a27fd3e0a3edad4bbc5088872aa63880f482a39be85fb
 134816
 news
-Thunder spears: a bigger explosion. It kills from further away, still one titan per spear
-Thunder spears hang on the outer side of your blade boxes, in a holder of their own
-New mount under the handle: it turns with the spear, and your handle skins stay visible
-Other players' spears are at their hips, not at their shoulders
-The Attack Titan has his jaw again
+New game: Fight for Shiganshina. Break the Armoured Titan's armour with thunder spears
+Rod Reiss comes from outside the wall in Shiganshina. Throw barrels, then save the homes
+Deep Caverns is 4 times bigger, darker the deeper you go, with 70 refill outposts
+Titans no longer run into walls and houses in Greywatch and our other maps
+Thunder spears stay on with unmodded players. The menu no longer keeps you sliding

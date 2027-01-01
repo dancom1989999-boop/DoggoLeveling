@@ -170,10 +170,12 @@ namespace DoggoLeveling
         internal static bool AimFor(Vector3 start, Vector3 dir, float far, out Vector3 found) => M.AimFor(start, dir, far, out found);
         internal static Vector3 At => M.At;
         internal static void Clear() => M.Clear();
+        internal static void Comes(Vector3 at, float way) => M.Comes(at, way);
         internal const string Credit = "Colossal Titan: made from \"Colossal Titan\" by Falah3D on Sketchfab, licence CC BY 4.0. Changed: new mesh, skeleton, pictures and moves.";
         internal static void Dismiss() => M.Dismiss();
         internal static bool Here => M.Here;
         internal static bool Is(Collider c) => M.Is(c);
+        internal static void Kicks() => M.Kicks();
         internal static float Left01 => M.Left01;
         internal static bool Message(PunPlayer who, string what, object[] d) => M.Message(who, what, d);
         internal const string Name = "Colossal Titan";
@@ -190,9 +192,11 @@ namespace DoggoLeveling
         internal virtual bool AimFor(Vector3 start, Vector3 dir, float far, out Vector3 found) { found = default; return default; }
         internal virtual Vector3 At => default;
         internal virtual void Clear() {  }
+        internal virtual void Comes(Vector3 at, float way) {  }
         internal virtual void Dismiss() {  }
         internal virtual bool Here => default;
         internal virtual bool Is(Collider c) { return default; }
+        internal virtual void Kicks() {  }
         internal virtual float Left01 => default;
         internal virtual bool Message(PunPlayer who, string what, object[] d) { return default; }
         internal virtual void Speared(Vector3 p, int amount) {  }

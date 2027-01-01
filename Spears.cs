@@ -25,13 +25,16 @@ namespace DoggoLeveling
     internal static class Spears
     {
         internal const int Cost = Worth.Spears;
-        private const float Speed = 90f, Shown = 11.5f, Reload = 2.5f, Twice = 0.35f /* two presses of the grip */, Reach = 0.22f /* a hand at the spears on the hip */, Flies = 20f, Lasts = 40f, Under = 0.135f, Deep = 0.42f /* from its middle to what it sticks in: the rest of it is inside */;
+        private const float Speed = 90f, Shown = 11.5f, Reload = 2.5f, Twice = 0.35f /* two presses of the grip */, Reach = 0.28f /* a hand at the spears on the hip */, Flies = 20f, Lasts = 40f, Under = 0.135f, Deep = 0.42f /* from its middle to what it sticks in: the rest of it is inside */;
         private const float Pull = 1.5f;                  // metres a second your hand has to go back
         internal const int Most = 3, RangeCost = 2000, RangeLevels = 5;
         private const int BossDamage = 600, Force = 600, Sees = ~0xC804;     // Sees: the layers the game's reticle stops at. Not 2 (zones nobody sees), 11, 14 (me) and 15
 
         internal static ConfigEntry<bool> On;
         internal static bool Owned => Progress.Get("own_spear") == 1;
+        /// <summary>I can use them: they are mine and on, or the game Fight for Shiganshina lends them to me.</summary>
+        private static bool Use => Owned && On.Value || Shigan.Lends;
+        private static bool RigUse() => Use;             // for the tests
         /// <summary>How long the cord is: there it explodes by itself.</summary>
         internal static int RangeLevel => Mathf.Clamp(Progress.Get("spear_range"), 0, RangeLevels);
         internal static int Range => 110 + 10 * RangeLevel;
@@ -149,7 +152,7 @@ namespace DoggoLeveling
         {
             if (!PhotonNetwork.InRoom) return;
             Link.Publish("dgSpear", wears ? 1 : 0);
-            if (Owned && On.Value) { told = true; Link.Publish("dgSpearN", count[0] + count[1] * 4 + (on[0] ? 16 : 0) + (on[1] ? 32 : 0) + (mine[0] != null ? 64 : 0) + (mine[1] != null ? 128 : 0) + 256); }      // 256: the hands are told one by one
+            if (Use) { told = true; Link.Publish("dgSpearN", count[0] + count[1] * 4 + (on[0] ? 16 : 0) + (on[1] ? 32 : 0) + (mine[0] != null ? 64 : 0) + (mine[1] != null ? 128 : 0) + 256); }      // 256: the hands are told one by one
             else if (told) Link.Publish("dgSpearN", 0);      // switched off: no spears and no holder at my hips any more
         }
 
@@ -169,7 +172,7 @@ namespace DoggoLeveling
                 last[k] = from;
                 speed[k] = Vector3.Lerp(speed[k], v.magnitude > 14f ? Vector3.zero : v, 0.5f);       // that fast: I was turned or put somewhere else
             }
-            bool can = Owned && On.Value && !Link.Locked && !StaticVariables.killed && (!Gym.Inside || Dungeon.Fight && Arms.Mine == Arms.Blades);
+            bool can = Use && !StaticVariables.killed && (!Gym.Inside || Dungeon.Fight && Arms.Mine == Arms.Blades);
             if (!can) for (int k = 0; k < 2; k++) if (on[k]) { on[k] = false; count[k] = Mathf.Min(Most, count[k] + 1); }       // back to the hip
             bool worn = wears;
             wears = on[0] || on[1] || mine[0] != null || mine[1] != null;
@@ -185,6 +188,7 @@ namespace DoggoLeveling
                 var turn = hand.rotation * Wear.Grip; var grip = hand.position + hand.rotation * Wear.GripAt + turn * Vector3.down * Shift(k);      // where the handle is and where its blade would point: the frame hangs at its lower end
                 var points = here && on[k] ? Quaternion.LookRotation(Aim(hand, Seat(grip, turn)), turn * Vector3.up) : Looks(turn);      // it points at where the reticle of this hand is: there it will fly
                 Rack_(racks[k], here && (on[k] || mine[k] != null), on[k], grip, turn, points, hand);
+                if (!(can && !dead && !menu) && OVRInput.GetDown(k == 0 ? Raw.LHandTrigger : Raw.RHandTrigger) && AtHip(hand.position) >= 0) WhyNot(dead, menu);
                 if (can && !dead && !menu && OVRInput.GetDown(k == 0 ? Raw.LHandTrigger : Raw.RHandTrigger))
                 {
                     int hip = AtHip(hand.position);
@@ -194,6 +198,19 @@ namespace DoggoLeveling
                 }
                 if (mine[k] != null) MySpear(k, grip, turn, dt);
             }
+        }
+
+        /// <summary>A grip at the spears did nothing: say why, so that nobody has to guess.</summary>
+        private static void WhyNot(bool dead, bool menu)
+        {
+            if (dead || Time.time < nextTell) return;
+            string why = !Owned && !Shigan.Lends ? null                                      // no spears: nothing to say
+                : !On.Value && !Shigan.Lends ? "Thunder spears are switched off. Shop, Weapons: Use it"
+                : Gym.Inside ? "No thunder spears in here"
+                : menu ? "Close the menu first, then take a thunder spear" : null;
+            if (why == null) return;
+            nextTell = Time.time + 4f;
+            Plugin.Show(why);
         }
 
         // ---- at the hips, and the stations ----
@@ -345,7 +362,7 @@ namespace DoggoLeveling
         {
             try
             {
-                if (!Owned || !On.Value) return;
+                if (!Use) return;
                 var pm = PlayerManager.instance;
                 if (pm == null || __instance == null || pm.player == null || !__instance.transform.IsChildOf(pm.player.transform.root) && !(pm.networkPlayer != null && __instance.transform.IsChildOf(pm.networkPlayer.transform.root))) return;      // mine, not another player's
                 RefillSide(__instance.GetType().Name.Contains("Left") ? 0 : 1);
@@ -432,6 +449,7 @@ namespace DoggoLeveling
         private static void Fire(int k, Vector3 hand, Quaternion turn, Transform anchor)
         {
             FairPlay.Shot("a thunder spear");
+            if (!FairPlay.Whole && Time.time > nextTell) { nextTell = Time.time + 4f; Plugin.Show("Thunder spears are off: the leaderboard protection was changed. Start the game again"); }
             if (FairPlay.Counts || !FairPlay.Whole) return;              // it only flies when its kills don't count
             var s = mine[k] = new Spear { Vel = Aim(anchor, Seat(hand, turn)) * Speed, Until = Time.time + Flies, Since = Time.time };
             on[k] = false;
@@ -458,7 +476,7 @@ namespace DoggoLeveling
         private static void MySpear(int k, Vector3 hand, Quaternion turn, float dt)
         {
             var s = mine[k];
-            if (s.Go == null || Link.Locked || StaticVariables.killed || s.Stuck && Time.time > s.Until) { Lose(k); Link.SendOwn("spearhit", Vector3.zero, 0f, k); return; }
+            if (s.Go == null || StaticVariables.killed || s.Stuck && Time.time > s.Until) { Lose(k); Link.SendOwn("spearhit", Vector3.zero, 0f, k); return; }
             if (s.Stuck && Loose(s)) Fall(s);
             if (!s.Stuck)
             {
@@ -633,6 +651,7 @@ namespace DoggoLeveling
         {
             if (Dungeon.Fight) { Dungeon.Thrown(at, 3.5f, 800, Dungeon.Stunned); return; }
             Frost.Speared(at, Force);
+            bool shigan = Shigan.Blast(at);                  // there the Armoured Titan has plates, and rules of his own
             Component one = null; float best = float.MaxValue;      // no blast that kills all around: only the one whose nape it is closest to, and it has to be right at it
             foreach (var t in Plugin.Alive())
             {
@@ -644,6 +663,7 @@ namespace DoggoLeveling
             if (one != null && Plugin.Cut(one, "spear")) Progress.MostHits("best_spear", 1);
             foreach (var a in Lists.Of<NetworkArmouredTitanController>(1f))
             {
+                if (shigan) break;
                 var nape = Safe.Get<GameObject>(a, fArmNape);
                 if (nape != null && Vector3.Distance(nape.transform.position, at) < 4f) a.NapeHit(BossDamage);
             }

@@ -6,7 +6,7 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 > spears never count. Switch perks off in the Shop if you want your kills to count. See *Leaderboards* below.
 
 ## Download
-**[Download DoggoLeveling-1.99.3.zip](../../raw/main/DoggoLeveling-1.99.3.zip)** (version 1.99.3, test version)
+**[Download DoggoLeveling-2.0.0.zip](../../raw/main/DoggoLeveling-2.0.0.zip)** (version 2.0.0, test version)
 
 ## Install
 1. Install BepInEx 5 (x64) and start the game once.
@@ -19,16 +19,42 @@ From 1.98.0 the mod is five mods that come together. Only `DoggoLeveling.dll` is
 
 | File | What it is | Download by hand |
 |---|---|---|
-| `DoggoLeveling.dll` | The mod itself: levels, XP, coins, perks, awards, pets, shop, the menu, the gym, the Frost Titan and the Smiling Titan. Always needed. | [DoggoLeveling-1.99.3.zip](../../raw/main/DoggoLeveling-1.99.3.zip), 43 MB |
-| `DoggoMaps.dll` | *Doggo Maps*: the better maps. | [DoggoMaps-1.86.2.zip](../../raw/main/DoggoMaps-1.86.2.zip), 70 MB |
-| `DoggoBosses.dll` | *Doggo Bosses*: the seven bosses that come with a flare: the Beast, Attack, Jaw and Colossal Titan, the Rod Reiss Titan, and the Ymir and Eren Founding Titans. | [DoggoBosses-1.99.2.zip](../../raw/main/DoggoBosses-1.99.2.zip), 40 MB |
-| `DoggoGames.dll` | *Doggo Games*: the games of the host: paintball, capture the flag, dodgeball, the races and the rest. | [DoggoGames-1.98.0.zip](../../raw/main/DoggoGames-1.98.0.zip), under 1 MB |
+| `DoggoLeveling.dll` | The mod itself: levels, XP, coins, perks, awards, pets, shop, the menu, the gym, the Frost Titan and the Smiling Titan. Always needed. | [DoggoLeveling-2.0.0.zip](../../raw/main/DoggoLeveling-2.0.0.zip), 43 MB |
+| `DoggoMaps.dll` | *Doggo Maps*: the better maps. | [DoggoMaps-1.87.0.zip](../../raw/main/DoggoMaps-1.87.0.zip), 77 MB |
+| `DoggoBosses.dll` | *Doggo Bosses*: the seven bosses that come with a flare: the Beast, Attack, Jaw and Colossal Titan, the Rod Reiss Titan, and the Ymir and Eren Founding Titans. | [DoggoBosses-2.0.0.zip](../../raw/main/DoggoBosses-2.0.0.zip), 40 MB |
+| `DoggoGames.dll` | *Doggo Games*: the games of the host: paintball, capture the flag, dodgeball, the races and the rest. | [DoggoGames-2.0.0.zip](../../raw/main/DoggoGames-2.0.0.zip), under 1 MB |
 | `DoggoDungeon.dll` | *Doggo Dungeon*: the dungeon and its weapons, the ten monster bosses, the Mountain Titan and Captain Rusk. | [DoggoDungeon-1.98.0.zip](../../raw/main/DoggoDungeon-1.98.0.zip), under 1 MB |
 
 * **By hand:** unzip a part and put its folder in `BepInEx/plugins`, beside the folder of DoggoLeveling. The new parts need DoggoLeveling 1.98.0 or newer.
 * **Without a part** the menu says "This needs Doggo Bosses" (or the name of the other part) where it is missing, and where you get it.
 * **What needs what:** every part needs DoggoLeveling. The games *Dungeon*, *Zombies* and *Protect the castle* of Doggo Games need Doggo Dungeon too. The dungeon is started like a game, so Doggo Dungeon needs Doggo Games.
 * **To remove a part,** delete its folder (`DoggoBosses-...` and so on) in `BepInEx/plugins`. In the update window, untick it, so the mod does not offer it alone again.
+
+## New in 2.0.0
+**New game: Fight for Shiganshina**
+* The host starts it in Shiganshina. You begin in a house, and lights lead you outside. The Colossal Titan kicks in the gate and the Armoured Titan charges through, straight through houses.
+* **His legs:** thunder spears break the armour off a leg. Then cut the muscle behind his knee until he goes down.
+* **His nape:** while he is down, 3 thunder spears break the armour there. Then cut his nape to kill him.
+* Meanwhile the Colossal Titan walks to the centre and wrecks the town. If the town falls, you lose.
+* Everyone with the mod is lent thunder spears for this game. It needs Doggo Bosses.
+
+**Rod Reiss Titan in Shiganshina**
+* He comes from outside the wall and hangs on it. Throw the barrels on the wall at him: only they count there.
+* At three quarters of his health, or after 3 minutes, he breaks the wall and goes for the homes. He heals slowly when nobody hits him.
+* **Health:** 30,000 alone, 40,000 for 2 places, and 10,000 more for every place in the server.
+* Kill him before the homes are gone, or Shiganshina has fallen.
+
+**Deep Caverns, much bigger** (needs Doggo Maps 1.87.0)
+* 25.8 km of tunnels instead of 5.8, 20 new halls, down to 450 metres deep. Loops, forks and dead ends: it is easy to get lost.
+* It gets darker the deeper you go. The halls where titans are keep their light, and titans only come there.
+* 70 refill stations: small outposts with a lantern you see from far.
+
+**Titans walk around things** (needs Doggo Maps 1.87.0)
+* In Greywatch, Foxwood Camp, the new Shiganshina and the Better Titan Forest, titans no longer run into walls, towers and houses.
+
+**Also**
+* Thunder spears stay when somebody without the mod joins. Perks and the boomerang are still locked then. Kills with spears never count for the leaderboard.
+* The menu: a slide that was on when you opened it no longer goes on for ever, and you no longer hang in the air after a jump.
 
 ## New in 1.99.3
 * **Thunder spears: a bigger explosion.** It can be further from the nape and still kill: 2.2 metres instead of 1.3 for a big titan. It also reaches the Armoured and the Warhammer Titan from further away, and it looks bigger. One spear still kills one titan at most.

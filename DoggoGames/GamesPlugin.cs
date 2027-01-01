@@ -6,7 +6,7 @@ using BepInEx;
 namespace DoggoLeveling
 {
     [BepInPlugin(Guid, "DoggoGames", DoggoGames.ModInfo.Version)]
-    [BepInDependency("doggo.aoq.leveling", "1.98.0")]
+    [BepInDependency("doggo.aoq.leveling", "2.0.0")]
     public class GamesPlugin : BaseUnityPlugin
     {
         internal const string Guid = "doggo.aoq.games";
@@ -17,7 +17,7 @@ namespace DoggoLeveling
         {
             var a = typeof(GamesPlugin).Assembly;
             if (!Parts.Begin(Parts.Games, a, DoggoGames.ModInfo.Version)) return false;
-            try { Games.Init(); Races.Init(); Paintball.Init(); Ctf.Init(); Hand.Over(true); Updater.CleanPart(Parts.Games, a.Location); return true; }
+            try { Games.Init(); Races.Init(); Paintball.Init(); Ctf.Init(); Shigan.Init(new HarmonyLib.Harmony(Guid)); Hand.Over(true); Updater.CleanPart(Parts.Games, a.Location); return true; }
             catch (Exception e) { Hand.Over(false); Parts.Fail(Parts.Games, e); return false; }
         }
     }

@@ -213,12 +213,12 @@ namespace DoggoLeveling
         internal static void Send(ReceiverGroup to, params object[] data) =>
             PhotonNetwork.RaiseEvent(ExtrasEvent, data, new RaiseEventOptions { Receivers = to }, SendOptions.SendReliable);
 
-        // ---- perks, boomerang and thunder spears: only when everyone in the server has this mod ----
+        // ---- perks and boomerang: only when everyone in the server has this mod. The thunder spears work always; their kills never count for the leaderboard ----
 
         /// <summary>Somebody here has no DoggoLeveling. Then they are off, from the moment he joins until he leaves.</summary>
         internal static bool Locked { get; private set; }
         internal static string LockedBy { get; private set; } = "";
-        internal static string LockText => LockedBy + " doesn't have DoggoLeveling, so perks, boomerang and thunder spears are locked";
+        internal static string LockText => LockedBy + " doesn't have DoggoLeveling, so perks and the boomerang are locked";
         private static int lockCount = -1;
         private static float nextLock, lockedSince, nextLockWord;
         private static bool lockTold;
@@ -237,9 +237,9 @@ namespace DoggoLeveling
             if (Locked && !lockTold && Time.unscaledTime > lockedSince + 8f)      // whoever has the mod needs a moment to say so
             {
                 lockTold = true;
-                if (Boomerang.Owned || Spears.Owned || Progress.UsePerks.Value && Progress.PerkLevels > 0) Plugin.Show(LockText);
+                if (Boomerang.Owned || Progress.UsePerks.Value && Progress.PerkLevels > 0) Plugin.Show(LockText);
             }
-            else if (!Locked && lockTold) { lockTold = false; if (n > 0) Plugin.Show("Everyone here has DoggoLeveling: perks, boomerang and thunder spears work again"); }
+            else if (!Locked && lockTold) { lockTold = false; if (n > 0) Plugin.Show("Everyone here has DoggoLeveling: perks and the boomerang work again"); }
         }
 
         /// <summary>I pressed the button of something that is locked.</summary>

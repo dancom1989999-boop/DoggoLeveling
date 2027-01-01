@@ -22,6 +22,7 @@ namespace DoggoLeveling
             DoorsOf.Put("Ctf", here ? new CtfHere() : null);
             DoorsOf.Put("Dodge", here ? new DodgeHere() : null);
             DoorsOf.Put("Races", here ? new RacesHere() : null);
+            DoorsOf.Put("Shigan", here ? new ShiganHere() : null);
         }
     }
 
@@ -111,5 +112,16 @@ namespace DoggoLeveling
         internal override void StartRace(bool everyone) => Races.StartRace(everyone);
         internal override string Status() => Races.Status();
         internal override void Tick() => Races.Tick();
+    }
+
+    internal sealed class ShiganHere : ShiganApi
+    {
+        internal override bool AtCentre => Shigan.AtCentre;
+        internal override bool Blast(Vector3 at) => Shigan.Blast(at);
+        internal override bool Fresh => Shigan.Fresh;
+        internal override Vector3 Goal => Shigan.Goal;
+        internal override bool Lends => Shigan.Lends;
+        internal override bool On => Shigan.On;
+        internal override string Status() => Shigan.Status();
     }
 }

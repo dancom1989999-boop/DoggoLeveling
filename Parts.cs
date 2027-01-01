@@ -23,7 +23,7 @@ namespace DoggoLeveling
             Starts = { "", "DoggoLeveling.MapsPlugin", "DoggoLeveling.BossesPlugin", "DoggoLeveling.GamesPlugin", "DoggoLeveling.DungeonPlugin" },
             About = { "", "five better maps", "the bosses of the flares", "games for the host", "the dungeon and more bosses" };
         /// <summary>The oldest one that this version can work with.</summary>
-        internal static readonly string[] Needs = { "", Maps.Needs, "1.98.0", "1.98.0", "1.98.0" };
+        internal static readonly string[] Needs = { "", Maps.Needs, "2.0.0", "2.0.0", "1.98.0" };
         private static readonly string[] versions = { "", "", "", "", "" };
         private static readonly Assembly[] from = new Assembly[Count];
 

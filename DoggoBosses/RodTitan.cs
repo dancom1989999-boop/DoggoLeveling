@@ -30,14 +30,17 @@ namespace DoggoLeveling
         private const float UpFor = 8f /* so long he shows his front */, SteamFrom = 1.2f, SteamTo = 3.9f, SteamWide = 34f /* from the middle of his body */, HotFor = 0.9f, FallsAt = 1.62f, Beneath = 27f /* so close to the middle of his body nobody lives when he comes down */, FallThrows = 95f;
         private const float HotAt = 27f /* so close to the middle of his body the air is hot */, FaceHot = 17f, Burns = 2.4f /* so many seconds before his face and under him */, BurnsUp = 5f /* and while he shows his front */, Warm = 0.5f /* on his back it never gets worse than this */, BurstAt = 5.6f, BurstKills = 62f, BurstThrows = 240f, GoneAt = 10.5f;
         private const float Pace = 1f, Crush = 13f /* so close to where his hand comes down */;
-        // ---- the town (Shiganshina): the wall he holds on to, the homes he is after, the barrels on the wall. The same numbers as in rod.c ----
-        private const int Holds = 4, Weak_ = 8, Rages = 16;          // more of "flags": he hangs on the wall, a barrel has made him weak, every home is gone
-        private const float WallX = 392f /* the inner face of both side walls */, WallTop = 91f, WallFrom = -330f, WallTo = 20f, ArmLong = 95.19f /* from his hips to his hands */, ArmOff = 3.61f, HipHigh = 12f, HipBack = 33f, Over_ = 5f /* so far his hands lie on the wall */;
-        private const float WeakFor = 12f /* for every barrel */, WeakMost = 36f, WeakTakes = 1.5f, WeakSlow = 0.75f, RageQuick = 1.25f, RageKnocks = 1.3f, RazeWide = 80f /* so far around his arm the houses fall */, Hurry = 1.18f /* his blows are that much faster than they were drawn */, Wild = 1.1f;
+        // ---- the town (Shiganshina): he comes from outside, hangs on the wall, breaks it and destroys the homes. The same numbers as in rod.c ----
+        private const int Holds = 4, Weak_ = 8, Rages = 16, Outer = 32, Inner = 64;      // more of "flags": he hangs on the wall, a barrel has made him weak, every home is gone (older versions), he is still outside, he has broken the wall
+        private const float TownBase = 20000f, TownMore = 10000f /* all of his health there: this, and so much for every place in the server. The same on normal and hard */, OuterShare = 0.25f /* so much of it he loses at the wall, then he breaks it */, OuterTakes = 0.1f /* at the wall everything but a barrel does only this much */, FallenTakes = 1.5f /* in the town, while he lies there or is weak. Else everything counts in full */;
+        private const float BarrelsAlone = 8f, BarrelsMore = 2f /* so many barrels for that share: alone, and for every place more */, InnerBarrel = 0.5f /* in the town a barrel does this much of it */, OuterFor = 180f /* so long he hangs there if nobody stops him */;
+        private const float HealAfter = 8f, HealBy = 0.002f /* of all his health, every second, when nobody has hurt him for so long */, RazeAll = 390f /* seconds for the whole town, when nobody disturbs him */, LostAt = 0.05f /* when only this much of the homes is left, the town has fallen */, Fury = 1.2f;
+        private const float WallTop = 91f, ArmLong = 95.19f /* from his hips to his hands */, ArmOff = 3.61f, HipHigh = 12f, HipBack = 33f, HandsAt = 3f /* so far outside the middle of the wall his hands lie */, Through_ = -95f /* so far inside he is through the hole */;
+        private const float WeakFor = 12f /* for every barrel */, WeakMost = 36f, WeakTakes = 1.5f, WeakSlow = 0.75f, RageKnocks = 1.3f, RazeWide = 80f, RazeMost = 150f /* so far around his arm the houses fall: more when he is late */, Hurry = 1.18f /* his blows are that much faster than they were drawn */, Wild = 1.1f;
         private const float BashLasts = 1.5f, BashHits = 0.95f, BashBack = 9f /* degrees he pulls back before he throws himself against the wall */;
-        private const float BarrelEvery = 9f, BarrelFalls = 14f, BarrelBig = 1.6f, BarrelKills = 4f, BarrelThrows = 14f, ThrowBy = 4f /* times as fast as your hand */, ThrowMost = 55f, ThrowLeast = 3f, GrabAt = 1.7f, HeldMost = 25f, FliesMost = 7f;
-        private const int BarrelsMost = 4;
-        private static readonly float[] BarrelAt = { -66f, -22f, -8f, 8f, 22f, 66f };      // along the wall, from where his head is
+        private const float BarrelEvery = 5f /* at the wall, for one player. Faster for more */, RoofEvery = 14f /* in the town they lie on roofs */, RoofFar = 190f, BarrelFalls = 14f, BarrelBig = 1.6f, BarrelNear = 9f /* in Shiganshina it is enough when it goes off so close to him */, BarrelKills = 4f, BarrelThrows = 14f, ThrowBy = 4f /* times as fast as your hand */, ThrowMost = 55f, ThrowLeast = 3f, GrabAt = 1.7f, HeldMost = 25f, FliesMost = 7f;
+        private const int BarrelsMost = 8, RoofMost = 3;
+        private static readonly float[] BarrelAt = { -84f, -72f, -60f, -36f, 36f, 60f, 72f, 84f };      // along the wall, from where his head is
         private static readonly int[] RazeWith = { SweepL, SweepR, SlamL, SlamR };
         private static readonly float[] Lasts = { 0f, 0f, 0f, 5f, 5f, 5f, 5f, 4.2f, 5f, 4f, 3f, UpFor, 5f, 10f, 1e9f, 5f };
         // when a blow gets you: the move, what of him (key bones), from when to when. Down: when it hits the ground, 0 = never
@@ -141,9 +144,9 @@ namespace DoggoLeveling
         private static float phaseAt, actAt, health, most, part01, worn, yaw, heard, nextSend, nextFull, quiet, nextAttack, nextTarget, nextSteam, nextWay, lastHurt, nextGrunt, sinceSteam, climbs, nextRise, nextRoll, nextRoar, nextPath;
         private static Vector3 pos, home, roam;
         private static bool hunting, leads, soon; private static int angryAt; private static float angryUntil;
-        // the town. plan: 0 none yet, 1 to the wall, 2 he holds on to it, 3 to the houses, 4 he smashes them, 5 after the players, 6 he lost his grip
-        private static bool town, rage, barrelsNew, fell, razed; private static int plan, side = 1, homesLeft, homesAll, razes, bashCue, barrelSeq;
-        private static float holdZ, holdUntil, weakUntil, bashAt = -100f, nextBash, nextTownHit, planAt, planUntil, razeAt, nextCount, nextBarrel, nextBarrels, stuck, jit = 1f, nextJit, nextKick, lean, shake, shakeT, wallYaw, toldRubble, toldGrab, toldShake;
+        // the town. plan: 0 none yet, 1 to the wall, 2 he holds on to it, 3 to the houses, 4 he smashes them, 7 he breaks the wall and comes through
+        private static bool town, outer, inner, barrelsNew, fell, razed, cracked, seenHold; private static int plan, homesLeft, homesAll, bashCue, barrelSeq;
+        private static float outerLeft, healMost = 1f, razeClock, rested, nextBurn, nextRoof, nextLost, weakUntil, bashAt = -100f, nextBash, nextTownHit, planAt, razeAt, nextCount, nextBarrel, nextBarrels, stuck, jit = 1f, nextJit, nextKick, lean, shake, shakeT, toldRubble, toldBarrel, toldGrab, toldShake;
         private static Vector3 goal; private static List<GameObject> homes;
         private sealed class Barrel { internal int Id, State, Who, Hand; internal Vector3 P, V, Home, Last; internal float T0, Sent = -100f, Next; internal GameObject Go; internal bool Seen; public override string ToString() => $"{Id}:{State}:{Who}:{P.x:0.0},{P.y:0.0},{P.z:0.0}"; }      // State: 0 it stands, 1 somebody holds it, 2 it flies
         private static readonly List<Barrel> barrels = new List<Barrel>();
@@ -167,18 +170,26 @@ namespace DoggoLeveling
         private static int Me => PhotonNetwork.InRoom ? PhotonNetwork.LocalPlayer.ActorNumber : 1;
         // the hard one has twice the health, waits less and burns faster
         private static bool Hard => Frost.HardOf(Frost.RodTitan);
-        private static float Whole => Health * Frost.Slots * (Hard ? 1f : 0.5f);
+        private static bool InTown => town || (flags & (Outer | Inner)) != 0;
+        private static float Whole => InTown ? TownBase + TownMore * Frost.Slots : Health * Frost.Slots * (Hard ? 1f : 0.5f);
+        private static float BarrelHurts => Whole * OuterShare / (BarrelsAlone + BarrelsMore * (Frost.Slots - 1));
         private static float Front => (Worn + WornMore * (Frost.Slots - 1)) * (Hard ? 1f : 0.5f);
         private static float Knocks => (Hard ? 1.6f : 1f) * (Raging ? RageKnocks : 1f);            // how much further they throw you
         private static float ClockOf(int m, float t) => m != Down || t < 4.9f ? t : t > 4.9f + HeldFor ? t - HeldFor : 4.9f;      // he lies there
         private static bool IsDown => act == Down;
-        private static bool Mad => part01 < 0.6f;
+        private static bool Mad => part01 < 0.6f || IsInner;
         private static float Rate(int a) => a >= SweepL && a <= Roll || a == Roar ? Hurry : 1f;
         private static float ActTime => (Time.time - actAt) * Rate(act);
         /// <summary>He hangs on the wall with both hands.</summary>
         private static bool Grips => (flags & Holds) != 0 && phase == Fight;
         private static bool Weak => (flags & Weak_) != 0 && phase == Fight;
         private static bool Raging => (flags & Rages) != 0;
+        /// <summary>He is still outside the wall of Shiganshina.</summary>
+        private static bool IsOuter => (flags & Outer) != 0;
+        /// <summary>He has broken the wall and is after the homes.</summary>
+        private static bool IsInner => (flags & Inner) != 0;
+        /// <summary>How much of a hit on his nape or his front counts just now.</summary>
+        private static float Takes(int limb) => IsOuter ? OuterTakes : IsInner ? IsDown || Weak ? FallenTakes : 1f : (limb == 5 || IsDown ? 1f : Standing) * (Weak ? WeakTakes : 1f);
         /// <summary>How far he has to lean back so that his hands reach the top of the wall, and how far before him they are then.</summary>
         private static float LeanFor(float y) => Mathf.Asin(Mathf.Clamp((WallTop - y - HipHigh) / ArmLong, 0f, 0.95f)) * Mathf.Rad2Deg + ArmOff;
         private static float Reach(float y) => ArmLong * Mathf.Cos((LeanFor(y) - ArmOff) * Mathf.Deg2Rad) - HipBack;
@@ -189,7 +200,7 @@ namespace DoggoLeveling
         private static bool NapeOpen => phase == Fight && !Steams;
         /// <summary>He is up on his arms and shows his front.</summary>
         private static bool Shows => phase == Fight && (act == Up || act == Rise && ActTime > 2f || act == Falls && ActTime < 0.9f);
-        private static float Quick => (Mad ? 1.18f : 1.04f) * (Hard ? 1.08f : 0.94f) * Wild * (Raging ? RageQuick : 1f) * (Weak ? WeakSlow : 1f) * jit;
+        private static float Quick => (Mad ? 1.18f : 1.04f) * (Hard ? 1.08f : 0.94f) * Wild * (IsInner ? Fury : 1f) * (Weak ? WeakSlow : 1f) * jit;
         private static float YawOf(Vector3 v) => Mathf.Atan2(v.x, v.z) * Mathf.Rad2Deg;
         private static Vector3 Ahead(float y) => Quaternion.Euler(0f, y, 0f) * Vector3.forward;
         private static float Flat(Vector3 a, Vector3 b) => new Vector2(a.x - b.x, a.z - b.z).magnitude;
@@ -197,7 +208,7 @@ namespace DoggoLeveling
 
         private static readonly Kit.Passage passage = new Kit.Passage(4);
         private static readonly Kit.Life life = new Kit.Life();
-        internal static void Clear() { life.Clear(); passage.Clear(); phase = Off; act = playing = -1; wasUpL = wasUpR = burst = false; flags = 0; root = null; foreach (var s in stones) if (s.Go != null) Object.Destroy(s.Go); bone = null; leads = hunting = false; shoved = Vector3.zero; hot = burnt = 0f; stones.Clear(); waves.Clear(); foreach (var b in barrels) if (b.Go != null) Object.Destroy(b.Go); barrels.Clear(); town = rage = fell = false; plan = homesLeft = homesAll = 0; homes = null; lean = shake = weakUntil = 0f; bashAt = -100f; jit = 1f; }
+        internal static void Clear() { life.Clear(); passage.Clear(); phase = Off; act = playing = -1; wasUpL = wasUpR = burst = false; flags = 0; root = null; foreach (var s in stones) if (s.Go != null) Object.Destroy(s.Go); bone = null; leads = hunting = false; shoved = Vector3.zero; hot = burnt = 0f; stones.Clear(); waves.Clear(); foreach (var b in barrels) if (b.Go != null) Object.Destroy(b.Go); barrels.Clear(); town = outer = inner = fell = cracked = seenHold = false; if (had >= 0) Tinted(false); Breach.Close(Breach.Side); outerLeft = razeClock = 0f; healMost = 1f; plan = homesLeft = homesAll = 0; homes = null; lean = shake = weakUntil = 0f; bashAt = -100f; jit = 1f; }
         private static void Remove()
         {
             if (root != null) Object.Destroy(root);
@@ -210,14 +221,19 @@ namespace DoggoLeveling
         {
             if (phase == Coming) return "The Rod Reiss Titan is coming!";
             if (phase != Fight) return "He is not here.";
-            string h = $"Rod Reiss Titan: his nape {Mathf.CeilToInt(100f * part01)}%. ", more = "";
+            string h = IsOuter || IsInner ? $"Rod Reiss Titan: {Mathf.CeilToInt(100f * part01)}% of {most:0}. " : $"Rod Reiss Titan: his nape {Mathf.CeilToInt(100f * part01)}%. ", more = "";
+            if (IsOuter)
+            {
+                string wait = Grips ? $" He breaks through in {Mathf.CeilToInt(Mathf.Max(0f, outerLeft))} s, or when he is down to {100f * (1f - OuterShare):0}%." : "";
+                return h + (Grips ? "He hangs on the wall. Grab the barrels on the wall and throw them at him!" : "He crawls to the wall from outside, right of the gate. Get up there!") + wait;
+            }
             if (Weak) more += $" Weakened for {Mathf.CeilToInt(Mathf.Max(0f, weakUntil - Time.time))} s: he takes more damage.";
-            if (Raging) more += " Every home is gone: he rages!"; else if (homesAll > 0) more += $" Houses left: {homesLeft} of {homesAll}.";
+            if (homesAll > 0) more += $" Houses left: {homesLeft} of {homesAll}.";
             if (Steams || act == Steam) return h + "Steam! Stay away until it stops." + more;
             if (IsDown) return h + "He has fallen! Cut his nape!" + more;
             if (act == Falls) return h + "He comes down! Get out from under him!" + more;
             if (Shows) return h + $"His front is open! Hit what glows: {Mathf.FloorToInt(100f * worn)}% done." + more;
-            if (Grips) return h + (Weak ? "He holds on to the wall. Hit his hands: he loses his grip!" : "He holds on to the wall. Grab a barrel on the wall and throw it at him.") + more;
+            if (IsInner) return h + "He destroys the town! Cut his nape before every home is gone. He heals when nobody hits him." + more;
             return h + "Come over his back and cut his nape. Keep away from his face: the air burns." + more;
         }
 
@@ -235,17 +251,20 @@ namespace DoggoLeveling
             var stand = pm.bossSpawn != null ? pm.bossSpawn : pm.armouredSpawn;
             yaw = syaw = stand != null ? stand.eulerAngles.y : 180f;
             Ways.Who = 7; Ways.Clear();
+            town = outer = Breach.Map; flags = town ? Outer : 0;
+            if (town) { home = pos = shown = Breach.Outside; home.y = pos.y = shown.y = Frost.Ground(pos, 0f); yaw = syaw = YawOf(-Breach.Out(Breach.Side)); outerLeft = OuterFor; healMost = 1f; razeClock = 0f; Breach.Ready(); }
             most = health = Whole;
             part01 = 1f; worn = sinceSteam = climbs = 0f; target = -1; lastHurt = -100f; nextWay = nextRoll = nextRoar = nextPath = 0f; thin = blasts = 0; angryUntil = 0f; lastAct = -1;
             nextAttack = Time.time + 5.5f; nextSteam = Time.time + 20f; nextRise = Time.time + 22f;
-            town = Rip.Map; barrelSeq = 0; nextTownHit = nextBarrel = 0f; if (town) Homes(false);
+            barrelSeq = 0; nextTownHit = nextBarrel = 0f; if (town) Homes(false);
             Next(Coming);
             Do(Arise);
             Tell(true);
-            Link.Announce("The Rod Reiss Titan is here! He is so hot that the air burns before his face");
+            Link.Announce(town ? "The Rod Reiss Titan comes from outside, right of the gate! Get on the wall: barrels stand there" : "The Rod Reiss Titan is here! He is so hot that the air burns before his face");
         }
-        internal static void Dismiss() { if (!Games.Host || phase == Off) return; Link.SendOwn("rod", 2, 0); Escapes(); }
-        private static void Escapes() { if (!Here || root == null) { Remove(); return; } Plugin.Show("The Rod Reiss Titan disappears in his steam!"); Cloud(24); phase = Over; phaseAt = Time.time; act = -1; flags = 0; leads = false; passage.Go(shown); }
+        internal static void Dismiss() { if (!Games.Host || phase == Off) return; Link.SendOwn("rod", 2, 0); Escapes(false); }
+        /// <summary>He goes. lost: he has destroyed the town, and nobody gets anything for it.</summary>
+        private static void Escapes(bool lost) { if (!Here || root == null) { if (lost) Plugin.Show("Shiganshina has fallen!"); Remove(); return; } if (lost) Sfx.Play("rodrroar", shown, 1f, 500f, 0.8f); Plugin.Show(lost ? "Shiganshina has fallen! The Rod Reiss Titan has destroyed the town" : "The Rod Reiss Titan disappears in his steam!"); Cloud(24); phase = Over; phaseAt = Time.time; act = -1; flags &= Inner; leads = false; passage.Go(shown); }
         internal static void Weaken(int percent)
         {
             if (!Games.Host || phase != Fight) { Plugin.Say("Not now: he can't be hurt", true); return; }
@@ -266,7 +285,7 @@ namespace DoggoLeveling
             float t = Time.time;
             soon = false; nextSend = t + 0.125f; heard = t;
             var f = new[] { kind, phase, pos.x, pos.y, pos.z, yaw, act, act >= 0 ? t - actAt : 0f, part01, flags, hunting ? target : -1, worn, thin, blasts, t - phaseAt, most,
-                Mathf.Max(0f, weakUntil - t), homesLeft, homesAll, t - bashAt < BashLasts ? t - bashAt : -1f, 1f };      // from here on: newer versions only (weak for so long, homes left, homes, his blow against the wall, 1)
+                Mathf.Max(0f, weakUntil - t), homesLeft, homesAll, t - bashAt < BashLasts ? t - bashAt : -1f, 1f, healMost, outerLeft, razeClock };      // from here on: newer versions only (weak for so long, homes left, homes, his blow against the wall, 1, how far he can heal, how long he still hangs there, how long he has been at the homes)
             if (sure) Link.SendOwn("rod", 0, f); else Link.SendFast("rod", 0, f);
         }
 
@@ -275,7 +294,7 @@ namespace DoggoLeveling
         {
             float t = Time.time;
             Ways.Who = 7; pos = Kit.Apart(4, pos, dt);
-            if (!leads) { leads = true; health = part01 * most; home = pos; nextAttack = t + 3f; nextSteam = t + 14f; nextRise = t + 16f; climbs = 0f; Ways.Who = 7; Ways.Clear(); town = Rip.Map; plan = 0; rage = Raging; nextBarrel = t + 4f; foreach (var b in barrels) barrelSeq = Mathf.Max(barrelSeq, b.Id); if (town) Homes(true); }
+            if (!leads) { leads = true; health = part01 * most; home = pos; nextAttack = t + 3f; nextSteam = t + 14f; nextRise = t + 16f; climbs = 0f; Ways.Who = 7; Ways.Clear(); town = (flags & (Outer | Inner)) != 0; outer = IsOuter; inner = IsInner; plan = 0; nextBarrel = t + 4f; foreach (var b in barrels) barrelSeq = Mathf.Max(barrelSeq, b.Id); if (town) Homes(true); rested = 0f; }
             if (act >= 0 && ActTime > ActLasts)
             {
                 int done = act;
@@ -285,9 +304,9 @@ namespace DoggoLeveling
                 if (done == Falls || done == Down) { nextRise = t + Wait(20f, 27f) * (Hard ? 1f : 1.3f); nextAttack = t + 1f; }
                 if (done == Steam) { nextSteam = t + Wait(15f, 21f) * (Hard ? 1f : 1.8f); nextAttack = t + 1.2f; }
             }
-            if (phase == Coming) { if (act < 0) Next(Fight); }
+            if (phase == Coming) { if (act < 0) { Next(Fight); nextBarrel = 0f; } }
             else if (phase == Fight) { Find(t); Hunts(t, dt); Counted(t); }
-            if (razeAt > 0f && t > razeAt) { razeAt = 0f; var p = pos + Ahead(yaw) * 62f + Vector3.up * 4f; for (int i = 1; i <= 7; i++) Ruins.Smash(p, RazeWide * i / 7f, 8); }      // what his arm takes along
+            if (razeAt > 0f && t > razeAt) { razeAt = 0f; if (town) Razed(); }      // what his arm takes along
             BarrelsLead(t);
             if (act >= 0 && act < Moves_) Carry(dt);
             pos.y = Mathf.MoveTowards(pos.y, Frost.Ground(pos, pos.y), 8f * dt);
@@ -320,18 +339,28 @@ namespace DoggoLeveling
             hunting = target >= 0 && (near < Forgets || t < lastHurt + 10f);
         }
 
+        /// <summary>Host, in the town: he heals when nobody has hurt him for a while, and the clock of the town runs.</summary>
+        private static void Mends(float t, float dt)
+        {
+            if (plan != 7 && !IsDown && !Shows && act != Falls && act != Steam && act != Roll) razeClock += Weak ? dt * 0.5f : dt;      // his clock stands while you keep him busy
+            if (t < lastHurt + HealAfter || part01 >= healMost) return;
+            health = Mathf.Min(healMost * most, health + HealBy * most * dt); part01 = health / most;
+            if (t > rested) { rested = t + 30f; Link.Announce("Nobody hurts him: he heals!"); }
+        }
+
         private static readonly int[] can = new int[12]; private static int cans;
         private static void May(int what, int chance) { if (what == lastAct) chance = (chance + 1) / 2; for (; chance > 0 && cans < can.Length; chance--) can[cans++] = what; }
         private static void Hunts(float t, float dt)
         {
-            flags = (plan == 2 ? Holds : 0) | (t < weakUntil ? Weak_ : 0) | (rage ? Rages : 0);
+            flags = (plan == 2 ? Holds : 0) | (t < weakUntil ? Weak_ : 0) | (outer ? Outer : 0) | (inner ? Inner : 0);
             if (t > nextJit) { nextJit = t + UnityEngine.Random.Range(1.1f, 2.8f); jit = UnityEngine.Random.Range(0.88f, 1.24f); }      // never the same pace for long
             bool have = Place(target, out var head) && hunting;
             float far = have ? Flat(head, pos) : 1e9f, high = have ? head.y - pos.y : 0f, to = have ? Mathf.DeltaAngle(yaw, YawOf(head - pos)) : 0f;
+            if (inner) Mends(t, dt);
             if (act >= 0)                                            // he still turns a little while he lifts his arm
             {
                 float aim = act == SlamL ? 15f : act == SlamR ? -15f : 0f;      // his hand comes down that much beside his middle
-                if (plan == 2 || plan == 4) return;
+                if (plan == 2 || plan == 4 || plan == 7) return;
                 if (have && act >= SweepL && act <= SlamR && ActTime < 1f || have && act == Rise && ActTime < 1.4f) yaw = Mathf.MoveTowardsAngle(yaw, yaw + to + aim, TurnsBy * dt);
                 return;
             }
@@ -380,24 +409,30 @@ namespace DoggoLeveling
         {
             float t = Time.time;
             if (phase != Fight || !(amount > 0f)) return;
-            if (limb == 3 || limb == 4) { if (plan == 2 && t < weakUntil && act != Up) { lastHurt = t; angryAt = who; angryUntil = t + 5f; Slips(); } return; }      // his hands on the wall, while he is weak
             if (limb != 2 && limb != 5) return;
             lastHurt = t; angryAt = who; angryUntil = t + 5f; soon = true;
             if (!Counts(limb)) return;
+            float raw = amount; amount *= Takes(limb);
+            if (limb == 2) sinceSteam += (town ? amount : raw) / most;
             bool calm = !Mad;
-            if (t < weakUntil) amount *= WeakTakes;
-            health -= amount * (limb == 5 || IsDown ? 1f : Standing);
-            part01 = Mathf.Max(0f, health / most); if (limb == 2) sinceSteam += amount / most;
+            if (Loses(amount)) return;
+            if (town) { if (limb == 5 && inner && (worn += amount / Front) >= 1f) { worn = 0f; Do(Down); Say(VHurt); Link.Announce("His arms give way! Cut his nape!"); Tell(true); return; } if (t > nextGrunt) { nextGrunt = t + UnityEngine.Random.Range(7f, 12f); Say(VHurt); } return; }
+            if (limb == 5 && (worn += amount / Front) >= 1f) { worn = 0f; Do(Down); Say(VHurt); Link.Announce("His arms give way! Cut his nape!"); Tell(true); return; }
+            if (calm && Mad) { Say(VRoar); Link.Announce("The Rod Reiss Titan is furious!"); }
+            else if (t > nextGrunt) { nextGrunt = t + UnityEngine.Random.Range(7f, 12f); Say(VHurt); }
+        }
+        /// <summary>So much less health. true: that was the end of him.</summary>
+        private static bool Loses(float amount)
+        {
+            health -= amount; part01 = Mathf.Max(0f, health / most); soon = true;
             if (health <= 0f)
             {
                 Next(Over); Do(Killed); Tell(true);
                 Link.Announce("The Rod Reiss Titan is beaten! He is going to burst: get far away!");
                 Won();
-                return;
+                return true;
             }
-            if (limb == 5 && (worn += amount / Front) >= 1f) { worn = 0f; Do(Down); Say(VHurt); Link.Announce("His arms give way! Cut his nape!"); Tell(true); return; }
-            if (calm && Mad) { Say(VRoar); Link.Announce("The Rod Reiss Titan is furious!"); }
-            else if (t > nextGrunt) { nextGrunt = t + UnityEngine.Random.Range(7f, 12f); Say(VHurt); }
+            return false;
         }
 
         private static Vector3 Eyes_() => hunting && target >= 0 && Place(target, out var h) ? h : shown + Ahead(syaw) * 60f + Vector3.up * (bone[key[Head]].position.y - shown.y);
@@ -433,17 +468,13 @@ namespace DoggoLeveling
             nextCount = t + 1f;
             int n = 0; foreach (var g in homes) if (g != null && g.activeInHierarchy) n++;
             if (n != homesLeft) { homesLeft = n; soon = true; }
-            if (homesAll > 0 && n == 0 && !rage && t - phaseAt > 5f) { rage = true; Say(VRoar); Link.Announce("He has destroyed every home in the town! Now he rages: he is faster and stronger"); }
+            if (inner && homesAll > 0 && n <= homesAll * LostAt) Fallen();
         }
-        private static void ToWall(float t)
+        /// <summary>Host: he has destroyed the town. Nobody gets anything, and he goes.</summary>
+        private static void Fallen()
         {
-            side = Mathf.Abs(pos.x) < 30f ? Rolls(2) == 0 ? 1 : -1 : pos.x > 0f ? 1 : -1;
-            holdZ = Mathf.Clamp(pos.z + UnityEngine.Random.Range(-70f, 70f), WallFrom, WallTo);
-            wallYaw = side > 0 ? 90f : -90f;
-            goal = new Vector3(side * (WallX + Over_ - Reach(pos.y)), pos.y, holdZ);
-            plan = 1; planAt = t; stuck = 0f; nextBarrel = Mathf.Min(nextBarrel, t + 4f);
-            for (int i = barrels.Count - 1; i >= 0; i--)             // the barrels at the place he left go away
-                if (barrels[i].State == 0 && Flat(barrels[i].Home, new Vector3(side * WallX, 0f, holdZ)) > 95f) { if (barrels[i].Go != null) Object.Destroy(barrels[i].Go); barrels.RemoveAt(i); barrelsNew = true; }
+            Link.Announce("Shiganshina has fallen! The Rod Reiss Titan has destroyed the town");
+            Link.SendOwn("rod", 2, 1); Escapes(true);
         }
         private static bool NextHome()
         {
@@ -452,21 +483,32 @@ namespace DoggoLeveling
             goal = new Vector3(r.At.x, pos.y, r.At.z);
             return true;
         }
-        /// <summary>He lets go of the wall: to the homes that still stand, or after the players.</summary>
-        private static void LetGo(float t, string words)
+        /// <summary>So many homes should be down by now. He is never much slower than that, however far they stand apart.</summary>
+        private static int Late() => homes == null ? 0 : Mathf.CeilToInt(homesAll * Mathf.Min(1f, razeClock / RazeAll)) - (homesAll - homesLeft);
+        /// <summary>Host: what his arm takes along. The later he is, the more.</summary>
+        private static void Razed()
         {
-            razes = 3 + Rolls(2);
-            if (NextHome()) { plan = 3; planAt = t; stuck = 0f; if (words != null) Link.Announce(words + " He goes for the houses"); }
-            else { plan = 5; planUntil = t + Wait(16f, 24f); if (words != null) Link.Announce(words + " He comes for you"); }
-            soon = true;
+            var p = pos + Ahead(yaw) * 62f + Vector3.up * 4f; int want = Mathf.Clamp(Late(), 8, 64), was = Ruins.Downs;
+            for (int i = 1; i <= 15 && Ruins.Downs - was < want; i++) Ruins.Smash(p, i <= 8 ? RazeWide * i / 8f : Mathf.Lerp(RazeWide, RazeMost, (i - 8) / 7f), 8);
+            nextCount = 0f;
         }
-        /// <summary>A hit on his hands while he is weak: he falls from the wall, his front open.</summary>
-        private static void Slips()
+        /// <summary>Straight there, whatever the game thinks about the ground: outside the wall and through the hole its titans never walk.</summary>
+        private static bool Drags(Vector3 there, float stop, float fast, float dt)
         {
-            plan = 6; flags &= ~Holds; worn = 0f;
-            Do(Up); Say(VHurt);
-            Link.Announce("He loses his grip and falls! His front is open: hit what glows");
-            Tell(true);
+            float d = Flat(there, pos), want = d > 4f ? YawOf(there - pos) : yaw;
+            if (d <= stop) return true;
+            yaw = Mathf.MoveTowardsAngle(yaw, want, TurnsBy * 1.5f * Quick * dt);
+            if (Mathf.Abs(Mathf.DeltaAngle(yaw, want)) > 50f) { flags |= Turns; return false; }
+            flags |= Walks;
+            pos = Vector3.MoveTowards(pos, new Vector3(there.x, pos.y, there.z), Mathf.Min(Speed * Quick * fast * dt, d - stop + 0.01f));
+            return false;
+        }
+        /// <summary>Host: he has had enough. The wall breaks, and from now on he can heal, but never above what he has now.</summary>
+        private static void HadEnough(float t, bool hurt)
+        {
+            plan = 7; planAt = t; cracked = false; healMost = part01; rested = 0f; soon = true;
+            Say(VRoar);
+            Link.Announce(hurt ? "He is furious! He is going to break the wall: get away from it!" : "He breaks through the wall! Get away from it!");
         }
         private static void Travel(Vector3 there, float far, float stop, float dt)
         {
@@ -476,53 +518,67 @@ namespace DoggoLeveling
             stuck = walks && Flat(was, pos) < 0.3f * Speed * dt ? stuck + dt : Mathf.Max(0f, stuck - dt * 0.5f);
             if (stuck > 2.5f && walks) { var d = there - pos; d.y = 0f; pos += d.normalized * Mathf.Min(Speed * Quick * dt, d.magnitude); }      // something is in his way: he drags himself through it
         }
-        /// <summary>Host, in Shiganshina: to the wall, up on it, down again and to the homes. false: for now he fights as he does everywhere.</summary>
+        /// <summary>Host, in Shiganshina: to the wall, up on it, through it, and to the homes. false: for now he fights as he does everywhere.</summary>
         private static bool Town(float t, float dt, bool have, float far, float high, float to)
         {
-            if (have && t > nextSteam && (climbs > 2.5f || sinceSteam > 0.06f)) { sinceSteam = climbs = 0f; thin++; Do(Steam); Link.Announce("Steam! Get off him!"); return true; }      // his steam, as everywhere
-            if (plan == 0 || plan == 6) { if (plan == 6) LetGo(t, null); else ToWall(t); }
-            bool hits = have && t > nextTownHit && t - planAt < 45f && far < 108f && high < 34f && Mathf.Abs(to) < 70f;      // on his way he still goes for those before him, but not all the time
+            Vector3 mid = Breach.At(Breach.Side), way = Breach.Out(Breach.Side); float inYaw = YawOf(-way);
+            if (plan == 0) { plan = outer ? 1 : 3; planAt = t; stuck = 0f; goal = pos; if (inner && Vector3.Dot(pos - mid, way) > Through_ + 15f) { plan = 7; cracked = true; } else if (inner) NextHome(); }
             if (plan == 1)
             {
-                goal.x = side * (WallX + Over_ - Reach(pos.y));
-                float d = Flat(goal, pos);
-                if (d > 9f)
-                {
-                    if (hits) { nextTownHit = t + Wait(9f, 14f); nextAttack = 0f; return false; }
-                    Travel(goal, d, 5f, dt);
-                    return true;
-                }
-                float off = Mathf.DeltaAngle(yaw, wallYaw);                                 // the last metres: he pulls himself into place, his face to the wall
-                yaw = Mathf.MoveTowardsAngle(yaw, wallYaw, TurnsBy * 2f * Quick * dt);
-                pos = Vector3.MoveTowards(pos, new Vector3(goal.x, pos.y, goal.z), 6f * dt);
-                if (Mathf.Abs(off) > 3f || d > 0.5f) { flags |= Turns; return true; }
-                plan = 2; planAt = t; holdUntil = t + UnityEngine.Random.Range(20f, 30f); nextBash = t + 2.6f; nextAttack = t + 5f; flags |= Holds; soon = true;
+                goal = mid + way * (HandsAt + Reach(pos.y)); goal.y = pos.y;
+                if (Flat(goal, pos) > 0.5f) { Drags(goal, 0.4f, 1.3f, dt); return true; }
+                yaw = Mathf.MoveTowardsAngle(yaw, inYaw, TurnsBy * 2f * Quick * dt);
+                if (Mathf.Abs(Mathf.DeltaAngle(yaw, inYaw)) > 2f) { flags |= Turns; return true; }
+                plan = 2; planAt = t; nextBash = t + 2.6f; nextAttack = t + 7f; nextBarrel = 0f; flags |= Holds; soon = true;
                 Say(VRoar);
-                Link.Announce("He rears up and grips the wall! Barrels stand on the wall: grab one with the grip and throw it at him");
+                Link.Announce("He rears up and grips the wall! Grab the barrels on the wall with the grip and throw them at him");
                 return true;
             }
             if (plan == 2)
             {
-                yaw = wallYaw + 5f * Mathf.Sin(t * 1.3f) * Mathf.Sin(t * 0.37f + 1f);
+                outerLeft = Mathf.Max(0f, outerLeft - dt);
+                yaw = inYaw + 5f * Mathf.Sin(t * 1.3f) * Mathf.Sin(t * 0.37f + 1f);
                 if (t < bashAt + BashLasts) return true;
-                if (t > holdUntil) { LetGo(t, "He lets go of the wall!"); return true; }
-                if (have && t > nextRoll && climbs > 1.4f) { climbs = 0f; nextRoll = t + Wait(9f, 14f) * (Hard ? 1f : 1.7f); Do(Roll); Say(VGrowl); return true; }
-                if (t > nextBash) { bashAt = t; bashCue = 0; soon = true; nextBash = t + (Rolls(3) != 0 ? BashLasts + 0.1f : Wait(4f, 7f)); if (Rolls(4) == 0) Say(VGrowl); return true; }      // mostly several in a row
+                if (part01 <= 1f - OuterShare || outerLeft <= 0f) { HadEnough(t, part01 <= 1f - OuterShare); return true; }
+                if (t > nextBash) { bashAt = t; bashCue = 0; soon = true; nextBash = t + (Rolls(3) == 0 ? BashLasts + 0.1f : Wait(4f, 7f)); if (Rolls(4) == 0) Say(VGrowl); return true; }
                 if (t > nextAttack && nextBash - t > 2f)
                 {
                     int b = Rolls(5) < 2 && t > nextRoar ? Roar : Rolls(2) == 0 ? SweepL : SweepR;
                     if (b == Roar) { nextRoar = t + Wait(13f, 20f); Say(VRoar); } else if (Rolls(3) == 0) Say(VGrowl);
-                    lastAct = b; Do(b); nextAttack = t + Lasts[b] / Rate(b) + Wait(2f, 5f); nextBash = Mathf.Max(nextBash, t + Lasts[b] / Rate(b) + 0.3f);
+                    lastAct = b; Do(b); nextAttack = t + Lasts[b] / Rate(b) + Wait(4f, 8f) * (Hard ? 0.7f : 1f); nextBash = Mathf.Max(nextBash, t + Lasts[b] / Rate(b) + 0.3f);
                 }
                 return true;
             }
-            if ((plan == 3 || plan == 4) && t > nextRise) { Do(Rise); Say(VGrowl); Link.Announce("He pushes himself up. Hit his glowing front!"); return true; }      // away from the wall he still shows his front now and then
+            if (plan == 7)                                           // he roars, throws himself against the wall, it breaks, and he crawls through
+            {
+                if (!cracked)
+                {
+                    flags |= Holds;
+                    if (t < planAt + 2.4f) { yaw = Mathf.MoveTowardsAngle(yaw, inYaw, 10f * dt); return true; }
+                    if (bashAt < planAt) { bashAt = t; bashCue = 0; soon = true; return true; }
+                    if (t < bashAt + BashHits) return true;
+                    cracked = true; outer = false; inner = true; flags = flags & ~(Holds | Outer) | Inner; planAt = t; health = Mathf.Min(health, healMost * most); homesAll = Mathf.Max(homesAll, homesLeft);
+                    Tell(true);
+                    Link.Announce("The wall is broken! Kill him before he destroys every home in Shiganshina");
+                    for (int i = 1; i <= 4; i++) Ruins.Smash(mid - way * 45f + Vector3.up * 5f, 14f * i, 8);
+                    return true;
+                }
+                if (t < planAt + 1.6f) return true;                  // his front comes down first
+                goal = mid + way * (Through_ - 5f); goal.y = pos.y;
+                if (Vector3.Dot(pos - mid, way) > Through_) { Drags(goal, 1f, 1.25f, dt); return true; }
+                plan = 3; planAt = t; stuck = 0f; nextSteam = t + 12f; nextRise = t + Wait(14f, 20f); nextRoof = t + 3f; NextHome();
+                return true;
+            }
+            if (have && t > nextSteam && (climbs > 2.5f || sinceSteam > 0.06f)) { sinceSteam = climbs = 0f; thin++; Do(Steam); Link.Announce("Steam! Get off him!"); return true; }      // his steam, as everywhere
+            if (have && t > nextRoll && climbs > 1.4f) { climbs = 0f; nextRoll = t + Wait(9f, 14f) * (Hard ? 1f : 1.7f); Do(Roll); Say(VGrowl); return true; }
+            bool hits = have && t > nextTownHit && t - planAt < 45f && far < 108f && high < 34f && Mathf.Abs(to) < 70f;      // on his way he still goes for those before him, but not all the time
+            if (have && far < 200f && t > nextRise) { Do(Rise); Say(VGrowl); Link.Announce("He pushes himself up. Hit his glowing front!"); return true; }      // he still shows his front now and then
             if (plan == 3)
             {
                 float d = Flat(goal, pos);
                 if (d > 48f && t - planAt < 40f)
                 {
-                    if (hits) { nextTownHit = t + Wait(9f, 14f); nextAttack = 0f; return false; }
+                    if (hits) { nextTownHit = t + Wait(11f, 16f); nextAttack = 0f; return false; }
                     Travel(goal, d, 44f, dt);
                     return true;
                 }
@@ -531,22 +587,21 @@ namespace DoggoLeveling
             }
             if (plan == 4)
             {
-                if (razed) { if (--razes > 0 && NextHome()) { plan = 3; planAt = t; stuck = 0f; } else ToWall(t); return true; }      // on to the next houses, a few times, then back to the wall
+                if (razed) { if (NextHome()) { plan = 3; planAt = t; stuck = 0f; return true; } return false; }      // on to the next houses
                 float want = YawOf(goal - pos), off = Mathf.DeltaAngle(yaw, want);
                 if (Mathf.Abs(off) > 25f && t - planAt < 6f && Flat(goal, pos) > 8f) { yaw = Mathf.MoveTowardsAngle(yaw, want, TurnsBy * 2f * Quick * dt); flags |= Turns; return true; }
                 int b = RazeWith[Rolls(4)];
                 razed = true; lastAct = b; Do(b); razeAt = t + 1.7f / Hurry; planAt = t + Lasts[b] / Hurry; if (Rolls(2) == 0) Say(VGrowl);
                 return true;
             }
-            if (plan == 5 && t > planUntil) { ToWall(t); return true; }
-            return false;                                            // no home stands any more: he goes for the players for a while
+            return false;
         }
 
         /// <summary>Where the wall is that he hangs on: the place between his hands on its top, and its foot on the side of the town.</summary>
         private static void WallAt(out Vector3 top, out Vector3 foot, out Vector3 along)
         {
             var to = Ahead(syaw); float r = Reach(shown.y);
-            top = shown + to * r; top.y = WallTop; foot = shown + to * (r - Over_ - 16f); along = Quaternion.Euler(0f, syaw + 90f, 0f) * Vector3.forward;
+            top = shown + to * r; top.y = WallTop; foot = shown + to * (r + HandsAt + 24f); along = Quaternion.Euler(0f, syaw + 90f, 0f) * Vector3.forward;
         }
         /// <summary>He throws himself against the wall, and he comes down from it: what everyone sees, hears and feels.</summary>
         private static void AtWall(bool have, Vector3 me)
@@ -574,9 +629,9 @@ namespace DoggoLeveling
             bashCue |= 2;
             Sfx.Play(Rolls(2) == 0 ? "coloslam1" : "coloslam2", top, 1f, 320f, UnityEngine.Random.Range(0.7f, 0.85f)); Sfx.Play("rumble", top, 1f, 320f, 0.8f);
             for (int i = -1; i <= 1; i++) { Dust(top + along * (i * 36f), 22f, 8); Dust(foot + along * (i * 30f), 20f, 6); }
-            Debris(top - Ahead(syaw) * 6f, 12, 14f);
-            for (int i = Detail.Much(5); i > 0; i--) Splits(top - Ahead(syaw) * 7f + along * UnityEngine.Random.Range(-45f, 45f) + Vector3.down * UnityEngine.Random.Range(2f, 20f), -Ahead(syaw) * UnityEngine.Random.Range(3f, 9f) + Vector3.up * 2f, UnityEngine.Random.Range(1f, 2.4f));
-            if (Games.Host) { var from = top - Ahead(syaw) * 8f + Vector3.down * 6f; Rain(from, foot + along * UnityEngine.Random.Range(-45f, 45f), 26f, Raging || Mad ? 9 : 6, 4.5f); }      // rubble for everyone: it kills where it lands
+            Debris(top + Ahead(syaw) * 6f, 12, 14f);
+            for (int i = Detail.Much(5); i > 0; i--) Splits(top + Ahead(syaw) * 13f + along * UnityEngine.Random.Range(-45f, 45f) + Vector3.down * UnityEngine.Random.Range(2f, 20f), Ahead(syaw) * UnityEngine.Random.Range(3f, 9f) + Vector3.up * 2f, UnityEngine.Random.Range(1f, 2.4f));
+            if (Games.Host) { var from = top + Ahead(syaw) * 14f + Vector3.down * 6f; Rain(from, foot + along * UnityEngine.Random.Range(-45f, 45f), 26f, Raging || Mad ? 9 : 6, 4.5f); }      // rubble for everyone: it kills where it lands
             if (have && Flat(me, top) < 75f && me.y > WallTop - 12f)  // on the wall it throws you about
             {
                 Bits.Buzz(true, 0.9f, 0.25f); Bits.Buzz(false, 0.9f, 0.25f);
@@ -586,24 +641,39 @@ namespace DoggoLeveling
         }
 
         private static Barrel BarrelOf(int id) { foreach (var b in barrels) if (b.Id == id) return b; return null; }
+        /// <summary>Host: a new barrel here, if there is none yet.</summary>
+        private static bool Stands(Vector3 p, float t)
+        {
+            foreach (var b in barrels) if (Flat(b.Home, p) < 4f) return false;
+            p.y = Frost.Ground(p, p.y);
+            barrels.Add(new Barrel { Id = ++barrelSeq, P = p, Home = p, T0 = t }); barrelsNew = true;
+            return true;
+        }
         private static Vector3 Flies(Barrel b, float u) => b.P + b.V * u + Vector3.down * (0.5f * BarrelFalls * u * u);
         /// <summary>Host: new barrels on the wall, those that are held too long, and where the flying ones go off.</summary>
         private static void BarrelsLead(float t)
         {
-            if (town && phase == Fight && plan > 0 && t > nextBarrel)
+            int stand = 0; foreach (var b in barrels) if (b.State == 0) stand++;
+            if (outer && phase == Fight && plan > 0 && plan < 7 && t > nextBarrel)
             {
-                int stand = 0; foreach (var b in barrels) if (b.State == 0) stand++;
-                nextBarrel = t + (stand < 2 ? 2.5f : BarrelEvery);
-                if (stand < BarrelsMost && barrels.Count < BarrelsMost + 2)
+                int people = Mathf.Max(1, Games.Places().Count);
+                nextBarrel = t + (stand < 2 ? Mathf.Min(2.5f, BarrelEvery / people) : Mathf.Max(1f, BarrelEvery / people));
+                if (barrels.Count < BarrelsMost)
                     for (int i = 0, k = Rolls(BarrelAt.Length); i < BarrelAt.Length; i++, k = (k + 1) % BarrelAt.Length)
-                    {
-                        var p = new Vector3(side * (WallX + 9f), WallTop, holdZ + BarrelAt[k]); bool free = true;
-                        foreach (var b in barrels) if (Flat(b.Home, p) < 4f) free = false;
-                        if (!free) continue;
-                        p.y = Frost.Ground(p, WallTop);
-                        barrels.Add(new Barrel { Id = ++barrelSeq, P = p, Home = p, T0 = t }); barrelsNew = true;
-                        break;
-                    }
+                        if (Stands(Breach.Top(Breach.Side, BarrelAt[k]), t)) break;
+            }
+            if (inner && phase == Fight && plan != 7 && t > nextRoof)      // in the town they lie on roofs, not far from him
+            {
+                nextRoof = t + (stand < 1 ? 4f : RoofEvery);
+                for (int i = barrels.Count - 1; i >= 0; i--) if (barrels[i].State == 0 && Flat(barrels[i].Home, pos) > RoofFar) { if (barrels[i].Go != null) Object.Destroy(barrels[i].Go); barrels.RemoveAt(i); barrelsNew = true; stand--; }
+                float a = UnityEngine.Random.Range(0f, 360f);
+                var on = stand < RoofMost && barrels.Count < BarrelsMost ? Ruins.Near(pos + Ahead(a) * UnityEngine.Random.Range(85f, 130f), 50f, Ruins.House, 6f) : null;
+                if (on != null && Flat(on.At, pos) > 70f) Stands(new Vector3(on.At.x, on.At.y + on.Half.y, on.At.z), t);
+            }
+            if (inner && t > nextLost)                               // the house under it has fallen: it goes off down there
+            {
+                nextLost = t + 1f;
+                for (int i = barrels.Count - 1; i >= 0; i--) { var b = barrels[i]; if (b.State != 0) continue; float y = Frost.Ground(b.Home, b.Home.y); if (b.Home.y - y > 3f) Blast(b, new Vector3(b.Home.x, y + 1f, b.Home.z), false); }
             }
             for (int i = barrels.Count - 1; i >= 0; i--)
             {
@@ -615,6 +685,7 @@ namespace DoggoLeveling
                 bool hit = false, ends = u > FliesMost || p.y < pos.y - 40f;
                 if (u > 0.15f && bone != null && phase == Fight) foreach (var c in caps) if (FromCap(c, was, p, out _) < BarrelBig * 0.5f) { hit = true; break; }
                 if (!hit && !ends && u > 0.3f && Physics.Linecast(was, p, out var h, ~0, QueryTriggerInteraction.Ignore) && !(h.collider is CharacterController) && h.collider.GetComponentInParent<NetworkAssign>() == null) { ends = true; p = h.point; hit = phase == Fight && Is(h.collider); }
+                if (!hit && ends && (outer || inner) && bone != null && phase == Fight) foreach (var c in caps) if (FromCap(c, p, p, out _) < BarrelNear) { hit = true; break; }
                 if (hit || ends) Blast(b, p, hit);
             }
             if (barrelsNew || t > nextBarrels && (barrels.Count > 0 || town)) { barrelsNew = false; nextBarrels = t + 3f; TellBarrels(); }
@@ -682,7 +753,9 @@ namespace DoggoLeveling
             float t = Time.time;
             weakUntil = Mathf.Min(Mathf.Max(weakUntil, t) + WeakFor, t + WeakMost); soon = true; lastHurt = t; if (b.Who > 0) { angryAt = b.Who; angryUntil = t + 5f; }
             Say(VHurt);
-            Link.Announce(plan == 2 ? "A barrel hits him! He is weak and takes more damage. Hit his hands, and he loses his grip!" : "A barrel hits him! He is weak and takes more damage");
+            if (Loses(BarrelHurts * (inner ? InnerBarrel : 1f))) return;
+            if (inner) Link.Announce("A barrel hits him! He is weak: for a moment you do more damage");
+            else if (t > toldBarrel) { toldBarrel = t + 20f; Link.Announce($"A barrel hits him! {Mathf.CeilToInt(100f * part01)}% left: at {100f * (1f - OuterShare):0}% he has had enough"); }
         }
         /// <summary>What everyone sees of it. Who is close is thrown away, who is very close dies.</summary>
         private static void Bang(Vector3 p, bool hit)
@@ -812,6 +885,7 @@ namespace DoggoLeveling
                 phase = p; heard = Time.time; leads = false;
                 if (f.Length >= 21)
                 {
+                    if (f.Length >= 24) { healMost = Mathf.Clamp01(f[21]); outerLeft = Mathf.Clamp(f[22], 0f, 600f); razeClock = Mathf.Clamp(f[23], 0f, 1e5f); }
                     weakUntil = Time.time + Mathf.Clamp(f[16], 0f, 60f); homesLeft = (int)f[17]; homesAll = (int)f[18];
                     if (f[19] >= 0f) { float began = Time.time - f[19]; if (Mathf.Abs(began - bashAt) > 0.5f) { bashAt = began; bashCue = 0; } }
                 }
@@ -819,7 +893,7 @@ namespace DoggoLeveling
                 if (dies) Won();
             }
             else if (op == 1) { if (Games.Host && d.Length > 4 && d[2] is int limb && d[3] is float amount && d[4] is Vector3 at && Frost.Sees(who) && at.sqrMagnitude < 1e10f && Link.Few(who, "rodhit", 6, 0.3f)) Damage(limb, amount, who.ActorNumber); }
-            else if (op == 2) { if (who.IsMasterClient && !Games.Host && phase > Off) Escapes(); }
+            else if (op == 2) { if (who.IsMasterClient && !Games.Host && phase > Off) Escapes(d[2] is int how && how == 1); }
             else if (op == 3) { if (d[2] is int v && v >= 0 && v < says.Count && phase > Off && (v == VKill || who.IsMasterClient) && Link.Ready(who, "rodvoice" + v, 0.8f)) Speaks(v); }
             else if (op == 5) { if (who.IsMasterClient && !Games.Host && phase == Fight && d.Length > 7 && d[2] is int s && d[3] is Vector3 a1 && d[4] is Vector3 b1 && d[5] is float w && d[6] is int many && d[7] is float big && a1.sqrMagnitude < 1e8f && b1.sqrMagnitude < 1e8f && w > 0f && w < 200f && big > 0f && big < 20f && Link.Ready(who, "rodrain", 0.25f)) Rains(s, a1, b1, w, Mathf.Clamp(many, 1, 16), big); }
             else if (op == 6) { if (who.IsMasterClient && !Games.Host && phase > Off && d[2] is float[] g && g.Length >= 1 && Link.Few(who, "rodbars", 8, 0.25f)) BarrelsHeard(g); }
@@ -1107,7 +1181,7 @@ namespace DoggoLeveling
             }
             if (phase == Coming)
             {
-                if (act == Arise && t < 0.6f) { if (beside < 30f && up < 60f) GotMe(); else if (beside < 150f && Time.time > flungAgain) { flungAgain = Time.time + 2f; safeUntil = Mathf.Max(safeUntil, Time.time + 1.5f); Kit.Fling(me, shown, Knocks * Mathf.Lerp(60f, 14f, (beside - 30f) / 120f)); } }
+                if (act == Arise && t < 0.6f) { if (beside < 30f && up < 60f) GotMe(); else if (beside < 150f && !IsOuter && Time.time > flungAgain) { flungAgain = Time.time + 2f; safeUntil = Mathf.Max(safeUntil, Time.time + 1.5f); Kit.Fling(me, shown, Knocks * Mathf.Lerp(60f, 14f, (beside - 30f) / 120f)); } }
                 return;
             }
             if (phase != Fight) return;
@@ -1160,14 +1234,13 @@ namespace DoggoLeveling
             return found;
         }
         /// <summary>This part of him can be hurt just now. 2 his nape, 5 his open front.</summary>
-        private static bool Counts(int limb) => limb == 2 ? NapeOpen : limb == 3 || limb == 4 ? Grips && Weak && act != Up : limb == 5 && Shows;
-        private static string Where() => Steams ? "The steam is too hot" : Grips ? Weak ? "His nape counts, and his hands on the wall" : "Only his nape counts. Throw a barrel at him: then his hands count too" : IsDown ? "Only his nape counts now" : Shows ? "Only his nape and what glows on his front count" : "Only his nape counts";
+        private static bool Counts(int limb) => limb == 2 ? NapeOpen : limb == 5 && Shows;
+        private static string Where() => Steams ? "The steam is too hot" : IsOuter ? "Blades do next to nothing here. Throw the barrels on the wall at him!" : IsDown ? "Only his nape counts now" : Shows ? "Only his nape and what glows on his front count" : "Only his nape counts";
         private static void Hurt(int limb, float amount, Vector3 at, bool blade = false)
         {
             Kit.Cut(at, amount);
-            if (limb == 2) { life.Struck(root.transform, at, 5f); Plugin.Show($"His nape! {(IsDown ? amount : amount * Standing) * (Weak ? WeakTakes : 1f):0}"); Bits.Buzz(true, 1f, 0.2f); Bits.Buzz(false, 1f, 0.2f); }
-            else if (limb == 3 || limb == 4) Plugin.Show("His hand! He loses his grip");
-            else Plugin.Show($"His open front! {amount * (Weak ? WeakTakes : 1f):0}");
+            if (limb == 2) { life.Struck(root.transform, at, 5f); Plugin.Show($"His nape! {amount * Takes(2):0}"); Bits.Buzz(true, 1f, 0.2f); Bits.Buzz(false, 1f, 0.2f); }
+            else Plugin.Show($"His open front! {amount * Takes(5):0}");
             if (Games.Host) Damage(limb, amount, Me); else Link.SendOwn("rod", 1, limb, amount, at);
         }
         /// <summary>What of him this line cuts, of all that can be hurt just now. -1: nothing. past: it goes into another part of him, and that does nothing.</summary>
@@ -1204,7 +1277,6 @@ namespace DoggoLeveling
         {
             if (!(Here && phase == Fight) || bone == null) return;
             if (Vector3.Distance(p, Nape) <= NapeWide + 3f) { if (Counts(2)) Hurt(2, amount, p); else Past(p); return; }
-            if (Counts(3)) foreach (var c in caps) if ((c.Limb == 3 || c.Limb == 4) && FromCap(c, p, p, out _) < 5f) { Hurt(c.Limb, amount, p); return; }
             if (!Counts(5)) return;
             foreach (var c in caps) if (c.Limb == 5 && FromCap(c, p, p, out _) < 5f) { Hurt(5, amount, p); return; }
         }
@@ -1268,6 +1340,8 @@ namespace DoggoLeveling
             life.Move(root.transform, bone, parent, restTurn, key[Chest], key[Neck], key[Head], Eyes_(), act < 0 || act >= SweepL && act <= SlamR && ActTime < 1f ? 0.7f : act == Up ? 0.4f : 0f, act < 0 ? 0.35f : 0.08f, 4f, dt);
             if (tilt > 0.5f) { var back = turn * Quaternion.Inverse(up_) * Quaternion.Inverse(turn); bone[key[LUpLeg]].rotation = back * bone[key[LUpLeg]].rotation; bone[key[RUpLeg]].rotation = back * bone[key[RUpLeg]].rotation; }      // his legs stay on the ground
             Looks(dt);
+            Broke(dt);
+            if (phase == Off) return;
             AtWall(have && !Gym.Inside, have ? pm.centerEyeAnchor.transform.position : Vector3.zero);
             BarrelsShown(pm);
             var me = have ? pm.centerEyeAnchor.transform.position : Vector3.zero;
@@ -1278,6 +1352,27 @@ namespace DoggoLeveling
             Catches(me, dt);
             if (Here && root != null) Hands(pm, dt);
             if (Here && root != null) Blades(pm);
+        }
+        /// <summary>The wall, on this machine: whole while he is outside, open from then on, also for who comes later. And he looks as he feels.</summary>
+        private static void Broke(float dt)
+        {
+            if (IsOuter) { Breach.Ready(); if (Grips) seenHold = true; }
+            if (!IsInner) return;
+            if (!Breach.Is(Breach.Side))
+            {
+                Breach.Open(Breach.Side, seenHold); Tinted(true);
+                if (seenHold) { Boom(Breach.At(Breach.Side) + Vector3.up * 10f, 1.5f); waves.Add(new Wave { At = Breach.At(Breach.Side) - Breach.Out(Breach.Side) * 30f, Born = Time.time, Far = 150f }); Bits.Buzz(true, 1f, 0.6f); Bits.Buzz(false, 1f, 0.6f); }
+            }
+            if (phase != Fight || Time.time < nextBurn) return;
+            nextBurn = Time.time + 0.14f;                            // open wounds that glow and smoke
+            var c = caps[Rolls(caps.Length)]; var p = bone[c.Bone].TransformPoint(Vector3.Lerp(c.A, c.B, UnityEngine.Random.value)) + UnityEngine.Random.onUnitSphere * c.R * 0.9f;
+            Air.Add(Air.Glow, true, p, Vector3.zero, 0.5f, 9f, 15f, 0f, 0f, 0f, new Color32(0xFF, 0x6A, 0x20, 0x90));
+            if (Rolls(2) == 0) Air.Fire(p, Vector3.up * 6f, UnityEngine.Random.Range(2.5f, 5f), 0.7f); else Air.Smoke(p, Vector3.up * 9f, 13f, 2f, Dark);
+        }
+        /// <summary>After the wall his skin is red and burnt.</summary>
+        private static void Tinted(bool on)
+        {
+            foreach (var m in looks[kind]) if (m != null) foreach (var p in new[] { "_Color", "_BaseColor" }) if (m.HasProperty(p)) m.SetColor(p, on ? new Color(1f, 0.72f, 0.62f) : Color.white);
         }
         /// <summary>For the host: every house around him.</summary>
         private static void Razes(float far)

@@ -1352,6 +1352,7 @@ namespace DoggoLeveling
         /// <summary>They walk the way the game made them. Only the new trunks and houses are solid for them.</summary>
         private static void LeadTitans()
         {
+            if (Floor.On) return;                              // then they walk on ground that knows all of it
             foreach (var t in Plugin.Alive())
             {
                 var agent = AgentOf(t);

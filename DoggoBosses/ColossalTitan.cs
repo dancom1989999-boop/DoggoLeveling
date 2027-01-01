@@ -194,6 +194,7 @@ namespace DoggoLeveling
 
         internal static string Status()
         {
+            if (Shigan.On) return Shigan.Status();
             if (phase == Coming) return $"The Colossal Titan is coming!";
             if (phase != Fight) return "He is not here.";
             string h = $"Colossal Titan: his nape {Mathf.CeilToInt(100f * part01)}%. ";
@@ -225,6 +226,41 @@ namespace DoggoLeveling
             Do(Arise);
             Tell(true);
             Link.Announce($"The Colossal Titan is here!");
+        }
+        // ---- the game Fight for Shiganshina: he breaks the gate and walks to the middle of the town. Nobody can hurt him, and he doesn't run after anybody ----
+        private const float MarchPace = 0.4f;                        // so slow he walks then, against his usual walk
+        private static float nextSmash, marchYaw;
+        /// <summary>For the host: he is here at once, and looks this way.</summary>
+        internal static void Comes(Vector3 at, float way) { Summon(at); if (phase != Coming) return; yaw = syaw = marchYaw = way; nextSmash = Time.time + 16f; Tell(true); }
+        internal static void Kicks() { if (Games.Host && Here) { Next(Fight); Do(Kick); Say(VRoar); } }
+        private static void Marches(float t, float dt, bool have, float far, float high, float to)
+        {
+            if (t > nextSteam && climbs > 2f) { climbs = 0f; nextSteam = t + 20f; Do(SteamIn); return; }
+            if (t > nextGust && climbs > 1.2f && Rolls(3) == 0) { climbs = 0f; nextGust = t + 12f; Do(Gust); return; }
+            if (have && t > nextAttack && far < 74f)                 // somebody is at his feet
+            {
+                cans = 0;
+                if (climbs > 0.9f && far < 23f) May(Swat, 6); else if (high < 28f && far < 24f) { May(Stomps, 3); May(Stomp, 3); } else if (high < 28f && Mathf.Abs(to) < 75f) { May(to > 0f ? SlamR : SlamL, 3); May(to > 0f ? SweepR : SweepL, 2); }
+                if (cans > 0) { int b = can[Rolls(cans)]; lastAct = b; Do(b); nextAttack = t + Lasts[b] + Wait(3f, 6f); return; }
+            }
+            var goal = Shigan.Goal; float left = Flat(goal, pos);
+            if (left > 3f)
+            {
+                float want = YawOf(goal - pos); yaw = Mathf.MoveTowardsAngle(yaw, want, TurnsBy * 0.6f * dt);
+                if (Mathf.Abs(Mathf.DeltaAngle(yaw, want)) < 40f) { flags = Walks; pos += Ahead(yaw) * Mathf.Min(Speed * Quick * MarchPace * dt, left); } else flags = Turns;      // straight on, through everything
+                marchYaw = yaw;
+                return;
+            }
+            if (t > nextSmash)                                       // he takes the houses around him apart
+            {
+                bool there = Shigan.AtCentre;
+                marchYaw = there ? yaw + UnityEngine.Random.Range(45f, 110f) : 180f + UnityEngine.Random.Range(-50f, 50f);
+                if (!(Rolls(3) == 0 && Takes())) { cans = 0; May(SlamL, 2); May(SlamR, 2); May(Double, 2); May(SweepL, 2); May(SweepR, 2); May(Stomps, 3); May(Kick, 1); int b = can[Rolls(cans)]; lastAct = b; Do(b); }
+                nextSmash = t + Lasts[act] + (there ? UnityEngine.Random.Range(0.6f, 1.8f) : UnityEngine.Random.Range(4f, 8f));
+                if (Rolls(3) == 0) Say(VGrowl);
+                return;
+            }
+            if (Mathf.Abs(Mathf.DeltaAngle(yaw, marchYaw)) > 4f) { yaw = Mathf.MoveTowardsAngle(yaw, marchYaw, TurnsBy * 0.6f * dt); flags = Turns; }
         }
         internal static void Dismiss() { if (!Games.Host || phase == Off) return; Link.SendOwn("colo", 2, 0); Escapes(); }
         private static void Escapes() { if (!Here || root == null) { Remove(); return; } Plugin.Show("The Colossal Titan disappears in his steam!"); Cloud(24); phase = Over; phaseAt = Time.time; act = -1; flags = 0; leads = false; passage.Go(shown); }
@@ -278,6 +314,7 @@ namespace DoggoLeveling
         {
             float b = ActTime, a = Mathf.Max(0f, b - dt);
             var d = Gone(act, ClockOf(act, b)) - Gone(act, ClockOf(act, a));
+            if (d.sqrMagnitude > 1e-8f && Shigan.On) return;         // he stays where the game wants him
             if (d.sqrMagnitude > 1e-8f) pos = Ways.Step(pos, pos + Quaternion.Euler(0f, yaw, 0f) * new Vector3(d.x, 0f, d.y));
         }
         private static Vector2 Gone(int m, float time) { var o = moves[m]; float f = Mathf.Clamp(time * fps, 0f, o.Frames - 1.001f); int a = (int)f; return Vector2.Lerp(o.Goes[a], o.Goes[a + 1], f - a); }
@@ -313,6 +350,7 @@ namespace DoggoLeveling
                 if (act == House && grabs && ActTime < 1.5f) yaw = Mathf.MoveTowardsAngle(yaw, YawOf(grabAt - pos) - HouseSide, TurnsBy * dt);      // his fist comes down on the house
                 return;
             }
+            if (Shigan.On) { Marches(t, dt, have, far, high, to); return; }
             if (blasts < 2 && part01 < (blasts == 0 ? 0.667f : 0.334f)) { blasts++; Do(Blast); Say(VRoar); Link.Announce("He is going to explode! Get away from him!"); return; }
             if (blasts == 2 && part01 < 0.15f) { blasts++; Do(Final); Say(VRoar); Link.Announce("Smoke! This is his last explosion, and the biggest. Get far away!"); return; }
             if (!have) { Roams(t, dt); return; }
@@ -369,7 +407,7 @@ namespace DoggoLeveling
         private static void Damage(int limb, float amount, int who)
         {
             float t = Time.time;
-            if (phase != Fight || !(amount > 0f) || limb > 4) return;
+            if (phase != Fight || !(amount > 0f) || limb > 4 || Shigan.On) return;
             lastHurt = t; angryAt = who; angryUntil = t + 5f; soon = true;
             if (limb == 2)
             {
@@ -556,7 +594,7 @@ namespace DoggoLeveling
             }
             var o = moves[m];
             float mix = Mathf.SmoothStep(0f, 1f, (Time.time - blendAt) / Mathf.Max(0.01f, blendFor));
-            moveTime = at >= 0f ? Mathf.Min(at, o.Ends) : moveTime + dt * (m == Walk ? Quick * Pace : 1f);
+            moveTime = at >= 0f ? Mathf.Min(at, o.Ends) : moveTime + dt * (m == Walk ? Quick * Pace * (Shigan.On ? MarchPace : 1f) : 1f);
             if (o.Loop) moveTime %= o.Ends; else moveTime = Mathf.Min(moveTime, o.Ends);
             if (mix < 1f && before >= 0) { oldTime = (oldTime + dt) % moves[before].Ends; Sample(before, oldTime, was, out hipWas); }
             Sample(m, moveTime, now, out hipNow);
@@ -803,7 +841,7 @@ namespace DoggoLeveling
         private static void GotMe()
         {
             var pm = PlayerManager.instance;
-            if (pm == null || Gym.Inside || StaticVariables.killed || StaticVariables.grabbed || Time.time < safeUntil || !Here) return;
+            if (pm == null || Gym.Inside || StaticVariables.killed || StaticVariables.grabbed || Time.time < safeUntil || !Here || Shigan.Fresh) return;
             safeUntil = Time.time + 8f; hot = 0f;
             Say(VKill);
             Kit.Kills("The Colossal Titan got you", Frost.ColossalTitan);
@@ -840,6 +878,7 @@ namespace DoggoLeveling
             float t = ActTime, far = Flat(me, shown), up = me.y - shown.y;
             if (phase == Coming)
             {
+                if (Shigan.On) return;                               // behind the wall he hurts nobody
                 if (act == Arise && t < 0.6f) { if (far < (Hard ? 48f : 32f) && up < 112f) GotMe(); else if (far < (Hard ? 315f : 210f) && Time.time > flungAgain) { flungAgain = Time.time + 2f; safeUntil = Mathf.Max(safeUntil, Time.time + 1.5f); Kit.Fling(me, shown, Knocks * Mathf.Lerp(75f, 14f, (far - 32f) / (Hard ? 283f : 178f))); } }
                 return;
             }
@@ -897,8 +936,8 @@ namespace DoggoLeveling
             return found;
         }
         /// <summary>This part of him can be hurt just now. 0 1 his ankles, 2 his nape.</summary>
-        private static bool Counts(int limb) => limb == 2 ? NapeOpen : (limb == 0 || limb == 1) && phase == Fight && !IsDown && !Steams && !(act >= Blast && act <= Gust) && act != SteamIn;
-        private static string Where() => Steams || act == SteamIn ? "The steam is too hot" : IsDown ? "Only his nape counts now" : "Only his nape and his ankles count";
+        private static bool Counts(int limb) => !Shigan.On && (limb == 2 ? NapeOpen : (limb == 0 || limb == 1) && phase == Fight && !IsDown && !Steams && !(act >= Blast && act <= Gust) && act != SteamIn);
+        private static string Where() => Shigan.On ? "Nothing hurts him now. Beat the Armoured Titan!" : Steams || act == SteamIn ? "The steam is too hot" : IsDown ? "Only his nape counts now" : "Only his nape and his ankles count";
         private static void Hurt(int limb, float amount, Vector3 at, bool blade = false)
         {
             Kit.Cut(at, amount);
@@ -1040,8 +1079,8 @@ namespace DoggoLeveling
         private static readonly Color32 SmokeGrey = new Color32(0xC6, 0xBE, 0xB4, 0xD8), SmokeDark = new Color32(0x86, 0x7C, 0x74, 0xD0);
         private static void Looks(float dt)
         {
-            if (act == Arise && Cue(0, 0f)) { Boom(shown, phase == Coming ? Hard ? 4.8f : 3.6f : 1f); if (phase == Coming) { Bolt(); Razes(Hard ? 128f : 85f); } }
-            if (act == Arise && Cue(2, 0.35f) && phase == Coming) Rain(shown + Vector3.up * 12f, shown, 105f, 14, 9f);
+            if (act == Arise && Cue(0, 0f)) { Boom(shown, phase == Coming ? Hard ? 4.8f : 3.6f : 1f); if (phase == Coming) { Bolt(); if (!Shigan.On) Razes(Hard ? 128f : 85f); } }
+            if (act == Arise && !Shigan.On && Cue(2, 0.35f) && phase == Coming) Rain(shown + Vector3.up * 12f, shown, 105f, 14, 9f);
             if (act == Arise && Cue(1, 2.2f)) Speaks(VRoar);
             if (act == Blast)
             {

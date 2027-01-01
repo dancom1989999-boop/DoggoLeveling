@@ -67,12 +67,40 @@ namespace DoggoLeveling
         {
             if (!NavMesh.SamplePosition(from, out var a, 12f, NavMesh.AllAreas) || !NavMesh.SamplePosition(to, out var b, 25f, NavMesh.AllAreas)) return false;
             var p = plan[slot] ?? (plan[slot] = new NavMeshPath());
-            if (!NavMesh.CalculatePath(a.position, b.position, NavMesh.AllAreas, p) || p.status == NavMeshPathStatus.PathInvalid) return false;
+            if (NavMesh.GetAreaCost(Narrow) <= 1f || !NavMesh.CalculatePath(a.position, b.position, NavMesh.AllAreas & ~(1 << Narrow), p) || p.status != NavMeshPathStatus.PathComplete)
+                if (!NavMesh.CalculatePath(a.position, b.position, NavMesh.AllAreas, p) || p.status == NavMeshPathStatus.PathInvalid) return false;
             int n = p.GetCornersNonAlloc(corners);
             for (int i = 1; i < n - 1; i++) if (Near(corners[i], from) > 4f) { corner[slot] = corners[i]; return true; }
             if (n < 2 || p.status == NavMeshPathStatus.PathComplete) return false;                             // only the last bit is left: straight to it
             corner[slot] = corners[n - 1];
             return Near(corner[slot], from) > 4f;
+        }
+
+        private const int Narrow = 3;                        // on the ground of Doggo Maps (Floor.cs) this kind is for small titans. It costs more there, so that tells if that ground is laid
+
+        // ---- a hole in the wall of Shiganshina is a way for titans, as long as it is there. Inside and outside have ground of their own, this hangs them together ----
+
+        private const float Through = 32f;                   // so far from the middle of the wall the ground begins for sure, on both sides
+        private static readonly NavMeshLinkInstance[] gates = new NavMeshLinkInstance[Breach.Holes];
+        private static readonly bool[] linked = new bool[Breach.Holes];
+        private static float nextGate, groundWas;
+        internal static void Gates()
+        {
+            if (Time.unscaledTime < nextGate) return;
+            nextGate = Time.unscaledTime + 0.5f;
+            bool map = Breach.Map;
+            float ground = map ? NavMesh.GetAreaCost(Narrow) : 0f;      // another ground was laid: once more
+            for (int i = 0; i < Breach.Holes; i++)
+            {
+                bool want = map && Breach.Made(i);
+                if (linked[i] && (!want || ground != groundWas)) { gates[i].Remove(); linked[i] = false; }
+                if (!want || linked[i]) continue;
+                Vector3 at = Breach.At(i), way = Breach.Out(i) * Through;
+                if (!NavMesh.SamplePosition(at - way, out var a, 40f, NavMesh.AllAreas) || !NavMesh.SamplePosition(at + way, out var b, 40f, NavMesh.AllAreas)) continue;
+                gates[i] = NavMesh.AddLink(new NavMeshLinkData { startPosition = a.position, endPosition = b.position, width = 12f, costModifier = -1f, bidirectional = true, area = 0, agentTypeID = 0 });
+                linked[i] = gates[i].valid;
+            }
+            groundWas = ground;
         }
 
         internal static void Clear() { next_[Who] = 0f; loose_[Who] = false; }

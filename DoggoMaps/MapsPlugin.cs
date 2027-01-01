@@ -9,7 +9,7 @@ using UnityEngine;
 namespace DoggoLeveling
 {
     [BepInPlugin(Guid, "DoggoMaps", DoggoMaps.ModInfo.Version)]
-    [BepInDependency("doggo.aoq.leveling", "1.84.0")]
+    [BepInDependency("doggo.aoq.leveling", "2.0.0")]
     public class MapsPlugin : BaseUnityPlugin
     {
         internal const string Guid = "doggo.aoq.maps";
@@ -38,7 +38,7 @@ namespace DoggoLeveling
     {
         internal override void ForestTick() => Forest.Tick();
         internal override void TownTick() { Cave.Tick(); Town.Tick(); }
-        internal override void TownMapTick() => TownMap.Tick();
+        internal override void TownMapTick() { TownMap.Tick(); Floor.Tick(); }
         internal override void Clear() => Forest.Clear();
         internal override void Again() => Forest.Again();
         internal override IEnumerable<string> Pictures(bool wood, bool camp, bool keep, bool none) => Forest.Pictures(wood, camp, keep, none);

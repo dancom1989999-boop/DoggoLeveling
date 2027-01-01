@@ -93,9 +93,11 @@ namespace DoggoLeveling
         internal override bool AimFor(Vector3 start, Vector3 dir, float far, out Vector3 found) => Colossal.AimFor(start, dir, far, out found);
         internal override Vector3 At => Colossal.At;
         internal override void Clear() => Colossal.Clear();
+        internal override void Comes(Vector3 at, float way) => Colossal.Comes(at, way);
         internal override void Dismiss() => Colossal.Dismiss();
         internal override bool Here => Colossal.Here;
         internal override bool Is(Collider c) => Colossal.Is(c);
+        internal override void Kicks() => Colossal.Kicks();
         internal override float Left01 => Colossal.Left01;
         internal override bool Message(PunPlayer who, string what, object[] d) => Colossal.Message(who, what, d);
         internal override void Speared(Vector3 p, int amount) => Colossal.Speared(p, amount);

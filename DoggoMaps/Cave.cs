@@ -1,7 +1,7 @@
 // Crystal Caverns, both kinds of it: the new look of the two halls (rock with depth, moss, wet stone, crystals of many colours that light the rock beside them, water,
-// mist, rays and drops), for you alone; and Deep Caverns, which the host switches: the same map with many more caves around it, five halls, a deep shaft, a rift,
-// tunnels, bridges and ledges, joined to the old halls by ten openings and two chimneys. All of it lies in one file, made by quest/tools/cave. The light is painted on
-// the corners, so there is no lamp that costs time. What you can't see from the room you are in is not drawn. The same as cave.inc of the Quest version.
+// mist, rays and drops), for you alone; and Deep Caverns, which the host switches: the same map with many more caves around it and five more levels below it, twenty halls
+// and 25 km of tunnels down to 450 metres, joined to the old halls by ten openings and two chimneys. Each lies in a file of its own, made by quest/tools/cave. The deeper,
+// the darker. The light is painted on the corners, so there is no lamp that costs time. What you can't see from the room you are in is not drawn. The same as cave.inc of the Quest version.
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -16,19 +16,22 @@ namespace DoggoLeveling
 {
     internal static class Cave
     {
-        private const string RoomKey = "dgCave";
+        private const string RoomKey = "dgCave", DeepKey = "dgDeep";
+        /// <summary>Which Deep Caverns these are: the number in deep.pak. Players with others don't share them, they would stand in each other's walls. Until Doggo Maps 1.86 "dgCave" = 1 said it;
+        /// now that stays 0 and "dgDeep" has this number, so an older mod leaves its own caves closed. The same in cave.inc.</summary>
+        private const int Layout = 2;
         private static readonly string[] pics = { "cave_rock", "cave_floor", "cave_gem", "cave_water", "cave_brick", "cave_planks", "cave_air" };
-        private const int Gem = 2, Water = 3, AirMat = 6;
+        private const int Rock = 0, Gem = 2, Water = 3, Planks = 5, AirMat = 6;
         private sealed class Piece
         {
             internal int Which, Mat, Vn, Tn, At; internal bool Hard, Sides; internal Vector3 Mid; internal float Fine, Size;      // Which: 0 both, 1 only the look, 2 only Deep Caverns
             internal Task<Made> Making; internal Task Baking; internal GameObject Go; internal Mesh Mesh; internal Renderer Draw; internal bool Ready; internal Vector3 Lo, Hi;      // Lo, Hi: the box it lies in
         }
         private sealed class Made { internal Vector3[] V; internal Vector2[] Uv; internal Color32[] C; internal int[] T; internal Vector3 Lo, Hi; }
-        private sealed class Plan { internal byte[] Raw; internal Piece[] Pieces; internal int Words, SeeAt, TableAt; internal Vector3 Low; internal float Room; internal int X, Y, Z, Nx, Ny, Nz, CanAt; internal Vector3 At; internal float Step; internal Vector4[] Fills; internal float[][] Steps; }
+        private sealed class Plan { internal byte[] Raw; internal Piece[] Pieces; internal int Words, SeeAt, TableAt; internal Vector3 Low; internal float Room; internal int X, Y, Z, Nx, Ny, Nz, CanAt; internal Vector3 At; internal float Step; internal Vector4[] Fills; internal float[][] Shut; }
 
         private static ConfigEntry<bool> wanted, ember, blue;
-        private static int planOf;                               // 0 cave.pak: the look and Deep Caverns, 1 cave3.pak: Ember Caverns, 2 cave4.pak: the old map in blue crystal
+        private static int planOf;                               // 0 cave.pak: the look, 1 cave3.pak: Ember Caverns, 2 cave4.pak: the old map in blue crystal, 3 deep.pak: Deep Caverns
         private static readonly List<Collider> off = new List<Collider>();      // what the game would let you bump into where there is nothing to see now
         private static Plan plan;                                // read once, kept for the next time
         private static Task<Plan> reading;
@@ -41,18 +44,20 @@ namespace DoggoLeveling
         private static Terrain field;
         private static GameObject drops;
         private static int up, says = -1, room = -1, matAt;      // up: 0 nothing, 1 the look, 2 Deep Caverns, 3 Ember Caverns, 4 the old map in blue crystal: only a look
-        private static bool shown, lit;
-        private static float next, nextRoom, nextLook, began, lostAt;
+        private static bool shown, lit, other;                  // other: the host has Deep Caverns of another version
+        private static float next, nextRoom, nextLook, nextBox, began, lostAt;
         private static string level = "", problem = "";
         private static Vector3 good;
         private static Color fogWas, lightWas;
         private static float mistWas;
         private static readonly Color Fog = new Color(0.030f, 0.062f, 0.095f), Light = new Color(0.46f, 0.55f, 0.70f), Smoke = new Color(0.105f, 0.060f, 0.045f), Glow = new Color(0.72f, 0.56f, 0.48f);
-        private const float Mist = 0.0026f;
+        private const float Mist = 0.0026f, MistDeep = 0.0062f, Dark = 0.20f;      // and at the very bottom
+        /// <summary>How much of the light is left at this height: all of it in the old caves, a fifth at the bottom. The same curve as in deepmesh.py, which paints the rock with it.</summary>
+        private static float Dim(float y) => Dark + (1f - Dark) * Mathf.Pow(1f - Mathf.Clamp01((-4f - y) / 446f), 1.5f);
 
         internal static void Init()
         {
-            wanted = Plugin.Cfg.Bind("Maps", "DeepCaverns", false, "Crystal Caverns with many more caves: halls, tunnels, a deep shaft, bridges. In a server the host decides.");
+            wanted = Plugin.Cfg.Bind("Maps", "DeepCaverns", false, "Crystal Caverns with many more caves: halls, tunnels and shafts, 450 metres deep. In a server the host decides.");
             blue = Plugin.Cfg.Bind("Maps", "BlueCaverns", false, "Crystal Caverns: the map as the game has it, every pillar and wall, with new rock and clear blue crystal. For you alone, on every server.");
             ember = Plugin.Cfg.Bind("Maps", "EmberCaverns", false, "Another cave in place of the Crystal Caverns, as big as they are: columns of rock, rings and bridges of stone, amber crystals. In a server the host decides.");
         }
@@ -74,7 +79,7 @@ namespace DoggoLeveling
         internal static bool Here => (up == 2 || up == 3) && shown;
         internal static bool Up => up > 0;
         private static int Want => !Map ? 0 : Ember ? 3 : Deep ? 2 : Blue ? 4 : Town.CaveLook() ? 1 : 0;
-        internal static string Status() => problem != "" ? problem : Which == 0 ? Forest.Mine ? "Off." : "Off. Only the host of this server can switch it." : Here ? NameOf(Which) + (Ember ? " are here." : " are open.") : Map ? "Being built.." : "On. You see it on the map Crystal Caverns.";
+        internal static string Status() => problem != "" ? problem : other && Which == 0 ? "The host has other Deep Caverns than you: one of you needs the newest Doggo Maps." : Which == 0 ? Forest.Mine ? "Off." : "Off. Only the host of this server can switch it." : Here ? NameOf(Which) + (Ember ? " are here." : " are open.") : Map ? "Being built.." : "On. You see it on the map Crystal Caverns.";
         internal static string LookStatus() => problem != "" ? problem : Which > 0 ? NameOf(Which) + " bring their own look with them." : !Town.CaveLook() ? "The map is as it always was." : up == 1 ? shown ? "You see it now." : "Being painted.." : "You see it on that map.";
         internal static void Set(int to)
         {
@@ -86,12 +91,18 @@ namespace DoggoLeveling
             Plugin.Say(to > 0 ? NameOf(to) + ": on" + (Map ? "" : ". Go to the map Crystal Caverns to see them") : NameOf(was) + ": off");
         }
         internal static void Again() { next = 0f; problem = ""; }
-        private static void Tell(int yes) => PhotonNetwork.CurrentRoom.SetCustomProperties(new ExitGames.Client.Photon.Hashtable { { RoomKey, yes } });
+        private static void Tell(int to) => PhotonNetwork.CurrentRoom.SetCustomProperties(new ExitGames.Client.Photon.Hashtable { { RoomKey, to == 2 ? 2 : 0 }, { DeepKey, to == 1 ? Layout : 0 } });
         private static void Ask()
         {
             if (Time.unscaledTime < nextRoom) return;
             nextRoom = Time.unscaledTime + 0.5f;
-            says = PhotonNetwork.InRoom && Link.Room(RoomKey) is int n ? n : -1;
+            says = -1; other = false;
+            if (PhotonNetwork.InRoom)
+            {
+                int n = Link.Room(RoomKey) is int a ? a : -1, d = Link.Room(DeepKey) is int b ? b : 0;
+                other = n == 1 || n <= 0 && d > 0 && d != Layout;
+                says = n == 2 ? 2 : other ? 0 : d == Layout ? 1 : n;
+            }
             if (says < 0 && PhotonNetwork.InRoom && PhotonNetwork.IsMasterClient && Mine > 0) { says = Mine; Tell(says); }      // a new server, and the host has it on
         }
 
@@ -105,12 +116,16 @@ namespace DoggoLeveling
             int at = 4;
             int I() { at += 4; return BitConverter.ToInt32(raw, at - 4); }
             float F() { at += 4; return BitConverter.ToSingle(raw, at - 4); }
-            if (raw[0] != 'C' || raw[3] != '1') throw new Exception("this is another file");
+            bool two = raw[3] == '2';                            // deep.pak: with the places that are shut for titans, and the box of each piece
+            if (raw[0] != 'C' || raw[3] != '1' && !two) throw new Exception("this is another file");
             int many = I(), rooms = I();
-            var p = new Plan { Raw = raw, Pieces = new Piece[many], Words = I(), Fills = new Vector4[I()], Steps = new float[I()][] };
-            I(); I();
+            var p = new Plan { Raw = raw, Pieces = new Piece[many], Words = I(), Fills = new Vector4[I()] };
+            int steps = I(); I(); int shut = I();
+            p.Shut = new float[two ? shut : 0][];
             p.Low = new Vector3(F(), F(), F()); p.Room = F(); p.X = I(); p.Y = I(); p.Z = I(); I();
-            p.At = new Vector3(F(), F(), F()); p.Step = F(); p.Nx = I(); p.Ny = I(); p.Nz = I(); I();
+            p.At = new Vector3(F(), F(), F()); p.Step = F(); p.Nx = I(); p.Ny = I(); p.Nz = I();
+            int kind = I();
+            if (two && kind != Layout) throw new Exception("these are other Deep Caverns");
             for (int i = 0; i < many; i++)
             {
                 p.Pieces[i] = new Piece { Which = raw[at], Mat = raw[at + 1], Hard = raw[at + 2] == 1, Sides = raw[at + 3] == 1 };
@@ -119,7 +134,9 @@ namespace DoggoLeveling
                 q.Mid = new Vector3(F(), F(), F()); q.Fine = F(); q.Size = F(); q.Vn = I(); q.Tn = I();
             }
             for (int i = 0; i < p.Fills.Length; i++) p.Fills[i] = new Vector4(F(), F(), F(), F());
-            for (int i = 0; i < p.Steps.Length; i++) p.Steps[i] = new[] { F(), F(), F(), F(), F(), F(), F() };
+            at += steps * 28;
+            for (int i = 0; i < p.Shut.Length; i++) p.Shut[i] = new[] { F(), F(), F(), F(), F(), F(), F() };
+            if (two) at += many * 24;                            // the headset needs the boxes beforehand, here they come with the pieces
             p.SeeAt = at; at += rooms * p.Words * 4;
             p.TableAt = at; at += p.X * p.Y * p.Z * 2;
             p.CanAt = at; at += (p.Nx * p.Ny * p.Nz + 7) / 8;
@@ -254,29 +271,97 @@ namespace DoggoLeveling
                 var go = GameObject.Find("Walls");
                 wall = go != null ? go.GetComponent<Collider>() : null;
                 if (wall != null) wall.enabled = false;          // now the openings are open
+                if (field != null) foreach (var c in field.GetComponents<Collider>()) Off(c);      // the game's flat ground lies through the whole map: our floors carry instead
+                Wider();
                 Stations();
                 Titans();
             }
             fogWas = RenderSettings.fogColor; lightWas = RenderSettings.ambientLight; mistWas = RenderSettings.fogDensity; lit = true;
             RenderSettings.fogColor = up == 3 ? Smoke : Fog; RenderSettings.ambientLight = up == 3 ? Glow : Light; RenderSettings.fogDensity = Mist;
+            dimWas = 1f;
             Rain();
             room = -1; nextLook = 0f;
         }
 
-        /// <summary>The same box as the game's, unseen: what you see is a stand of ours, in the file.</summary>
+        // ---- deeper than the game allows: it takes back to the start whoever leaves a box that ends at the ground ----
+        private const float Lowest = -520f;
+        private static Transform box;
+        private static Vector3 boxAt, boxSize;
+        private static void Wider()
+        {
+            var go = GameObject.Find("ReloadLevel");
+            if (go == null) return;
+            box = go.transform; boxAt = box.position; boxSize = box.localScale;
+            float top = boxAt.y + boxSize.y / 2f;
+            box.localScale = new Vector3(boxSize.x, top - Lowest, boxSize.z);
+            box.position = new Vector3(boxAt.x, (top + Lowest) / 2f, boxAt.z);
+        }
+        private static void Narrower() { if (box != null) { box.localScale = boxSize; box.position = boxAt; } box = null; }
+
+        // ---- it gets darker on the way down: the mist, and the light on everything that moves. The rock has it painted on. ----
+        private static float dimWas = 1f, sunWas;
+        private static Light sun;
+        private static void Deeper(float y)
+        {
+            float d = up == 2 ? Dim(y) : 1f;
+            if (Mathf.Abs(d - dimWas) < 0.004f && (d < 1f || dimWas >= 1f)) return;
+            if (dimWas >= 1f) { var go = GameObject.Find("Environment/Directional Light"); sun = go != null ? go.GetComponent<Light>() : null; if (sun != null) sunWas = sun.intensity; }
+            dimWas = d;
+            RenderSettings.fogColor = Fog * d; RenderSettings.ambientLight = Light * (0.12f + 0.88f * d); RenderSettings.fogDensity = Mathf.Lerp(MistDeep, Mist, (d - Dark) / (1f - Dark));
+            if (sun != null) { sun.intensity = sunWas * d; if (d >= 1f) sun = null; }
+            if (dropsMesh == null || Mathf.Abs(d - dropsDim) < 0.06f && d < 1f) return;      // the drops shine by themselves: darker too, in a few steps
+            dropsDim = d;
+            var c = new Color32[dropsMesh.vertexCount];
+            float k = d * d;
+            for (int i = 0; i < c.Length; i++) c[i] = new Color32((byte)(60 * k), (byte)(78 * k), (byte)(90 * k), 255);
+            dropsMesh.colors32 = c;
+        }
+        private static Mesh dropsMesh;
+        private static float dropsDim = 1f;
+
+        /// <summary>The same box as the game's, unseen: what you see is an outpost of ours, in the file. There are few boxes, and they are always at the stations nearest to you.</summary>
+        private const int Boxes = 6;
+        private static readonly int[] boxOf = new int[Boxes];
         private static void Stations()
         {
             var from = GameObject.Find("Refills/Box-Refill");
             if (from == null) return;
-            foreach (var f in plan.Fills)
+            for (int i = 0; i < Boxes && i < plan.Fills.Length; i++)
             {
-                var o = Object.Instantiate(from, new Vector3(f.x, f.y + 0.9f, f.z), from.transform.rotation);
+                var o = Object.Instantiate(from, new Vector3(0f, -600f, 0f), from.transform.rotation);
                 foreach (var r in o.GetComponentsInChildren<Renderer>(true)) r.enabled = false;
                 foreach (Transform k in o.transform) k.gameObject.SetActive(false);
-                o.transform.localScale = Vector3.one * 18f;
-                fills.Add(o);
+                o.transform.localScale = new Vector3(36f, 18f, 36f);
+                fills.Add(o); boxOf[i] = -1;
             }
         }
+        private static void Nearest(Vector3 me)
+        {
+            for (int i = 0; i < fills.Count; i++)
+            {
+                int best = -1; float d = 1e9f;                   // the nearest station that no box before this one has
+                for (int k = 0; k < plan.Fills.Length; k++)
+                {
+                    var f = plan.Fills[k];
+                    float e = (new Vector3(f.x, f.y, f.z) - me).sqrMagnitude;
+                    if (e < d && !(Array.IndexOf(near, k, 0, i) >= 0)) { d = e; best = k; }
+                }
+                near[i] = best;
+            }
+            for (int i = 0; i < fills.Count; i++)                // who stands right already stays: a box is not moved for nothing
+            {
+                if (near[i] < 0 || Array.IndexOf(boxOf, near[i], 0, fills.Count) >= 0) continue;
+                for (int k = 0; k < fills.Count; k++)
+                {
+                    if (boxOf[k] >= 0 && Array.IndexOf(near, boxOf[k], 0, fills.Count) >= 0) continue;
+                    boxOf[k] = near[i];
+                    var f = plan.Fills[near[i]];
+                    if (fills[k] != null) fills[k].transform.position = new Vector3(f.x, f.y + 0.9f, f.z);
+                    break;
+                }
+            }
+        }
+        private static readonly int[] near = new int[Boxes];
 
         /// <summary>Drops that fall from the ceiling around you: one thin shape that slides down, and begins again after 40 metres, where it looks the same.</summary>
         private static void Rain()
@@ -300,54 +385,70 @@ namespace DoggoLeveling
             }
             var mesh = new Mesh { name = "DoggoLeveling_Drops", vertices = v.ToArray(), uv = uv.ToArray(), colors32 = c.ToArray(), triangles = t.ToArray() };
             mesh.bounds = new Bounds(Vector3.zero, new Vector3(50f, 90f, 50f));
-            mine.Add(mesh);
+            mine.Add(mesh); dropsMesh = mesh; dropsDim = 1f;
             drops = Forest.Look("DoggoLeveling_Drops", null, mesh, mats[AirMat]);
         }
 
-        // ---- the ways of titans (only the host's game leads them): the game's own stay, ours are worked out for the ground of the new caves, with a step from the one to the other at every opening ----
+        // ---- the ways of titans (only the host's game leads them): worked out once more for the game's two halls and the old caves round them, no further. The game's own ways lie under the whole
+        // map, also where we have rock, so titans went through our walls and pillars there. Ours know what is solid. What is new below the old caves is shut for titans, and so are the stations. ----
 
         private static readonly List<NavMeshData> ways = new List<NavMeshData>();
         private static readonly List<NavMeshDataInstance> laid = new List<NavMeshDataInstance>();
-        private static readonly List<NavMeshLinkInstance> steps = new List<NavMeshLinkInstance>();
+        private static NavMeshData[] waysWas;
         private static List<NavMeshBuildSource> sources;
         private static AsyncOperation digging;
         private static int dug;
+        private static readonly Bounds WaysIn = new Bounds(new Vector3(0f, 19f, 273f), new Vector3(1190f, 44f, 1260f));
         private static void Titans()
         {
             try
             {
                 sources = new List<NavMeshBuildSource>();
-                foreach (var q in plan.Pieces) if (q.Which == 2 && q.Hard && q.Mesh != null) sources.Add(new NavMeshBuildSource { shape = NavMeshBuildSourceShape.Mesh, sourceObject = q.Mesh, transform = Matrix4x4.TRS(q.Mid, Quaternion.identity, Vector3.one), area = 0 });
+                foreach (var q in plan.Pieces)
+                {
+                    if (!q.Hard || q.Mesh == null || q.Mat == Planks && q.Which == 2 || q.Hi.y < WaysIn.min.y || q.Lo.y > WaysIn.max.y) continue;      // (stations stand in niches that are shut)
+                    sources.Add(new NavMeshBuildSource { shape = NavMeshBuildSourceShape.Mesh, sourceObject = q.Mesh, transform = Matrix4x4.TRS(q.Mid, Quaternion.identity, Vector3.one), area = 0 });
+                }
+                foreach (var b in plan.Shut) sources.Add(new NavMeshBuildSource { shape = NavMeshBuildSourceShape.ModifierBox, size = new Vector3(b[3], b[4], b[5]) * 2f, transform = Matrix4x4.TRS(new Vector3(b[0], b[1], b[2]), Quaternion.Euler(0f, b[6], 0f), Vector3.one), area = 1 });
                 for (int i = 0; i < NavMesh.GetSettingsCount(); i++) ways.Add(new NavMeshData(NavMesh.GetSettingsByIndex(i).agentTypeID));
                 dug = 0;
                 DigNext();
             }
-            catch (Exception e) { sources = null; digging = null; Safe.WarnOnce("caveways", "Deep Caverns: titans stay in the old halls: " + e.Message); }
+            catch (Exception e) { sources = null; digging = null; Safe.WarnOnce("caveways", "Deep Caverns: titans keep the ways of the game: " + e.Message); }
         }
-        private static void DigNext()
+        private static void DigNext()                            // one kind of titan after the other, beside the game
         {
             if (dug >= ways.Count) { digging = null; sources = null; Join(); return; }
             var how = NavMesh.GetSettingsByIndex(dug);
             how.agentRadius = Mathf.Max(how.agentRadius, 2.6f); how.agentHeight = Mathf.Max(how.agentHeight, 8f); how.agentClimb = Mathf.Max(how.agentClimb, 1.4f);
-            digging = NavMeshBuilder.UpdateNavMeshDataAsync(ways[dug], how, sources, new Bounds(new Vector3(0f, 19f, 273f), new Vector3(1190f, 44f, 1260f)));
+            digging = NavMeshBuilder.UpdateNavMeshDataAsync(ways[dug], how, sources, WaysIn);
             dug++;
         }
         private static void Join()
         {
-            for (int i = 0; i < ways.Count; i++)
+            waysWas = Array.FindAll(Resources.FindObjectsOfTypeAll<NavMeshData>(), w => !ways.Contains(w));
+            NavMesh.RemoveAllNavMeshData();
+            foreach (var w in ways) laid.Add(NavMesh.AddNavMeshData(w));
+            Settle();
+        }
+        /// <summary>Whoever is walking already gets a place on the new ways.</summary>
+        private static void Settle()
+        {
+            foreach (var a in Object.FindObjectsOfType<NavMeshAgent>())
             {
-                laid.Add(NavMesh.AddNavMeshData(ways[i]));
-                int kind = NavMesh.GetSettingsByIndex(i).agentTypeID;
-                foreach (var s in plan.Steps) steps.Add(NavMesh.AddLink(new NavMeshLinkData { startPosition = new Vector3(s[0], s[1], s[2]), endPosition = new Vector3(s[3], s[4], s[5]), width = s[6], costModifier = -1f, bidirectional = true, area = 0, agentTypeID = kind }));
+                if (!a.enabled || !NavMesh.SamplePosition(a.transform.position, out var on, 90f, NavMesh.AllAreas)) continue;
+                a.enabled = false;
+                a.transform.position = on.position;
+                a.enabled = true;
             }
         }
-        private static void WaysDown()
+        private static void WaysDown(bool here)
         {
             if (digging != null) foreach (var w in ways) if (w != null) NavMeshBuilder.Cancel(w);
-            foreach (var s in steps) s.Remove();
             foreach (var l in laid) l.Remove();
+            if (here && waysWas != null) { foreach (var w in waysWas) if (w != null) NavMesh.AddNavMeshData(w); Settle(); }      // not when another level is there already: it has its own
             foreach (var w in ways) if (w != null) Object.Destroy(w);
-            digging = null; sources = null; steps.Clear(); laid.Clear(); ways.Clear();
+            digging = null; sources = null; waysWas = null; laid.Clear(); ways.Clear();
         }
 
         // ---- every tick ----
@@ -356,7 +457,9 @@ namespace DoggoLeveling
         {
             if (up == 0) return;
             bool here = wall != null || hidden.Count > 0 && hidden[0] != null;      // not when another level is there already
-            WaysDown();
+            WaysDown(here);
+            if (sun != null) sun.intensity = sunWas;
+            sun = null; dimWas = 1f;
             if (wall != null) wall.enabled = true;
             foreach (var c in off) if (c != null) c.enabled = true;
             off.Clear();
@@ -364,6 +467,7 @@ namespace DoggoLeveling
             if (field != null) field.enabled = true;
             if (lit && here) { RenderSettings.fogColor = fogWas; RenderSettings.ambientLight = lightWas; RenderSettings.fogDensity = mistWas; }
             if (here && up == 2 && shown) Home();
+            Narrower();                                          // after that: who leaves the box is taken back by the game
             foreach (var o in fills) if (o != null) Object.Destroy(o);
             if (drops != null) Object.Destroy(drops);
             if (plan != null) foreach (var q in plan.Pieces) Drop(q);
@@ -421,7 +525,7 @@ namespace DoggoLeveling
             if (Reach(ref s, s.Xa, s.Xb, s.Ya, s.Yb, Mathf.Max(z0, Mathf.Max(near, s.Z)) - s.Z, Mathf.Min(z1, far) - s.Z, Mathf.Max(lo.x, TunL), Mathf.Min(hi.x, TunR), Mathf.Max(lo.y, TunLow), Mathf.Min(hi.y, TunHigh))) return true;      // what lies in the tunnel itself
             return s.Far && Reach(ref s, s.FXa, s.FXb, s.FYa, s.FYb, Mathf.Max(z0, far) - s.Z, z1 - s.Z, lo.x, hi.x, lo.y, hi.y);      // and behind its far end
         }
-        private static bool Sees(Piece q) => Through(ref ahead, q.Lo.z, q.Hi.z, q.Lo, q.Hi, TunA, TunB) || Through(ref back, -q.Hi.z, -q.Lo.z, q.Lo, q.Hi, -TunB, -TunA);
+        private static bool Sees(Piece q) => q.Hi.y > 0f && (Through(ref ahead, q.Lo.z, q.Hi.z, q.Lo, q.Hi, TunA, TunB) || Through(ref back, -q.Hi.z, -q.Lo.z, q.Lo, q.Hi, -TunB, -TunA));
         private static void Look(Vector3 eye)
         {
             int r = RoomAt(eye);
@@ -450,7 +554,7 @@ namespace DoggoLeveling
             if (wanted == null) return;
             Ask();
             if (level != Plugin.Map) { level = Plugin.Map; Down(); problem = ""; next = Time.unscaledTime + 0.2f; began = Time.unscaledTime; }
-            if (digging != null && digging.isDone) { try { DigNext(); } catch (Exception e) { digging = null; Safe.WarnOnce("caveways", "Deep Caverns: titans stay in the old halls: " + e.Message); } }
+            if (digging != null && digging.isDone) { try { DigNext(); } catch (Exception e) { digging = null; Safe.WarnOnce("caveways", "Deep Caverns: titans keep the ways of the game: " + e.Message); } }
             if (shown && hidden.Count > 0 && hidden[0] == null) { Down(); next = Time.unscaledTime + 0.5f; began = Time.unscaledTime; }      // the same level was loaded once more
             var pm = PlayerManager.instance;
             if (shown && pm != null && pm.player != null) Stay(pm);
@@ -460,7 +564,7 @@ namespace DoggoLeveling
             if (want == 0)
             {
                 bool soon = !Map && !PhotonNetwork.InRoom ? Which > 0 || Blue || Town.CaveLook() : false;
-                if (soon && plan == null && reading == null && Plugin.Map == "Menu") Get(Ember ? 1 : !Deep && Blue ? 2 : 0);
+                if (soon && plan == null && reading == null && Plugin.Map == "Menu") Get(Ember ? 1 : Deep ? 3 : Blue ? 2 : 0);
                 next = Time.unscaledTime + 0.4f;
                 return;
             }
@@ -470,7 +574,7 @@ namespace DoggoLeveling
         }
         private static void Get(int which)
         {
-            string file = which == 1 ? "cave3.pak" : which == 2 ? "cave4.pak" : "cave.pak";
+            string file = which == 1 ? "cave3.pak" : which == 2 ? "cave4.pak" : which == 3 ? "deep.pak" : "cave.pak";
             planOf = which; plan = null;
             reading = Task.Run(() => { var b = Forest.Bytes(file); if (b == null) throw new Exception(file + " is missing"); return Read(b); });
         }
@@ -480,7 +584,7 @@ namespace DoggoLeveling
             next = 0f;
             if (shown) { next = Time.unscaledTime + 0.4f; return; }
             if (up == 0) { up = want; var ask = (string[])pics.Clone(); ask[Gem] = PicOf(Gem); Preload.Ask(ask); }
-            int file = up == 3 ? 1 : up == 4 ? 2 : 0;
+            int file = up == 3 ? 1 : up == 4 ? 2 : up == 2 ? 3 : 0;
             if ((plan != null || reading != null) && planOf != file) { plan = null; reading = null; }
             if (plan == null)
             {
@@ -526,8 +630,11 @@ namespace DoggoLeveling
             nextLook = Time.unscaledTime + 0.06f;
             Look(eye);
             if (up != 2) return;
-            if (Gym.Inside || me.y > 250f) { lostAt = 0f; return; }
-            if (me.y > -1f && CanBe(me + Vector3.up)) { lostAt = 0f; if (Physics.Raycast(me + Vector3.up * 0.3f, Vector3.down, 3f, ~0, QueryTriggerInteraction.Ignore)) good = me; return; }
+            bool away = Gym.Inside || me.y > 250f;
+            Deeper(away ? 0f : eye.y);
+            if (!away && Time.unscaledTime > nextBox) { nextBox = Time.unscaledTime + 0.5f; Nearest(me); }
+            if (away) { lostAt = 0f; return; }
+            if (CanBe(me + Vector3.up)) { lostAt = 0f; if (Physics.Raycast(me + Vector3.up * 0.3f, Vector3.down, 3f, ~0, QueryTriggerInteraction.Ignore)) good = me; return; }
             if (lostAt == 0f) { lostAt = Time.unscaledTime; return; }
             if (Time.unscaledTime - lostAt < 1.5f || good == Vector3.zero) return;
             if (Admin.Place(good + Vector3.up * 0.5f, true) == null) lostAt = 0f;

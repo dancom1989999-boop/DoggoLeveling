@@ -12,9 +12,10 @@ namespace DoggoLeveling
     internal static class Ruins
     {
         internal const int Tree = 1, House = 2, Other = 4, Big = 8;       // big ones (towers, the castle) can be stood on, not broken
-        private const int Down = 400;                                     // so many at once; then the oldest comes back
+        private const int Down = 400;                                     // so many at once; then the oldest comes back. Rod Reiss may break the whole town
+        private const int Told = 240;                                     // so many numbers in one message: three for each that is down
 
-        internal sealed class Ruin { internal GameObject Go; internal Vector3 At, Half; internal int Kind; internal float Back; }
+        internal sealed class Ruin { internal GameObject Go; internal Vector3 At, Half; internal int Kind; internal float Back; internal bool Kept; }
 
         private static readonly List<Ruin> all = new List<Ruin>();
         private static readonly KeyValuePair<string, int>[] names =
@@ -66,7 +67,7 @@ namespace DoggoLeveling
             Ruin best = null;
             foreach (var t in all)
             {
-                if (t.Back > 0f || (t.Kind & kinds) == 0 || t.Half.y * 2f < leastHigh) continue;
+                if (t.Back > 0f || t.Kept || (t.Kind & kinds) == 0 || t.Half.y * 2f < leastHigh) continue;
                 float d = Off(t, p);
                 if (d < far) { far = d; best = t; }
             }
@@ -92,11 +93,11 @@ namespace DoggoLeveling
 
         private static void Fall(Ruin t)
         {
-            if (t.Back > 0f || t.Kind == Big || t.Go == null) return;
+            if (t.Back > 0f || t.Kept || t.Kind == Big || t.Go == null) return;
             int down = 0;
             Ruin old = null;
             foreach (var o in all) if (o.Back > 0f) { down++; if (old == null || o.Back < old.Back) old = o; }
-            if (down >= Down && old != null) old.Back = Time.time;
+            if (down >= (Rod.Here && Rip.Map ? 5000 : Down) && old != null) old.Back = Time.time;
             t.Go.SetActive(false);
             t.Back = Time.time + (Colossal.Here || Rod.Here && Rip.Map ? 100000f : 75f);    // what he breaks stays broken while he is here. So do the homes of Shiganshina that Rod Reiss is after
             Last = t.Kind;
@@ -121,6 +122,16 @@ namespace DoggoLeveling
         /// <summary>The one that stands, or stood, exactly here: every machine finds the same one. null: none.</summary>
         internal static Ruin At(Vector3 p) { Look(); return Same(p); }
 
+        /// <summary>This one is not there for a while, without dust or noise, because something else stands in its place. Everybody does it for himself.</summary>
+        internal static void Keep(Vector3 p, bool away)
+        {
+            if (!away && all.Count == 0) return;
+            Look();
+            var t = Same(p);
+            if (t == null || t.Go == null || away == t.Kept) return;
+            t.Kept = away; t.Back = 0f; t.Go.SetActive(!away);
+        }
+
         /// <summary>How many are down now.</summary>
         internal static int Downs { get { int n = 0; foreach (var t in all) if (t.Back > 0f) n++; return n; } }
 
@@ -133,7 +144,7 @@ namespace DoggoLeveling
             foreach (var t in all)
             {
                 if (f.Count >= most * 3 || f.Count >= 24) break;
-                if (t.Back > 0f || t.Kind == Big || Off(t, p) > r || p.y > t.At.y + t.Half.y + 6f || p.y < t.At.y - t.Half.y - 12f) continue;
+                if (t.Back > 0f || t.Kept || t.Kind == Big || Off(t, p) > r || p.y > t.At.y + t.Half.y + 6f || p.y < t.At.y - t.Half.y - 12f) continue;
                 f.Add(t.At.x); f.Add(t.At.y); f.Add(t.At.z);
                 Fall(t);
             }
@@ -149,7 +160,7 @@ namespace DoggoLeveling
         }
 
         private static int players;
-        private static float tellAll;
+        private static float tellAll; private static int told;
 
         internal static void Tick()
         {
@@ -159,13 +170,14 @@ namespace DoggoLeveling
             bool have = pm != null && pm.player != null, boss = Frost.Here;
             // Who came later sees them all standing: tell them which are down.
             int n = Photon.Pun.PhotonNetwork.InRoom ? Photon.Pun.PhotonNetwork.CurrentRoom.PlayerCount : 0;
-            if (n > players && Games.Host) tellAll = Time.time + 10f;
+            if (n > players && Games.Host) { tellAll = Time.time + 6f; told = 0; }
             players = n;
             if (tellAll > 0f && Time.time > tellAll)
             {
                 tellAll = 0f;
                 var f = new List<float>();
-                if (boss && Games.Host) foreach (var t in all) if (t.Back > 0f && f.Count < 24) { f.Add(t.At.x); f.Add(t.At.y); f.Add(t.At.z); }
+                if (boss && Games.Host) for (; told < all.Count && f.Count < Told; told++) { var t = all[told]; if (t.Back > 0f) { f.Add(t.At.x); f.Add(t.At.y); f.Add(t.At.z); } }
+                if (boss && Games.Host && told < all.Count) tellAll = Time.time + 0.5f;      // the rest in a moment: a whole town can be down
                 if (f.Count > 0) Link.SendOwn("beastruin", f.ToArray());
             }
             Vector3 me = have ? pm.player.transform.position : Vector3.zero;
@@ -183,7 +195,7 @@ namespace DoggoLeveling
         {
             if (!from.IsMasterClient || Games.Host || d.Length < 2 || !(d[1] is float[] f) || !Frost.Here) return;
             Look();
-            for (int i = 0; i + 2 < f.Length && i < 24; i += 3)
+            for (int i = 0; i + 2 < f.Length && i < Told; i += 3)
             {
                 var t = Same(new Vector3(f[i], f[i + 1], f[i + 2]));
                 if (t != null) Fall(t);

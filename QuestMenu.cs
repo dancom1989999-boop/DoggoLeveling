@@ -100,6 +100,22 @@ namespace DoggoLeveling
             if (yes) { walked = pc.EnableLinearMovement; pc.EnableLinearMovement = false; }
             else if (walked) pc.EnableLinearMovement = true;
         }
+        /// <summary>While the stick is the menu's, the game does not count down its slide and its jump any more: it does that in its walking. So a slide that was on
+        /// when the menu opened would never end, and a jump would leave you hanging. The same countdown as the game's, every frame the menu is open.</summary>
+        private const float SlideEnds = 0.7f;               // of the slide, a second, on the ground with the menu open. The game: 0.1
+        private static void RunOut()
+        {
+            var pc = walker;
+            if (pc == null || pc.EnableLinearMovement) return;
+            float dt = Time.deltaTime;
+            var body = pc.GetComponent<CharacterController>();
+            bool ground = body != null && body.isGrounded;
+            StaticVariables.airJumpLerpDown = Mathf.Max(0f, StaticVariables.airJumpLerpDown - (ground ? SlideEnds : 0.1f) * dt);      // on the ground it comes to rest in about a second and a half: you are reading
+            StaticVariables.airJumpLerpUp = Mathf.Min(1f, StaticVariables.airJumpLerpUp + dt);
+            if (pc.jumpLerpDown > -1f) pc.jumpLerpDown -= dt; else { pc.jumpLerpDown = -1f; pc.jumping = false; StaticVariables.jumpBack = false; }
+            pc.jumpLerpBack = Mathf.Max(0f, pc.jumpLerpBack - dt);
+            if (StaticVariables.attached || StaticVariables.grabbed || ground && pc.disableSliding) StaticVariables.airJumpLerpDown = 0f;
+        }
         /// <summary>The switch in the settings: pushing a stick does nothing while the menu is open.</summary>
         internal static bool Drift { get => Progress.Get("set_drift") == 1; set => Progress.Put("set_drift", value ? 1 : 0); }
         /// <summary>With "Stick drift" on the right stick does not turn you either. Every frame, because the game switches it on again when a roll is over. Without a headset the mouse looks around as before.</summary>
@@ -747,13 +763,14 @@ namespace DoggoLeveling
         }
 
         /// <summary>The hand points at one of our boards: the trigger is for that.</summary>
-        internal static bool Points => pointing;
+        internal static bool Points => pointing && Time.frameCount - pointedIn <= 3;      // only while it really does: a board that went away with its level must not keep the grips and triggers
+        private static int pointedIn;
         private static bool wasMenus;
         /// <summary>The trigger was pulled for one of our boards: no hook and no flare flies until it is let go.</summary>
         internal static bool Pulled()
         {
             bool pull = Down(But.PrimaryIndexTrigger) || Down(But.SecondaryIndexTrigger);
-            if (!pull) wasMenus = false; else if (pointing && !StaticVariables.leftHooked && !StaticVariables.rightHooked) wasMenus = true;
+            if (!pull) wasMenus = false; else if (Points && !StaticVariables.leftHooked && !StaticVariables.rightHooked) wasMenus = true;
             return wasMenus;
         }
 
@@ -817,7 +834,7 @@ namespace DoggoLeveling
             x = (o.x + d.x * t) / size * 1000f + to.W / 2f;
             y = to.H / 2f - (o.y + d.y * t) / size * 1000f;
             if (t < 0f || t > 6f || x < -20f || y < -20f || x > to.W + 20f || y > to.H + 20f) { PointerAway(); return false; }
-            pointing = true; aimedAt = to; aimedSize = size;
+            pointing = true; pointedIn = Time.frameCount; aimedAt = to; aimedSize = size;
             if (vr)
             {
                 if (beam == null) MakeBeam();
@@ -935,6 +952,7 @@ namespace DoggoLeveling
 
             bool sticks_ = !Drift;                               // keys always work
             NoTurning(!sticks_);
+            RunOut();
             int go = Pushed(1, sticks_ && Down(But.PrimaryThumbstickRight) || K_(KeyCode.RightArrow), now) - Pushed(0, sticks_ && Down(But.PrimaryThumbstickLeft) || K_(KeyCode.LeftArrow), now),
                 step = Pushed(3, sticks_ && Down(But.PrimaryThumbstickDown) || K_(KeyCode.DownArrow), now) - Pushed(2, sticks_ && Down(But.PrimaryThumbstickUp) || K_(KeyCode.UpArrow), now),
                 roll = Pushed(5, sticks_ && Down(But.SecondaryThumbstickDown) || K_(KeyCode.PageDown), now) - Pushed(4, sticks_ && Down(But.SecondaryThumbstickUp) || K_(KeyCode.PageUp), now);

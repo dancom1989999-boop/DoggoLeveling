@@ -71,6 +71,7 @@ namespace DoggoLeveling
 
             internal static bool Up => upSize > 0;
             internal static bool Grey => upSize == 2;
+            internal static bool Stands => upSize > 0 && standing && root != null;      // the old castle is gone, or it stays: what titans walk around is there (Floor.cs)
             internal static float[] Circles => now.Circles;
             internal static float[] Trees => now.Trees;
 
