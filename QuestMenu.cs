@@ -168,9 +168,17 @@ namespace DoggoLeveling
             {
                 var to = turn * new Vector3((i % 3 - 1) * Wide / 2200f, (i / 3 - 1) * High / 2200f, Far);
                 float far = to.magnitude;
-                if (Physics.Raycast(from, to / far, out var hit, far, ~(1 << 2) & ~(1 << 8), QueryTriggerInteraction.Ignore) && hit.distance > 0.25f) near = Mathf.Min(near, Far * hit.distance / far);
+                if (Physics.Raycast(from, to / far, out var hit, far, ~(1 << 2) & ~(1 << 8), QueryTriggerInteraction.Ignore) && hit.distance > 0.25f && !Mine(hit.collider)) near = Mathf.Min(near, Far * hit.distance / far);
             }
-            return near;
+            return Mathf.Max(near, Far * 0.7f);                  // never small and right in your face: rather a bit into the wall
+        }
+        /// <summary>What belongs to me or moves does not count as a wall: my own body and what I hold, other players, titans.</summary>
+        private static bool Mine(Collider c)
+        {
+            if (c == null) return true;
+            var pm = PlayerManager.instance;
+            if (pm != null && pm.player != null && c.transform.IsChildOf(pm.player.transform.root)) return true;
+            return c.attachedRigidbody != null || c.gameObject.name.StartsWith("DoggoL", StringComparison.Ordinal);
         }
 
         /// <summary>In front of your eyes, upright, and it moves along with you. down: so much lower than your eyes.</summary>
@@ -809,7 +817,7 @@ namespace DoggoLeveling
             x = (o.x + d.x * t) / size * 1000f + to.W / 2f;
             y = to.H / 2f - (o.y + d.y * t) / size * 1000f;
             if (t < 0f || t > 6f || x < -20f || y < -20f || x > to.W + 20f || y > to.H + 20f) { PointerAway(); return false; }
-            pointing = true;
+            pointing = true; aimedAt = to; aimedSize = size;
             if (vr)
             {
                 if (beam == null) MakeBeam();
@@ -824,6 +832,28 @@ namespace DoggoLeveling
             }
             if (cursor.There) { var c = cursor.Go.transform; c.position = at + dir * (t - 0.004f); c.rotation = tr.rotation; c.localScale = Vector3.one * size; }
             return true;
+        }
+
+        private static Board aimedAt; private static float aimedSize; private static int aimedFrame;
+        /// <summary>Just before the picture the game puts the hands where they really are. The beam and its dot go along once more then, or they would lag behind while you move.</summary>
+        internal static void LastMoment(Camera c)
+        {
+            if (!pointing || aimedAt == null || !aimedAt.There || !Headset || aimedFrame == Time.frameCount) return;
+            aimedFrame = Time.frameCount;
+            try
+            {
+                var pm = PlayerManager.instance;
+                var h = pm == null ? null : hand == 0 ? pm.leftHandAnchor : pm.rightHandAnchor;
+                if (h == null) return;
+                var tr = aimedAt.Go.transform;
+                var back = Quaternion.Inverse(tr.rotation);
+                Vector3 at = h.position, dir = h.forward, o = back * (at - tr.position), d = back * dir;
+                float t = d.z > 0.05f ? -o.z / d.z : -1f;
+                if (t < 0f || t > 6f) return;
+                if (beam != null) { beam.transform.position = at; beam.transform.rotation = h.rotation; beam.transform.localScale = new Vector3(1f, 1f, t); }
+                if (cursor.There) { var p = cursor.Go.transform; p.position = at + dir * (t - 0.004f); p.rotation = tr.rotation; }
+            }
+            catch (Exception e) { Safe.WarnOnce("pointer", "the pointer: " + e); }
         }
 
         private static bool Inside(float x, float y, float bx, float by, float w, float h) => x >= bx && x < bx + w && y >= by && y < by + h;

@@ -98,7 +98,7 @@ namespace DoggoLeveling
             foreach (var o in all) if (o.Back > 0f) { down++; if (old == null || o.Back < old.Back) old = o; }
             if (down >= Down && old != null) old.Back = Time.time;
             t.Go.SetActive(false);
-            t.Back = Time.time + (Colossal.Here ? 100000f : 75f);    // what he breaks stays broken while he is here
+            t.Back = Time.time + (Colossal.Here || Rod.Here && Rip.Map ? 100000f : 75f);    // what he breaks stays broken while he is here. So do the homes of Shiganshina that Rod Reiss is after
             Last = t.Kind;
             var low = new Vector3(t.At.x, t.At.y - t.Half.y + 2f, t.At.z);
             float size = Mathf.Clamp(Mathf.Max(t.Half.x, t.Half.z), 2f, 9f);
@@ -117,6 +117,12 @@ namespace DoggoLeveling
             foreach (var t in all) { float d = Vector3.Distance(t.At, p); if (d < far) { far = d; best = t; } }
             return best;
         }
+
+        /// <summary>The one that stands, or stood, exactly here: every machine finds the same one. null: none.</summary>
+        internal static Ruin At(Vector3 p) { Look(); return Same(p); }
+
+        /// <summary>How many are down now.</summary>
+        internal static int Downs { get { int n = 0; foreach (var t in all) if (t.Back > 0f) n++; return n; } }
 
         /// <summary>Host: these are broken, for everyone.</summary>
         internal static void Smash(Vector3 p, float r, int most)

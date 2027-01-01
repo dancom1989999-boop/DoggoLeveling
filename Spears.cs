@@ -1,8 +1,8 @@
 // Thunder spears: bought once with coins. They hang at your hips, next to the boxes of the blades, three on each side. Press the grip with
-// a hand at them: a frame with a spear hangs under each handle, and your blades stay. Press the grip of a hand twice: its spear flies to where
+// a hand at them: that hand takes one, and it hangs in a frame under its handle. Your blades stay. Press the grip of that hand twice: its spear flies to where
 // the game's own reticle of that hand is and sticks where it hits, with a cord to your hand. It explodes when you pull that hand back, also
 // while it still flies, and at the end of its cord (110 metres, more when bought). Only what is close to a nape is hurt.
-// A refill station gives you all six again.
+// For the next one you reach to your hip again. When a refill station fills your gas and blades, the spears of that side come with them, and when you die all six.
 // Everyone with DoggoLeveling sees the spears of others.
 //
 // Doggo Extras has thunder spears and a blade throw too, but never tells the others about them. When both mods are on one
@@ -43,9 +43,11 @@ namespace DoggoLeveling
         }
         /// <summary>How many spears are left on a side: 0 is the left one.</summary>
         internal static int Left(int k) => count[k];
+        internal static bool Has(int k) => on[k];
         /// <summary>I have them on: a frame under each handle.</summary>
-        internal static bool Out { get; private set; }
-        private static bool wears;                        // Out, and not in a game where you hold something else
+        internal static bool Out => on[0] || on[1];
+        private static readonly bool[] on = new bool[2];   // a spear hangs under the handle of this hand
+        private static bool wears;                        // one of my hands has one, or one of mine is on its way
 
         private sealed class Spear
         {
@@ -60,7 +62,7 @@ namespace DoggoLeveling
         private static readonly float[] next = new float[2], pressed = { -9f, -9f }, shift = { -1f, -1f };
         private static readonly int[] count = { Most, Most };
         private static readonly GameObject[] hips = new GameObject[2 * Most];
-        private static float nextFill;
+        private static bool wasDead;
         private static readonly Vector3[] last = new Vector3[2], speed = new Vector3[2];
         private static readonly bool[] full = { true, true };
         private static float nextTell;
@@ -80,23 +82,26 @@ namespace DoggoLeveling
         {
             On = Plugin.Cfg.Bind("Thunder spears", "Enabled", true, "Use the thunder spears once you own them.");
             Camera.onPreCull += LastMoment;
+            Camera.onPreCull += QuestMenu.LastMoment;
         }
 
         internal static void Patch(Harmony h)
         {
+            foreach (var t in new[] { "LeftSword", "RightSword", "NetworkLeftSword", "NetworkRightSword" })
+                Safe.Patch(h, Safe.Method(Safe.Type(t), "GasRestocked"), postfix: Safe.Hook(typeof(Spears), nameof(Restocked)));
         }
 
         internal static void Buy()
         {
             if (Owned || !Progress.Spend(Cost)) return;
             Progress.Unlock("own_spear");
-            Plugin.Say("The thunder spears are yours! They hang at your hips: press the grip with a hand at them");
+            Plugin.Say("The thunder spears are yours! They hang at your hips: press the grip with a hand at them to take one");
         }
 
         internal static void Clear()
         {
             flying.Clear(); others.Clear(); spear = blade = null;
-            for (int k = 0; k < 2; k++) { mine[k] = null; racks[k].Frame = racks[k].Full = null; next[k] = 0f; full[k] = true; count[k] = Most; shift[k] = -1f; pressed[k] = -9f; }
+            for (int k = 0; k < 2; k++) { mine[k] = null; racks[k].Frame = racks[k].Full = null; next[k] = 0f; full[k] = true; on[k] = false; count[k] = Most; shift[k] = -1f; pressed[k] = -9f; }
             for (int i = 0; i < hips.Length; i++) hips[i] = null;
             wears = false; reticle = null;
         }
@@ -137,7 +142,7 @@ namespace DoggoLeveling
             if (mine[0] == null && mine[1] == null && flying.Count == 0) return;
             try { Late(); } catch (Exception e) { Safe.WarnOnce("spears3", "spears: " + e); }
         }
-        internal static void SlowTick() { if (!PhotonNetwork.InRoom) return; Link.Publish("dgSpear", wears ? 1 : 0); if (Owned && On.Value) Link.Publish("dgSpearN", count[0] + count[1] * 4); }
+        internal static void SlowTick() { if (!PhotonNetwork.InRoom) return; Link.Publish("dgSpear", wears ? 1 : 0); if (Owned && On.Value) Link.Publish("dgSpearN", count[0] + count[1] * 4 + (on[0] ? 16 : 0) + (on[1] ? 32 : 0) + (mine[0] != null ? 64 : 0) + (mine[1] != null ? 128 : 0) + 256); }      // 256: the hands are told one by one
 
         // ---- mine ----
 
@@ -155,26 +160,27 @@ namespace DoggoLeveling
                 last[k] = from;
                 speed[k] = Vector3.Lerp(speed[k], v.magnitude > 14f ? Vector3.zero : v, 0.5f);       // that fast: I was turned or put somewhere else
             }
-            if (Out && (!Owned || !On.Value)) Out = false;
-            if (Out && Link.Locked) { Link.SayLocked(); Out = false; }
-            wears = Out && !StaticVariables.killed && (!Gym.Inside || Dungeon.Fight && Arms.Mine == Arms.Blades);
+            bool can = Owned && On.Value && !Link.Locked && !StaticVariables.killed && (!Gym.Inside || Dungeon.Fight && Arms.Mine == Arms.Blades);
+            if (!can) for (int k = 0; k < 2; k++) if (on[k]) { on[k] = false; count[k] = Mathf.Min(Most, count[k] + 1); }       // back to the hip
+            bool worn = wears;
+            wears = on[0] || on[1] || mine[0] != null || mine[1] != null;
+            if (worn != wears) SlowTick();
             Reticles(pm, wears && !dead && !menu && !(pm.menu != null && pm.menu.activeSelf));
-            bool can = Owned && On.Value && !Link.Locked && !StaticVariables.killed && !Gym.Inside;
             Hips(pm, eye, can);
-            if (can && (count[0] < Most || count[1] < Most) && Time.time > nextFill) { nextFill = Time.time + 0.4f; if (AtStation(l.position) || AtStation(r.position)) Refill(); }
+            if (StaticVariables.killed && !wasDead) { count[0] = count[1] = Most; on[0] = on[1] = false; SlowTick(); }      // dead: all six are there again
+            wasDead = StaticVariables.killed;
             for (int k = 0; k < 2; k++)
             {
                 var hand = k == 0 ? l : r;
-                bool here = wears && (k == 0 || pm.rightSword == null || pm.rightSword.activeInHierarchy);      // the right one is away while the flare gun is out
+                bool here = k == 0 || pm.rightSword == null || pm.rightSword.activeInHierarchy;      // the right one is away while the flare gun is out
                 var turn = hand.rotation * Wear.Grip; var grip = hand.position + hand.rotation * Wear.GripAt + turn * Vector3.down * Shift(k);      // where the handle is and where its blade would point: the frame hangs at its lower end
-                bool ready = mine[k] == null && Time.time > next[k] && count[k] > 0;
-                if (ready && !full[k]) { full[k] = true; if (here) { Sfx.Me("reload", 0.25f, 0.8f); Bits.Buzz(k == 0, 0.25f, 0.05f); } }
-                loaded[k] = here && ready;
-                Rack_(racks[k], here, ready, grip, turn, hand);
-                if (!dead && !menu && OVRInput.GetDown(k == 0 ? Raw.LHandTrigger : Raw.RHandTrigger))
+                Rack_(racks[k], here && (on[k] || mine[k] != null), on[k], grip, turn, hand);
+                if (here && on[k] && racks[k].Full != null) racks[k].Full.transform.rotation = Quaternion.LookRotation(Aim(hand, Seat(grip, turn)), turn * Vector3.up);      // it points at where the reticle of this hand is: there it will fly
+                if (can && !dead && !menu && OVRInput.GetDown(k == 0 ? Raw.LHandTrigger : Raw.RHandTrigger))
                 {
-                    if (can && AtHip(hand.position)) { pressed[k] = -9f; Change(); }                          // at the spears on the hip: take them, or hang them back
-                    else if (here && Time.time - pressed[k] < Twice) { pressed[k] = -9f; if (ready) Fire(k, grip, turn, hand); else if (count[k] == 0 && Time.time > nextTell) { nextTell = Time.time + 5f; Plugin.Show("No spears left on this side. Go to a refill station"); } }
+                    int hip = AtHip(hand.position);
+                    if (hip >= 0) { pressed[k] = -9f; Take(k, hip); }                                       // at the spears on a hip: take one, or hang it back
+                    else if (on[k] && here && Time.time - pressed[k] < Twice) { pressed[k] = -9f; Fire(k, grip, turn, hand); }
                     else pressed[k] = Time.time;
                 }
                 if (mine[k] != null) MySpear(k, grip, turn, dt);
@@ -183,7 +189,6 @@ namespace DoggoLeveling
 
         // ---- at the hips, and the stations ----
 
-        private static readonly bool[] loaded = new bool[2];
         private static readonly Vector3[] hipAt = new Vector3[2], hipWay = new Vector3[2];
         /// <summary>Where the spears of a side hang: beside the box of its blades, pointing forward and a bit down. Without that box: under the head.</summary>
         private static bool HipPlace(GameObject mine_, GameObject other, Vector3 head, Vector3 looks, int k, out Vector3 at, out Quaternion turn, out Transform on)
@@ -210,49 +215,62 @@ namespace DoggoLeveling
         {
             for (int k = 0; k < 2; k++)
             {
-                int shown = can ? count[k] - (loaded[k] ? 1 : 0) : 0;
+                int shown = can ? count[k] : 0;
                 HipPlace(k == 0 ? pm.leftHolder : pm.rightHolder, k == 0 ? pm.rightHolder : pm.leftHolder, eye.position, eye.forward, k, out var at, out var turn, out var on);
                 hipAt[k] = at; hipWay[k] = turn * Vector3.forward;
                 for (int i = 0; i < Most; i++)
                     if (i < shown) Show(ref hips[k * Most + i], "tspear", at + turn * new Vector3(0f, 0.045f - 0.09f * i, 0f), turn, on); else Empty(ref hips[k * Most + i]);
             }
         }
-        /// <summary>A hand is at the spears of one of the hips.</summary>
-        private static bool AtHip(Vector3 hand)
+        /// <summary>At the spears of which hip a hand is: 0 the left one, -1 at none.</summary>
+        private static int AtHip(Vector3 hand)
         {
+            int best = -1; float near = Reach;
             for (int k = 0; k < 2; k++)
             {
-                float along = Mathf.Clamp(Vector3.Dot(hand - hipAt[k], hipWay[k]), -0.55f, 0.6f);
-                if (Vector3.Distance(hand, hipAt[k] + hipWay[k] * along) < Reach) return true;
+                float along = Mathf.Clamp(Vector3.Dot(hand - hipAt[k], hipWay[k]), -0.55f, 0.6f), d = Vector3.Distance(hand, hipAt[k] + hipWay[k] * along);
+                if (d < near) { near = d; best = k; }
             }
-            return false;
+            return best;
         }
-        /// <summary>A hand is in one of the game's refill stations.</summary>
-        private static bool AtStation(Vector3 hand)
+        /// <summary>A hand at a hip: it takes a spear from there, or hangs the one it has back.</summary>
+        private static void Take(int k, int hip)
         {
-            foreach (var st in Lists.Of<Refills>(2f)) if (Inside(st, hand)) return true;
-            foreach (var st in Lists.Of<NetworkRefills>(2f)) if (Inside(st, hand)) return true;
-            return false;
-        }
-        private static bool Inside(Component st, Vector3 hand)
-        {
-            if (st == null || (st.transform.position - hand).sqrMagnitude > 400f) return false;
-            foreach (var c in st.GetComponentsInChildren<Collider>())
+            if (on[k])
             {
-                if (c == null || !c.enabled) continue;
-                var near = c is MeshCollider m && !m.convex ? c.bounds.ClosestPoint(hand) : c.ClosestPoint(hand);
-                if ((near - hand).sqrMagnitude < 0.09f) return true;
+                if (count[hip] >= Most) hip = 1 - hip;
+                if (count[hip] >= Most) return;
+                on[k] = false; count[hip]++;
+                Sfx.Me("reload", 0.5f, 1f);
             }
-            return false;
-        }
-        private static void Refill()
-        {
-            count[0] = count[1] = Most;
-            Sfx.Me("reload", 0.6f, 0.9f);
-            Bits.Buzz(true, 0.6f, 0.12f); Bits.Buzz(false, 0.6f, 0.12f);
-            Plugin.Show("Thunder spears: 3 on each side again");
+            else if (mine[k] != null) { if (Time.time > nextTell) { nextTell = Time.time + 5f; Plugin.Show("This hand still has a spear on its cord. Pull it back first"); } return; }
+            else if (count[hip] <= 0) { if (Time.time > nextTell) { nextTell = Time.time + 5f; Plugin.Show("No spears left on this side. Go to a refill station"); } return; }
+            else { on[k] = true; count[hip]--; Sfx.Me("reload", 0.5f, 0.8f); }
+            Bits.Buzz(k == 0, 0.7f, 0.12f);
             SlowTick();
         }
+        /// <summary>The game has just filled the gas and the blades of this hand at a refill station: the spears of that side come with them.</summary>
+        private static void Restocked(Component __instance)
+        {
+            try
+            {
+                if (!Owned || !On.Value) return;
+                var pm = PlayerManager.instance;
+                if (pm == null || __instance == null || pm.player == null || !__instance.transform.IsChildOf(pm.player.transform.root) && !(pm.networkPlayer != null && __instance.transform.IsChildOf(pm.networkPlayer.transform.root))) return;      // mine, not another player's
+                RefillSide(__instance.GetType().Name.Contains("Left") ? 0 : 1);
+            }
+            catch (Exception e) { Safe.WarnOnce("spears4", "spears: " + e); }
+        }
+        private static void RefillSide(int k)
+        {
+            if (count[k] >= Most) return;
+            count[k] = Most;
+            Sfx.Me("reload", 0.6f, 0.9f);
+            Bits.Buzz(k == 0, 0.6f, 0.12f);
+            Plugin.Show(count[0] == Most && count[1] == Most ? "Thunder spears: 3 on each side again" : "Thunder spears: 3 on this side again");
+            SlowTick();
+        }
+        internal static void Refill() { RefillSide(0); RefillSide(1); }
 
         /// <summary>How far under the grip the frame hangs: at the lowest point of the handle that one sees. The frame begins 2.6 cm under the middle of the grip by itself.</summary>
         private static float Shift(int k)
@@ -276,15 +294,6 @@ namespace DoggoLeveling
                 }
             }
             return shift[k] = any ? Mathf.Clamp(-low - 0.026f, 0f, 0.12f) : 0.03f;
-        }
-
-        private static void Change()
-        {
-            if (!Out && Link.Locked) { Link.SayLocked(); return; }
-            Out = !Out;
-            Sfx.Me("reload", 0.6f, Out ? 0.75f : 1f);
-            Bits.Buzz(true, 0.8f, 0.15f); Bits.Buzz(false, 0.8f, 0.15f);
-            SlowTick();
         }
 
         private static readonly FieldInfo fHook = Safe.Field(typeof(global::GrapplingHook), "leftReticle");
@@ -329,7 +338,7 @@ namespace DoggoLeveling
             FairPlay.Shot("a thunder spear");
             if (FairPlay.Counts || !FairPlay.Whole) return;              // it only flies when its kills don't count
             var s = mine[k] = new Spear { Vel = Aim(anchor, Seat(hand, turn)) * Speed, Until = Time.time + Flies, Since = Time.time };
-            full[k] = false; count[k] = Mathf.Max(0, count[k] - 1);
+            on[k] = false;
             Show(ref s.Go, "tspear", Seat(hand, turn), Quaternion.LookRotation(s.Vel));
             if (s.Go == null) { mine[k] = null; return; }
             Leaves(s.Where, s.Vel);
@@ -347,7 +356,7 @@ namespace DoggoLeveling
         private static void Lose(int k)
         {
             var s = mine[k]; if (s == null) return;
-            Empty(ref s.Go); Empty(ref s.Line); mine[k] = null; next[k] = Time.time + Reload;
+            Empty(ref s.Go); Empty(ref s.Line); mine[k] = null; SlowTick();
         }
 
         private static void MySpear(int k, Vector3 hand, Quaternion turn, float dt)
@@ -528,14 +537,15 @@ namespace DoggoLeveling
         {
             if (Dungeon.Fight) { Dungeon.Thrown(at, 3.5f, 800, Dungeon.Stunned); return; }
             Frost.Speared(at, Force);
-            int kills = 0;
+            Component one = null; float best = float.MaxValue;      // no blast that kills all around: only the one whose nape it is closest to, and it has to be right at it
             foreach (var t in Plugin.Alive())
             {
                 var nape = Boomerang.Nape(t);
                 var p = nape != null ? nape.position : t.transform.position + Vector3.up * t.transform.lossyScale.y;
-                if (Vector3.Distance(p, at) < 0.8f + 0.1f * Mathf.Abs(p.y - t.transform.position.y) && Plugin.Cut(t, "spear")) kills++;
+                float d = Vector3.Distance(p, at);
+                if (d < 0.5f + 0.06f * Mathf.Abs(p.y - t.transform.position.y) && d < best) { best = d; one = t; }
             }
-            if (kills > 0) Progress.MostHits("best_spear", kills);
+            if (one != null && Plugin.Cut(one, "spear")) Progress.MostHits("best_spear", 1);
             foreach (var a in Lists.Of<NetworkArmouredTitanController>(1f))
             {
                 var nape = Safe.Get<GameObject>(a, fArmNape);
@@ -636,9 +646,11 @@ namespace DoggoLeveling
                 {
                     var o = kv.Value;
                     Vector3 at = default, head = default; Quaternion turn = default;
-                    bool here = o.Wears && Handle(o, k, out at, out turn), full_ = !flying.ContainsKey(Key(kv.Key, k)) && (o.Count >> (k * 2) & 3) > 0;
+                    bool each = (o.Count & 256) != 0, away = flying.ContainsKey(Key(kv.Key, k));      // each: from 1.99.1 on every hand is told by itself
+                    bool full_ = each ? (o.Count >> (4 + k) & 1) != 0 : !away && (o.Count >> (k * 2) & 3) > 0;
+                    bool here = (each ? full_ || away || (o.Count >> (6 + k) & 1) != 0 : o.Wears) && Handle(o, k, out at, out turn);
                     if (here) Rack_(o.Racks[k], true, full_, at, turn, Holds(o, k)); else Empty(o.Racks[k]);
-                    int shown = Mathf.Min(Most, o.Count >> (k * 2) & 3) - (here && full_ ? 1 : 0);
+                    int shown = Mathf.Min(Most, o.Count >> (k * 2) & 3) - (!each && here && full_ ? 1 : 0);
                     bool hip = o.Body != null && Link.Head(o.Body, out head);
                     if (hip) HipPlace(k == 0 ? o.Body.leftHolder : o.Body.rightHolder, k == 0 ? o.Body.rightHolder : o.Body.leftHolder, head, o.Body.transform.forward, k, out at, out turn, out _);
                     for (int i = 0; i < Most; i++)

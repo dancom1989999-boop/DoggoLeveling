@@ -22,9 +22,9 @@ namespace DoggoLeveling
         private sealed class Piece
         {
             internal int Which, Mat, Vn, Tn, At; internal bool Hard, Sides; internal Vector3 Mid; internal float Fine, Size;      // Which: 0 both, 1 only the look, 2 only Deep Caverns
-            internal Task<Made> Making; internal Task Baking; internal GameObject Go; internal Mesh Mesh; internal Renderer Draw; internal bool Ready;
+            internal Task<Made> Making; internal Task Baking; internal GameObject Go; internal Mesh Mesh; internal Renderer Draw; internal bool Ready; internal Vector3 Lo, Hi;      // Lo, Hi: the box it lies in
         }
-        private sealed class Made { internal Vector3[] V; internal Vector2[] Uv; internal Color32[] C; internal int[] T; }
+        private sealed class Made { internal Vector3[] V; internal Vector2[] Uv; internal Color32[] C; internal int[] T; internal Vector3 Lo, Hi; }
         private sealed class Plan { internal byte[] Raw; internal Piece[] Pieces; internal int Words, SeeAt, TableAt; internal Vector3 Low; internal float Room; internal int X, Y, Z, Nx, Ny, Nz, CanAt; internal Vector3 At; internal float Step; internal Vector4[] Fills; internal float[][] Steps; }
 
         private static ConfigEntry<bool> wanted, ember, blue;
@@ -139,6 +139,7 @@ namespace DoggoLeveling
             {
                 x += (short)(d[at + i] | d[at + 3 * n + i] << 8); y += (short)(d[at + n + i] | d[at + 4 * n + i] << 8); z += (short)(d[at + 2 * n + i] | d[at + 5 * n + i] << 8);
                 o.V[i] = new Vector3(x / q.Fine, y / q.Fine, z / q.Fine);
+                if (i == 0) o.Lo = o.Hi = o.V[0]; else { o.Lo = Vector3.Min(o.Lo, o.V[i]); o.Hi = Vector3.Max(o.Hi, o.V[i]); }
             }
             at += 6 * n;
             if (q.Sides)
@@ -157,6 +158,7 @@ namespace DoggoLeveling
             for (int i = 0; i < n; i++) { r += d[at + i]; g += d[at + n + i]; b += d[at + 2 * n + i]; o.C[i] = new Color32(r, g, b, 255); }
             at += 3 * n;
             for (int i = 0, newest = 0; i < tn; i++) { int id = newest - (d[at + i] | d[at + tn + i] << 8); if (id == newest) newest++; o.T[i] = id; }      // how far behind the newest corner
+            o.Lo += q.Mid; o.Hi += q.Mid;
             return o;
         }
 
@@ -164,6 +166,7 @@ namespace DoggoLeveling
         {
             q.Go = new GameObject("DoggoLeveling_Cave") { hideFlags = HideFlags.DontSave };
             q.Go.transform.position = q.Mid;
+            q.Lo = o.Lo; q.Hi = o.Hi;
             q.Mesh = new Mesh { name = "DoggoLeveling_Cave", vertices = o.V, uv = o.Uv, colors32 = o.C, triangles = o.T };
             q.Mesh.RecalculateBounds();
             q.Go.AddComponent<MeshFilter>().sharedMesh = q.Mesh;
@@ -385,16 +388,51 @@ namespace DoggoLeveling
             int i = (x * plan.Ny + y) * plan.Nz + z;
             return (plan.Raw[plan.CanAt + i / 8] >> (i & 7) & 1) != 0;
         }
+        // ---- the way between the two halls: the game's own, a straight tunnel along z, 18 metres wide and 30 high. The file knows what is seen from each room of 32 metres,
+        // but through this tunnel you look 600 metres far into the other hall, on a line that few of its rooms have (and in two of the three files none: there the tunnel was
+        // rock). So that is worked out here, for where the eye is right now: a piece of the other side is drawn when a straight line from the eye to its box fits through the
+        // tunnel. Nothing else of the other hall is: away from that line it costs what it did. (Pieces are wide and lie through each other, so a finer test than the box draws no less.) The same numbers as cave.inc. ----
+        private const float TunA = 237f, TunB = 326f, TunL = -13f, TunR = 13f, TunLow = 2.5f, TunHigh = 41f;      // a little more than the walls: -9.6..9, 6..36.5
+        private struct Sight { internal bool Any, Far; internal float Z, X, Y, Xa, Xb, Ya, Yb, FXa, FXb, FYa, FYb; }      // looking one way: how steep a line may be to the side and upwards, into the tunnel and out of its far end
+        private static Sight ahead, back;
+        private static Sight Aim(float z, float x, float y, float near, float far)
+        {
+            var s = new Sight { Z = z, X = x, Y = y, Xa = -1e6f, Xb = 1e6f, Ya = -1e6f, Yb = 1e6f };
+            if (z >= far) return s;                              // behind it: the file knows this side
+            if (z > near) { if (x < TunL || x > TunR || y < TunLow || y > TunHigh) return s; }      // beside the tunnel, in rock or in another cave
+            else { float d = Mathf.Max(near - z, 0.01f); s.Xa = (TunL - x) / d; s.Xb = (TunR - x) / d; s.Ya = (TunLow - y) / d; s.Yb = (TunHigh - y) / d; }
+            float e = Mathf.Max(far - z, 0.01f);
+            s.FXa = Mathf.Max(s.Xa, (TunL - x) / e); s.FXb = Mathf.Min(s.Xb, (TunR - x) / e); s.FYa = Mathf.Max(s.Ya, (TunLow - y) / e); s.FYb = Mathf.Min(s.Yb, (TunHigh - y) / e);
+            s.Any = true; s.Far = s.FXa <= s.FXb && s.FYa <= s.FYb;
+            return s;
+        }
+        /// <summary>Leaves of lo..hi only where a * d is at most b.</summary>
+        private static void Cut(float a, float b, ref float lo, ref float hi) { if (a > 1e-7f) hi = Mathf.Min(hi, b / a); else if (a < -1e-7f) lo = Mathf.Max(lo, b / a); else if (b < 0f) hi = lo - 1f; }
+        /// <summary>Is there a line from the eye, no steeper than allowed, that ends in this box at a depth of d0..d1.</summary>
+        private static bool Reach(ref Sight s, float xa, float xb, float ya, float yb, float d0, float d1, float x0, float x1, float y0, float y1)
+        {
+            if (d0 > d1 || x0 > x1 || y0 > y1) return false;
+            Cut(xa, x1 - s.X, ref d0, ref d1); Cut(-xb, s.X - x0, ref d0, ref d1); Cut(ya, y1 - s.Y, ref d0, ref d1); Cut(-yb, s.Y - y0, ref d0, ref d1);
+            return d0 <= d1;
+        }
+        private static bool Through(ref Sight s, float z0, float z1, Vector3 lo, Vector3 hi, float near, float far)
+        {
+            if (!s.Any) return false;
+            if (Reach(ref s, s.Xa, s.Xb, s.Ya, s.Yb, Mathf.Max(z0, Mathf.Max(near, s.Z)) - s.Z, Mathf.Min(z1, far) - s.Z, Mathf.Max(lo.x, TunL), Mathf.Min(hi.x, TunR), Mathf.Max(lo.y, TunLow), Mathf.Min(hi.y, TunHigh))) return true;      // what lies in the tunnel itself
+            return s.Far && Reach(ref s, s.FXa, s.FXb, s.FYa, s.FYb, Mathf.Max(z0, far) - s.Z, z1 - s.Z, lo.x, hi.x, lo.y, hi.y);      // and behind its far end
+        }
+        private static bool Sees(Piece q) => Through(ref ahead, q.Lo.z, q.Hi.z, q.Lo, q.Hi, TunA, TunB) || Through(ref back, -q.Hi.z, -q.Lo.z, q.Lo, q.Hi, -TunB, -TunA);
         private static void Look(Vector3 eye)
         {
             int r = RoomAt(eye);
-            if (r < 0 && room >= 0 || r == room && r >= 0) return;
+            if (r < 0) r = room;                                 // between two rooms: what the last one saw
             room = r;
+            ahead = Aim(eye.z, eye.x, eye.y, TunA, TunB); back = Aim(-eye.z, eye.x, eye.y, -TunB, -TunA);
             for (int i = 0; i < plan.Pieces.Length; i++)
             {
                 var q = plan.Pieces[i];
                 if (q.Draw == null) continue;
-                bool see = r < 0 || (plan.Raw[plan.SeeAt + r * plan.Words * 4 + i / 8] >> (i & 7) & 1) != 0;
+                bool see = r < 0 || (plan.Raw[plan.SeeAt + r * plan.Words * 4 + i / 8] >> (i & 7) & 1) != 0 || Sees(q);
                 if (q.Draw.enabled != see) q.Draw.enabled = see;
             }
         }

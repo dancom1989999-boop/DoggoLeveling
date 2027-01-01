@@ -6,7 +6,7 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 > spears never count. Switch perks off in the Shop if you want your kills to count. See *Leaderboards* below.
 
 ## Download
-**[Download DoggoLeveling-1.99.0.zip](../../raw/main/DoggoLeveling-1.99.0.zip)** (version 1.99.0, test version)
+**[Download DoggoLeveling-1.99.1.zip](../../raw/main/DoggoLeveling-1.99.1.zip)** (version 1.99.1, test version)
 
 ## Install
 1. Install BepInEx 5 (x64) and start the game once.
@@ -19,9 +19,9 @@ From 1.98.0 the mod is five mods that come together. Only `DoggoLeveling.dll` is
 
 | File | What it is | Download by hand |
 |---|---|---|
-| `DoggoLeveling.dll` | The mod itself: levels, XP, coins, perks, awards, pets, shop, the menu, the gym, the Frost Titan and the Smiling Titan. Always needed. | [DoggoLeveling-1.99.0.zip](../../raw/main/DoggoLeveling-1.99.0.zip), 43 MB |
-| `DoggoMaps.dll` | *Doggo Maps*: the better maps. | [DoggoMaps-1.86.1.zip](../../raw/main/DoggoMaps-1.86.1.zip), 70 MB |
-| `DoggoBosses.dll` | *Doggo Bosses*: the seven bosses that come with a flare: the Beast, Attack, Jaw and Colossal Titan, the Rod Reiss Titan, and the Ymir and Eren Founding Titans. | [DoggoBosses-1.99.0.zip](../../raw/main/DoggoBosses-1.99.0.zip), 40 MB |
+| `DoggoLeveling.dll` | The mod itself: levels, XP, coins, perks, awards, pets, shop, the menu, the gym, the Frost Titan and the Smiling Titan. Always needed. | [DoggoLeveling-1.99.1.zip](../../raw/main/DoggoLeveling-1.99.1.zip), 43 MB |
+| `DoggoMaps.dll` | *Doggo Maps*: the better maps. | [DoggoMaps-1.86.2.zip](../../raw/main/DoggoMaps-1.86.2.zip), 70 MB |
+| `DoggoBosses.dll` | *Doggo Bosses*: the seven bosses that come with a flare: the Beast, Attack, Jaw and Colossal Titan, the Rod Reiss Titan, and the Ymir and Eren Founding Titans. | [DoggoBosses-1.99.1.zip](../../raw/main/DoggoBosses-1.99.1.zip), 40 MB |
 | `DoggoGames.dll` | *Doggo Games*: the games of the host: paintball, capture the flag, dodgeball, the races and the rest. | [DoggoGames-1.98.0.zip](../../raw/main/DoggoGames-1.98.0.zip), under 1 MB |
 | `DoggoDungeon.dll` | *Doggo Dungeon*: the dungeon and its weapons, the ten monster bosses, the Mountain Titan and Captain Rusk. | [DoggoDungeon-1.98.0.zip](../../raw/main/DoggoDungeon-1.98.0.zip), under 1 MB |
 
@@ -29,6 +29,23 @@ From 1.98.0 the mod is five mods that come together. Only `DoggoLeveling.dll` is
 * **Without a part** the menu says "This needs Doggo Bosses" (or the name of the other part) where it is missing, and where you get it.
 * **What needs what:** every part needs DoggoLeveling. The games *Dungeon*, *Zombies* and *Protect the castle* of Doggo Games need Doggo Dungeon too. The dungeon is started like a game, so Doggo Dungeon needs Doggo Games.
 * **To remove a part,** delete its folder (`DoggoBosses-...` and so on) in `BepInEx/plugins`. In the update window, untick it, so the mod does not offer it alone again.
+
+## New in 1.99.1
+**Thunder spears**
+* **One at a time:** press the grip with a hand at the spears on your hip and that hand takes one. After a shot you reach to your hip again. 3 on each side, and your swords stay out.
+* The loaded spear points at where your crosshair is.
+* **Refill:** when a refill station fills your gas and blades, the spears of that side come with them. When you die you have all six again.
+* **No blast that kills all around:** one spear kills one titan at most, and it has to be right at the nape.
+
+**Bosses**
+* **Colossal Titan:** in Shiganshina he grabs houses and throws them at you. An orange ring shows where one lands.
+* **Rod Reiss Titan:** in Shiganshina he crawls to the wall, holds on to its top and bashes it, then goes for the homes. The menu counts the houses that are left. Barrels stand on the wall: take one with the grip and throw it at him. A hit weakens him for 12 seconds: he takes half as much damage again, and a hit on an arm makes him fall off the wall. He moves wilder on every map.
+* Quest: the status text of Rod Reiss, Ymir and Eren was missing. Hooks and spears find the bosses' limbs more reliably.
+
+**Fixes**
+* The menu no longer opens small and right in your face, and its pointer stays with you while you move.
+* Quest: every round part of the pets had a hole. Closed.
+* Crystal Caverns: looking through the tunnel you see the other hall now, in all looks.
 
 ## New in 1.99.0
 **Thunder spears, made new**

@@ -290,7 +290,7 @@ namespace DoggoLeveling
 
             p = menu.Page("weapons", "Weapons");
             ForSale(p, "Boomerang", "i_boomerang", "Throw a blade that cuts napes on the way out and back.", Boomerang.Cost, Boomerang.Use, () => Boomerang.Owned, Boomerang.Buy);
-            ForSale(p, "Thunder Spears", "i_spear", "They hang at your hips, 3 on each side: press the grip with a hand at them to put them on or away. Press the grip of a hand twice: its spear flies to your reticle and sticks. Pull that hand back: it explodes, and hurts only near the nape. Refill them at a refill station.",
+            ForSale(p, "Thunder Spears", "i_spear", "They hang at your hips, 3 on each side: press the grip with a hand at them, and that hand takes one. Press the grip of that hand twice: the spear flies to your reticle and sticks. Pull that hand back: it explodes, and hurts only near the nape. Reach to your hip for the next one, and refill them at a refill station.",
                 Spears.Cost, null, () => Spears.Owned, Spears.Buy);
             p.Trigger("Longer cord", Spears.BuyRange, $"{Spears.RangeCost:N0} coins").Pic("i_spear").Id("SpearRange").When(() => Spears.Owned && Spears.RangeLevel < Spears.RangeLevels).EnabledWhen(() => Progress.Get("coins") >= Spears.RangeCost, "Not enough coins yet")
                 .Text(() => Small($"A thunder spear explodes at the end of its cord: {Spears.Range} metres now. Level {Spears.RangeLevel} of {Spears.RangeLevels}, each makes it 10 metres longer.")).Id("SpearRangeText").When(() => Spears.Owned);
@@ -1077,6 +1077,7 @@ namespace DoggoLeveling
                 .Text("<b>His last attack</b> comes when he has less than 15% health. Smoke hides him. After 10 seconds it glows orange, and 10 seconds later all of it explodes: get " + Paint("more than 130 metres away", Orange) + ". Then he falls on his knees, and you can finish him.")
                 .Header("What he does")
                 .Text("He is slow, but when his feet or fists come down, " + Paint("waves run over the ground and rocks rain down", Orange) + ". Stay in the air. Wide sweeps low over the ground, kicks through houses, claps and grabs for those who fly, and burning rubble for those who are far away. With less than 60% health he gets faster.")
+                .Text("In Shiganshina he tears houses out of the town and throws them. An " + Paint("orange circle on the ground", Orange) + " shows where one lands: get out of it.")
                 .Header("Health")
                 .Text("The nape can take 52,000, and more with more players. You have 12 minutes. <b>If he gets you, you are dead.</b>")
                 .Header("Reward")

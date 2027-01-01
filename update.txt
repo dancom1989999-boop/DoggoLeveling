@@ -1,17 +1,17 @@
-1.99.0
-DoggoLeveling-1.99.0.zip
-22cd69c83e130859a64238697e221a09159ef793687e401b7cfb04ddedbf6611
-45424693
+1.99.1
+DoggoLeveling-1.99.1.zip
+c6fe1bef6009b1d029ec88b3acaac3710b78b4876b40ae14c977651a24fc33d2
+45425202
 maps
-1.86.1
-DoggoMaps-1.86.1.zip
-4f85caa10bcb8cb57311d42cf008a5a94de00ab95594712e79bf733ab11c45bb
-69689199
+1.86.2
+DoggoMaps-1.86.2.zip
+002ae8495c3484230bb0aa2d2c39b150ff564316f59046e81d2e919263d385c7
+69690078
 bosses
-1.99.0
-DoggoBosses-1.99.0.zip
-8e3bc34fff12b3e6e500d1a905c1a5793fadc8102c3b73283f2c47b2b9619b8d
-39904189
+1.99.1
+DoggoBosses-1.99.1.zip
+ecce2e3f5a1a5c3f11c99e613dc3b80ef6b243c45fe12953f81be168094b1f81
+39916182
 games
 1.98.0
 DoggoGames-1.98.0.zip
@@ -23,8 +23,8 @@ DoggoDungeon-1.98.0.zip
 c2e73b0c10727064be7a27fd3e0a3edad4bbc5088872aa63880f482a39be85fb
 134816
 news
-Thunder spears hang at your hips: press the grip with a hand at them to take them
-Press the grip twice to fire. Pull your hand back: it explodes, also while it flies
-3 spears on each side, refill at a refill station. Your swords stay out
-The cord is 110 m, then it explodes. Longer cord: 5 levels in the shop
-600 damage, a smaller spot at the nape, one spear breaks Eren's nape crystal when he is down
+Thunder spears: take one from your hip with the grip, grip twice to fire. One titan per spear
+Spears refill with your gas and blades at a station, and when you die. They aim at your crosshair
+Colossal Titan grabs houses in Shiganshina and throws them
+Rod Reiss holds on to the wall and smashes homes. Throw the barrels on the wall at him
+Fixes: menus not small in your face, pets on Quest, Crystal Caverns seen through the tunnel
