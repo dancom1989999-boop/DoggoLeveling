@@ -25,7 +25,7 @@ namespace DoggoLeveling
     internal static class Spears
     {
         internal const int Cost = Worth.Spears;
-        private const float Speed = 90f, Shown = 8f, Reload = 2.5f, Twice = 0.35f /* two presses of the grip */, Reach = 0.22f /* a hand at the spears on the hip */, Flies = 20f, Lasts = 40f, Under = 0.135f, Deep = 0.42f /* from its middle to what it sticks in: the rest of it is inside */;
+        private const float Speed = 90f, Shown = 11.5f, Reload = 2.5f, Twice = 0.35f /* two presses of the grip */, Reach = 0.22f /* a hand at the spears on the hip */, Flies = 20f, Lasts = 40f, Under = 0.135f, Deep = 0.42f /* from its middle to what it sticks in: the rest of it is inside */;
         private const float Pull = 1.5f;                  // metres a second your hand has to go back
         internal const int Most = 3, RangeCost = 2000, RangeLevels = 5;
         private const int BossDamage = 600, Force = 600, Sees = ~0xC804;     // Sees: the layers the game's reticle stops at. Not 2 (zones nobody sees), 11, 14 (me) and 15
@@ -639,16 +639,16 @@ namespace DoggoLeveling
                 var nape = Boomerang.Nape(t);
                 var p = nape != null ? nape.position : t.transform.position + Vector3.up * t.transform.lossyScale.y;
                 float d = Vector3.Distance(p, at);
-                if (d < 0.5f + 0.06f * Mathf.Abs(p.y - t.transform.position.y) && d < best) { best = d; one = t; }
+                if (d < 0.85f + 0.1f * Mathf.Abs(p.y - t.transform.position.y) && d < best) { best = d; one = t; }
             }
             if (one != null && Plugin.Cut(one, "spear")) Progress.MostHits("best_spear", 1);
             foreach (var a in Lists.Of<NetworkArmouredTitanController>(1f))
             {
                 var nape = Safe.Get<GameObject>(a, fArmNape);
-                if (nape != null && Vector3.Distance(nape.transform.position, at) < 2.5f) a.NapeHit(BossDamage);
+                if (nape != null && Vector3.Distance(nape.transform.position, at) < 4f) a.NapeHit(BossDamage);
             }
             foreach (var w in Lists.Of<WarhammerController>(1f))          // she has no nape: anywhere on her
-                if (Vector3.Distance(w.transform.position + Vector3.up * 6f, at) < 5f) w.DamageTaken(at, BossDamage, w.transform);
+                if (Vector3.Distance(w.transform.position + Vector3.up * 6f, at) < 6.8f) w.DamageTaken(at, BossDamage, w.transform);
         }
 
         // ---- passing on ----

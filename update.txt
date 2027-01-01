@@ -1,7 +1,7 @@
-1.99.2
-DoggoLeveling-1.99.2.zip
-f84054c922f528fa7df19b3f07ebdb4c9e389a496d72c6a376abc0b08756383b
-45465655
+1.99.3
+DoggoLeveling-1.99.3.zip
+75364bb35eb88b323bd725c922993678b36e4815c361451c35994d6d72ccae28
+45465665
 maps
 1.86.2
 DoggoMaps-1.86.2.zip
@@ -23,6 +23,7 @@ DoggoDungeon-1.98.0.zip
 c2e73b0c10727064be7a27fd3e0a3edad4bbc5088872aa63880f482a39be85fb
 134816
 news
+Thunder spears: a bigger explosion. It kills from further away, still one titan per spear
 Thunder spears hang on the outer side of your blade boxes, in a holder of their own
 New mount under the handle: it turns with the spear, and your handle skins stay visible
 Other players' spears are at their hips, not at their shoulders
