@@ -19,8 +19,13 @@ namespace DoggoLeveling
         internal const int Unseen = 7;                                    // a layer that your own eyes do not draw, but the mirror does
         /// <summary>In the game's own numbers, under "Cutomizer": the middle of the whole, the way it looks, and the middle of the glass.</summary>
         private static readonly Vector3 middle = new Vector3(-32.549f, 3.484f, -0.377f), front = new Vector3(0.743f, 0f, -0.669f), glass = new Vector3(-32.892f, 3.484f, -0.753f);
-        /// <summary>On the wall of the cabin: along it, where it is free for three metres, a bit off it and lower.</summary>
-        private static readonly Vector3 onWall = front * 0.25f + new Vector3(0.673f, 0f, 0.739f) * 0.70f - Vector3.up * 0.45f;
+        /// <summary>Where he put it himself, in Blender (Mirror places): the floor under its middle, and the way it looks in degrees. In the forest one for the lodge of the better
+        /// maps and one for the small cabin; these two also for who plays alone.</summary>
+        private static readonly (string Map, Vector3 At, float Yaw)[] spots =
+        {
+            ("TitanForest", new Vector3(-24.896f, 1.268f, 3.407f), 180f), ("TitanForest", new Vector3(-33.363f, 0.049f, -0.108f), -47.42f), ("Training", new Vector3(75.012f, 0f, -68.05f), -0.83f),
+            ("Shiganshina", new Vector3(-16.03f, 91.15f, 453.31f), 91.77f), ("UtgardKeep", new Vector3(38.212f, 65.056f, 182.31f), 180f), ("CrystalCaves", new Vector3(31.894f, 21.027f, 862.42f), 177.55f)
+        };
         private static readonly Quaternion turn = Quaternion.Euler(0f, 132f, 0f);
 
         private static readonly Type A = typeof(AvatarCustomization);
@@ -34,12 +39,12 @@ namespace DoggoLeveling
         private static AvatarCustomization on;
         private static Transform eye, menuPart, openPart, headCopy;
         private static Vector3 start, at, look;
-        private static int kind; private static float size = 1f;              // 1: on free ground, 2: the wall of the cabin in the forest, 3: of the lodge
+        private static int kind; private static float size = 1f;              // 1: on free ground, from 2 on: one of his spots
         private static bool near, started, woken, hasStart;
         private static float began, nextLook, lastMove;
         private static Vector3 wasAt;
 
-        internal static void Clear() { stand = null; on = null; eye = menuPart = openPart = headCopy = null; near = started = woken = hasStart = false; kind = 0; began = Time.unscaledTime; }
+        internal static void Clear() { stand = null; on = null; eye = menuPart = openPart = headCopy = null; near = started = woken = hasStart = false; kind = homeKind = 0; began = Time.unscaledTime; }
         private static bool Server => PhotonNetwork.InRoom && Plugin.Map.StartsWith("Multi_", StringComparison.Ordinal);
 
         /// <summary>Before anything of ours is on it.</summary>
@@ -57,17 +62,16 @@ namespace DoggoLeveling
             kept.name = "DoggoLeveling_MirrorKept"; Object.DontDestroyOnLoad(kept);
         }
 
-        /// <summary>Its buttons and the glass grow from the middle, a bit away from the wall, and the glass gets its frame.</summary>
+        /// <summary>Its buttons and the glass grow from the middle, and the glass gets its frame.</summary>
         internal static void Grow(AvatarCustomization m, Mesh frame, Mesh feet, Material wood)
         {
             var root = m.transform.parent;
             if (root == null) return;
-            bool mine = m == on && kind == 1;
-            var to = middle * (1f - Big) + (mine ? Vector3.zero : onWall);
+            var to = middle * (1f - Big);
             foreach (var n in new[] { "CustomizeMenu", "AcitvateCanvas" }) { var t = root.Find(n); if (t != null) { t.localScale = Vector3.one * Big; t.localPosition = to; } }
             var sign = root.Find("AcitvateCanvas/Canvas/TopBar");
             if (sign != null) sign.localPosition = glass + front * 0.02f;
-            for (int i = 0; i < (mine ? 2 : 1); i++)
+            for (int i = 0; i < 2; i++)
             {
                 var g = new GameObject(i == 0 ? "DoggoLeveling_Frame" : "DoggoLeveling_Feet"); g.transform.SetParent(root, false);
                 g.transform.localPosition = to + glass * Big; g.transform.localRotation = turn; g.transform.localScale = Vector3.one * Big;
@@ -133,22 +137,48 @@ namespace DoggoLeveling
         {
             // the middle comes over that place, and it looks at where you start
             var root = on.transform.parent;
-            if (kind > 1) { at = root.TransformPoint(middle + onWall) - Vector3.up * 1.6f; look = root.rotation * front; return; }
             root.localScale = Vector3.one * size;
-            var q = Quaternion.LookRotation(look) * Quaternion.Inverse(Quaternion.LookRotation(front));
-            root.SetPositionAndRotation(at + (Vector3.up * High - q * middle) * size, q);
+            var q = Turn(); root.SetPositionAndRotation(Seat(q), q);
         }
-        /// <summary>The cabin of the forest is small, and the game has its mirror on a wall there: that is its place in a server too. The same with our lodge.</summary>
-        private static int Wall()
+        private static Quaternion Turn() => Quaternion.LookRotation(look) * Quaternion.Inverse(Quaternion.LookRotation(front));
+        private static Vector3 Seat(Quaternion q) => at + (Vector3.up * High - q * middle) * size;
+        /// <summary>His spot for this map: 2 and more, 0 = there is none. The lodge is there when its back wall is.</summary>
+        private static int Spot()
         {
-            if (Plugin.Map != "Multi_TitanForest") return 0;
-            if (Ray(new Vector3(-25.5f, 2.9f, -9.4f), Vector3.forward, 3f, out var h) && Mathf.Abs(h.point.z + 7.55f) < 0.1f) return 3;
-            return Ray(new Vector3(-29.107f - 1.338f, 2.9f, 1.629f - 1.486f), new Vector3(0.669f, 0f, 0.743f), 3f, out h) && Mathf.Abs(h.distance - 2f) < 0.15f ? 2 : 0;
+            string map = Plugin.Map.Replace("Multi_", "");
+            for (int i = 0; i < spots.Length; i++)
+            {
+                if (spots[i].Map != map) continue;
+                if (map == "TitanForest" && !(Ray(new Vector3(-25.5f, 2.9f, -9.4f), Vector3.forward, 3f, out var h) && Mathf.Abs(h.point.z + 7.55f) < 0.1f)) return 3;
+                return i + 2;
+            }
+            return 0;
         }
+        private static void Stand(int which)
+        {
+            var s = spots[which - 2]; at = s.At; look = Quaternion.Euler(0f, s.Yaw, 0f) * Vector3.forward; size = 1f;
+            if (Physics.Raycast(at + Vector3.up * 1.2f, Vector3.down, out var g, 2.2f, 1 | 1 << 2 | 1 << 8, QueryTriggerInteraction.Ignore)) at.y = g.point.y;      // the floor of the game's own map can be a bit higher or lower
+        }
+        /// <summary>Alone in the forest it is the game's own, with the box that opens it: that is as big as the place before it now, so that you can use your gear beside it.</summary>
+        private static void Home(AvatarCustomization m)
+        {
+            int k = Spot(); var root = m.transform.parent;
+            if (k < 2 || root == null) return;
+            Stand(k);
+            var q = Turn(); var p = Seat(q);
+            if (k == homeKind && (root.position - p).sqrMagnitude < 1e-4f) return;
+            homeKind = k;
+            root.SetPositionAndRotation(p, q);
+            m.transform.localScale = new Vector3(3.6f, 5f, 3.6f); m.transform.localPosition = middle + front * 1.9f;
+            if (Inside(m) is bool inside && inside || !(Safe.Get<Object>(m, Safe.Field(A, "_leftHook")) != null)) return;
+            try { leave?.Invoke(m, new object[] { Safe.Get<Collider>(m, fPlayer) }); } catch (Exception e) { Safe.WarnOnce("mirror3", "the mirror: " + e); }      // I am not at it any more
+        }
+        private static object Inside(AvatarCustomization m) { var pm = PlayerManager.instance; if (pm == null || pm.centerEyeAnchor == null) return null; var d = m.transform.InverseTransformPoint(pm.centerEyeAnchor.transform.position); return Mathf.Abs(d.x) < 0.5f && Mathf.Abs(d.y) < 0.5f && Mathf.Abs(d.z) < 0.5f; }
+        private static int homeKind;
         private static bool Place()
         {
-            kind = Wall();
-            if (kind > 1) return true;
+            kind = Spot();
+            if (kind > 1) { Stand(kind); return true; }
             kind = 1;
             for (size = 1f; size > 0.5f; size -= 0.3f) if (Look(start, out at, out look) || Look(eye.position, out at, out look)) return true;
             size = 1f; kind = 0;
@@ -161,7 +191,7 @@ namespace DoggoLeveling
         /// <summary>Once a second.</summary>
         internal static void Tick(Cosmetics rig, AvatarCustomization there)
         {
-            if (there != null && there != on) return;                       // this level has the game's own
+            if (there != null && there != on) { Home(there); return; }      // this level has the game's own
             if (!Server || kept == null || rig == null) { if (stand != null && !Server) { Away(); Clear(); } return; }
             var pm = PlayerManager.instance;
             if (eye == null && pm != null && pm.centerEyeAnchor != null) eye = pm.centerEyeAnchor.transform;
@@ -181,7 +211,7 @@ namespace DoggoLeveling
             if (!near)
             {
                 if (far < 3.2f && side && Time.unscaledTime - lastMove > 0.9f && Vector3.Dot(eye.forward, -look) > 0.3f) Near(true);      // not while you swing past it
-                else if (Time.unscaledTime > nextLook) { nextLook = Time.unscaledTime + 5f; if (far > 5f && (kind > 1 ? Wall() != kind : Wall() > 1 || !Free(at, look))) { Away(); nextLook = 0f; return; } }      // the map has changed since
+                else if (Time.unscaledTime > nextLook) { nextLook = Time.unscaledTime + 5f; if (far > 5f && (kind > 1 ? Spot() != kind : !Free(at, look))) { Away(); nextLook = 0f; return; } }      // the map has changed since
             }
             else if (far > 3.9f || !side) Near(false);
             if (headCopy != null && headCopy.gameObject.activeSelf != (near && menuPart != null && menuPart.gameObject.activeSelf)) headCopy.gameObject.SetActive(!headCopy.gameObject.activeSelf);
@@ -207,11 +237,6 @@ namespace DoggoLeveling
             Cloaks_(root, rig);
             headCopy = head.transform.parent; headCopy.SetParent(eye, false); headCopy.gameObject.SetActive(false);
             foreach (var t in headCopy.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = Unseen;
-            if (kind == 3)                                              // like Hang of the better forest does it alone
-            {
-                var q = Quaternion.Euler(0f, -42f, 0f); var was = root.position; var to = new Vector3(-26.20f, 0f, -7.66f) + q * (was - new Vector3(-29.107f, 0f, 1.629f)); to.y = was.y;
-                root.SetPositionAndRotation(to, q * root.rotation);
-            }
             stand.SetActive(true); Put();
         }
         /// <summary>The buttons of the cloaks call the player of the forest: now the one of this level.</summary>

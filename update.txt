@@ -1,7 +1,7 @@
-2.4.0
-DoggoLeveling-2.4.0.zip
-9db3b898b3a3d132263f55f4640b90856a39cb488d9ea73b14bf5ef98e4d79e0
-69243294
+2.4.1
+DoggoLeveling-2.4.1.zip
+b82e6b8da0d1325d1b16263d28ea6bb51962119726feb8274c8c81fdd99ae7ae
+69243032
 maps
 2.4.0
 DoggoMaps-2.4.0.zip
@@ -23,6 +23,7 @@ DoggoDungeon-2.3.0.zip
 0b1fdb1901a6ece3c6a0d6ae2dbba5e61a83615036be64a6b66bb9071b2d7889
 134861
 news
+The avatar mirror stands in a better place on every map, in servers and in the main menu forest
 The avatar mirror is much bigger, and it is in every server too, near where you start
 Wear as many accessories as you like: press one again to take it off
 8 new hairs, 8 eyes, 13 accessories, 8 faces, 5 skins and 7 outfits
