@@ -7,6 +7,7 @@
 // The same as flares.c of the Quest version.
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using AoQShared;
 using HarmonyLib;
 using Photon.Pun;
@@ -34,6 +35,8 @@ namespace DoggoLeveling
             Safe.Patch(h, AccessTools.Method(typeof(PhotonNetwork), "Instantiate", new[] { typeof(string), typeof(Vector3), typeof(Quaternion), typeof(byte), typeof(object[]) }),
                 prefix: Safe.Hook(typeof(Flares), nameof(Making)), postfix: Safe.Hook(typeof(Flares), nameof(Made)));
             Safe.Patch(h, AccessTools.Method(typeof(PhotonNetwork), "NetworkInstantiate", new[] { typeof(InstantiateParameters), typeof(bool), typeof(bool) }), postfix: Safe.Hook(typeof(Flares), nameof(Came)));
+            var first = Safe.Hook(typeof(Flares), nameof(GunAfter)); first.priority = Priority.First;
+            foreach (var g in new[] { typeof(NetworkFlareGun), typeof(FireFlare) }) Safe.Patch(h, Safe.Method(g, "Update"), prefix: Safe.Hook(typeof(Flares), nameof(GunBefore)), postfix: first);
         }
 
         internal static void Clear() { comesAt = 0f; expected.Clear(); others.Clear(); flying.Clear(); }
@@ -147,6 +150,7 @@ namespace DoggoLeveling
                 else if (!v.IsMine && name.StartsWith("WhiteFlare", StringComparison.Ordinal))
                     for (int i = 0; i < expected.Count; i++) if (expected[i].Actor == v.OwnerActorNr) { Trails(__result, expected[i].Gold ? 2 : 1); expected.RemoveAt(i); break; }
                 var body = v.IsMine ? null : __result.GetComponent<Rigidbody>();
+                if (v.IsMine && gun != null) Shot_(gun.barrelEnd);
                 if (Kill && flying.Count < Most) NewShot(__result.transform, v.IsMine, v.Owner != null ? v.Owner.NickName : "somebody");
                 if (body != null) body.isKinematic = true;       // it goes where its owner's one goes, and nowhere else
             }
@@ -175,12 +179,7 @@ namespace DoggoLeveling
             if (!f.Turned && f.Moved && Vector3.Distance(was, f.Start) > 0.45f)      // it has touched something, and not just my hand. Not every picture has a step of it, so standing still takes a moment
                 f.Turned = far > 0.02f ? Vector3.Dot(way, f.Way) < 0.9f * far * f.Way.magnitude : f.Born + age - f.Went > 0.08f;
             if (far > 0.02f) { f.Way = way; f.Moved = true; f.Went = f.Born + age; }
-            if (!f.Turned && age < OwnAfter)                     // it leaves the gun: did I hold it at my head or my chest
-            {
-                if (f.Near < 0.1f && Mathf.Abs(was.y - f.Eye.y) < 0.2f && f.Moved) return true;
-                for (int k = 0; k <= 32; k++) { float d = FromTop(Vector3.Lerp(was, at, k / 32f), f.Eye); if (d < 0.22f && d < f.Near - 0.05f) return true; }
-                return false;
-            }
+            if (!f.Turned && age < OwnAfter) return false;       // it leaves the gun. Whether I shot at myself is looked at with the gun: see Shot_
             float wide = age > 1f && way.y < -0.05f ? OwnFall : OwnWide;
             for (int k = 0; k <= 8; k++)
             {
@@ -232,6 +231,41 @@ namespace DoggoLeveling
                 var v = o.GetComponent<PhotonView>();
                 NewShot(t, v != null && v.IsMine, v != null && v.Owner != null ? v.Owner.NickName : "somebody");
             }
+        }
+        /// <summary>Did I hold the gun at my head, neck or chest. tip: where its barrel really ends, way: where it points.</summary>
+        private static bool AtMyself(Vector3 tip, Vector3 way, Vector3 eye)
+        {
+            var to = eye + Vector3.up * 0.02f - tip; float ahead = Vector3.Dot(to, way), off = to.magnitude;
+            if (off < 0.13f || ahead > 0f && ahead < 3f && Mathf.Sqrt(Mathf.Max(0f, off * off - ahead * ahead)) < 0.19f) return true;
+            float first = FromTop(tip, eye);
+            for (int k = 1; k <= 60; k++) { float d = FromTop(tip + way * (k * 0.025f), eye); if (d < 0.19f && d < first - 0.05f) return true; }
+            return false;
+        }
+        private const float Barrel = 0.85f;
+        private static float lastShot = -9f;
+        /// <summary>My gun has shot just now. The game does not let the flare start at the end of the barrel but 85 cm before it: who holds the gun at his head has it behind his head, and who holds it
+        /// at the ground below it. So not the flare is looked at but the gun: the way from its real end to me, and to the ground or the wall right beside me.</summary>
+        private static void Shot_(GameObject barrelEnd)
+        {
+            var pm = PlayerManager.instance;
+            if (!Kill || barrelEnd == null || Time.time - lastShot < 0.2f || Rebels.Here || Gym.Inside || StaticVariables.killed || StaticVariables.grabbed || Time.time < flareSafe || pm == null || pm.centerEyeAnchor == null) return;
+            lastShot = Time.time;
+            var eye = pm.centerEyeAnchor.transform.position; var way = -barrelEnd.transform.right; var tip = barrelEnd.transform.position - way * Barrel;
+            bool got = AtMyself(tip, way, eye);
+            if (!got && Physics.Raycast(tip, way, out var hit, 3f, 1, QueryTriggerInteraction.Ignore) && (new Vector2(hit.point.x - eye.x, hit.point.z - eye.z).magnitude > 0.4f || hit.normal.y > 0.7f && way.y < -0.3f))      // not my own gear from the side: that hangs at my hips. Right under me only a floor counts
+                got = Vector3.Distance(hit.point, new Vector3(eye.x, Mathf.Clamp(hit.point.y, eye.y - 1.8f, eye.y + 0.15f), eye.z)) <= OwnWide;
+            if (!got) return;
+            flareSafe = Time.time + 8f;
+            LikeTheGame("Your own flare got you");
+        }
+        private static readonly FieldInfo canNet = Safe.Field(typeof(NetworkFlareGun), "canFire"), canAlone = Safe.Field(typeof(FireFlare), "canFire");
+        private static bool Loaded(object g) => g is NetworkFlareGun n ? Safe.Get(n, canNet, false) : g is FireFlare f && Safe.Get(f, canAlone, false);
+        private static void GunBefore(object __instance, out bool __state) => __state = Loaded(__instance);
+        /// <summary>It was loaded before and is not after: it has shot just now. First of all, since other mods load it again at once.</summary>
+        private static void GunAfter(object __instance, bool __state)
+        {
+            try { if (__state && !Loaded(__instance)) Shot_(__instance is NetworkFlareGun n ? n.barrelEnd : ((FireFlare)__instance).barrelEnd); }
+            catch (Exception e) { Safe.WarnOnce("flareshot", "flare gun: " + e.Message); }
         }
         private static void HitsMe()
         {

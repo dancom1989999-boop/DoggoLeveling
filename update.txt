@@ -1,7 +1,7 @@
-2.3.2
-DoggoLeveling-2.3.2.zip
-a3158d2fd7195ce1cbe44a04ab076826694952ff4bf00edb89125ce90f8dc954
-60539883
+2.3.3
+DoggoLeveling-2.3.3.zip
+f77c9a58a173860475aa44885c594dfeef389a3ee0b5fea50d61704d07baa2e1
+60540298
 maps
 2.3.2
 DoggoMaps-2.3.2.zip
@@ -23,6 +23,6 @@ DoggoDungeon-2.3.0.zip
 0b1fdb1901a6ece3c6a0d6ae2dbba5e61a83615036be64a6b66bb9071b2d7889
 134861
 news
-Every flare near your body kills you now, like the game's own PvP. Yours too. You can switch it off
-The leaderboard in the single player Titan Forest is back where the game has it
+Shoot yourself in the head with your flare and you die now. At your feet and your chest too
+PC: the leaderboard in the single player Titan Forest shows names again
 Better maps, bosses and titans start on. Switch off what you don't want

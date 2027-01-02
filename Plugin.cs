@@ -54,6 +54,7 @@ namespace DoggoLeveling
             Try("small models", Bits.Init);
             Try("bosses", () => { Frost.Init(); Jaw.Init(); Mountain.Init(h); Beasts.Init(); Rebels.Init(h); });
             Try("flares", () => Flares.Init(h));
+            Try("the boards of the regiments", () => RegimentBoard.Init(h));
             Try("maps", Maps.Init);
             Try("updates", () => Updater.Init(this));
             Try("boss records", Records.Init);
