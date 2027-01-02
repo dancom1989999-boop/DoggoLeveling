@@ -309,7 +309,7 @@ namespace DoggoLeveling
         {
             if (which == lastBoss && Time.unscaledTime < nextFrost) return;       // the same one twice: that is one win
             lastBoss = which;
-            nextFrost = Time.unscaledTime + 60f;
+            nextFrost = Time.unscaledTime + 12f;
             DoggoLeveling.Records.Won(which);
             int i = Array.IndexOf(DoggoLeveling.Records.Stats, which);
             bool hard = Frost.HardOf(i);
@@ -560,6 +560,7 @@ namespace DoggoLeveling
                     if (item == null) return "that does not exist in this version";
                     Set(item.Key, amount > 0 ? 1 : 0);
                     if (amount > 0 && Array.Exists(Wear.Capes, c => c.Key == award && c.Price == 0)) return item.Name + " given as a reward! Put it on in the Shop, Custom capes";
+                    if (amount > 0 && award.StartsWith("own_effect_", StringComparison.Ordinal)) return item.Name + " given as a reward! Put it on in the Shop, Style";
                     if (amount > 0 && Array.Exists(Skins.All, s => s.Reward && "own_" + s.Id == award)) return item.Name + " given as a reward! Put it on in the Shop, Handles";
                     return item.Name + (amount > 0 ? " given" : " removed");
                 case "kind":                             // everything of one kind: pets, handles, blades, capes

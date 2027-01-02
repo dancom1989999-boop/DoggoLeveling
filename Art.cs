@@ -76,7 +76,8 @@ namespace DoggoLeveling
             // made or are allowed to give away.
             Painted("fox_both", "Forest and beach fox", 0x8A8A90),
             Painted("philosopher", "The philosopher", 0x4A3D2C),         // from a picture posted on TikTok by @goku_d_meat
-            Reward(Painted("million", "1,000,000", 0xD9A83A))            // only given by the maker of the mod
+            Reward(Painted("million", "1,000,000", 0xD9A83A)),           // only given by the maker of the mod
+            Reward(Painted("cat", "Santa cat", 0x8E0F1E))            // only given by the maker of the mod
         };
 
         private static Skin H(string id, string name, int main, Func<float, float, Color> paint) => new Skin { Id = id, Name = name, Main = Rgb(main), Paint = paint };

@@ -5,7 +5,9 @@
 // 1. A few cuts in his legs, and he falls. 2. He gets up with crystal on his legs and his nape. Three hits of 1,100 or more break the crystal of a leg, then that leg takes
 // 5 to 10 cuts, quickly, or it grows back. Then the other leg, he falls, and one hit of 1,100 or more breaks the crystal on his nape. A weaker one does not: he stands up
 // again, and his legs heal slowly. Until they are hard you can cut a leg 3 times, then he falls again, or hit his nape while he stands. 3. The nape breaks: the blast
-// throws everybody away, he goes berserk: glowing lines run over his skin, he is twice as fast, has five more moves and strings his blows together.
+// throws everybody away, he goes berserk: glowing lines run over his skin, he is twice as fast, has five more moves and strings his blows together. 5,000 damage to his legs,
+// and 1,500 more for each other player in the server, brings him down, and then his glowing back can be cut. He never goes down by himself.
+// Whoever leaves him alone for a minute makes him slow: he walks at half the speed and hits slower, until somebody has hit him again.
 // The same numbers and messages as eren.c of the Quest version: change them only in both. The host moves him and counts. Every player's own game says whether he got
 // that player, and what that player's blades hit.
 using System;
@@ -34,7 +36,7 @@ namespace DoggoLeveling
         private const int Cracks = 3, Again = 3 /* cuts in a leg that heals, and he falls again */;
         private const float BlastWide = 70f, BlastFar = 55f;          // when his nape breaks: so close it throws you, and so far
         private const float NapeFrom = 2.3f, NapeTo = 9f, BackFrom = 1f, BackTo = 7.2f, GetsUp = 8.6f;
-        private const float HeatMost = 7f /* so many great blows */, HeatCuts = 3000f /* this much in cuts is one of them */, Cooldown = 2.6f, RestFrom = 2f, RestTo = 3f /* so long after a blow */, RestCombo = 6f /* and after a combo */, Fast = 1.35f /* and every blow is that much faster */, SeesFar = 120f, Forgets = 250f, NearStop = 9f;
+        private const float HeatMost = 1f, LegsTake = 5000f /* berserk: this much damage to his legs brings him down */, LegsMore = 1500f /* and this for each other player */, Bored = 60f /* nobody hurt him for so long: he gets slow */, Cooldown = 2.6f, RestFrom = 2f, RestTo = 3f /* so long after a blow */, RestCombo = 6f /* and after a combo */, Fast = 1.35f /* and every blow is that much faster */, SeesFar = 120f, Forgets = 250f, NearStop = 9f;
         private const float ShockAt = 1f, ShockWide = 9f, HammerAt = 1.12f, HammerWide = 5.5f, WaveWide = 17f, WaveFire = 28f, Ignites = 1.05f, BlowWide = 0.9f;
         private static readonly Vector3 backAt = new Vector3(0.1f, 0.26f, -2f);      // between his shoulder blades
         private static readonly float[] Lasts = { 0f, 0f, 0f, 0f, 0f, 1.75f, 1.9f, 1.7f, 3f, 2.2f, 3.6f, 4f, 11.4f, 1e9f, 2.25f, 1.75f, 2.2f, 2.6f, 8.4f, 3.7f, 0.95f, 0.95f, 0.95f, 3.2f, 2.35f, 1.85f, 1.95f, 2.75f };
@@ -184,11 +186,16 @@ namespace DoggoLeveling
         private static float Healed(int k) => Mathf.Clamp01((Time.time - legs[k].At) / HealsFor);
         private static bool IsDown => act == Downed || act == Overheat;
         /// <summary>Berserk his blows are faster. What he says and how he lies there are not.</summary>
-        private static float TempoOf(int m) => phase == Two && m >= Hook && m != Roar && m != Downed && m != Killed && m != Overheat ? Fast : 1f;
+        private static float TempoOf(int m) => (phase == Two && m >= Hook && m != Roar && m != Downed && m != Killed && m != Overheat ? Fast : 1f) * (slug && m >= Hook && m != Roar && m != Downed && m != Killed && m != Overheat ? 0.65f : 1f);
+        private static bool slug; private static float tiredUntil;
+        private static bool Tired => Time.time < tiredUntil;
+        /// <summary>So many seconds until he gets slow, if nobody hurts him.</summary>
+        private static float Awake => Bored - (Time.time - Mathf.Max(lastHurt, phaseAt));
+        private static float LegsNeed => LegsTake + LegsMore * (PhotonNetwork.InRoom ? Mathf.Max(0, PhotonNetwork.CurrentRoom.PlayerCount - 1) : 0);
         private static float ActTime => (Time.time - actAt) * TempoOf(act);
         private static bool NapeOpen => Mends || phase == Firm && act == Downed && ActTime > NapeFrom && ActTime < NapeTo + Hold;
         private static bool BackOpen => phase == Two && act == Overheat && ActTime > BackFrom && ActTime < BackTo;
-        private static float Quick => phase == Two ? 2f : Wild && Hard ? 1.35f : 1f;
+        private static float Quick => (phase == Two ? 2f : Wild && Hard ? 1.35f : 1f) * (Tired ? 0.5f : 1f);
         private static float YawOf(Vector3 v) => Mathf.Atan2(v.x, v.z) * Mathf.Rad2Deg;
         private static Vector3 Ahead(float y) => Quaternion.Euler(0f, y, 0f) * Vector3.forward;
         private static float Flat(Vector3 a, Vector3 b) => new Vector2(a.x - b.x, a.z - b.z).magnitude;
@@ -224,10 +231,14 @@ namespace DoggoLeveling
             if (phase == Hardens) return "The Attack Titan's legs and nape turn into crystal!";
             if (phase == Angry) return "The Attack Titan goes berserk!";
             if (!Fights) return "He is not here.";
+            return Steps() + (Tired ? " <b>He is slow now</b>, until somebody has hit him." : Awake < 45f ? $" Slow in {Mathf.Max(0f, Awake):0} seconds if nobody hits him." : "");
+        }
+        private static string Steps()
+        {
             if (phase == One) return $"Attack Titan: cut his legs, {cuts} of {need}.";
             if (Bare_) return $"Attack Titan: his nape is bare, {Mathf.CeilToInt(100f * part01)}% health left. " + (NapeOpen ? "Cut it!" : "Bring him down again: open both legs.");
             if (phase == Firm) return IsDown && !Mends ? "He is down! One hit of 1,100 or more breaks the crystal on his nape." : Mends ? $"He stands again, but his legs still heal. Hit his nape with 1,100 or more, or cut one leg {Again} times: left {legs[0].Count}, right {legs[1].Count}. Hard again in {Mathf.Max(0f, HealsFor * (1f - Healed(0))):0} seconds." : $"Attack Titan. Left leg: {LegText(0)}. Right leg: {LegText(1)}.";
-            return $"Attack Titan, berserk: {Mathf.CeilToInt(100f * part01)}% health left. " + (BackOpen ? "He is too hot! Cut his glowing back!" : "His great blows make him too hot.");
+            return $"Attack Titan, berserk: {Mathf.CeilToInt(100f * part01)}% health left. " + (BackOpen ? "He is down! Cut his glowing back!" : $"Cut his legs to bring him down: {Mathf.Floor(Mathf.Min(heat, 1f) * LegsNeed):0} of {LegsNeed:0} damage.");
         }
 
         // ---- the menu ----
@@ -246,7 +257,7 @@ namespace DoggoLeveling
             Ways.Who = 4; Ways.Clear();
             most = health = FireHealth * Frost.Size(Frost.AttackTitan);
             part01 = 1f; target = -1; lastHurt = -100f; nextWay = 0f;
-            heat = angryUntil = 0f; lastBlow = chain = -1; roared = false;
+            heat = angryUntil = tiredUntil = 0f; slug = false; lastBlow = chain = -1; roared = false;
             nextAttack = Time.time + 6f;
             Next(Coming);
             Do(Roar);
@@ -306,7 +317,7 @@ namespace DoggoLeveling
         private static void Next(int to) { phase = to; phaseAt = Time.time; soon = true; }
         private static void Do(int what)
         {
-            if (phase == Two && what >= Hook) heat += what == Rapid || what == Pound ? 1.5f : what == Hammer || what == Charge || what == Jump || what == Leap ? 1f : what == Bite || what == Backfist || what == Hurl ? 0.5f : 0f;      // great blows heat him
+            slug = Tired;                                            // this blow is a slow one, from its beginning to its end
             act = what; actAt = Time.time; cues = 0; soon = true;
         }
         private static void Say(int what) { Link.SendOwn("eren2", 3, what); Speaks(what); }
@@ -316,7 +327,7 @@ namespace DoggoLeveling
             soon = false;
             nextSend = t + 0.125f;
             heard = t;
-            var f = new[] { phase, pos.x, pos.y, pos.z, yaw, act, act >= 0 ? t - actAt : 0f, part01, flags, hunting ? target : -1, walking ? 1f : 0f, Mathf.Clamp01(heat / HeatMost), t - phaseAt, most, cuts, need, nape, legs[0].Is, legs[0].Count, t - legs[0].At, legs[1].Is, legs[1].Count, t - legs[1].At };
+            var f = new[] { phase, pos.x, pos.y, pos.z, yaw, act, act >= 0 ? t - actAt : 0f, part01, flags | (Tired ? 4 : 0) | (slug ? 8 : 0), hunting ? target : -1, walking ? 1f : 0f, Mathf.Clamp01(heat / HeatMost), t - phaseAt, most, cuts, need, nape, legs[0].Is, legs[0].Count, t - legs[0].At, legs[1].Is, legs[1].Count, t - legs[1].At, Mathf.Clamp(Awake, 0f, 99f) };
             if (sure) Link.SendOwn("eren2", 0, f); else Link.SendFast("eren2", 0, f);
         }
 
@@ -332,7 +343,12 @@ namespace DoggoLeveling
                 act = -1; soon = true;
                 if (done == Downed || done == Overheat) { heat = 0f; nextAttack = t + 1.2f; }
                 if (done == Downed) { }
-                else if (done != Overheat && phase == Two && heat >= HeatMost && chain < 0) { heat = 0f; chain = -1; walking = false; Do(Overheat); Say(VBreak); Link.Announce("He is too hot! Cut his glowing back!"); }
+            }
+            if (phase == Two && heat >= HeatMost && act < 0) { heat = 0f; chain = -1; walking = false; Do(Overheat); Say(VBreak); Link.Announce("His legs give way! Cut his glowing back!"); }
+            if (Fights && !IsDown && Awake <= 0f)
+            {
+                if (!Tired) { Link.Announce("Nobody hit him for a minute: he gets slow!"); soon = true; }
+                tiredUntil = t + 6f;                                 // and for a few seconds after the next hit
             }
             if (phase == Coming) { if (t - phaseAt > 4.2f) { cuts = 0; Next(One); need = Needs; Link.Announce("Cut his legs until he falls!"); } }
             else if (phase == Hardens)                               // he lies there, gets up, and roars: then his legs are crystal
@@ -468,10 +484,10 @@ namespace DoggoLeveling
                     if (b < 0 && linked) nextAttack = t + 0.25f;
                     if (b >= 0)
                     {
-                        lastBlow = b;
+                        lastBlow = b; slug = Tired;
                         if (!linked) links = phase == Two && Rolls(100) < 60 ? 2 + Rolls(4) : 0;
                         float lasts = Lasts[b] / TempoOf(b);
-                        nextAttack = t + lasts + (linked ? RestCombo : UnityEngine.Random.Range(RestFrom, RestTo));      // then he walks around you for a while
+                        nextAttack = t + lasts + (linked ? RestCombo : UnityEngine.Random.Range(RestFrom, RestTo) * (Tired ? 2f : 1f));      // then he walks around you for a while
                         if ((!linked || phase == Two) && (chain = FollowUp(b, far, high)) >= 0) nextAttack = t;
                         Do(b);
                         if ((phase == Two || Wild && Hard) && !linked && t > nextRage) { nextRage = t + UnityEngine.Random.Range(7f, 11f); Say(VRoar); }      // he can't keep quiet any more
@@ -522,7 +538,7 @@ namespace DoggoLeveling
             }
             if (IsDown) return;                                      // nothing else counts now
             if (limb != 0 && limb != 1) return;                      // only his legs
-            if (phase == Two) heat += amount / HeatCuts / Frost.Size(Frost.AttackTitan);
+            if (phase == Two) { heat += amount / LegsNeed; if (heat >= HeatMost) chain = -1; }      // after the blow he is in
             else if (phase == One) { if (++cuts >= need) { Falls(); return; } }
             else if (legs[limb].Is == Crystal)
             {
@@ -622,7 +638,7 @@ namespace DoggoLeveling
                 if (phase == Off) { Clear(); shown = pos; syaw = yaw; }
                 float at = Time.time - Mathf.Max(0f, f[6]);
                 if (a != act || a >= 0 && Mathf.Abs(at - actAt) > 0.6f) { act = a; actAt = at; cues = 0; }
-                part01 = Mathf.Clamp01(f[7]); flags = (int)f[8] & 3; heat = Mathf.Clamp01(f[11]) * HeatMost; cuts = Mathf.Clamp((int)f[14], 0, 99); need = Mathf.Clamp((int)f[15], 1, 99); nape = Mathf.Clamp(f[16], 0f, NapeBreaks);
+                part01 = Mathf.Clamp01(f[7]); flags = (int)f[8] & 3; slug = ((int)f[8] & 8) != 0; tiredUntil = ((int)f[8] & 4) != 0 ? Time.time + 4f : 0f; if (f.Length > 23) lastHurt = Time.time - Bored + Mathf.Clamp(f[23], 0f, 99f); heat = Mathf.Clamp01(f[11]) * HeatMost; cuts = Mathf.Clamp((int)f[14], 0, 99); need = Mathf.Clamp((int)f[15], 1, 99); nape = Mathf.Clamp(f[16], 0f, NapeBreaks);
                 for (int k = 0; k < 2; k++) legs[k] = new Leg { Is = Mathf.Clamp((int)f[17 + k * 3], 0, 3), Count = Mathf.Clamp((int)f[18 + k * 3], 0, 99), At = Time.time - f[19 + k * 3] };
                 target = (int)f[9]; hunting = target >= 0; walking = f[10] > 0f; phaseAt = Time.time - f[12]; most = Mathf.Max(1f, f[13]);
                 phase = p; heard = Time.time; leads = false;
@@ -1003,7 +1019,7 @@ namespace DoggoLeveling
 
         /// <summary>This part of him can be hurt just now. 0 1 his legs, 2 his nape, 3 his back.</summary>
         private static bool Counts(int limb) => limb == 2 ? NapeOpen : limb == 3 ? BackOpen : (limb == 0 || limb == 1) && !IsDown && (phase == One || phase == Two || phase == Firm && legs[limb].Is != Lame);
-        private static string Where() => phase == One || phase == Hardens ? "Cut his legs!" : phase == Firm ? IsDown && !Mends ? "Only the crystal on his nape counts now" : Mends ? "Only his legs and his nape count now" : legs[0].Is == Lame || legs[1].Is == Lame ? $"Only his {Side(legs[0].Is == Lame ? 1 : 0)} leg counts now" : "Only his legs count now" : BackOpen ? "Only his glowing back counts now" : "Cut his legs until he is too hot, then his back";
+        private static string Where() => phase == One || phase == Hardens ? "Cut his legs!" : phase == Firm ? IsDown && !Mends ? "Only the crystal on his nape counts now" : Mends ? "Only his legs and his nape count now" : legs[0].Is == Lame || legs[1].Is == Lame ? $"Only his {Side(legs[0].Is == Lame ? 1 : 0)} leg counts now" : "Only his legs count now" : BackOpen ? "Only his glowing back counts now" : "Cut his legs until he goes down, then his back";
         private static void Hurt(int limb, float amount, Vector3 at, bool blade = false)
         {
             bool leg = limb < 2, hard = phase == Firm && !(limb == 2 && Bare_) && (!leg || legs[limb].Is == Crystal);

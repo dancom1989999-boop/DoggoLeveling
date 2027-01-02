@@ -425,6 +425,7 @@ namespace DoggoLeveling
 
         internal static void Summon(int which)
         {
+            Records.Fresh(which);
             if (!Parts.Here(Parts.OfBoss(which))) { Parts.Need(Parts.OfBoss(which)); return; }
             var pm = PlayerManager.instance;
             if (!PhotonNetwork.InRoom && Solo.Can) { Solo.Call(which); return; }
@@ -1544,11 +1545,14 @@ namespace DoggoLeveling
                 case "frostgone":
                     if (from.IsMasterClient) Remove();
                     return true;
+                case "wrec":
+                    WorldTimes.Message(from, d);
+                    return true;
                 case "bosstime":
                     if (from.IsMasterClient && d.Length > 1 && d[1] is int yes) Records.Heard(yes, d.Length > 2 && d[2] is int whose ? whose : -1);
                     return true;
                 case "bossclock":
-                    if (from.IsMasterClient && d.Length > 2 && d[1] is int which && d[2] is int rest) Records.HeardTime(which, rest);
+                    if (from.IsMasterClient && d.Length > 2 && d[1] is int which && d[2] is int rest) Records.HeardTime(which, rest, d.Length > 3 && d[3] is int since_ ? since_ : -1, d.Length > 4 && d[4] is int why_ ? why_ : -1);
                     return true;
                 case "bossover":
                     if (from.IsMasterClient && d.Length > 1 && d[1] is int gone) Records.HeardOver(gone);

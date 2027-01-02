@@ -201,6 +201,8 @@ namespace DoggoLeveling
             // the version, the name of the file, its SHA-256, its size. Then "maps" and the same four lines for Doggo Maps, then the other parts the same way, then "news" and what is new
             if (!Good(l, 0, out long size)) { status = "The list of versions could not be read."; return; }
             list = l;
+            int strike = Array.IndexOf(l, "badtimes");
+            if (strike > 3 && strike + 1 < l.Length) WorldTimes.Strike(l[strike + 1]);
             at[0] = 0; sizes[0] = size;
             offered[0] = Newer(l[0], waiting[0] != "" ? waiting[0] : ModInfo.Version);
             ticked[0] = offered[0];

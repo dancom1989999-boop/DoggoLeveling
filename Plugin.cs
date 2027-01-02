@@ -221,17 +221,20 @@ namespace DoggoLeveling
             try { Smile.Tick(); } catch (Exception e) { Safe.WarnOnce("smile-tick", "the Smiling Titan: " + e); }
             try { Night.Tick(); } catch (Exception e) { Safe.WarnOnce("nighttick", "night over Shiganshina: " + e); }
             try { Forest.Tick(); } catch (Exception e) { Safe.WarnOnce("forest", "better Titan Forest: " + e); }
+            try { WorldTimes.Tick(); } catch (Exception e) { Safe.WarnOnce("worldtimes", "world records: " + e); }
             try { Records.Tick(); } catch (Exception e) { Safe.WarnOnce("records", "boss records: " + e); }
             try { Preload.Tick(); } catch (Exception e) { Safe.WarnOnce("preloadtick", "loading ahead: " + e); }
             try { TownMap.Tick(); } catch (Exception e) { Safe.WarnOnce("townmaptick", "the new Shiganshina: " + e); }
             try { Town.Tick(); } catch (Exception e) { Safe.WarnOnce("towntick", "the new look of the maps: " + e); }
             try { Tour.Tick(); } catch (Exception e) { Safe.WarnOnce("tourtick", "pictures of the map: " + e); }
             try { Sky.Tick(); } catch (Exception e) { Safe.WarnOnce("sky", "day, night and birds: " + e); }
+            try { RedBolts.Tick(); } catch (Exception e) { Safe.WarnOnce("redbolts", "red lightning: " + e); }
             try { Air.Tick(); } catch (Exception e) { Safe.WarnOnce("airtick", "dust and trails: " + e); }
             try { Rip.Tick(); } catch (Exception e) { Safe.WarnOnce("rip", "the wall of Shiganshina: " + e); }
             try { Breach.Tick(); } catch (Exception e) { Safe.WarnOnce("breach", "the hole in the wall: " + e); }
             try { Dungeon.Tick(); Games.Tick(); } catch (Exception e) { Safe.WarnOnce("dungeon", "dungeon and games: " + e); }
             try { NewGames.Tick(); Bits.StopBuzz(); } catch (Exception e) { Safe.WarnOnce("party", "new games: " + e); }
+            try { Pals.Tick(); } catch (Exception e) { Safe.WarnOnce("pals", "friends: " + e); }
             try { Extra.Tick(); } catch (Exception e) { Safe.WarnOnce("extra", "quests and looks: " + e); }
             try { Pets.Tick(); } catch (Exception e) { Safe.WarnOnce("pets", "pets: " + e); }
             try { Notice.Tick(); } catch (Exception e) { Safe.WarnOnce("notice", "messages: " + e); }

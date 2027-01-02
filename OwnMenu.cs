@@ -3,6 +3,7 @@
 // Level and coins are always in the title bar. Doggo Menu, if installed, only gets a row that opens it.
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using AoQMM;
 using AoQShared;
 using UnityEngine;
@@ -58,29 +59,29 @@ namespace DoggoLeveling
             GymPage(menu.Page("gym", "Gym"));
             PaintPage(Of(Parts.Games, menu.Page("paint", "Paintball")));
             FlagPage(Of(Parts.Games, menu.Page("flags", "Capture the flag")));
-            BossPage(menu.Page("frost", "Frost Titan"), 0);
-            BossPage(Of(Parts.Dungeon, menu.Page("mountain", "Mountain Titan")), 1);
-            BeastPage(Of(Parts.Dungeon, menu.Page("monkey", "Monkey King")), Beasts.Monkey);
-            BeastPage(Of(Parts.Dungeon, menu.Page("roc", "Storm Roc")), Beasts.Roc);
-            BeastPage(Of(Parts.Dungeon, menu.Page("wyrm", "Sand Wyrm")), Beasts.Wyrm);
-            BeastPage(Of(Parts.Dungeon, menu.Page("widow", "Widow Queen")), Beasts.Widow);
-            BeastPage(Of(Parts.Dungeon, menu.Page("kraken", "Kraken")), Beasts.Kraken);
-            BeastPage(Of(Parts.Dungeon, menu.Page("ember", "Ember Dragon")), Beasts.Dragon);
-            BeastPage(Of(Parts.Dungeon, menu.Page("golem", "Stone Golem")), Beasts.Golem);
-            BeastPage(Of(Parts.Dungeon, menu.Page("samurai", "Ghost Samurai")), Beasts.Samurai);
-            BeastPage(Of(Parts.Dungeon, menu.Page("ripper", "Wall Ripper")), Beasts.Ripper);
-            BeastPage(Of(Parts.Dungeon, menu.Page("jack", "Giant Lumberjack")), Beasts.Jack);
-            RuskPage(Of(Parts.Dungeon, menu.Page("rusk", "Captain Rusk")));
-            ApePage(Of(Parts.Bosses, menu.Page("ape", "Beast Titan")));
-            ErenPage(Of(Parts.Bosses, menu.Page("eren", "Attack Titan")));
-            JawPage(Of(Parts.Bosses, menu.Page("jaw", "Jaw Titan")));
-            ColossalPage(Of(Parts.Bosses, menu.Page("colossal", "Colossal Titan")));
-            GiantPage(Of(Parts.Bosses, menu.Page("rod", Rod.Name)), Frost.RodTitan, "orange", "#FF6A10", Rod.Credit);
-            GiantPage(Of(Parts.Bosses, menu.Page("ymir", Ymir.Name)), Frost.YmirTitan, "orange", "#FF6A10", Ymir.Credit);
-            GiantPage(Of(Parts.Bosses, menu.Page("founder", Founder.Name)), Frost.FounderTitan, "orange", "#FF6A10", Founder.Credit);
+            BossPage(Hp(menu.Page("frost", "Frost Titan"), 0), 0);
+            BossPage(Of(Parts.Dungeon, Hp(menu.Page("mountain", "Mountain Titan"), 1)), 1);
+            BeastPage(Of(Parts.Dungeon, Hp(menu.Page("monkey", "Monkey King"), 2)), Beasts.Monkey);
+            BeastPage(Of(Parts.Dungeon, Hp(menu.Page("roc", "Storm Roc"), 3)), Beasts.Roc);
+            BeastPage(Of(Parts.Dungeon, Hp(menu.Page("wyrm", "Sand Wyrm"), 4)), Beasts.Wyrm);
+            BeastPage(Of(Parts.Dungeon, Hp(menu.Page("widow", "Widow Queen"), 5)), Beasts.Widow);
+            BeastPage(Of(Parts.Dungeon, Hp(menu.Page("kraken", "Kraken"), 6)), Beasts.Kraken);
+            BeastPage(Of(Parts.Dungeon, Hp(menu.Page("ember", "Ember Dragon"), 7)), Beasts.Dragon);
+            BeastPage(Of(Parts.Dungeon, Hp(menu.Page("golem", "Stone Golem"), 8)), Beasts.Golem);
+            BeastPage(Of(Parts.Dungeon, Hp(menu.Page("samurai", "Ghost Samurai"), 9)), Beasts.Samurai);
+            BeastPage(Of(Parts.Dungeon, Hp(menu.Page("ripper", "Wall Ripper"), 10)), Beasts.Ripper);
+            BeastPage(Of(Parts.Dungeon, Hp(menu.Page("jack", "Giant Lumberjack"), 11)), Beasts.Jack);
+            RuskPage(Of(Parts.Dungeon, Hp(menu.Page("rusk", "Captain Rusk"), 12)));
+            ApePage(Of(Parts.Bosses, Hp(menu.Page("ape", "Beast Titan"), 13)));
+            ErenPage(Of(Parts.Bosses, Hp(menu.Page("eren", "Attack Titan"), 14)));
+            JawPage(Of(Parts.Bosses, Hp(menu.Page("jaw", "Jaw Titan"), 15)));
+            ColossalPage(Of(Parts.Bosses, Hp(menu.Page("colossal", "Colossal Titan"), 16)));
+            GiantPage(Of(Parts.Bosses, Hp(menu.Page("rod", Rod.Name), 17)), Frost.RodTitan, "orange", "#FF6A10", Rod.Credit);
+            GiantPage(Of(Parts.Bosses, Hp(menu.Page("ymir", Ymir.Name), 18)), Frost.YmirTitan, "orange", "#FF6A10", Ymir.Credit);
+            GiantPage(Of(Parts.Bosses, Hp(menu.Page("founder", Founder.Name), 19)), Frost.FounderTitan, "orange", "#FF6A10", Founder.Credit);
             QuestPage(menu.Page("quests", "Quests, skills, prestige"));
             StylePage(menu, menu.Page("style", "Hats, trails, titles"));
-            ClanPage(menu.Page("clan", "Clan and gifts"));
+            ClanPage(menu.Page("clan", "Clan and friends"));
             DungeonPage(Of(Parts.Dungeon, menu.Page("dungeon", "Dungeon")));
             ArmsPage(Of(Parts.Dungeon, menu.Page("arms", "Dungeon gear")));
             ColosseumPage(Of(Parts.Games, menu.Page("colosseum", "Colosseum")));
@@ -102,6 +103,8 @@ namespace DoggoLeveling
         }
 
         /// <summary>What this page is about is in a part that may not be here: then it says so, and how to get it.</summary>
+        /// <summary>At the top of the page of a boss: what each stage of the fight takes.</summary>
+        private static PageBuilder Hp(PageBuilder p, int boss) => p.Text(() => Healths.Of(boss)).Id("Health" + boss);
         private static PageBuilder Of(int part, PageBuilder p)
         {
             Func<bool> gone = () => !Parts.Here(part);
@@ -1026,7 +1029,8 @@ namespace DoggoLeveling
                 .Text("He is 22 metres tall, and it is three fights in one. You have " + Paint("7 minutes", Gold) + ". Every player more makes it a bit longer.")
                 .Text("<b>1. His legs.</b> Cut his legs " + Paint("5 times", Gold) + " and he falls.")
                 .Text("<b>2. Crystal.</b> He gets up with hard crystal on his calves, his ankles and his nape. Hit one leg 3 times with " + Paint("1,100 or more", Gold) + ": come fast. Weaker hits do nothing. Then the leg is bare: cut it " + Paint("5 to 10 times in 25 seconds", Orange) + ", or it gets hard again. He does not limp then: he gets wilder. Then the other leg. He falls, and " + Paint("one hit of 1,100 or more on his nape", Orange) + " breaks the last crystal. A thunder spear can do that too. A weaker hit does not: he stands up and his legs heal slowly. Until they are hard again, cut a leg 3 times and he falls again, or hit his nape while he stands.")
-                .Text("<b>3. Berserk.</b> When the nape breaks, a blast throws everyone away. Glowing lines run over his body, he is much faster and hits " + Paint("3 to 6 times in a row", Orange) + ". His great blows make him too hot, and your cuts do too. When it is too much he breaks down, and " + Paint("his back glows below the nape", Orange) + ": only that counts, for 6 seconds. It can take 12,000.")
+                .Text("<b>3. Berserk.</b> When the nape breaks, a blast throws everyone away. Glowing lines run over his body, he is much faster and hits " + Paint("3 to 6 times in a row", Orange) + ". He does not go down by himself: do " + Paint("5,000 damage to his legs", Gold) + ", and 1,500 more for each other player in the server. Then " + Paint("his back glows below the nape", Orange) + ": only that counts, for 6 seconds.")
+                .Text("<b>Nobody hits him for a minute?</b> Then he gets slow, until somebody has hit him again.")
                 .Header("His attacks")
                 .Text("<b>On the ground near him:</b> he stomps, sweeps a leg around, and brings both fists down. The wave throws you back. Go up.")
                 .Text("<b>In front of him in the air:</b> jab, cross and hook, a haymaker, an uppercut, a heel kick and a spinning kick. Get behind him. Even a near miss throws you back.")
@@ -1079,7 +1083,7 @@ namespace DoggoLeveling
                 .Text("He is slow, but when his feet or fists come down, " + Paint("waves run over the ground and rocks rain down", Orange) + ". Stay in the air. Wide sweeps low over the ground, kicks through houses, claps and grabs for those who fly, and burning rubble for those who are far away. With less than 60% health he gets faster.")
                 .Text("In Shiganshina he tears houses out of the town and throws them. An " + Paint("orange circle on the ground", Orange) + " shows where one lands: get out of it.")
                 .Header("Health")
-                .Text("The nape can take 52,000, and more with more players. You have 12 minutes. <b>If he gets you, you are dead.</b>")
+                .Text("You have 12 minutes. <b>If he gets you, you are dead.</b>")
                 .Header("Reward")
                 .Text(BossPay(Frost.ColossalTitan, ""))
                 .Header("Credit")
@@ -1106,7 +1110,7 @@ namespace DoggoLeveling
                 .Text("He circles above you and " + Paint("dives with his claws first", Orange) + ". When he stops in the air, his wings blow you away. After a few times he lands to rest.")
                 .Text("Cut him, " + Paint("his wings most of all", Gold) + ", and he crashes. Then cut his nape.")
                 .Header("Both")
-                .Text("The nape can take 6,000, and more with more players. At half of it he gets furious. <b>If he gets you, you are dead.</b>")
+                .Text("At half of the health of his nape he gets furious. <b>If he gets you, you are dead.</b>")
                 .Header("Reward")
                 .Text(BossPay(Frost.JawTitan, ""))
                 .Header("Credit")
@@ -1205,11 +1209,14 @@ namespace DoggoLeveling
 
             p = menu.Page("trophies", "Trophies and best times");
             p.Header("The clock")
-                .Text("You have " + Paint("5 minutes", Gold) + " for each boss, 7 for the Attack Titan, 12 for the Colossal Titan and the three after him. The time runs on the handle of your sword, where the game shows its own. " + Paint("Every time the boss kills somebody costs 30 seconds", Orange) + ", with the Beast Titan 1 minute. When it is over the boss goes away.").Id("ClockRule")
+                .Text("You have " + Paint("5 minutes", Gold) + " for each boss, 7 for the Attack Titan, 12 for the Colossal Titan and the three after him. The time runs on the handle of your sword, where the game shows its own. " + Paint("Every time the boss kills somebody costs 30 seconds", Orange) + ", with the Beast Titan and the Jaw Titan 1 minute. When it is over the boss goes away.").Id("ClockRule")
                 .Choice("Colour of the timer", Records.Colours, Records.TimerColour, Records.SetTimerColour).Id("TimerColour")
                 .Choice("Colour of the kills", Records.Colours, Records.KillsColour, Records.SetKillsColour).Id("KillsColour")
-                .Text(Small("Your best time for each boss is kept: alone, together, and on hard. A gold star = you did it without dying. It doesn't count in the boss rush, with two at once, or if you came later.")).Id("ClockInfo");
+                .Text(Small("Your best time for each boss is kept: alone, together, and on hard. A gold star = you did it without dying. It doesn't count in the boss rush, with two at once, or if you missed more than half of the fight.")).Id("ClockInfo");
             for (int i = 0; i < Records.Stats.Length; i++) { int k = i; p.Status(BossName(k), () => Records.Line(k)).Id("Best" + k).When(() => Records.Line(k).Length > 0); }
+            p.Status("Last fight", () => Records.Last).Id("LastFight").When(() => Records.Last.Length > 0);
+            p.Header("World records").Text(Small("The best time of anyone you have met, and of anyone they have met: there is no server for this mod, so records go from player to player.")).Id("WorldInfo");
+            for (int i = 0; i < Records.Stats.Length; i++) { int k = i; p.Text(() => $"<b>{BossName(k)}</b>\n" + Records.Table(k)).Id("World" + k).When(() => Enumerable.Range(0, 4).Any(j => WorldTimes.Time_(k * 4 + j) > 0)); }
             p.Header("Trophies");
             for (int i = 0; i <= Frost.FounderTitan; i++)
             {
@@ -1270,9 +1277,10 @@ namespace DoggoLeveling
                     int at = k;
                     var l = Extra.Looks[kind][at];
                     string id = $"Look{kind}_{at}";
+                    if (Extra.Given(l)) q.Trigger(l.Name, () => Extra.Use(kind, at), "Wear").Id(id + "gift").When(() => Extra.Have(kind, at) && Extra.Worn(kind) != at);
                     if (l.Stat != null) q.Status(l.Name, () => $"{Mathf.Min(Progress.Get(l.Stat), l.Goal):N0} / {l.Goal:N0}").Id(id + "need").Tip(TitleHow(l.Id)).When(() => !Extra.Have(kind, at));
-                    else q.Trigger(l.Name, () => Extra.Use(kind, at), $"{l.Price:N0} coins").Id(id + "buy").When(() => !Extra.Have(kind, at)).EnabledWhen(() => Progress.Get("coins") >= l.Price, "Not enough coins yet");
-                    q.Trigger(l.Name, () => Extra.Use(kind, at), "Wear").Id(id + "wear").When(() => Extra.Have(kind, at) && Extra.Worn(kind) != at)
+                    else q.Trigger(l.Name, () => Extra.Use(kind, at), $"{l.Price:N0} coins").Id(id + "buy").When(() => !Extra.Have(kind, at) && !Extra.Given(l)).EnabledWhen(() => Progress.Get("coins") >= l.Price, "Not enough coins yet");
+                    q.Trigger(l.Name, () => Extra.Use(kind, at), "Wear").Id(id + "wear").When(() => !Extra.Given(l) && Extra.Have(kind, at) && Extra.Worn(kind) != at)
                         .Trigger(l.Name + "  " + Paint("on", Green), () => Extra.Use(kind, at), "Take off").Id(id + "off").When(() => Extra.Worn(kind) == at);
                 }
             }

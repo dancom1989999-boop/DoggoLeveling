@@ -11,13 +11,13 @@ namespace DoggoLeveling
     {
         private struct Page { internal string Name; internal Action Fill; }
         private struct Group { internal string Name; internal int Pic, First; }
-        private const int HomeAt = 0, PlayAt = 1, JoinAt = 2, BossAt = 7, MapsAt = 11, ForestAt = 12, TrainingAt = 13, UtgardAt = 14, TownAt = 15, CavernAt = 16, ShopAt = 17, CapesAt = 23, MeAt = 29, FriendsAt = 32, AddAt = 33, ClanAt = 34, ClansAt = 35, SettingsAt = 37, UpdatesAt = 38, ChatAt = 39, TutorialAt = 41;
+        private const int HomeAt = 0, PlayAt = 1, JoinAt = 2, BossAt = 7, TimesAt = 9, MapsAt = 12, ForestAt = 13, TrainingAt = 14, UtgardAt = 15, TownAt = 16, CavernAt = 17, ShopAt = 18, CapesAt = 24, MeAt = 30, FriendsAt = 33, AddAt = 34, ClanAt = 35, ClansAt = 36, SettingsAt = 38, UpdatesAt = 39, ChatAt = 40, TutorialAt = 42;
         private static Page Pg(string name, Action fill) => new Page { Name = name, Fill = fill };
         // Left and right walk through all of them. The numbers above are places in this list.
         private static readonly Page[] pages =
         {
             Pg("Home", HomePage), Pg("All games", PlayPage), Pg("Join a game", JoinPage), Pg("Rules", RulesPage), Pg("Dungeon", DungeonPage), Pg("Places", PlacesPage), Pg("Races", RacePage),
-            Pg("All bosses", BossPage), Pg("Options", BossMorePage), Pg("Trophies", TrophyPage), Pg("Better bosses", LooksPage),
+            Pg("All bosses", BossPage), Pg("Options", BossMorePage), Pg("Boss times", TimesPage), Pg("Trophies", TrophyPage), Pg("Better bosses", LooksPage),
             Pg("All maps", MapsPage), Pg("Titan Forest", ForestPage), Pg("Training", TrainingPage), Pg("Utgard", UtgardPage), Pg("Shiganshina", TownPage), Pg("Crystal Caverns", CavernPage),
             Pg("Weapons", WeaponPage), Pg("Fight perks", () => PerkPage(true)), Pg("Reward perks", () => PerkPage(false)), Pg("Pets", PetPage), Pg("Blades", () => WearPage(false)), Pg("Cloak shapes", CloakPage), Pg("Cloak designs", () => WearPage(true)),
             Pg("Handles", () => SkinPage(false)), Pg("Grips", () => SkinPage(true)), Pg("Style", StylePage), Pg("Paint guns", GunPage), Pg("Dungeon gear", GearPage),
@@ -321,10 +321,10 @@ namespace DoggoLeveling
             In(Blue, "Only in the Better Titan Forest.") + " He sleeps in the giant house. Press Take me to it.\n\n- Axe: cut the glowing notch in both his boots, then BOTH hooks into him and pull him over\n- Chainsaw: cut open his three red cans of fuel, then hit the saw: sparks set him on fire\n- If he gets up again: pull the trees with a glowing ring down on him, with both hooks",
             In(Blue, "Only on Training, in Foxwood Camp.") + " The bell rings, everyone comes out of the houses, and she gives a speech. Then all her soldiers come. Each has a health bar: two or three cuts or two bullets, or one cut of 1,000. Your flare gun is a pistol now.\n\nThen she fights herself: jump away from her lunge, or shoot the three buckles off her coat. Hit her while she staggers.",
             "The real one of the game. Or shoot a <color=#C08A55>brown flare</color> (B changes the colour): he comes 3 seconds later, and a green flare sends him away.\n\nA cut of 1,000 takes off an arm or a leg. When his health is gone he calls four titans: kill them, then beat him once more. What you cut off grows back. With both legs off he is down: only his nape counts, and first you must cut off the hand he holds over it.\n\n<color=#8C94A6>Model, animations and voice by the makers of Attack on Quest, used with their permission.</color>",
-            "A boxer, 22 metres tall. Or shoot a <color=#FFC83C>golden flare</color> (B changes the colour). A green one sends him away.\n\n- <b>1.</b> Cut his legs until he falls\n- <b>2. Crystal</b> on his calves, ankles and nape: 3 hits of 1,100 or more open a leg, then cut it 5 to 10 times, quickly. He does not limp: he gets wilder. Then the other leg, and he falls. One hit of 1,100 or more breaks his nape. If it is weaker he stands up: cut a leg 3 times, or hit his nape with 1,100\n- <b>3. Berserk:</b> lines glow on his body. He is much faster and hits 3 to 6 times in a row: six fists, a great leap, a bite, the back of his fist, a rock. Then he is too hot: cut his glowing back, below the nape.\n\n<color=#8C94A6>Made by the makers of Attack on Quest, used with their permission.</color>",
+            "A boxer, 22 metres tall. Or shoot a <color=#FFC83C>golden flare</color> (B changes the colour). A green one sends him away.\n\n- <b>1.</b> Cut his legs until he falls\n- <b>2. Crystal</b> on his calves, ankles and nape: 3 hits of 1,100 or more open a leg, then cut it 5 to 10 times, quickly. He does not limp: he gets wilder. Then the other leg, and he falls. One hit of 1,100 or more breaks his nape. If it is weaker he stands up: cut a leg 3 times, or hit his nape with 1,100\n- <b>3. Berserk:</b> lines glow on his body. He is much faster and hits 3 to 6 times in a row: six fists, a great leap, a bite, the back of his fist, a rock. 5,000 damage to his legs, and 1,500 more for each other player, brings him down: cut his glowing back, below the nape\n- <b>A minute without a hit</b> makes him slow, until somebody hits him\n\n<color=#8C94A6>Made by the makers of Attack on Quest, used with their permission.</color>",
             "Two titans, and the host chooses who comes: on the page Bosses, at the side. Or shoot a <color=#3C96FF>blue flare</color>.\n\n- <b>Porco</b> climbs, leaps and bites. His mask is too hard. Cut him while he hangs or flies, and he falls\n- <b>Falco</b> flies and dives. Cut his wings, and he crashes\n\nThen only the nape counts.\n\n<color=#8C94A6>Models by HiGuys920, CC BY 4.0, changed.</color>",
             "107 metres tall. Call him here, or with a <color=#FF5CA8>pink flare</color>. Stay away: he comes with an explosion.\n\nHook on to him and cut his nape. Or cut his ankles: he falls on his knees, and your cuts do much more.\n\n- <b>Steam</b> and gusts, often: get off him, or you burn\n- <b>His feet and fists</b> make waves over the ground, and rocks rain down: stay in the air\n- <b>In Shiganshina</b> he tears houses out of the town and throws them: get out of the orange circle on the ground\n- <b>He glows:</b> 5 seconds, then he explodes. Get 60 metres away\n- <b>His last attack:</b> smoke hides him. After 10 seconds it glows orange, 10 seconds later all of it explodes. Get more than 130 metres away! Then he is on his knees: finish him.\n\n<color=#8C94A6>Model by Falah3D, CC BY 4.0, changed.</color>",
-            "The burning giant: he crawls on his belly and throws himself about. Call him here, or with an <color=#FF6A10>orange flare</color>: the host chooses which of the three comes, on the page Bosses, at the side.\n\nLand on his back, not in front of him, and cut his nape. Close to him the air burns after a moment: keep moving.\n\n- <b>His arms</b> sweep and slam: a wave runs over the ground\n- <b>He shakes</b> his shoulders: jump off\n- <b>He rises up:</b> hit his open belly. Enough hits, and he falls and lies still\n- <b>He falls forward:</b> don't be under him\n- <b>In Shiganshina</b> he comes from outside the wall, right of the gate, and hangs on it. Blades do next to nothing to him there: throw the <b>barrels</b> on the wall at him. Hold the grip to take one, let go to throw it in an arc\n- <b>At 75%, or after 3 minutes,</b> he breaks the wall and crawls to the homes. Now every cut on his nape counts in full. When nobody hits him he heals. Some barrels lie on roofs: a hit makes him weak for 12 seconds\n- <b>When nearly every home is gone,</b> the town has fallen and he leaves. Nobody gets a reward then\n- <b>His health there:</b> 30,000 for one place in the server, and 10,000 for every place more\n- <b>At the end</b> he swells and glows, and bursts: get far away\n\n<color=#8C94A6>Model by Lightning McQueen productions, CC BY 4.0, changed.</color>",
+            "The burning giant. Call him here, or with an <color=#FF6A10>orange flare</color>.\n\nLand on his back and cut his nape. The air near him burns: keep moving.\n\n- <b>His arms</b> sweep and slam: a wave runs over the ground\n- <b>He shakes:</b> jump off\n- <b>He rises up:</b> hit his open belly. Enough hits, and he falls and lies still\n- <b>In Shiganshina</b> he hangs on the wall, right of the gate. Blades do next to nothing there: throw the <b>barrels</b> on the wall at him, with the grip\n- <b>At 75%, or after 3 minutes,</b> he breaks the wall. Now cuts on his nape count in full. When nobody hits him he heals. A barrel from a roof makes him weak for 12 seconds\n- <b>When nearly every home is gone,</b> the town has fallen and nobody gets a reward\n- <b>At the end</b> he swells and glows, and bursts: get far away\n\n<color=#8C94A6>Model by Lightning McQueen productions, CC BY 4.0, changed.</color>",
             "80 metres tall and silent. Call her here, or with an <color=#FF6A10>orange flare</color>: the host chooses which of the three comes, on the page Bosses, at the side.\n\nHook on to her and cut her nape. Or cut her ankles: she goes down on her knees.\n\n- <b>Her hand on the ground glows:</b> spikes of bone shoot up. Be in the air! You can hook on to them while they stand\n- <b>Spears</b> of bone fly at those who are far away\n- <b>A plate of bone</b> over her nape: break it, or cut her ankles\n- <b>Her scream</b> throws you back\n\nAt half of her health the spikes come twice.\n\n<color=#8C94A6>Model by HiGuys920, CC BY 4.0, changed.</color>",
             "260 metres long, and he walks on his ribs. Call him here, or with an <color=#FF6A10>orange flare</color>: the host chooses which of the three comes, on the page Bosses, at the side.\n\nHook on to his ribs, climb up on his spine and run along it to his nape, behind the head. Or cut the ribs of one side: he sinks down on that side.\n\n- <b>Ribs</b> lift and stab down in a row\n- <b>Spikes</b> stand up along his spine: a warning runs along, then jump\n- <b>Splinters of bone</b> rain down on the marked places\n- <b>His head</b> sweeps over the ground in front of him\n\n<color=#8C94A6>Model by HiGuys920, CC BY 4.0, changed.</color>"
         };
@@ -411,6 +411,29 @@ namespace DoggoLeveling
             Tiles(1);
             About(P.I_SETTINGS, "Options", "How and where the bosses come, and the colours of the clock on your handle.");
         }
+        private static int timesBoss = -1;
+        private static void TimesPage()
+        {
+            if (timesBoss < 0) timesBoss = LastBoss;
+            if (Records.Last.Length > 0) Words(In(Gold, "Last fight  ") + Records.Last);
+            Tiles(5, 226f);
+            for (int i = 0; i < Bosses; i++)
+            {
+                int k = i, best = Records.BestOf(i), worlds = Records.WorldOf(i);
+                var t = To(OwnMenu.BossName(i), () => timesBoss = k).Face(P.BOSS_FROST + i).Shows(best == 0 ? "no time yet" : worlds > 0 ? In("#7CE36A", "record " + Records.Time_(best)) : In(Gold, Records.Time_(best)));
+                if (i == timesBoss) t.Is(S.On);
+            }
+            About(P.BOSS_FROST + timesBoss, OwnMenu.BossName(timesBoss), "");
+            Beside();
+            for (int k = 0; k < 4; k++)
+            {
+                bool hard = k > 1, group = k % 2 == 1; int b = Records.Best(timesBoss, hard, group), at = WorldTimes.At(timesBoss, hard, group), w = WorldTimes.Time_(at); const string none = "<color=#8C94A6>none yet</color>";
+                Words(In(Gold, "<b>" + (hard ? "Hard" : "Normal") + (group ? ", together" : ", alone") + "</b>"));
+                Fact("You", b > 0 ? Records.Time_(b) + (Records.NoDeaths(timesBoss, hard, group) ? " *" : "") : none);
+                Fact("World", w > 0 ? WorldTimes.Name(at) + "  " + In(b > 0 && b <= w + 10 ? "#7CE36A" : "#6BC5FF", Records.Time_(w)) : none);
+            }
+            Words("<color=#8C94A6>* without dying. World records go from player to player when you meet in a server.</color>");
+        }
         private static void TrophyPage()
         {
             Tiles(5, 226f);
@@ -423,7 +446,7 @@ namespace DoggoLeveling
             }
             int armoured = Progress.Get("hard_armoured");
             To("Armoured Titan", null).Still().Face(P.I_SHIELD).Shows(armoured == 0 ? "not on hard yet" : In("#C39BEE", armoured + " x hard")).Tells(armoured == 0 ? "The game's own, with his armour: not beaten yet.\n\nSwitch him to hard on the page Options." : $"The game's own, with his armour: beaten {armoured} times.");
-            About(P.TROPHY, "Trophies", "Your best time for each boss.\n\nA gold star: without dying. Purple: on hard.\n\nThere is no time in the boss rush, with two at once, or if you came later.");
+            About(P.TROPHY, "Trophies", "Your best time for each boss.\n\nA gold star: without dying. Purple: on hard.\n\nThere is no time in the boss rush or with two at once.");
         }
         private static void LooksPage()
         {
@@ -648,6 +671,7 @@ namespace DoggoLeveling
                 {
                     int at = i;
                     var l = Extra.Looks[k][i];
+                    if (Extra.Given(l) && !Extra.Have(k, i)) continue;      // a reward that you don't have
                     var t = To(l.Name, () => Extra.Use(kind, at)).Face(k == Extra.Hat ? Pic("hat", l.Id, stylePics[k]) : stylePics[k]).Tells(styleTexts[k]);
                     if (Extra.Worn(k) == i) t.Is(S.On); else if (Extra.Have(k, i)) t.Is(S.Mine);
                     else if (l.Stat != null) { int v = Progress.Get(l.Stat); t.Is(S.Not).Shows(N(v) + " of " + N(l.Goal)).Filled(l.Goal > 0 ? v / (float)l.Goal : 0f).Doing("You earn it"); }
@@ -810,10 +834,15 @@ namespace DoggoLeveling
             for (int i = 0; i < lessonPics.Length; i++) To(lessons[i, 0], null).Still().Face(lessonPics[i]).Tells(lessons[i, 1]);
             About(P.I_BOOK, "Tutorial", "Point at something to read about it.");
         }
+        private static bool howHealth;
         private static void BossHowPage()
         {
             Tiles(5, 226f);
-            for (int i = 0; i < Bosses; i++) To(OwnMenu.BossName(i), null).Still().Face(P.BOSS_FROST + i).Shows(" ").Tells(bossTexts[i]);
+            for (int i = 0; i < Bosses; i++)
+            {
+                if (i < Frost.AttackTitan) { To(OwnMenu.BossName(i), null).Still().Face(P.BOSS_FROST + i).Shows(" ").Tells(Healths.Of(i) + "\n\n" + bossTexts[i]); continue; }
+                To(OwnMenu.BossName(i), () => howHealth = !howHealth).Face(P.BOSS_FROST + i).Shows(howHealth ? "health" : "how to").Tells(howHealth ? Healths.Of(i) : bossTexts[i]).Doing(howHealth ? "Press for how to beat him" : "Press for the health of each stage");      // too much for one side
+            }
             About(P.I_BOSS, "Beat the bosses", "Point at a boss to read how to beat it.\n\nIf the time runs out you still get up to half of the reward, by how much health it lost.");
         }
         private static void GameHowPage()

@@ -10,8 +10,8 @@ namespace DoggoLeveling
     internal static class Air
     {
         internal const int Cloud = 0, Glow = 6, Star = 7, Flame = 8, Flake = 10, Slime = 11, Leaf = 12, BrownLeaf = 13, Gem = 14;      // the pictures of the sheet
-        private const int Most = 700;
-        private struct Bit { internal int Pic; internal bool Bright; internal Vector3 At, Way; internal float Life, From, To, Turn, Slow, Falls, Age, Spin; internal Color32 Colour; }
+        private const int Most = 1100;
+        private struct Bit { internal int Pic; internal bool Bright, Strip; internal Vector3 At, Way; internal float Life, From, To, Turn, Slow, Falls, Age, Spin; internal Color32 Colour; }
         private static readonly Bit[][] bits = { new Bit[Most], new Bit[Most] };      // 0: soft ones, 1: those that shine
         private static readonly int[] many = new int[2], was = new int[2];
         private static readonly Mesh[] mesh = new Mesh[2];
@@ -24,7 +24,7 @@ namespace DoggoLeveling
         private static int tried, dusts;
         internal static bool InForest;                         // darker, with leaves
 
-        private static int Room => new[] { 90, 150, 230, 340, 480, Most }[Detail.Level];
+        private static int Room => new[] { 90, 150, 230, 340, 480, 700 }[Detail.Level];
         private static float Rnd(float a, float b) => UnityEngine.Random.Range(a, b);
         private static Vector3 Ball => UnityEngine.Random.insideUnitSphere;
         private static int AnyCloud => UnityEngine.Random.Range(0, 6);
@@ -41,6 +41,13 @@ namespace DoggoLeveling
             else for (int j = 1; j < many[k]; j++) if (all[j].Life - all[j].Age < all[i].Life - all[i].Age) i = j;      // full: the one that was nearly gone
             bool upright = pic == Flame || pic == Flame + 1 || pic == Slime;
             all[i] = new Bit { Pic = pic, Bright = bright, At = at, Way = way, Life = life, From = from, To = to, Turn = turn, Slow = slow, Falls = falls, Colour = colour, Spin = upright ? 0f : Rnd(0f, 6.28f) };
+        }
+
+        /// <summary>A straight piece of light from a to b, soft at its sides: lightning is made of them. It stays where it is.</summary>
+        internal static void Strip(Vector3 a, Vector3 b, float wide, float life, Color32 colour)
+        {
+            if (many[1] >= Most || life <= 0f || float.IsNaN(a.x + a.y + a.z + b.x + b.y + b.z)) return;
+            bits[1][many[1]++] = new Bit { Pic = Glow, Bright = true, Strip = true, At = a, Way = b, Life = life, From = wide, To = wide, Colour = colour };
         }
 
         private static Color32 Earth(float light, byte alpha)  // the colour of the ground here
@@ -261,6 +268,17 @@ namespace DoggoLeveling
                     if (all[i].Age >= all[i].Life) { all[i] = all[--many[k]]; continue; }
                     var b = all[i];
                     float t = b.Age / b.Life;
+                    if (b.Strip)
+                    {
+                        var side = Vector3.Cross(b.Way - b.At, eye - (b.At + b.Way) * 0.5f).normalized * (b.From * 0.5f);
+                        int w = i * 4;
+                        v[w] = b.At - side; v[w + 1] = b.Way - side; v[w + 2] = b.Way + side; v[w + 3] = b.At + side;
+                        Corners(b.Pic, u, w);
+                        float mid = (u[w].y + u[w + 1].y) * 0.5f; for (int j = 0; j < 4; j++) u[w + j].y = mid;      // straight through the middle of the soft light
+                        c[w] = c[w + 1] = c[w + 2] = c[w + 3] = new Color32(b.Colour.r, b.Colour.g, b.Colour.b, (byte)(b.Colour.a * (1f - t * t)));
+                        i++;
+                        continue;
+                    }
                     b.Way *= Mathf.Exp(-b.Slow * dt);
                     b.Way.y -= b.Falls * dt;
                     b.At += b.Way * dt;

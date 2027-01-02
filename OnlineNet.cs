@@ -21,7 +21,7 @@ namespace DoggoLeveling
         private struct Job { internal string What, Where, Body; internal Action<int, object> Then; }
         private static readonly Queue<Job> jobs = new Queue<Job>();
         private static MonoBehaviour owner;
-        private static bool working, beating;
+        private static bool working, beating, wasIn;
         private static string refresh = "", token = "";
         private static float tokenEnds, nextBeat, lastFull = -1000f, clansAt = -1000f;
         private static double ahead;                             // the clock of the server, compared with mine
@@ -125,16 +125,18 @@ namespace DoggoLeveling
             if (!On || owner == null) return;
             float t = Time.unscaledTime;
             bool watching = QuestMenu.AtFriends;
-            if (watching && nextBeat > t + 20f) nextBeat = t + 1f;          // you look at it: it has to be fresh
+            bool inside = PhotonNetwork.InRoom;
+            if (inside != wasIn) { wasIn = inside; nextBeat = Mathf.Min(nextBeat, t + 4f); }      // my friends should not look for me where I was
+            if ((watching || Pals.Looking) && nextBeat > t + 20f) nextBeat = t + 1f;          // you look at it: it has to be fresh
             if (t < nextBeat || Busy) return;
-            bool full = watching || t > lastFull + 300f;
+            bool full = watching || Pals.Looking || t > lastFull + 300f;
             if (full) lastFull = t;
             beating = true;
             nextBeat = t + 90f;
             Beat(full, () =>
             {
                 beating = false;
-                nextBeat = Time.unscaledTime + (Trouble ? 60f : QuestMenu.AtFriends ? 20f : 85f);
+                nextBeat = Time.unscaledTime + (Trouble ? 60f : QuestMenu.AtFriends ? 20f : Pals.Looking ? 25f : 85f);
                 if (!Trouble) Problem = "";
                 Keep();
             });

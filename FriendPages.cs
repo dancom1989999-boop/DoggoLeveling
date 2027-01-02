@@ -11,7 +11,7 @@ namespace DoggoLeveling
         internal static bool AtFriends => open && page >= FriendsAt && page <= ClansAt;
         internal static void GoFriends(bool clan) { if (!Open()) return; ToPage(clan ? ClanAt : FriendsAt); }
 
-        private const string Shared = "What others see:\n\n- <b>Your friends</b>: your name, level, kills, awards, if you are online, and the server and map you are in. A private server only as \"private server\".\n- <b>Everyone</b>, if you are in a clan: your name, level and kills, and when you last played, in the list of clans.\n- <b>The maker of this mod</b>: your name, level, kills, awards, and if you are online.\n\nNothing else is sent. You can switch it off or delete it here at any time.";
+        private const string Shared = "What others see:\n\n- <b>Your friends</b>: your name, level, kills, awards, if you are online, and the server and map you are in. A private server only as \"private server\".\n- <b>Everyone</b>, if you are in a clan: your name, level and kills, and when you last played, in the list of clans.\n- <b>The list of servers</b>, if you are in a clan: that somebody of your clan is in that server. Not who.\n- <b>The maker of this mod</b>: your name, level, kills, awards, and if you are online.\n\nNothing else is sent. You can switch it off or delete it here at any time.";
 
         /// <summary>It is not switched on, or there is no connection: the page says so, and that is all of it.</summary>
         private static bool Closed(string title)
@@ -57,6 +57,9 @@ namespace DoggoLeveling
                 }
                 Tiles(1);
             }
+            if (Pals.Going != "" || Pals.places.Count > 0) Title("Go to them");
+            if (Pals.Going != "") To("Stay here", Pals.Stay).Face(P.I_STOP).Painted(Red_).Shows("joining in " + Pals.Seconds);
+            foreach (var one in Pals.places.ToArray()) { var at = one; To("Join " + at.Who, () => Pals.Go(at)).Face(P.I_ENTER).Shows(at.Players + " of " + at.Max + (at.Full ? ", full" : "")).Loud(); }
             int on = 0;
             foreach (var f in Online.Friends) if (f.On) on++;
             Title(Online.Friends.Count == 0 ? "Friends" : $"Friends: {on} of {Online.Friends.Count} online");
@@ -69,7 +72,8 @@ namespace DoggoLeveling
             }
             To("Add a friend", () => ToPage(AddAt)).Face(P.I_PLUS).Loud().Doing("Press to open the page");
             Title("About you");
-            To("My friends see where I am", Online.SwitchPlace).Face(P.I_HERE).Turned(Online.Place).Tells("On: your friends see your server and your map.\n\nOff: they only see that you are online.");
+            To("Join friends and my clan by itself", () => Pals.Auto = !Pals.Auto).Face(P.I_ENTER).Turned(Pals.Auto).Tells("On the page with the servers you go to a friend, or to somebody of your clan, after five seconds. Open this menu to stay.\n\nOnly servers in your region that are in the list of the game and not full.");
+            To("My friends and clan find me", Online.SwitchPlace).Face(P.I_HERE).Turned(Online.Place).Tells("On: your friends see your server and your map, and your clan sees in which server somebody of it is, so they can join you.\n\nOff: they only see that you are online.");
             To("Switch friends and clans off", () => Online.Switch(false)).Face(P.I_HIDE).Tells("You are offline for everyone. Your friends and your clan stay, for when you switch it on again.").Asks("Press again to switch it off");
             To("Delete everything about me", Online.DeleteAll).Face(P.I_TRASH).Painted(Red_).Tells("Out of the database: your name, stats, friends, and you leave your clan. Your level and coins stay. It can't be undone.").Asks("Press again to delete it");
             About(P.I_PEOPLE, "Friends", "Point at a friend to see the stats.\n\n" + Shared);

@@ -52,3 +52,4 @@ blade|reaper|Reaper blades|6000|FF1A2E|1|0.35|smoke|5A0A14|120206
 blade|chainsaw|Chainsaw blades|4000|FF9A2A|0.25|0.6|spark|FFD27A|FF8A1A
 blade|feather|Feather blades|1500|BFE0FF|0.2|0.7|none|000000|000000
 blade|bamboo|Bamboo blades|750|9CC83C|0.1|0.7|none|000000|000000
+cape|cat|Santa cat cape|0|C4182A|0.25|0.45|none|000000|000000

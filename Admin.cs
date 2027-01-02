@@ -56,6 +56,7 @@ namespace DoggoLeveling
                 foreach (var b in Wear.Blades) l.Add(new Item { Key = b.Key, Name = b.Name, Kind = "Blades" });
                 foreach (var k in Cloaks.All) l.Add(new Item { Key = k.Key, Name = k.Name, Kind = "Cloak shapes" });
                 foreach (var c in Wear.Capes) l.Add(new Item { Key = c.Key, Name = c.Name, Kind = "Capes" });
+                foreach (var e in Extra.Looks[Extra.Effect]) if (Extra.Given(e)) l.Add(new Item { Key = "own_effect_" + e.Id, Name = e.Name + " (kill effect)", Kind = "Kill effects" });
                 return items = l;
             }
         }
@@ -64,7 +65,7 @@ namespace DoggoLeveling
         public static string[] ItemList() => Items.ConvertAll(i => i.Key + "|" + i.Name + "|" + i.Kind).ToArray();
 
         /// <summary>The keys of the capes and handles that are only given as a reward.</summary>
-        public static string[] RewardList() { var l = new System.Collections.Generic.List<string>(); foreach (var c in Wear.Capes) if (c.Price == 0) l.Add(c.Key); foreach (var s in Skins.All) if (s.Reward) l.Add("own_" + s.Id); return l.ToArray(); }
+        public static string[] RewardList() { var l = new System.Collections.Generic.List<string>(); foreach (var c in Wear.Capes) if (c.Price == 0) l.Add(c.Key); foreach (var s in Skins.All) if (s.Reward) l.Add("own_" + s.Id); foreach (var e in Extra.Looks[Extra.Effect]) if (Extra.Given(e)) l.Add("own_effect_" + e.Id); return l.ToArray(); }
 
         /// <summary>"id|name|group" of every perk.</summary>
         public static string[] PerkList() => Array.ConvertAll(Perks.All, p => p.Id + "|" + p.Name + "|" + p.Group);

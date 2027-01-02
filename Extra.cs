@@ -145,7 +145,7 @@ namespace DoggoLeveling
             new[]
             {
                 I("", "No effect", 0, null), I("ring", "Golden pieces", 2500, "ringbit"), I("feather", "Feathers", 1500, "feather"), I("fire", "Explosion", 4000, "burst"), I("ice", "Ice", 4000, "iceshard"),
-                I("gem", "Jewels", 6000, "gembit"), I("bone", "Bones", 2500, "bbone")
+                I("gem", "Jewels", 6000, "gembit"), I("bone", "Bones", 2500, "bbone"), I("redbolt", "Red lightning", 0, "redbolt")      // the last one only as a reward from the maker of the mod
             },
             new[]
             {
@@ -156,6 +156,8 @@ namespace DoggoLeveling
         };
         private static readonly string[] ownKey = { "own_hat_", "own_trail_", "own_effect_", "" }, wearKey = { "wear_hat", "wear_trail", "wear_effect", "wear_title" };
 
+        /// <summary>Can't be bought: a reward from the maker of the mod.</summary>
+        internal static bool Given(Item l) => l.Price == 0 && l.Stat == null && l.Id.Length > 0;
         internal static bool Have(int kind, int i) { var l = Looks[kind][i]; return i == 0 || (l.Stat != null ? Progress.Get(l.Stat) >= l.Goal || Progress.Get("own_title_" + l.Id) == 1 : Progress.Get(ownKey[kind] + l.Id) == 1); }
         internal static int Worn(int kind) { int i = Progress.Get(wearKey[kind]); return i > 0 && i < Looks[kind].Length && Have(kind, i) ? i : 0; }
 
@@ -165,6 +167,7 @@ namespace DoggoLeveling
             if (!Have(kind, i))
             {
                 if (l.Stat != null) { Plugin.Say($"Not yet: {Progress.Get(l.Stat):N0} of {l.Goal:N0}", true); return; }
+                if (Given(l)) { Plugin.Say("This one is a reward from the maker of the mod", true); return; }
                 if (!Progress.Spend(l.Price)) return;
                 Progress.Put(ownKey[kind] + l.Id, 1);
                 Sfx.Me("buy", 0.6f);
@@ -179,6 +182,7 @@ namespace DoggoLeveling
         {
             if (effect <= 0 || effect >= Looks[Effect].Length) return;
             string m = Looks[Effect][effect].Model;
+            if (m == "redbolt") { RedBolts.Start(at); return; }
             float size = m == "feather" ? 1.2f : m == "iceshard" ? 1.5f : m == "burst" ? 1.4f : 0.5f;
             for (int k = 0; k < 9; k++) Bits.AddBit(m, at + Any, Any * 7f + Vector3.up * 5f, 1.3f, size, m == "burst" ? 1.5f : 0.02f, m != "burst");
             for (int k = 0; k < 4; k++) Bits.AddBit("bspark", at, Any * 6f + Vector3.up * 3f, 0.7f, 0.4f, 0.02f, true);
