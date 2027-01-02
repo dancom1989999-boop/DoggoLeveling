@@ -19,8 +19,23 @@ namespace DoggoLeveling
         public static bool Begin()
         {
             if (!Maps.Begin(new MapsHere(), DoggoMaps.ModInfo.Version)) return false;
-            try { Forest.Init(); Town.Init(); TownMap.Init(); Cave.Init(); Deep(); Updater.CleanMaps(typeof(MapsPlugin).Assembly.Location); return true; }
+            try { Forest.Init(); Town.Init(); TownMap.Init(); Cave.Init(); StartsOn(); Deep(); Updater.CleanMaps(typeof(MapsPlugin).Assembly.Location); return true; }
             catch (Exception e) { Maps.Fail(e); return false; }
+        }
+
+        /// <summary>Version 2.3.1: the better maps start on, also for who has the mod already. Once: who switches one off after that keeps it off, and who has chosen another map in its place keeps that.</summary>
+        private static void StartsOn()
+        {
+            if (Progress.Get("did_on_maps") == 1) return;
+            var c = Plugin.Cfg;
+            bool Is(string what) => c.TryGetEntry("Maps", what, out BepInEx.Configuration.ConfigEntry<bool> e) && e.Value;
+            void On(string what) { if (c.TryGetEntry("Maps", what, out BepInEx.Configuration.ConfigEntry<bool> e)) e.Value = true; }
+            void Size(string what) { if (c.TryGetEntry("Maps", what, out BepInEx.Configuration.ConfigEntry<int> e) && e.Value == 0) e.Value = 1; }
+            foreach (string look in new[] { "BetterTitanForest", "BetterTitanForestLook", "FoxwoodCampLook", "UtgardLook", "NewLook", "NewCavern" }) On(look);
+            Size("FoxwoodCampSize"); Size("UtgardSize");
+            if (!Is("EmberCaverns")) On("DeepCaverns");
+            if (!Is("OldShiganshina")) On("NewShiganshina");
+            Progress.Put("did_on_maps", 1);
         }
 
         /// <summary>Hands over Deep Caverns, by name: a DoggoLeveling before 1.95.0 does not know them, then its menu just does not offer them.</summary>

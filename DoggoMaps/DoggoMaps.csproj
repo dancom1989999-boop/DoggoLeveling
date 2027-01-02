@@ -3,7 +3,7 @@
   <PropertyGroup>
     <AssemblyName>DoggoMaps</AssemblyName>
     <RootNamespace>DoggoMaps</RootNamespace>
-    <Version>2.3.0</Version>
+    <Version>2.3.1</Version>
     <ModGuid>doggo.aoq.maps</ModGuid>
     <ModName>DoggoMaps</ModName>
     <AoQIncludeShared>false</AoQIncludeShared>

@@ -57,7 +57,7 @@ namespace DoggoLeveling
 
         internal static void Init()
         {
-            wanted = Plugin.Cfg.Bind("Maps", "DeepCaverns", false, "Crystal Caverns with many more caves: halls, tunnels and shafts, 590 metres deep. In a server the host decides.");
+            wanted = Plugin.Cfg.Bind("Maps", "DeepCaverns", true, "Crystal Caverns with many more caves: halls, tunnels and shafts, 590 metres deep. In a server the host decides.");
             blue = Plugin.Cfg.Bind("Maps", "BlueCaverns", false, "Crystal Caverns: the map as the game has it, every pillar and wall, with new rock and clear blue crystal. For you alone, on every server.");
             ember = Plugin.Cfg.Bind("Maps", "EmberCaverns", false, "Another cave in place of the Crystal Caverns, as big as they are: columns of rock, rings and bridges of stone, amber crystals. In a server the host decides.");
         }

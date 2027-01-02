@@ -67,6 +67,7 @@ namespace DoggoLeveling
             Try("the Smiling Titan", Smile.Init);
             Try("titans for games", () => Spawner.Init(h));
             Try("playing with others", () => { Link.Init(h); linked = true; });
+            Try("what starts on", Flares.StartsOn);
             Try("the Quest menu", QuestMenu.Init);
             Try("friends and clans", () => Online.Init(this));
             Try("menu", OwnMenu.Build);

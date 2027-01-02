@@ -41,7 +41,7 @@ namespace DoggoLeveling
 
         internal static void Init()
         {
-            wanted = Plugin.Cfg.Bind("Maps", "NewShiganshina", false, "The new Shiganshina: gates, headquarters, churches, towers, houses to walk into, stalls and trees. In a server the host decides.");
+            wanted = Plugin.Cfg.Bind("Maps", "NewShiganshina", true, "The new Shiganshina: gates, headquarters, churches, towers, houses to walk into, stalls and trees. In a server the host decides.");
             wantOldTitans = Plugin.Cfg.Bind("Maps", "OldTitansOnly", false, "On the old Shiganshina, when you are the host: only the old titans come. It does nothing on other maps.");
             wantOld = Plugin.Cfg.Bind("Maps", "OldShiganshina", false, "The Shiganshina of the old game (0.3) instead of the one of today. In a server the host decides.");
         }

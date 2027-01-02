@@ -77,8 +77,8 @@ namespace DoggoLeveling
 
             internal static void Init()
             {
-                size = Plugin.Cfg.Bind("Maps", "UtgardSize", 0, new ConfigDescription("The better Utgard map: 0 off, 1 the old keep (the game's castle, much better), 2 Greywatch (a bigger fortress in its place). In a server the host decides.", new AcceptableValueRange<int>(0, 2)));
-                looks = Plugin.Cfg.Bind("Maps", "UtgardLook", false, "Utgard: only the better pictures for the castle, the trees and the ground, for you alone. Works on every server.");
+                size = Plugin.Cfg.Bind("Maps", "UtgardSize", 1, new ConfigDescription("The better Utgard map: 0 off, 1 the old keep (the game's castle, much better), 2 Greywatch (a bigger fortress in its place). In a server the host decides.", new AcceptableValueRange<int>(0, 2)));
+                looks = Plugin.Cfg.Bind("Maps", "UtgardLook", true, "Utgard: only the better pictures for the castle, the trees and the ground, for you alone. Works on every server.");
             }
 
             private static bool Map => Plugin.Map.Contains("UtgardKeep");

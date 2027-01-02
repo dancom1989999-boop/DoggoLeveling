@@ -1,12 +1,12 @@
-2.3.0
-DoggoLeveling-2.3.0.zip
-fcac6b560d60e448d650ec21c99ba724113e1d28043f36b7998db677352fad71
-60536696
+2.3.1
+DoggoLeveling-2.3.1.zip
+843be8cbcb805ae2edbbab125649e333105a2206da582d6218b7ad0b9a0c236d
+60539621
 maps
-2.3.0
-DoggoMaps-2.3.0.zip
-66a08bbff16a426abde19c9715839ee9fb3df7ecb7b8ca06f3964116d467fae4
-79570754
+2.3.1
+DoggoMaps-2.3.1.zip
+06a04cd2d51deab69ba367913883aaa9d1f4676c114a9311d9d514966be08dfa
+79570711
 bosses
 2.3.0
 DoggoBosses-2.3.0.zip
@@ -23,8 +23,7 @@ DoggoDungeon-2.3.0.zip
 0b1fdb1901a6ece3c6a0d6ae2dbba5e61a83615036be64a6b66bb9071b2d7889
 134861
 news
-Better titans: new bodies, skin and faces, with the same hitboxes. You can switch them off
-Customize menu: new hairs, eyes, accessories, faces, skins and outfits
-Deeper, darker caverns with 5 secret rooms, a cinema and monsters (can be switched off)
-Every titan kill counts for your total kills. Thunder spears kill crawlers
-Quest: darker nights. All boss times start again
+Better maps, bosses and titans, and dying from flares, now start on. Switch off what you don't want
+Your own flare can kill you: aimed at yourself, off the ground or a wall, or falling on you
+Quest: the better titans work now. They never showed on the headset before
+Quest: titans in the Crystal Caverns no longer turn white far away, and nights are dark

@@ -74,8 +74,8 @@ namespace DoggoLeveling
         {
             Camp.Init();
             Utgard.Init();
-            wantIt = Plugin.Cfg.Bind("Maps", "BetterTitanForest", false, "Better Titan Forest: the map goes on behind its old edge. In a server the host decides.");
-            wantLook = Plugin.Cfg.Bind("Maps", "BetterTitanForestLook", false, "Titan Forest: only the better trees, leaves and floor, for you alone, while the Better Titan Forest itself is off. Works on every server.");
+            wantIt = Plugin.Cfg.Bind("Maps", "BetterTitanForest", true, "Better Titan Forest: the map goes on behind its old edge. In a server the host decides.");
+            wantLook = Plugin.Cfg.Bind("Maps", "BetterTitanForestLook", true, "Titan Forest: only the better trees, leaves and floor, for you alone, while the Better Titan Forest itself is off. Works on every server.");
             Limit = Plugin.Cfg.Bind("Maps", "BetterTitanForestTitans", 24, new ConfigDescription("Better Titan Forest: how many titans there are at once. The game's own limit is 12.", new AcceptableValueRange<int>(12, 40)));
             fRespawning = Safe.Field(typeof(LoadCurrentScene), "respawning");
             fMax = Safe.Field(typeof(NetworkSceneController), "maxTitans");

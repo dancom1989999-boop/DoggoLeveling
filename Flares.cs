@@ -52,6 +52,14 @@ namespace DoggoLeveling
         internal static bool Ticked(int k) => (Progress.Get("set_noflares") >> k & 1) == 0;
         internal static void Tick(int k, bool on) { int v = Progress.Get("set_noflares"); Progress.Put("set_noflares", on ? v & ~(1 << k) : v | 1 << k); }
         /// <summary>The flares of the others can kill me: my own switch.</summary>
+        /// <summary>Version 2.3.1: this, the better bosses and the better titans start on, also for who has the mod already. Once: who switches one off after that keeps it off.</summary>
+        internal static void StartsOn()
+        {
+            if (Progress.Get("did_on_core") == 1) return;
+            Kill = true;
+            foreach (var w in new[] { ("Bosses", "BetterBosses"), ("Titans", "BetterTitans") }) if (Plugin.Cfg.TryGetEntry(w.Item1, w.Item2, out BepInEx.Configuration.ConfigEntry<bool> e)) e.Value = true;
+            Progress.Put("did_on_core", 1);
+        }
         internal static bool Kill { get => Progress.Get("set_flaredie") == 1; set => Progress.Put("set_flaredie", value ? 1 : 0); }
         private static int Mine() { int n = 0; for (int k = 0; k < Ours; k++) if (Ticked(k)) n++; return Parts.Here(Parts.Bosses) ? n : 0; }
         /// <summary>The place in the gun, and which colour is there.</summary>
@@ -139,17 +147,48 @@ namespace DoggoLeveling
                 else if (!v.IsMine && name.StartsWith("WhiteFlare", StringComparison.Ordinal))
                     for (int i = 0; i < expected.Count; i++) if (expected[i].Actor == v.OwnerActorNr) { Trails(__result, expected[i].Gold ? 2 : 1); expected.RemoveAt(i); break; }
                 var body = v.IsMine ? null : __result.GetComponent<Rigidbody>();
-                if (Kill && flying.Count < 12) flying.Add(new Shot { O = __result.transform, Mine = v.IsMine, From = v.Owner != null ? v.Owner.NickName : "somebody", Born = Time.time, At = __result.transform.position });
+                if (Kill && flying.Count < 12) NewShot(__result.transform, v.IsMine, v.Owner != null ? v.Owner.NickName : "somebody");
                 if (body != null) body.isKinematic = true;       // it goes where its owner's one goes, and nowhere else
             }
             catch (Exception e) { Safe.WarnOnce("flare3", "flare: " + e); }
         }
 
         // those that fly just now, for who wants to die from them
-        private sealed class Shot { internal Transform O; internal string From; internal float Born; internal Vector3 At; internal bool Mine, Away; }
+        private sealed class Shot { internal Transform O; internal string From; internal float Born, Near, Went; internal Vector3 At, Way, Eye, Start; internal bool Mine, Moved, Turned; }      // Way: where it went last, Eye: where my head was when I shot, Near: how far it was from me then
         private static readonly List<Shot> flying = new List<Shot>();
         private static float flareSafe, nextAlone;
-        private const float Lives = 30f, OwnAfter = 0.25f, OwnWide = 0.9f, OwnLies = 6f;      // the same as in flares.c
+        private const float Lives = 30f, OwnAfter = 0.25f, OwnWide = 0.9f, OwnLies = 6f, OwnFall = 1.5f;      // the same as in flares.c
+        /// <summary>How far a place is from my head, neck and chest. Not further down: the hand with the gun is there, and who leans forward has no legs under his head.</summary>
+        private static float FromTop(Vector3 p, Vector3 eye) => Vector3.Distance(p, new Vector3(eye.x, Mathf.Clamp(p.y, eye.y - 0.55f, eye.y + 0.1f), eye.z));
+        private static void NewShot(Transform o, bool mine, string from)
+        {
+            var pm = PlayerManager.instance;
+            var eye = pm != null && pm.centerEyeAnchor != null ? pm.centerEyeAnchor.transform.position : new Vector3(0f, -999f, 0f);
+            flying.Add(new Shot { O = o, Mine = mine, From = from, Born = Time.time, Went = Time.time, At = o.position, Start = o.position, Eye = eye, Near = FromTop(o.position, eye) });
+        }
+        /// <summary>My own flare starts in my hand, so being near it says nothing. It gets me when I shoot at myself, and when it comes back: off the ground or a wall, or down from the sky.
+        /// It is so fast that it is through me within one picture, so the whole way is looked at.</summary>
+        private static bool OwnHits(Shot f, Vector3 was, Vector3 at, Vector3 head, float age)
+        {
+            var way = at - was; float far = way.magnitude;
+            if (!f.Turned && f.Moved && Vector3.Distance(was, f.Start) > 0.45f)      // it has touched something, and not just my hand. Not every picture has a step of it, so standing still takes a moment
+                f.Turned = far > 0.02f ? Vector3.Dot(way, f.Way) < 0.9f * far * f.Way.magnitude : f.Born + age - f.Went > 0.08f;
+            if (far > 0.02f) { f.Way = way; f.Moved = true; f.Went = f.Born + age; }
+            if (!f.Turned && age < OwnAfter)                     // it leaves the gun: did I hold it at my head or my chest
+            {
+                if (f.Near < 0.1f && Mathf.Abs(was.y - f.Eye.y) < 0.2f && f.Moved) return true;
+                for (int k = 0; k <= 32; k++) { float d = FromTop(Vector3.Lerp(was, at, k / 32f), f.Eye); if (d < 0.22f && d < f.Near - 0.05f) return true; }
+                return false;
+            }
+            if (far <= 0.02f && age >= OwnLies) return false;    // one that lies somewhere for long hurts nobody
+            float wide = age > 1f && way.y < -0.05f ? OwnFall : OwnWide;
+            for (int k = 0; k <= 8; k++)
+            {
+                var p = Vector3.Lerp(was, at, k / 8f);
+                if (Vector3.Distance(p, new Vector3(head.x, Mathf.Clamp(p.y, head.y - 1.7f, head.y + 0.15f), head.z)) <= wide) return true;
+            }
+            return false;
+        }
         /// <summary>Alone the game makes its flares without the server: those are found here, ten times a second, while the switch is on.</summary>
         private static void Alone()
         {
@@ -160,7 +199,7 @@ namespace DoggoLeveling
                 {
                     var t = d.transform; bool known = false;
                     foreach (var f in flying) known |= f.O == t;
-                    if (!known && flying.Count < 12) flying.Add(new Shot { O = t, Mine = true, From = "you", Born = Time.time, At = t.position });
+                    if (!known && flying.Count < 12) NewShot(t, true, "you");
                 }
             }
             if (flying.Count > 0) HitsMe();
@@ -174,24 +213,18 @@ namespace DoggoLeveling
                 var f = flying[i];
                 if (f.O == null || Time.time - f.Born > Lives) { flying.RemoveAt(i); continue; }
                 Vector3 was = f.At, at = f.At = f.O.position; float far = Vector3.Distance(was, at);
-                if (!have || far > 25f) continue;
-                var head = pm.centerEyeAnchor.transform.position;
-                float wide = 0.55f; bool still = false;
-                if (f.Mine)                                      // mine starts in my hand: while it leaves the barrel, only one that I shoot at my own head counts
-                {
-                    float age = Time.time - f.Born;
-                    if (age < OwnAfter) { if (Vector3.Angle(at - was, head - was) > 25f) continue; wide = 0.25f; }
-                    else { wide = OwnWide; still = age < OwnLies; }      // after that it gets me wherever it is at my body: at my feet, back off a wall, coming down again
-                }
-                if (far < 0.02f && !still) continue;             // one that lies somewhere for long hurts nobody
-                for (int k = 0; k <= 8; k++)                     // still on its way, and the way is looked at in short steps
+                if (far > 25f) continue;
+                bool got = false;
+                var head = have ? pm.centerEyeAnchor.transform.position : f.Eye;
+                if (f.Mine) got = OwnHits(f, was, at, head, Time.time - f.Born);
+                else if (have && far >= 0.02f) for (int k = 0; k <= 8 && !got; k++)      // still on its way, and the way is looked at in short steps
                 {
                     var p = Vector3.Lerp(was, at, k / 8f);
-                    if (Vector3.Distance(p, new Vector3(head.x, Mathf.Clamp(p.y, head.y - 1.5f, head.y + 0.15f), head.z)) > wide) continue;
-                    have = false; flareSafe = Time.time + 8f; flying.RemoveAt(i);
-                    Kit.Kills(f.Mine ? "Your own flare got you" : "A flare from " + f.From + " got you", -2);
-                    break;
+                    got = Vector3.Distance(p, new Vector3(head.x, Mathf.Clamp(p.y, head.y - 1.5f, head.y + 0.15f), head.z)) <= 0.55f;
                 }
+                if (!got || !have) continue;
+                have = false; flareSafe = Time.time + 8f; flying.RemoveAt(i);
+                Kit.Kills(f.Mine ? "Your own flare got you" : "A flare from " + f.From + " got you", -2);
             }
         }
 

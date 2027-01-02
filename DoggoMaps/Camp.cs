@@ -49,8 +49,8 @@ namespace DoggoLeveling
 
             internal static void Init()
             {
-                size = Plugin.Cfg.Bind("Maps", "FoxwoodCampSize", 0, new ConfigDescription("Foxwood Camp, the better Training map: 0 off, 1 the whole one, 2 the small one. In a server the host decides.", new AcceptableValueRange<int>(0, 2)));
-                looks = Plugin.Cfg.Bind("Maps", "FoxwoodCampLook", false, "Training: only the better trees, leaves and meadow, for you alone, while Foxwood Camp itself is off. Works on every server.");
+                size = Plugin.Cfg.Bind("Maps", "FoxwoodCampSize", 1, new ConfigDescription("Foxwood Camp, the better Training map: 0 off, 1 the whole one, 2 the small one. In a server the host decides.", new AcceptableValueRange<int>(0, 2)));
+                looks = Plugin.Cfg.Bind("Maps", "FoxwoodCampLook", true, "Training: only the better trees, leaves and meadow, for you alone, while Foxwood Camp itself is off. Works on every server.");
             }
             private static bool Map => Plugin.Map.Contains("Training");
             private static int Size(int v) => v == 1 || v == 2 ? v : 0;

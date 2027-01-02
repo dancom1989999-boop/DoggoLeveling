@@ -1683,7 +1683,7 @@ namespace DoggoLeveling
             p.Header("Flares in your flare gun")
                 .Text(Small("Press B with the flare gun in your hand to go from one to the next. The ones you untick are left out."));
             for (int i = 0; i < Flares.Titles.Length; i++) { int k = i; p.Toggle(Flares.Titles[k], () => Flares.Ticked(k), on => Flares.Tick(k, on)).Id("Flare" + k).Tip("Calls the " + Flares.Calls(k) + "."); }
-            p.Toggle("Die from flares", () => Flares.Kill, on => Flares.Kill = on).Id("FlareDie").Tip("Hit by a flare: you are dead. Your own flare counts too, so watch out when it comes down. Only for you.");
+            p.Toggle("Die from flares", () => Flares.Kill, on => Flares.Kill = on).Id("FlareDie").Tip("Hit by a flare: you are dead. Your own flare counts too: when you shoot at yourself, when it comes off the ground or a wall beside you, and when it falls on you. Only for you.");
             Weapon(p, "Boomerang", Boomerang.On, Boomerang.Use);
             p.Header("Thunder Spears").Toggle("Use the Thunder Spears", Spears.On);
 #if !DOGGO_TEST
