@@ -671,7 +671,7 @@ namespace DoggoLeveling
         private static void Hang()
         {
             boards.Clear();
-            To("Cutomizer", new Vector3(-29.107f, 0f, 1.629f), -42f, new Vector3(-25.30f, 0f, WallBehind));
+            To("Cutomizer", new Vector3(-29.107f, 0f, 1.629f), -42f, new Vector3(-26.20f, 0f, WallBehind));
             void To(string name, Vector3 middle, float turn, Vector3 to)
             {
                 var g = GameObject.Find(name);

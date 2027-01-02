@@ -6,7 +6,7 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 > spears never count. Switch perks off in the Shop if you want your kills to count. See *Leaderboards* below.
 
 ## Download
-**[Download DoggoLeveling-2.3.3.zip](../../raw/main/DoggoLeveling-2.3.3.zip)** (version 2.3.3, test version)
+**[Download DoggoLeveling-2.4.0.zip](../../raw/main/DoggoLeveling-2.4.0.zip)** (version 2.4.0, test version)
 
 ## Install
 1. Install BepInEx 5 (x64) and start the game once.
@@ -19,8 +19,8 @@ From 1.98.0 the mod is five mods that come together. Only `DoggoLeveling.dll` is
 
 | File | What it is | Download by hand |
 |---|---|---|
-| `DoggoLeveling.dll` | The mod itself: levels, XP, coins, perks, awards, pets, shop, the menu, the gym, the Frost Titan and the Smiling Titan. Always needed. | [DoggoLeveling-2.3.3.zip](../../raw/main/DoggoLeveling-2.3.3.zip), 43 MB |
-| `DoggoMaps.dll` | *Doggo Maps*: the better maps. | [DoggoMaps-2.3.2.zip](../../raw/main/DoggoMaps-2.3.2.zip), 77 MB |
+| `DoggoLeveling.dll` | The mod itself: levels, XP, coins, perks, awards, pets, shop, the menu, the gym, the Frost Titan and the Smiling Titan. Always needed. | [DoggoLeveling-2.4.0.zip](../../raw/main/DoggoLeveling-2.4.0.zip), 43 MB |
+| `DoggoMaps.dll` | *Doggo Maps*: the better maps. | [DoggoMaps-2.4.0.zip](../../raw/main/DoggoMaps-2.4.0.zip), 77 MB |
 | `DoggoBosses.dll` | *Doggo Bosses*: the seven bosses that come with a flare: the Beast, Attack, Jaw and Colossal Titan, the Rod Reiss Titan, and the Ymir and Eren Founding Titans. | [DoggoBosses-2.3.0.zip](../../raw/main/DoggoBosses-2.3.0.zip), 40 MB |
 | `DoggoGames.dll` | *Doggo Games*: the games of the host: paintball, capture the flag, dodgeball, the races and the rest. | [DoggoGames-2.0.1.zip](../../raw/main/DoggoGames-2.0.1.zip), under 1 MB |
 | `DoggoDungeon.dll` | *Doggo Dungeon*: the dungeon and its weapons, the ten monster bosses, the Mountain Titan and Captain Rusk. | [DoggoDungeon-2.3.0.zip](../../raw/main/DoggoDungeon-2.3.0.zip), under 1 MB |
@@ -29,6 +29,14 @@ From 1.98.0 the mod is five mods that come together. Only `DoggoLeveling.dll` is
 * **Without a part** the menu says "This needs Doggo Bosses" (or the name of the other part) where it is missing, and where you get it.
 * **What needs what:** every part needs DoggoLeveling. The games *Dungeon*, *Zombies* and *Protect the castle* of Doggo Games need Doggo Dungeon too. The dungeon is started like a game, so Doggo Dungeon needs Doggo Games.
 * **To remove a part,** delete its folder (`DoggoBosses-...` and so on) in `BepInEx/plugins`. In the update window, untick it, so the mod does not offer it alone again.
+
+## New in 2.4.0
+
+* **The mirror of the customize menu is 1.7 times as big**, in a wooden frame, and so are its buttons. It hangs a bit lower on the wall, where it is easier to reach.
+* **It is in the servers too:** about five metres from where you start, on every map. In the forest it hangs in the cabin (or the lodge of the better maps). Stand still in front of it and press CUSTOMIZE. Only you see it, and nothing bumps into it. What you choose is shown to the others after CONFIRM. Start the game in the single player forest (the main menu) once: the mirror is taken from there.
+* **Wear as many accessories as you like.** A button is green while you wear it. Press it again to take it off, or NONE for all.
+* **More of everything but the cloaks:** 8 more hairs, 8 more eyes, 13 more accessories (crown, top hat, beanie, two moustaches...), 8 more face designs, 5 more skins and 7 more outfits.
+* Others need 2.4.0 to see the new things on you. Somebody with an older version sees one of the older accessories.
 
 ## New in 2.3.3
 * **Your own flare kills you when you shoot yourself in the head,** also in the chest, at your feet and at a wall right beside you. In the game the flare starts 85 cm in front of the gun, so with the gun at your head it was already behind you. Now it counts where the gun points.
