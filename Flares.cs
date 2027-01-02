@@ -147,7 +147,7 @@ namespace DoggoLeveling
                 else if (!v.IsMine && name.StartsWith("WhiteFlare", StringComparison.Ordinal))
                     for (int i = 0; i < expected.Count; i++) if (expected[i].Actor == v.OwnerActorNr) { Trails(__result, expected[i].Gold ? 2 : 1); expected.RemoveAt(i); break; }
                 var body = v.IsMine ? null : __result.GetComponent<Rigidbody>();
-                if (Kill && flying.Count < 12) NewShot(__result.transform, v.IsMine, v.Owner != null ? v.Owner.NickName : "somebody");
+                if (Kill && flying.Count < Most) NewShot(__result.transform, v.IsMine, v.Owner != null ? v.Owner.NickName : "somebody");
                 if (body != null) body.isKinematic = true;       // it goes where its owner's one goes, and nowhere else
             }
             catch (Exception e) { Safe.WarnOnce("flare3", "flare: " + e); }
@@ -156,8 +156,9 @@ namespace DoggoLeveling
         // those that fly just now, for who wants to die from them
         private sealed class Shot { internal Transform O; internal string From; internal float Born, Near, Went; internal Vector3 At, Way, Eye, Start; internal bool Mine, Moved, Turned; }      // Way: where it went last, Eye: where my head was when I shot, Near: how far it was from me then
         private static readonly List<Shot> flying = new List<Shot>();
-        private static float flareSafe, nextAlone;
-        private const float Lives = 30f, OwnAfter = 0.25f, OwnWide = 0.9f, OwnLies = 6f, OwnFall = 1.5f;      // the same as in flares.c
+        private static float flareSafe, nextAlone, nextTag;
+        private const int Most = 32;
+        private const float Lives = 30f, OwnAfter = 0.25f, OwnWide = 0.9f, OwnFall = 1.5f, Touches = 0.85f;      // the same as in flares.c
         /// <summary>How far a place is from my head, neck and chest. Not further down: the hand with the gun is there, and who leans forward has no legs under his head.</summary>
         private static float FromTop(Vector3 p, Vector3 eye) => Vector3.Distance(p, new Vector3(eye.x, Mathf.Clamp(p.y, eye.y - 0.55f, eye.y + 0.1f), eye.z));
         private static void NewShot(Transform o, bool mine, string from)
@@ -180,7 +181,6 @@ namespace DoggoLeveling
                 for (int k = 0; k <= 32; k++) { float d = FromTop(Vector3.Lerp(was, at, k / 32f), f.Eye); if (d < 0.22f && d < f.Near - 0.05f) return true; }
                 return false;
             }
-            if (far <= 0.02f && age >= OwnLies) return false;    // one that lies somewhere for long hurts nobody
             float wide = age > 1f && way.y < -0.05f ? OwnFall : OwnWide;
             for (int k = 0; k <= 8; k++)
             {
@@ -199,10 +199,39 @@ namespace DoggoLeveling
                 {
                     var t = d.transform; bool known = false;
                     foreach (var f in flying) known |= f.O == t;
-                    if (!known && flying.Count < 12) NewShot(t, true, "you");
+                    if (!known && flying.Count < Most) NewShot(t, true, "you");
                 }
             }
             if (flying.Count > 0) HitsMe();
+        }
+        /// <summary>The game's own death by another player: blood for everyone, the red around your eyes, and you come back.</summary>
+        private static void LikeTheGame(string words)
+        {
+            var pm = PlayerManager.instance;
+            Plugin.Show(words);
+            try
+            {
+                var a = PhotonNetwork.InRoom && pm.networkPlayer != null ? pm.networkPlayer.GetComponent<NetworkAssign>() : null;
+                if (a != null && a.photonView != null && a.photonView.IsMine) a.KilledByPvP();
+                if (pm.options != null) pm.options.HitByFlare();
+            }
+            catch (Exception e) { Safe.WarnOnce("flaregot", "a flare got you: " + e.Message); }
+            if (pm.loadCurrentScene != null) pm.loadCurrentScene.ResetPlayer();
+        }
+        /// <summary>Every flare in a server has the game's own tag "PvP", so the game is asked for all of them, whoever shot them and with whatever mod. Those that were seen leaving a gun are known already.</summary>
+        private static void LookFor()
+        {
+            if (!Kill || Time.time < nextTag) return;
+            nextTag = Time.time + 0.033f;
+            foreach (var o in GameObject.FindGameObjectsWithTag("PvP"))
+            {
+                if (flying.Count >= Most) break;
+                var t = o.transform; bool known = false;
+                foreach (var f in flying) known |= f.O == t;
+                if (known || !o.name.Contains("Flare")) continue;
+                var v = o.GetComponent<PhotonView>();
+                NewShot(t, v != null && v.IsMine, v != null && v.Owner != null ? v.Owner.NickName : "somebody");
+            }
         }
         private static void HitsMe()
         {
@@ -217,14 +246,14 @@ namespace DoggoLeveling
                 bool got = false;
                 var head = have ? pm.centerEyeAnchor.transform.position : f.Eye;
                 if (f.Mine) got = OwnHits(f, was, at, head, Time.time - f.Born);
-                else if (have && far >= 0.02f) for (int k = 0; k <= 8 && !got; k++)      // still on its way, and the way is looked at in short steps
+                else if (have) for (int k = 0; k <= 8 && !got; k++)      // the way is looked at in short steps, so a fast one is not missed. One that burns on the ground counts too
                 {
                     var p = Vector3.Lerp(was, at, k / 8f);
-                    got = Vector3.Distance(p, new Vector3(head.x, Mathf.Clamp(p.y, head.y - 1.5f, head.y + 0.15f), head.z)) <= 0.55f;
+                    got = Vector3.Distance(p, new Vector3(head.x, Mathf.Clamp(p.y, head.y - 1.5f, head.y + 0.15f), head.z)) <= Touches;
                 }
                 if (!got || !have) continue;
                 have = false; flareSafe = Time.time + 8f; flying.RemoveAt(i);
-                Kit.Kills(f.Mine ? "Your own flare got you" : "A flare from " + f.From + " got you", -2);
+                LikeTheGame(f.Mine ? "Your own flare got you" : "A flare from " + f.From + " got you");
             }
         }
 
@@ -327,6 +356,7 @@ namespace DoggoLeveling
         {
             if (!PhotonNetwork.InRoom) { if (others.Count > 0) others.Clear(); told = -1; Alone(); return; }
             MyGun();
+            LookFor();
             if (flying.Count > 0) HitsMe();
             for (int i = expected.Count - 1; i >= 0; i--) if (Time.time > expected[i].Until) expected.RemoveAt(i);
             HandsTick();

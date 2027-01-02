@@ -666,12 +666,11 @@ namespace DoggoLeveling
         }
 
         private static readonly List<(Transform T, Vector3 At, Quaternion Turn)> boards = new List<(Transform, Vector3, Quaternion)>();
-        /// <summary>Alone, the kills of the regiments and the mirror where you change how you look hung on walls of the cabin. In the lodge: on the two bare walls of the room behind the hall,
-        /// beside its door. Each is moved as a whole, with its buttons, its mirror and the place where it opens.</summary>
+        /// <summary>Alone, the mirror where you change how you look hung on a wall of the cabin. In the lodge: on a bare wall of the room behind the hall, beside its door.
+        /// It is moved as a whole, with its buttons and the place where it opens. The board with the kills stays where the game has it: he wants it there.</summary>
         private static void Hang()
         {
             boards.Clear();
-            To("Regiments", new Vector3(-32.419f, 0f, -0.204f), 48f, new Vector3(-32.70f, 0f, WallBehind));
             To("Cutomizer", new Vector3(-29.107f, 0f, 1.629f), -42f, new Vector3(-25.30f, 0f, WallBehind));
             void To(string name, Vector3 middle, float turn, Vector3 to)
             {

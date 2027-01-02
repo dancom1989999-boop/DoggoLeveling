@@ -812,7 +812,7 @@ namespace DoggoLeveling
             Tiles(2, 74f);
             for (int i = 0; i < Flares.Titles.Length; i++) { int k = i; To(Flares.Titles[k], () => Flares.Tick(k, !Flares.Ticked(k))).Face(P.I_FIRE).Turned(Flares.Ticked(k)).Tells("Calls the " + Flares.Calls(k) + ".\n\nOff: B leaves it out when you go through the colours of your flare gun."); }
             Tiles(1);
-            To("Die from flares", () => Flares.Kill = !Flares.Kill).Face(P.I_SKULL2).Turned(Flares.Kill).Tells("Hit by a flare: you are dead. Your own flare counts too: when you shoot at yourself, when it comes off the ground or a wall beside you, and when it falls on you.\n\nOnly for you. If all of you switch it on, you can fight with flares.");
+            To("Die from flares", () => Flares.Kill = !Flares.Kill).Face(P.I_SKULL2).Turned(Flares.Kill).Tells("Hit by a flare: you are dead. Your own flare counts too: when you shoot at yourself, when it comes off the ground or a wall beside you, when it falls on you, and when it burns on the ground beside you.\n\nOnly for you. If all of you switch it on, you can fight with flares.");
             Title("The boomerang fires with");
             ButtonsOf(Boomerang.Use);
             Title("The mod");
