@@ -44,7 +44,7 @@ namespace DoggoLeveling
         private static float began, nextLook, lastMove;
         private static Vector3 wasAt;
 
-        internal static void Clear() { stand = null; on = null; eye = menuPart = openPart = headCopy = null; near = started = woken = hasStart = false; kind = homeKind = 0; began = Time.unscaledTime; }
+        internal static void Clear() { if (open) { open = false; fNoGas1?.SetValue(null, gas1); fNoGas2?.SetValue(null, gas2); } stand = null; on = null; eye = menuPart = openPart = headCopy = null; near = started = woken = hasStart = false; kind = homeKind = 0; began = Time.unscaledTime; }
         private static bool Server => PhotonNetwork.InRoom && Plugin.Map.StartsWith("Multi_", StringComparison.Ordinal);
 
         /// <summary>Before anything of ours is on it.</summary>
@@ -59,7 +59,7 @@ namespace DoggoLeveling
             var both = new GameObject("DoggoLeveling_Mirror");
             try { root.SetParent(both.transform, false); h.SetParent(both.transform, false); var p0 = root.position; var q0 = root.rotation; root.SetPositionAndRotation(new Vector3(-28.73f, 0f, -30.92f), Quaternion.Euler(0f, 90f, 0f)); kept = Object.Instantiate(both); root.SetPositionAndRotation(p0, q0); kept.SetActive(false); }
             finally { h.SetParent(was, false); h.SetSiblingIndex(place); root.SetParent(null, false); Object.Destroy(both); }
-            kept.name = "DoggoLeveling_MirrorKept"; Object.DontDestroyOnLoad(kept);
+            kept.name = "DoggoLeveling_MirrorKept"; Object.DontDestroyOnLoad(kept); Safe.Log?.LogInfo("the mirror: kept for the servers");
         }
 
         /// <summary>Its buttons and the glass grow from the middle, and the glass gets its frame.</summary>
@@ -238,6 +238,7 @@ namespace DoggoLeveling
             headCopy = head.transform.parent; headCopy.SetParent(eye, false); headCopy.gameObject.SetActive(false);
             foreach (var t in headCopy.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = Unseen;
             stand.SetActive(true); Put();
+            Safe.Log?.LogInfo("the mirror in a server: it stands at " + at.ToString("F1") + ", " + Vector3.Distance(at, eye.position).ToString("F0") + " metres from you");
         }
         /// <summary>The buttons of the cloaks call the player of the forest: now the one of this level.</summary>
         private static void Cloaks_(Transform root, Cosmetics rig)
@@ -253,12 +254,14 @@ namespace DoggoLeveling
                 if (changed) typeof(UnityEngine.Events.UnityEventBase).GetField("m_CallsDirty", F)?.SetValue(b.onClick, true);
             }
         }
-        /// <summary>The game's own way to open and close it: the pointer, and no hooks while you choose. Your gas stays as it is.</summary>
+        private static object gas1, gas2; private static bool open;
+        /// <summary>The game's own way to open and close it: the pointer, and no hooks while you choose. Afterwards your gas is as it was.</summary>
         private static void Call(MethodInfo m)
         {
-            object a = fNoGas1?.GetValue(null), b = fNoGas2?.GetValue(null);
+            if (m == enter || !open) { gas1 = fNoGas1?.GetValue(null); gas2 = fNoGas2?.GetValue(null); }
             try { m?.Invoke(on, new object[] { Safe.Get<Collider>(on, fPlayer) }); } catch (Exception e) { Safe.WarnOnce("mirror2", "the mirror: " + e); }
-            fNoGas1?.SetValue(null, a); fNoGas2?.SetValue(null, b);
+            open = m == enter;
+            if (!open) { fNoGas1?.SetValue(null, gas1); fNoGas2?.SetValue(null, gas2); }      // the hooks of the servers only stay in when there is no gas
         }
         private static void Near(bool yes)
         {
