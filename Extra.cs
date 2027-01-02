@@ -3,7 +3,9 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
+using AoQShared;
 using Photon.Pun;
+using Prefabs.WarhammerTitan.Scripts;
 using UnityEngine;
 using Object = UnityEngine.Object;
 using PunPlayer = Photon.Realtime.Player;
@@ -178,25 +180,72 @@ namespace DoggoLeveling
 
         private static Vector3 Any => UnityEngine.Random.insideUnitSphere;
 
-        private static void Show(int effect, Vector3 at)
+        /// <summary>at: the nape. high: how far that is over the feet. A boss is bigger than a titan, and so is what comes out of him.</summary>
+        private static void Show(int effect, Vector3 at, float high)
         {
             if (effect <= 0 || effect >= Looks[Effect].Length) return;
+            float big = Mathf.Clamp(high / 14f, 1f, 4f);
             string m = Looks[Effect][effect].Model;
-            if (m == "redbolt") { RedBolts.Start(at); return; }
+            if (m == "redbolt") { RedBolts.Start(at, high); return; }
             float size = m == "feather" ? 1.2f : m == "iceshard" ? 1.5f : m == "burst" ? 1.4f : 0.5f;
-            for (int k = 0; k < 9; k++) Bits.AddBit(m, at + Any, Any * 7f + Vector3.up * 5f, 1.3f, size, m == "burst" ? 1.5f : 0.02f, m != "burst");
-            for (int k = 0; k < 4; k++) Bits.AddBit("bspark", at, Any * 6f + Vector3.up * 3f, 0.7f, 0.4f, 0.02f, true);
+            for (int k = 0; k < (big > 1f ? 18 : 9); k++) Bits.AddBit(m, at + Any * big, (Any * 7f + Vector3.up * 5f) * big, 1.3f, size * big, m == "burst" ? 1.5f * big : 0.02f, m != "burst");
+            for (int k = 0; k < 4; k++) Bits.AddBit("bspark", at, (Any * 6f + Vector3.up * 3f) * big, 0.7f, 0.4f * big, 0.02f, true);
         }
 
         /// <summary>A titan died here by my hand.</summary>
-        internal static void Kill(Vector3 at)
+        internal static void Kill(Vector3 nape, float high)
         {
             if (Clan.Length > 0) Progress.Put("clan_mine", Progress.Get("clan_mine") + 1);
+            Mine(nape, high);
+        }
+        private static void Mine(Vector3 nape, float high)
+        {
             int e = Worn(Effect);
             if (e == 0) return;
-            Show(e, at);
-            Link.SendFast("killfx", e, at);
+            high = Mathf.Clamp(high, 1f, 100f);
+            Show(e, nape, high);
+            Link.SendFast("killfx", e, nape, high);
         }
+
+        // A boss: everyone who gets the reward for him sees his own effect there, and that of the others.
+        private static Vector3 bossNape, ruskAt;
+        private static float bossHigh, bossWhen = -10f;
+        /// <summary>A boss of Doggo Bosses says where his nape is, right before he counts as beaten.</summary>
+        internal static void BossNape(Vector3 nape, Vector3 feet) { bossNape = nape; bossHigh = nape.y - feet.y; bossWhen = Time.time; }
+        internal static void BossKill(string which)
+        {
+            if (Worn(Effect) == 0) return;
+            if (Time.time - bossWhen < 0.5f) { bossWhen = -10f; Mine(bossNape, bossHigh); return; }
+            Vector3 at; float high = 6f;
+            switch (which)
+            {
+                case "frost": if (!Frost.Nape_(out at, out high)) return; break;
+                case "mountain": at = Mountain.At; high = 11f; break;
+                case "rusk": at = ruskAt; high = 1.5f; break;
+                case "ape": at = Ape.At; high = 9f; break;            // an older Doggo Bosses says nothing: about there
+                case "eren": at = Eren.At; high = 13f; break;
+                case "jaw": at = Jaw.At; high = 5f; break;
+                case "colossal": at = Colossal.At; high = 50f; break;
+                case "rod": at = Rod.At; high = 40f; break;
+                case "ymir": at = Ymir.At; high = 50f; break;
+                case "founder": at = Founder.At; high = 50f; break;
+                default: at = Beasts.At; break;
+            }
+            if (at.sqrMagnitude > 1e-4f) Mine(which == "frost" ? at : at + Vector3.up * high, high);
+        }
+        // The bosses of the game: she or he may be gone when the win comes, so the last place is kept.
+        private static Vector3 gameBoss; private static float gameHigh, gameWhen = -100f;
+        private static readonly System.Reflection.FieldInfo fArmNape = Safe.Field(typeof(NetworkArmouredTitanController), "nape");
+        internal static void WatchBosses()
+        {
+            if (Rebels.Here && Rebels.At.sqrMagnitude > 1e-4f) ruskAt = Rebels.At;
+            if (Worn(Effect) == 0) return;
+            foreach (var a in Lists.Of<NetworkArmouredTitanController>(1f)) if (a != null) { var n = Safe.Get<GameObject>(a, fArmNape); Saw(a.transform.position, n != null ? n.transform.position : a.transform.position + Vector3.up * 13f); return; }
+            foreach (var f in Lists.Of<FemaleControllerMulti>(1f)) if (f != null) { var n = Boomerang.Nape(f); Saw(f.transform.position, n != null ? n.position : f.transform.position + Vector3.up * 12f); return; }
+            foreach (var w in Lists.Of<WarhammerController>(1f)) if (w != null) { Saw(w.transform.position, w.transform.position + Vector3.up * 12f); return; }
+        }
+        private static void Saw(Vector3 feet, Vector3 nape) { gameBoss = nape; gameHigh = nape.y - feet.y; gameWhen = Time.time; }
+        internal static void GameBossKill() { WatchBosses(); if (Time.time - gameWhen < 12f) { gameWhen = -100f; Mine(gameBoss, gameHigh); } }
 
         // ---- what the others see ----
 
@@ -450,7 +499,7 @@ namespace DoggoLeveling
         {
             if (what == "killfx")
             {
-                if (d.Length > 2 && d[1] is int e && d[2] is Vector3 at && at.sqrMagnitude < 1e10f && Link.Is(Link.See) && Link.Ready(from, "killfx", 0.4f)) Show(e, at);
+                if (d.Length > 2 && d[1] is int e && d[2] is Vector3 at && at.sqrMagnitude < 1e10f && Link.Is(Link.See) && Link.Ready(from, "killfx", 0.4f)) Show(e, at, d.Length > 3 && d[3] is float high ? Mathf.Clamp(high, 1f, 100f) : 5.6f);
                 return true;
             }
             if (what != "giftcoins") return false;

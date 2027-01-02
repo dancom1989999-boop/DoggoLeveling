@@ -687,6 +687,7 @@ namespace DoggoLeveling
             if (lane != null) lane.SetActive(false);
             foreach (var o in all) if (o.There && !o.Dead) Falls(o, -Ahead(o.Syaw));
             Sfx.Play("crowdyell", Rusk.Feet + Vector3.up, 1f, 25f);
+            Extra.BossNape(Rusk.Feet + Vector3.up * 1.5f, Rusk.Feet);
             Progress.WonFrost(Stat, Name);
         }
 

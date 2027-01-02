@@ -3,14 +3,12 @@
 // A kill does not count there while your perks are on, when the boomerang or the thunder spears made it (or were just
 // fired), while the host runs a game, or with infinite gas from the host. All other kills count as normal.
 // The leaderboard gets kills in two ways: the number of kills this session (LeaderboardRedirector), and your lifetime total
-// (the game). A kill that doesn't count never gets into the game's own numbers: not into the saved lifetime total, the rank,
-// the streaks or the achievements. Up to 1.61 they were in the saved total and only taken off before it was sent: those are
-// still remembered (HeldKey) and still taken off. With a cheat mod loaded, kills without any of the above do go into the saved
-// total, but are remembered the same way.
+// (the game). Every kill goes into your own lifetime total, your rank and the achievements, whatever is on. But one that is not
+// for the leaderboard is remembered (HeldKey), and taken off the total on its way to the leaderboard.
 // Clear times and kill streaks are never sent: they can't be split into fair and unfair.
 //
 // The perks, the boomerang and the spears only work while this works, and each of them asks for itself: take it out, switch it
-// off or change its answers, and they stop. It also watches the game's own total: if that goes up when it must not, somebody got
+// off or change its answers, and they stop. It also watches what the leaderboard would get: if that goes up when it must not, somebody got
 // past it, and then all of them and every score upload are off until the game is started again (Whole, Watch).
 //
 // If something here can't do its work, all score uploads are blocked instead (ScoreGuard). Doggo mods that are cheats do
@@ -117,10 +115,10 @@ namespace DoggoLeveling
             if (broken || !looked || mKills == null || mTotal == null) return;      // with those two gone, everything is blocked already
             if (!Mine(mKills, nameof(BeforeKill)) || !Mine(mTotal, nameof(BeforeTotal))) { Broken("the hooks on the score were taken off"); return; }
             if (now != null && Fair) { Broken("unfair kills would count"); return; }
-            if (fTotal == null || fKills == null || fCurrent == null || mMore == null) return;        // another version of the game: those kills are held back in another way
+            if (fTotal == null) return;
             if (board == null) { board = UnityEngine.Object.FindObjectOfType<Scoring>(); total = -1f; }
             if (board == null) return;
-            float t = Safe.Get(board, fTotal, 0f);
+            float t = Safe.Get(board, fTotal, 0f) - Progress.Get(HeldKey);      // what the leaderboard would get
             if (now != null && until > Time.unscaledTime + After - 1f && total > 0f && t > total && t < total + 50f && unfairFor > 3f)
             {
                 Progress.Put(HeldKey, Progress.Get(HeldKey) + Mathf.RoundToInt(t - total));                 // those never get there either
@@ -162,10 +160,10 @@ namespace DoggoLeveling
         internal static void Shot(string what)
         {
             Mark(what + " was used", AfterShot);
-            Warn(what, $"Careful: kills with {what} don't count for the leaderboard");
+            Warn(what, $"Careful: kills with {what} don't count for the world leaderboard, only for your own total");
         }
 
-        internal const string PerkWarning = "Careful: with perks on, your kills don't count for the leaderboard";
+        internal const string PerkWarning = "With perks on, your kills count for your own total, but not for the world leaderboard";
         private static readonly System.Collections.Generic.HashSet<string> warned = new System.Collections.Generic.HashSet<string>();
 
         /// <summary>Each warning once every time you start the game. Not a pop-up you can switch off.</summary>
@@ -192,34 +190,16 @@ namespace DoggoLeveling
 
         // ---- the hooks ----
 
-        private static readonly FieldInfo fKills = Safe.Field(typeof(Scoring), "kills"), fKillsText = Safe.Field(typeof(Scoring), "killsText"), fCurrent = Safe.Field(typeof(Scoring), "currentTitans");
-        private static readonly MethodInfo mMore = Safe.Method(typeof(Scoring), "SpawnNewTitan", Type.EmptyTypes);
 
-        /// <summary>False = the game doesn't count this kill at all.</summary>
+        /// <summary>Every kill counts for the player's own total.</summary>
         private static bool BeforeKill(Scoring __instance, out int __state)
         {
             __state = -1;
             if (Fair) return true;
             if (session != null) __state = (int)session.GetValue(null);
-            // Only a cheat mod is in the way: the kill goes into your own lifetime total as always, but it is remembered as one
-            // the leaderboard must never get. The same in another version of the game, where the rest below can't be done.
-            if (Clean || fKills == null || fCurrent == null || mMore == null)
-            {
-                skipping = true;
-                Progress.Put(HeldKey, Progress.Get(HeldKey) + 1);
-                return true;
-            }
-            try                                              // what is left of it: the number on the screen of this level, and the next titan
-            {
-                float now = Safe.Get(__instance, fKills, 0f) + 1f;
-                Safe.Set(__instance, fKills, now);
-                var text = Safe.Get<TMPro.TextMeshProUGUI>(__instance, fKillsText);
-                if (text != null) text.text = "Kills: " + now;
-                Safe.Set(__instance, fCurrent, Safe.Get(__instance, fCurrent, 1) - 1);
-                mMore.Invoke(__instance, null);
-            }
-            catch (Exception e) { Safe.WarnOnce("uncounted", "a kill that doesn't count: " + e.Message); }
-            return false;
+            skipping = true;                                 // it counts for you, and is remembered as one the leaderboard must never get
+            Progress.Put(HeldKey, Progress.Get(HeldKey) + 1);
+            return true;
         }
 
         private static Exception AfterKill(int __state, Exception __exception)

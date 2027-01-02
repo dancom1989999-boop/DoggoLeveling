@@ -466,7 +466,7 @@ namespace DoggoLeveling
         private static void Dust(Vector3 p, float wide, int n) { n = Detail.Much(n); for (int i = 0; i < n; i++) Bits.AddBit("bdust", p + Ahead(i * 360f / n) * wide * 0.3f + Vector3.up * 0.5f, Ahead(i * 360f / n) * wide + Vector3.up, 1.4f, 2f, wide * 0.4f, false); }
         private static void Debris(Vector3 p, int n, float how) { n = Detail.Much(n); for (int i = 0; i < n; i++) Bits.AddBit("brock", p + UnityEngine.Random.insideUnitSphere * 3f + Vector3.up, UnityEngine.Random.insideUnitSphere * how + Vector3.up * how, 2.2f, UnityEngine.Random.Range(0.3f, 1.2f), 0.05f, true); }
         private static bool Cue(int n, float when) { if (ActTime < when || (cues & 1 << n) != 0) return false; cues |= 1 << n; return ActTime < when + 1f; }
-        private static void Won() { phaseAt = Time.time; Sfx.Play("death", shown, 1f, 200f, 0.8f); Progress.WonFrost(Stat, Name); }
+        private static void Won() { phaseAt = Time.time; Sfx.Play("death", shown, 1f, 200f, 0.8f); Extra.BossNape(Nape, shown); Progress.WonFrost(Stat, Name); }
         private static readonly Color32 White = new Color32(0xEE, 0xEC, 0xE8, 0xD2), Warm = new Color32(0xF2, 0xD2, 0xB4, 0xC4), Ash = new Color32(0x42, 0x3C, 0x38, 0xB0), Earth = new Color32(0x86, 0x78, 0x68, 0xC0);
         /// <summary>Steam out of his ribs.</summary>
         private static void Cloud(int n)

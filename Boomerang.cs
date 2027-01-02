@@ -130,12 +130,13 @@ namespace DoggoLeveling
             return true;
         }
 
-        private static readonly System.Reflection.FieldInfo fSolo = Safe.Field(typeof(SwordTrigger), "location"), fMulti = Safe.Field(typeof(SwordTrigger_Multi), "location");
+        private static readonly System.Reflection.FieldInfo fSolo = Safe.Field(typeof(SwordTrigger), "location"), fMulti = Safe.Field(typeof(SwordTrigger_Multi), "location"), fCrawl = Safe.Field(typeof(CrawlerSwordTrigger), "location");
 
-        internal static Transform Nape(Component titan)
+        internal static Transform Nape(Component titan, bool off = false)
         {
-            foreach (var s in titan.GetComponentsInChildren<SwordTrigger>()) if (Safe.Get(s, fSolo, -1) == 0) return s.transform;
-            foreach (var s in titan.GetComponentsInChildren<SwordTrigger_Multi>()) if (Safe.Get(s, fMulti, -1) == 0) return s.transform;
+            foreach (var s in titan.GetComponentsInChildren<SwordTrigger>(off)) if (Safe.Get(s, fSolo, -1) == 0) return s.transform;
+            foreach (var s in titan.GetComponentsInChildren<SwordTrigger_Multi>(off)) if (Safe.Get(s, fMulti, -1) == 0) return s.transform;
+            foreach (var s in titan.GetComponentsInChildren<CrawlerSwordTrigger>(off)) if (Safe.Get(s, fCrawl, -1) == 0) return s.transform;      // crawlers have their own
             return null;
         }
 

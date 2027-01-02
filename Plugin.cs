@@ -60,6 +60,7 @@ namespace DoggoLeveling
             Try("day and night", Sky.Init);
             Try("handles", Skins.Init);
             Try("blades and capes", Wear.Init);
+            Try("more avatars", () => Avatar.Init(h));
             Try("graphics", Detail.Init);
             Try("pets", Pets.Init);
             Try("what titans see", () => Titans.Init(h));
@@ -72,7 +73,7 @@ namespace DoggoLeveling
             UnityEngine.SceneManagement.SceneManager.sceneLoaded += (s, m) => 
             {
                 if (m == UnityEngine.SceneManagement.LoadSceneMode.Additive) return;
-                Lists.Clear(); Female.Clear(); Flares.Clear(); Tidy.Clear(); Arms.Forget(); Ruins.Clear(); Rip.Clear(); Breach.Clear(); Forest.Clear(); Titans.Clear(); Smile.Clear(); Night.Clear(); Rooms.Clear(); Boomerang.Clear(); Link.Clear(); Spears.Clear(); Skins.Clear(); Wear.Clear(); Pets.Clear(); Extra.Clear(); AwardPopup.Clear(); Gym.Clear(); Dungeon.Clear(); Frost.Clear(); Spawner.Clear(); Games.Clear();
+                Lists.Clear(); Female.Clear(); Flares.Clear(); Tidy.Clear(); Arms.Forget(); Ruins.Clear(); Rip.Clear(); Breach.Clear(); Forest.Clear(); Titans.Clear(); Smile.Clear(); Night.Clear(); Rooms.Clear(); Boomerang.Clear(); Link.Clear(); Spears.Clear(); Skins.Clear(); Wear.Clear(); Avatar.Clear(); Pets.Clear(); Extra.Clear(); AwardPopup.Clear(); Gym.Clear(); Dungeon.Clear(); Frost.Clear(); Spawner.Clear(); Games.Clear();
                 Try("race course", Races.OnScene);
                 Try("graphics", Detail.Game);
             };
@@ -212,6 +213,8 @@ namespace DoggoLeveling
             try { Ymir.Tick(); } catch (Exception e) { Safe.WarnOnce("ymir", "Ymir Founding Titan: " + e); }
             try { Founder.Tick(); } catch (Exception e) { Safe.WarnOnce("founder", "Eren Founding Titan: " + e); }
             try { Female.Tick(); } catch (Exception e) { Safe.WarnOnce("female", "Female Titan: " + e); }
+            try { Avatar.Frame(); } catch (Exception e) { Safe.WarnOnce("avatar2", "more avatars: " + e); }
+            try { TitanLooks.Tick(); } catch (Exception e) { Safe.WarnOnce("titanlooks", "better titans: " + e); }
             try { BossLooks.Tick(); } catch (Exception e) { Safe.WarnOnce("looks", "better bosses: " + e); }
             try { Rebels.Tick(); } catch (Exception e) { Safe.WarnOnce("rebels", "Captain Rusk: " + e); }
             try { Detail.Tick(); } catch (Exception e) { Safe.WarnOnce("detail", "graphics: " + e); }
@@ -234,6 +237,7 @@ namespace DoggoLeveling
             try { Breach.Tick(); } catch (Exception e) { Safe.WarnOnce("breach", "the hole in the wall: " + e); }
             try { Dungeon.Tick(); Games.Tick(); } catch (Exception e) { Safe.WarnOnce("dungeon", "dungeon and games: " + e); }
             try { NewGames.Tick(); Bits.StopBuzz(); } catch (Exception e) { Safe.WarnOnce("party", "new games: " + e); }
+            try { Creeps.Tick(); } catch (Exception e) { Safe.WarnOnce("creeps", "monsters: " + e); }
             try { Pals.Tick(); } catch (Exception e) { Safe.WarnOnce("pals", "friends: " + e); }
             try { Extra.Tick(); } catch (Exception e) { Safe.WarnOnce("extra", "quests and looks: " + e); }
             try { Pets.Tick(); } catch (Exception e) { Safe.WarnOnce("pets", "pets: " + e); }
@@ -247,7 +251,9 @@ namespace DoggoLeveling
             try { Paintball.SlowTick(); } catch (Exception e) { Safe.WarnOnce("paintball-slow", "paintball: " + e); }
             try { Races.SlowTick(); } catch (Exception e) { Safe.WarnOnce("races-slow", "races: " + e); }
             try { Skins.Tick(); } catch (Exception e) { Safe.WarnOnce("skins", "grips and handles: " + e); }
+            try { Avatar.Tick(); } catch (Exception e) { Safe.WarnOnce("avatar", "more avatars: " + e); }
             try { Wear.Tick(); } catch (Exception e) { Safe.WarnOnce("wear", "blades and capes: " + e); }
+            try { Extra.WatchBosses(); } catch (Exception e) { Safe.WarnOnce("bosswatch", "where the bosses are: " + e.Message); }
             try { Tidy.SlowTick(); } catch (Exception e) { Safe.WarnOnce("tidy", "names and swords: " + e); }
             try { Cuts.SizeTick(); } catch (Exception e) { Safe.WarnOnce("damagesize", "the damage numbers: " + e); }
             try { Updater.SlowTick(); } catch (Exception e) { Safe.WarnOnce("updates", "updates: " + e); }

@@ -673,7 +673,7 @@ namespace DoggoLeveling
         {
             phaseAt = Time.time;
             Sound("death", 1f, 0.8f);
-            Progress.WonFrost(Stat, Name);
+            Extra.BossNape(Nape, shown); Progress.WonFrost(Stat, Name);
         }
 
         private static bool Build()

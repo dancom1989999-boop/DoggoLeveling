@@ -615,7 +615,7 @@ namespace DoggoLeveling
         }
         private static void Dust(Vector3 p, float wide, int n) { n = Detail.Much(n); for (int i = 0; i < n; i++) Bits.AddBit("bdust", p + Ahead(i * 360f / n) * wide * 0.3f + Vector3.up * 0.5f, Ahead(i * 360f / n) * wide + Vector3.up, 1.1f, 1.2f, wide * 0.3f, false); }
         private static bool Cue(int n, float when) { if (ActTime < when || (cues & 1 << n) != 0) return false; cues |= 1 << n; return ActTime < when + 1f; }
-        private static void Won() { phaseAt = Time.time; Sfx.Play("death", shown, 1f, 60f, 1.2f); Progress.WonFrost(Stat, Name); }
+        private static void Won() { phaseAt = Time.time; Sfx.Play("death", shown, 1f, 60f, 1.2f); Extra.BossNape(Nape, shown); Progress.WonFrost(Stat, Name); }
 
         private static bool Build()
         {

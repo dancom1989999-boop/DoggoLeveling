@@ -17,7 +17,7 @@ namespace DoggoLeveling
         private static readonly Page[] pages =
         {
             Pg("Home", HomePage), Pg("All games", PlayPage), Pg("Join a game", JoinPage), Pg("Rules", RulesPage), Pg("Dungeon", DungeonPage), Pg("Places", PlacesPage), Pg("Races", RacePage),
-            Pg("All bosses", BossPage), Pg("Options", BossMorePage), Pg("Boss times", TimesPage), Pg("Trophies", TrophyPage), Pg("Better bosses", LooksPage),
+            Pg("All bosses", BossPage), Pg("Options", BossMorePage), Pg("Boss times", TimesPage), Pg("Trophies", TrophyPage), Pg("Better bosses and titans", LooksPage),
             Pg("All maps", MapsPage), Pg("Titan Forest", ForestPage), Pg("Training", TrainingPage), Pg("Utgard", UtgardPage), Pg("Shiganshina", TownPage), Pg("Crystal Caverns", CavernPage),
             Pg("Weapons", WeaponPage), Pg("Fight perks", () => PerkPage(true)), Pg("Reward perks", () => PerkPage(false)), Pg("Pets", PetPage), Pg("Blades", () => WearPage(false)), Pg("Cloak shapes", CloakPage), Pg("Cloak designs", () => WearPage(true)),
             Pg("Handles", () => SkinPage(false)), Pg("Grips", () => SkinPage(true)), Pg("Style", StylePage), Pg("Paint guns", GunPage), Pg("Dungeon gear", GearPage),
@@ -450,9 +450,11 @@ namespace DoggoLeveling
         }
         private static void LooksPage()
         {
-            To("For everyone in my server", () => BossLooks.SetAll(!BossLooks.ForAll())).Face(P.I_PEOPLE).Turned(BossLooks.ForAll()).Tells("Everyone with the mod sees them." + (Decide ? "" : "\n\nThe host decides about this one."));
-            To("Only for me", () => BossLooks.SetMine(!BossLooks.ForMe())).Face(P.I_EYE).Turned(BossLooks.ForMe()).Tells("Only you see them, on every server.");
-            Words(BossLooks.Status());
+            string host = Decide ? "" : "\n\nThe host decides about this one.";
+            To("Better bosses, for everyone", () => BossLooks.SetAll(!BossLooks.ForAll())).Face(P.I_PEOPLE).Turned(BossLooks.ForAll()).Under(BossLooks.Status()).Tells("The bosses of the game. Everyone with the mod in your server sees them." + host);
+            To("Better bosses, only for me", () => BossLooks.SetMine(!BossLooks.ForMe())).Face(P.I_EYE).Turned(BossLooks.ForMe()).Tells("Only you see them, on every server.");
+            To("Better titans, for everyone", () => TitanLooks.SetAll(!TitanLooks.ForAll())).Face(P.I_PEOPLE).Turned(TitanLooks.ForAll()).Under(TitanLooks.Status()).Tells("The normal titans, the abnormal ones and the crawlers: new skin, muscles, faces and hair.\n\nWhat you can hit stays exactly the same, so nobody has an advantage.\n\nEveryone with the mod in your server sees them." + host);
+            To("Better titans, only for me", () => TitanLooks.SetMine(!TitanLooks.ForMe())).Face(P.I_EYE).Turned(TitanLooks.ForMe()).Tells("Only you see them, on every server.");
             About(P.BOSS_BEAST, "Better bosses", "The bosses of the game with rounder and richer bodies and new pictures. The Warhammer Titan has a new hammer, spear, sword and whip.\n\nOnly how they look changes: they are just as strong and as fast.\n\n<color=#8C94A6>Made from the models of Attack on Quest, with the permission of its makers.</color>");
         }
 
@@ -471,6 +473,7 @@ namespace DoggoLeveling
             One(TownAt, "Shiganshina", P.MAP_TOWN, TownMap.Wanted ? "The new one" : TownMap.OldWanted ? "The old one" : Town.Look() ? "Better look" : "Off", "New houses, gates, churches, towers and bridges. Or the old map of AoQ 0.3.");
             One(CavernAt, "Crystal Caverns", P.MAP_CAVE, DeepCaves.On ? "Deep Caverns" : DeepCaves.Ember ? "Ember Caverns" : DeepCaves.IsBlue ? "Blue crystals" : Town.CaveLook() ? "On" : "Off", "Glowing crystals in many colours, or Deep Caverns with many more caves.");
             Tiles(1);
+            Monsters();
             About(P.I_MAPS, "Maps", "Maps of the game, made better.\n\nOnly the host of a server can switch a whole map, and everyone with the mod sees it. The better look you can always use for yourself.");
         }
         private static string Some(string s) => string.IsNullOrEmpty(s) ? null : s;
@@ -523,9 +526,15 @@ namespace DoggoLeveling
             To("Only the new look, for me", () => Town.SetLook(!Town.Look())).Face(P.I_EYE).Turned(Town.Look()).Under(Some(Town.Status())).Tells("Beams, windows, doors, tiles and stone for all 1,277 houses, the wall, the gates and the bridges, and new streets. Every shape stays the game's own.\n\n" + OnlyLook);
             About(P.MAP_TOWN, "Shiganshina", Who);
         }
+        /// <summary>On the page of all maps and on that of the caves: you find it without going through the caves first.</summary>
+        private static void Monsters()
+        {
+            To("Cave monsters, for me", () => { Creeps.On = !Creeps.On; Plugin.Say(Creeps.On ? "Cave monsters: on" : "Cave monsters: off"); }).Face(P.I_GHOST).Turned(Creeps.On).Tells("Deep Caverns, from 70 metres below the old halls on: you are not alone down there.\n\nOff: none come for you, you don't see or hear those of others, and they can't hurt you. Every player chooses for himself.\n\nOn: something follows you on the way you came, and stands still while you look at it. Stations and the secret rooms are safe. 150 coins if you kill one.");
+        }
         private static void CavernPage()
         {
-            To("Deep Caverns", () => DeepCaves.Set(!DeepCaves.On)).Face(P.MAP_CAVE).Turned(DeepCaves.On).Under(Some(DeepCaves.Ember ? "Off." : DeepCaves.Say())).Tells("The same map with many more caves: twenty halls, two deep shafts and 25 km of tunnels, 450 m down. It gets darker the deeper you go, and it is easy to get lost. Look for lanterns: there you get gas and blades.\n\nPlayers without the mod don't have these caves: they see you inside the rock, and they can't follow you.\n\nTitans stay in the upper caves, and come into them only when a PC is the host.\n\n" + Who);
+            To("Deep Caverns", () => DeepCaves.Set(!DeepCaves.On)).Face(P.MAP_CAVE).Turned(DeepCaves.On).Under(Some(DeepCaves.Ember ? "Off." : DeepCaves.Say())).Tells("The same map with many more caves: 23 halls, two deep shafts and 28 km of tunnels, 590 m down. The deeper you go, the darker it gets. Look for lanterns: there you get gas and blades. Not every lantern is one.\n\nFive secret rooms are hidden down there. Look for a paw on the floor, and trust no wall.\n\nPlayers without the mod don't have these caves: they see you inside the rock, and they can't follow you.\n\nTitans stay in the upper caves, and come into them only when a PC is the host.\n\n" + Who);
+            Monsters();
             To("Ember Caverns", () => DeepCaves.SetEmber(!DeepCaves.Ember)).Face(P.I_FIRE).Turned(DeepCaves.Ember).Under(Some(DeepCaves.SayEmber())).Tells("Another cave, as big as the two halls you know. Thick columns of rock instead of the crystal forest, a ring of stone hanging in the middle of each hall, bridges high up, ledges along the walls, and amber and rose crystals.\n\nPlayers without the mod still see and hit the old map, so play it with people who have the mod.\n\n" + Who);
             To("Blue crystals, for me", () => DeepCaves.PutBlue(!DeepCaves.IsBlue)).Face(P.I_GEM).Turned(DeepCaves.IsBlue).Under(Some(DeepCaves.BlueText())).Tells("The map exactly as the game has it, every pillar, wall and floor, with new rock and clear blue crystal that has cracks and light inside. You hook and hit what you see, because the shapes are the game's own.\n\n" + OnlyLook);
             To("Many colours, for me", () => Town.SetCaveLook(!Town.CaveLook())).Face(P.I_GEM).Turned(Town.CaveLook()).Under(Some(Town.CaveStatus())).Tells("The two halls you know, with new rock, moss, water, and 236 glowing crystals in many colours.\n\n" + OnlyLook);
@@ -546,7 +555,7 @@ namespace DoggoLeveling
         private static void Weapon(string name, int pic, string text, int cost, bool have, Action buy, ConfigEntry<bool> use, Buttons b = null)
         {
             Title(name);
-            const string board_ = "\n\n<color=#F0A650>Kills with it don't count for the leaderboard.</color>";
+            const string board_ = "\n\n<color=#F0A650>Kills with it count for your own total, but not for the world leaderboard.</color>";
             if (have) To("Use it", () => Flip(use)).Face(pic).Called(name).Turned(use.Value).Tells(text + board_); else To("Buy it", buy).Face(pic).Called(name).Price(cost).Tells(text + board_);
             if (b != null) ButtonsOf(b);
         }
@@ -561,7 +570,7 @@ namespace DoggoLeveling
                 var cord = To("Longer cord", Spears.BuyRange).Face(P.I_ROCKET).Shows(Spears.Range + " m").Tells($"A thunder spear explodes at the end of its cord: {Spears.Range} metres now.\n\nEach of the {Spears.RangeLevels} levels makes it 10 metres longer. You have level {Spears.RangeLevel}.");
                 if (Spears.RangeLevel < Spears.RangeLevels) cord.Price(Spears.RangeCost).Doing("Press to buy the next level"); else cord.Doing("As long as it gets");
             }
-            About(P.I_ROCKET, "Weapons", "For the fight against titans. Buy them once, and they are yours for good.\n\n<color=#F0A650>Kills with these don't count for the leaderboard.</color>");
+            About(P.I_ROCKET, "Weapons", "For the fight against titans. Buy them once, and they are yours for good.\n\n<color=#F0A650>Kills with these count for your own total, but not for the world leaderboard.</color>");
         }
 
         private static int PerkPic(string id)
@@ -794,7 +803,7 @@ namespace DoggoLeveling
             To("Size of the damage numbers", () => Cuts.NextSize()).Face(P.I_SIZES).Shows(Cuts.SizeName()).Tells("The number you see when you hit something, from very small to very big.").Doing(NextChoice);
             To("Tips while you play", () => Flip(Notice.Tutorial)).Face(P.I_BOOK).Turned(Notice.Tutorial.Value).Tells("Cards in front of you that say what to do: in a boss fight, with the flares and with the weapons.\n\nOff: they are only on the pages of the tutorial.");
             To("Levels, awards and results", () => Flip(Progress.Messages)).Face(P.I_BELL).Turned(Progress.Messages.Value).Tells("A new level, an award, a boss that is beaten, who won.");
-            To("Use my perks", () => Flip(Progress.UsePerks)).Face(P.I_FIST).Turned(Progress.UsePerks.Value).Under(Progress.UsePerks.Value && Link.Locked ? "On, but locked now" : null).Tells("Off: you play as if you had none, and your kills count for the leaderboard.");
+            To("Use my perks", () => Flip(Progress.UsePerks)).Face(P.I_FIST).Turned(Progress.UsePerks.Value).Under(Progress.UsePerks.Value && Link.Locked ? "On, but locked now" : null).Tells("Off: you play as if you had none, and your kills count for the world leaderboard too.");
             To("Graphics", () => Detail.Set((Detail.Level + 1) % Detail.Names.Length)).Face(P.I_SCREEN).Shows(Detail.Names[Detail.Level]).Tells(Detail.About[Detail.Level]).Doing(NextChoice);
             To("Also the game's own graphics", () => Flip(Detail.GameToo)).Face(P.I_SCREEN).Turned(Detail.GameToo.Value).Tells("Shadows, sharpness and distance of the whole game go along. Good = the game's own settings.");
             To("Loudness of this mod", () => { float v = Sfx.Volume.Value; Sfx.Volume.Value = v >= 0.95f ? 0f : Mathf.Floor(v * 5f + 1.01f) / 5f; }).Face(P.I_BELL).Shows(Mathf.RoundToInt(Sfx.Volume.Value * 100f) + "%").Tells("Bosses, paintball, flags and the shop.").Doing(NextChoice);
@@ -822,7 +831,7 @@ namespace DoggoLeveling
             { "Thunder spears", "Buy them in the shop.\n\n<b>Take one:</b> they hang at your hips, 3 on each side. Press the grip with a hand at them: that hand takes one, and it hangs under its handle. Your blades stay. The same again hangs it back. After a shot, reach to your hip for the next one.\n\n<b>Fire:</b> press the grip of that hand twice. The spear flies to the reticle of that hand and sticks.\n\n<b>Explode:</b> pull that hand back, also while the spear still flies. At the end of its cord (110 metres, more when you buy a longer cord) it explodes by itself. It only hurts near the nape. The crystal on a leg of the Attack Titan breaks with two spears, and the crystal on his nape with one when he is down.\n\n<b>Refill:</b> at a refill station, together with your gas and blades. When you die you have all six again." },
             { "The boomerang", "Buy it in the shop. The buttons for it are in the settings. It flies, cuts and comes back." },
             { "Levels and coins", "Every titan gives XP and coins, and so do bosses, games and challenges. Each new level gives coins too." },
-            { "Perks", "You buy them in the shop with coins. While they are on, your kills don't count for the leaderboard. You can switch them off in the settings." },
+            { "Perks", "You buy them in the shop with coins. While they are on, your kills count for your own total, but not for the world leaderboard. You can switch them off in the settings." },
             { "Playing with others", "Boomerang, spears and perks work while everyone in the server has DoggoLeveling. Bosses, games and chat need the mod too." },
             { "The clock on your handle", "In a boss fight it shows the time that is left. If you die it costs time." }
         };

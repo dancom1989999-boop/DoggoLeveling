@@ -9,7 +9,7 @@ namespace DoggoLeveling
     internal static class Cuts
     {
         internal const int Armour = 2, Weak = 6;
-        internal enum Who { Frost, Beast, Mountain, Rusk, Ape, Eren, Jaw, Colossal, Rod, Ymir, Founder, Past }      // Past: a place of one of them where nothing counts
+        internal enum Who { Frost, Beast, Mountain, Rusk, Ape, Eren, Jaw, Colossal, Rod, Ymir, Founder, Past, Creep }      // Past: a place of one of them where nothing counts
         private static readonly float[] touched = new float[26];
         private static readonly Vector3[] edge = new Vector3[5];
 

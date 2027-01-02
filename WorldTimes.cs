@@ -35,12 +35,21 @@ namespace DoggoLeveling
             return b.Length == 0 ? "somebody" : b.ToString();
         }
 
+        /// <summary>Version 2.3.0: everybody starts again. All boss times go, once: mine here, and the world's because the list has a new file and a new word between players ("wrec2").</summary>
+        private static void Wipe()
+        {
+            if (Progress.Get("times_wiped") == 1) return;
+            foreach (string boss in Records.Stats) foreach (string way in new[] { "_s", "_g", "_h_s", "_h_g" }) foreach (string what in new[] { "bt_", "bn_", "bl_" }) if (Progress.Get(what + boss + way) != 0) Progress.Put(what + boss + way, 0);
+            Progress.Put("times_wiped", 1);
+            try { string old = Path.Combine(Plugin.DataDir, "worldtimes.txt"); if (File.Exists(old)) File.Delete(old); } catch (Exception e) { Safe.WarnOnce("worldold", "world records: " + e.Message); }
+        }
         private static void Load()
         {
             if (time != null) return;
             time = new int[Count]; name = new string[Count]; bad = new int[Count];
             for (int i = 0; i < Count; i++) name[i] = "";
-            file = Path.Combine(Plugin.DataDir, "worldtimes.txt");
+            file = Path.Combine(Plugin.DataDir, "worldtimes2.txt");
+            Wipe();
             try { if (File.Exists(file)) Read(File.ReadAllText(file).Replace('\n', ';'), null); } catch (Exception e) { Safe.WarnOnce("worldread", "world records: " + e.Message); }
             dirty = false;
         }
@@ -88,17 +97,17 @@ namespace DoggoLeveling
             Load();
             if (!Possible(k, t) || time[k] > 0 && t > time[k] - 10) return false;
             time[k] = t; name[k] = Me(group, people); dirty = true;
-            if (PhotonNetwork.InRoom) Link.SendOwn("wrec", Pack(new List<int> { k }));
+            if (PhotonNetwork.InRoom) Link.SendOwn("wrec2", Pack(new List<int> { k }));
             return true;
         }
 
         internal static void Message(PunPlayer from, object[] d)
         {
-            if (d.Length < 2 || !(d[1] is string s) || s.Length > 1200 || !Link.Few(from, "wrec", 12, 1f)) return;
+            if (d.Length < 2 || !(d[1] is string s) || s.Length > 1200 || !Link.Few(from, "wrec2", 12, 1f)) return;
             Load();
             var better = new List<int>();
             Read(s, better);
-            if (better.Count > 0 && Games.Host && better.Count <= Chunk) Link.SendOwn("wrec", Pack(better));      // for the others here
+            if (better.Count > 0 && Games.Host && better.Count <= Chunk) Link.SendOwn("wrec2", Pack(better));      // for the others here
         }
 
         private static void Give(int actor)
@@ -107,7 +116,7 @@ namespace DoggoLeveling
             for (int i = 0; i < Count; i++)
             {
                 if (time[i] > 0) l.Add(i);
-                if (l.Count == Chunk || i == Count - 1 && l.Count > 0) { Link.SendOwnTo(actor, "wrec", Pack(l)); l.Clear(); }
+                if (l.Count == Chunk || i == Count - 1 && l.Count > 0) { Link.SendOwnTo(actor, "wrec2", Pack(l)); l.Clear(); }
             }
         }
 

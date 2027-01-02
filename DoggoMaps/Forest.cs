@@ -652,7 +652,7 @@ namespace DoggoLeveling
             up = 2;
             var lodge = things.Count > 0 && things[0].Kind == Kind.House ? things[0] : null;      // at once, or you would fall through where the cabin was
             for (int i = 0; lodge != null && lodge.State < 2 && i < 200; i++) Make(lodge);
-            if (lodge != null && lodge.State == 2 && old != null) { cabin = old; old.SetActive(false); }
+            if (lodge != null && lodge.State == 2 && old != null) { cabin = old; old.SetActive(false); Hang(); }
             if (refill != null)                                // the old station still works; the new one shows where it is
             {
                 var r = refill.GetComponent<Renderer>();
@@ -664,6 +664,26 @@ namespace DoggoLeveling
             Plugin.Show("Better Titan Forest: the forest goes on behind the old edge");
             return 1;
         }
+
+        private static readonly List<(Transform T, Vector3 At, Quaternion Turn)> boards = new List<(Transform, Vector3, Quaternion)>();
+        /// <summary>Alone, the kills of the regiments and the mirror where you change how you look hung on walls of the cabin. In the lodge: on the two bare walls of the room behind the hall,
+        /// beside its door. Each is moved as a whole, with its buttons, its mirror and the place where it opens.</summary>
+        private static void Hang()
+        {
+            boards.Clear();
+            To("Regiments", new Vector3(-32.419f, 0f, -0.204f), 48f, new Vector3(-32.70f, 0f, WallBehind));
+            To("Cutomizer", new Vector3(-29.107f, 0f, 1.629f), -42f, new Vector3(-25.30f, 0f, WallBehind));
+            void To(string name, Vector3 middle, float turn, Vector3 to)
+            {
+                var g = GameObject.Find(name);
+                if (g == null) return;
+                var t = g.transform; var q = Quaternion.Euler(0f, turn, 0f);
+                boards.Add((t, t.position, t.rotation));
+                var at = to + q * (t.position - middle); at.y = t.position.y;
+                t.SetPositionAndRotation(at, q * t.rotation);
+            }
+        }
+        private const float WallBehind = -7.66f;               // the boards lie just in front of the logs
 
         internal static void Clear()                           // another level was loaded
         {
@@ -696,13 +716,14 @@ namespace DoggoLeveling
             {
                 foreach (var s in stretched) if (s.T != null) s.T.localScale = s.Was;      // whoever stands outside is sent back by the game itself
                 if (cabin != null) cabin.SetActive(true);
+                foreach (var b in boards) if (b.T != null) b.T.SetPositionAndRotation(b.At, b.Turn);
                 CountBack();
                 foreach (var g in refillLooks) if (g != null) g.SetActive(true);
                 var r = refill != null ? refill.GetComponent<Renderer>() : null;
                 if (r != null) r.enabled = true;
                 if (PlayerManager.instance != null && oldFollow != null) PlayerManager.instance.pathFollower = oldFollow;
             }
-            stretched.Clear(); refillLooks.Clear();
+            stretched.Clear(); refillLooks.Clear(); boards.Clear();
             FreeEdge();
             TreesBack();
             foreach (var t in things) Lose(t);

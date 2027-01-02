@@ -105,7 +105,8 @@ namespace DoggoLeveling
 
         private static readonly FieldInfo fLeft = Safe.Field(typeof(NetworkCosmetics), "leftBlade"), fRight = Safe.Field(typeof(NetworkCosmetics), "rightBlade"),
             fCloak = Safe.Field(typeof(NetworkCosmetics), "cloak"), fMesh = Safe.Field(typeof(NetworkCosmetics), "cloakMesh"), fCloaks = Safe.Field(typeof(NetworkCosmetics), "cloaks"),
-            fMats = Safe.Field(typeof(NetworkCosmetics), "handleMat");
+            fMats = Safe.Field(typeof(NetworkCosmetics), "handleMat"),
+            fOwnCloak = Safe.Field(typeof(Cosmetics), "cloak"), fOwnMesh = Safe.Field(typeof(Cosmetics), "cloakMesh"), fOwnCloaks = Safe.Field(typeof(Cosmetics), "cloaks");
 
         /// <summary>What something looked like before.</summary>
         private sealed class Before
@@ -142,6 +143,12 @@ namespace DoggoLeveling
                 if (own != null)                         // the spare ones at your hips
                     foreach (var g in new[] { own.bladeL1, own.bladeL2, own.bladeL3, own.bladeL4, own.bladeR1, own.bladeR2, own.bladeR3, own.bladeR4 }) Blade(g, blade, rig.handleMat, false);
             }
+            if (rig != null)                                 // on me too, as my own mirror shows me: also alone, where nobody else has a cape to look at
+            {
+                var mesh = Safe.Get<SkinnedMeshRenderer>(rig, fOwnMesh);
+                Cape(rig.GetInstanceID(), mesh, Safe.Get<GameObject>(rig, fOwnCloak), Safe.Get<Material[]>(rig, fOwnCloaks), cape);
+                Cloaks.Dress(mesh, Cloaks.Worn, cape);
+            }
             if (!PhotonNetwork.InRoom) return;
             Link.Publish(BladeKey, Progress.Get(Slot(false)) > 0 && blade != null ? Array.IndexOf(Blades, blade) + 1 : 0);
             Link.Publish(CapeKey, cape != null ? Array.IndexOf(Capes, cape) + 1 : 0);
@@ -158,7 +165,7 @@ namespace DoggoLeveling
                     Blade(Safe.Get<GameObject>(nc, fLeft), b, mats, !pv.IsMine);
                     Blade(Safe.Get<GameObject>(nc, fRight), b, mats, !pv.IsMine);
                 }
-                Cape(nc, see ? Theirs(pv.Owner, CapeKey, Capes) : null);
+                Cape(nc.GetInstanceID(), Safe.Get<SkinnedMeshRenderer>(nc, fMesh), Safe.Get<GameObject>(nc, fCloak), Safe.Get<Material[]>(nc, fCloaks), see ? Theirs(pv.Owner, CapeKey, Capes) : null);
                 Cloaks.Dress(Safe.Get<SkinnedMeshRenderer>(nc, fMesh), see && pv.Owner.CustomProperties.TryGetValue(Cloaks.RoomKey, out object sh) && sh is int shape ? shape : 0, see ? Theirs(pv.Owner, CapeKey, Capes) : null);
             }
         }
@@ -260,13 +267,10 @@ namespace DoggoLeveling
             }
         }
 
-        private static void Cape(NetworkCosmetics nc, Look l)
+        private static void Cape(int id, SkinnedMeshRenderer mesh, GameObject cloak, Material[] cloaks, Look l)
         {
-            var mesh = Safe.Get<SkinnedMeshRenderer>(nc, fMesh);
             if (mesh == null) return;
-            int id = nc.GetInstanceID();
             if (!before.TryGetValue(id, out var b)) { if (l == null) return; before[id] = b = new Before(); }
-            var cloak = Safe.Get<GameObject>(nc, fCloak);
             if (l == null)
             {
                 if (b.On == null) return;
@@ -276,7 +280,7 @@ namespace DoggoLeveling
                 b.On = null;
                 return;
             }
-            var mat = CapeMat(l, Safe.Get<Material[]>(nc, fCloaks));
+            var mat = CapeMat(l, cloaks);
             if (mat == null) return;
             if (b.On == null) b.Hidden = cloak != null && !cloak.activeSelf;       // someone without a cape
             if (cloak != null && !cloak.activeSelf) cloak.SetActive(true);

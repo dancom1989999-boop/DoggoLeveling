@@ -675,7 +675,9 @@ namespace DoggoLeveling
                 var nape = Boomerang.Nape(t);
                 var p = nape != null ? nape.position : t.transform.position + Vector3.up * t.transform.lossyScale.y;
                 float d = Vector3.Distance(p, at);
-                if (d < 0.85f + 0.1f * Mathf.Abs(p.y - t.transform.position.y) && d < best) { best = d; one = t; }
+                float tall = Mathf.Abs(p.y - t.transform.position.y);
+                if (t is CrawlerAIMulti || t is CrawlerAI) tall = Mathf.Max(tall, 9f);      // he lies on his belly, but he is just as big
+                if (d < 0.85f + 0.1f * tall && d < best) { best = d; one = t; }
             }
             if (one != null && Plugin.Cut(one, "spear")) { Progress.MostHits("best_spear", 1); Cuts.Number(Force); }
             foreach (var a in Lists.Of<NetworkArmouredTitanController>(1f))

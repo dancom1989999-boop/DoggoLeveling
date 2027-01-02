@@ -307,6 +307,7 @@ namespace DoggoLeveling
             Link.SendOwn("mountdead");
             Die();
             titan.photonView.RPC("TitanKilled_RPC", RpcTarget.All);          // falls, and is gone ten seconds later: all the game's own
+            TellNape();
             Progress.WonFrost("mountain", "Mountain Titan");      // the reward is for every player in the server, also those who never got a cut in
             Link.SendOwn("mountwin");
         }
@@ -352,7 +353,7 @@ namespace DoggoLeveling
                     if (id != 0) Remove();
                     return true;
                 case "mountwin":
-                    if (Link.Ready(from, "mountwin", 4f)) Progress.WonFrost("mountain", "Mountain Titan");
+                    if (Link.Ready(from, "mountwin", 4f)) { TellNape(); Progress.WonFrost("mountain", "Mountain Titan"); }
                     return true;
             }
             return true;
@@ -447,6 +448,7 @@ namespace DoggoLeveling
             return true;
         }
 
+        private static void TellNape() { if (neck != null && titan != null) Extra.BossNape(Spot(Nape), titan.transform.position); }
         private static Vector3 Spot(int i) => i == Nape ? neck.TransformPoint(NapeAt) : parts[4 + i].transform.position;
         private static float Wide(int i) => size * (i == Nape ? 0.3f : i < 2 ? 0.32f : 0.42f);
 

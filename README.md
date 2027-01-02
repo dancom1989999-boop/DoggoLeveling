@@ -6,7 +6,7 @@ Levels for Attack on Quest PCVR 0.5.0: XP, coins, 20 perks, 3 challenges every 1
 > spears never count. Switch perks off in the Shop if you want your kills to count. See *Leaderboards* below.
 
 ## Download
-**[Download DoggoLeveling-2.2.0.zip](../../raw/main/DoggoLeveling-2.2.0.zip)** (version 2.2.0, test version)
+**[Download DoggoLeveling-2.3.0.zip](../../raw/main/DoggoLeveling-2.3.0.zip)** (version 2.3.0, test version)
 
 ## Install
 1. Install BepInEx 5 (x64) and start the game once.
@@ -19,16 +19,28 @@ From 1.98.0 the mod is five mods that come together. Only `DoggoLeveling.dll` is
 
 | File | What it is | Download by hand |
 |---|---|---|
-| `DoggoLeveling.dll` | The mod itself: levels, XP, coins, perks, awards, pets, shop, the menu, the gym, the Frost Titan and the Smiling Titan. Always needed. | [DoggoLeveling-2.2.0.zip](../../raw/main/DoggoLeveling-2.2.0.zip), 43 MB |
-| `DoggoMaps.dll` | *Doggo Maps*: the better maps. | [DoggoMaps-1.87.0.zip](../../raw/main/DoggoMaps-1.87.0.zip), 77 MB |
-| `DoggoBosses.dll` | *Doggo Bosses*: the seven bosses that come with a flare: the Beast, Attack, Jaw and Colossal Titan, the Rod Reiss Titan, and the Ymir and Eren Founding Titans. | [DoggoBosses-2.2.0.zip](../../raw/main/DoggoBosses-2.2.0.zip), 40 MB |
+| `DoggoLeveling.dll` | The mod itself: levels, XP, coins, perks, awards, pets, shop, the menu, the gym, the Frost Titan and the Smiling Titan. Always needed. | [DoggoLeveling-2.3.0.zip](../../raw/main/DoggoLeveling-2.3.0.zip), 43 MB |
+| `DoggoMaps.dll` | *Doggo Maps*: the better maps. | [DoggoMaps-2.3.0.zip](../../raw/main/DoggoMaps-2.3.0.zip), 77 MB |
+| `DoggoBosses.dll` | *Doggo Bosses*: the seven bosses that come with a flare: the Beast, Attack, Jaw and Colossal Titan, the Rod Reiss Titan, and the Ymir and Eren Founding Titans. | [DoggoBosses-2.3.0.zip](../../raw/main/DoggoBosses-2.3.0.zip), 40 MB |
 | `DoggoGames.dll` | *Doggo Games*: the games of the host: paintball, capture the flag, dodgeball, the races and the rest. | [DoggoGames-2.0.1.zip](../../raw/main/DoggoGames-2.0.1.zip), under 1 MB |
-| `DoggoDungeon.dll` | *Doggo Dungeon*: the dungeon and its weapons, the ten monster bosses, the Mountain Titan and Captain Rusk. | [DoggoDungeon-1.98.0.zip](../../raw/main/DoggoDungeon-1.98.0.zip), under 1 MB |
+| `DoggoDungeon.dll` | *Doggo Dungeon*: the dungeon and its weapons, the ten monster bosses, the Mountain Titan and Captain Rusk. | [DoggoDungeon-2.3.0.zip](../../raw/main/DoggoDungeon-2.3.0.zip), under 1 MB |
 
 * **By hand:** unzip a part and put its folder in `BepInEx/plugins`, beside the folder of DoggoLeveling. The new parts need DoggoLeveling 1.98.0 or newer.
 * **Without a part** the menu says "This needs Doggo Bosses" (or the name of the other part) where it is missing, and where you get it.
 * **What needs what:** every part needs DoggoLeveling. The games *Dungeon*, *Zombies* and *Protect the castle* of Doggo Games need Doggo Dungeon too. The dungeon is started like a game, so Doggo Dungeon needs Doggo Games.
 * **To remove a part,** delete its folder (`DoggoBosses-...` and so on) in `BepInEx/plugins`. In the update window, untick it, so the mod does not offer it alone again.
+
+## New in 2.3.0
+* **Better titans.** The normal and abnormal titans and the crawlers have a new body, skin, hair and faces. What you can hit is exactly the same. Switch them on the page *Better bosses and titans*: for everyone as the host, or only for you.
+* **More to choose in the game's own customize menu:** 8 hairs, 8 eyes, 8 accessories, and two new pages, **HEAD** (8 face designs, 5 skins) and **BODY** (7 outfits). Others with this mod see it on you. Everyone else sees the last of the game's own you had.
+* **Every titan kill counts for your total kills,** your rank and the achievements, whatever is switched on. Kills with perks, the boomerang, thunder spears and in games are only kept off the world leaderboard.
+* **Deep Caverns go deeper and get darker,** with five secret rooms. One is a cinema.
+* **Cave monsters.** Something lives down there. You can switch them off for yourself, on the page of the maps.
+* **Thunder spears and the boomerang kill crawlers,** at the nape as always.
+* **In single player you see your own cape and cloak,** and the kill board and the mirror hang on the walls of the lodge in the Better Titan Forest.
+* **Kill effects on bosses.** Your kill effect now also shows when a boss is beaten, bigger on the big ones. Everyone who gets the reward for him sees his own, and that of the others.
+* Kill effects start at the nape of the titan. The sound of the red lightning is heard less far.
+* **All boss times start again:** yours and the world records.
 
 ## New in 2.2.0
 **Boss times**

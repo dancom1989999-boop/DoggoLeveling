@@ -1,6 +1,6 @@
 // Crystal Caverns, both kinds of it: the new look of the two halls (rock with depth, moss, wet stone, crystals of many colours that light the rock beside them, water,
 // mist, rays and drops), for you alone; and Deep Caverns, which the host switches: the same map with many more caves around it and five more levels below it, twenty halls
-// and 25 km of tunnels down to 450 metres, joined to the old halls by ten openings and two chimneys. Each lies in a file of its own, made by quest/tools/cave. The deeper,
+// and 25 km of tunnels down to 590 metres, joined to the old halls by ten openings and two chimneys. Each lies in a file of its own, made by quest/tools/cave. The deeper,
 // the darker. The light is painted on the corners, so there is no lamp that costs time. What you can't see from the room you are in is not drawn. The same as cave.inc of the Quest version.
 using System;
 using System.Collections.Generic;
@@ -19,7 +19,7 @@ namespace DoggoLeveling
         private const string RoomKey = "dgCave", DeepKey = "dgDeep";
         /// <summary>Which Deep Caverns these are: the number in deep.pak. Players with others don't share them, they would stand in each other's walls. Until Doggo Maps 1.86 "dgCave" = 1 said it;
         /// now that stays 0 and "dgDeep" has this number, so an older mod leaves its own caves closed. The same in cave.inc.</summary>
-        private const int Layout = 2;
+        private const int Layout = 3;
         private static readonly string[] pics = { "cave_rock", "cave_floor", "cave_gem", "cave_water", "cave_brick", "cave_planks", "cave_air" };
         private const int Rock = 0, Gem = 2, Water = 3, Planks = 5, AirMat = 6;
         private sealed class Piece
@@ -51,13 +51,13 @@ namespace DoggoLeveling
         private static Color fogWas, lightWas;
         private static float mistWas;
         private static readonly Color Fog = new Color(0.030f, 0.062f, 0.095f), Light = new Color(0.46f, 0.55f, 0.70f), Smoke = new Color(0.105f, 0.060f, 0.045f), Glow = new Color(0.72f, 0.56f, 0.48f);
-        private const float Mist = 0.0026f, MistDeep = 0.0062f, Dark = 0.20f;      // and at the very bottom
-        /// <summary>How much of the light is left at this height: all of it in the old caves, a fifth at the bottom. The same curve as in deepmesh.py, which paints the rock with it.</summary>
-        private static float Dim(float y) => Dark + (1f - Dark) * Mathf.Pow(1f - Mathf.Clamp01((-4f - y) / 446f), 1.5f);
+        private const float Mist = 0.0026f, MistDeep = 0.0062f, Dark = 0.05f;      // and at the very bottom
+        /// <summary>How much of the light is left at this height: all of it in the old caves, a twentieth at the bottom. The same curve as in deepmesh.py, which paints the rock with it.</summary>
+        private static float Dim(float y) => Dark + (1f - Dark) * Mathf.Pow(1f - Mathf.Clamp01((-4f - y) / 586f), 2.2f);
 
         internal static void Init()
         {
-            wanted = Plugin.Cfg.Bind("Maps", "DeepCaverns", false, "Crystal Caverns with many more caves: halls, tunnels and shafts, 450 metres deep. In a server the host decides.");
+            wanted = Plugin.Cfg.Bind("Maps", "DeepCaverns", false, "Crystal Caverns with many more caves: halls, tunnels and shafts, 590 metres deep. In a server the host decides.");
             blue = Plugin.Cfg.Bind("Maps", "BlueCaverns", false, "Crystal Caverns: the map as the game has it, every pillar and wall, with new rock and clear blue crystal. For you alone, on every server.");
             ember = Plugin.Cfg.Bind("Maps", "EmberCaverns", false, "Another cave in place of the Crystal Caverns, as big as they are: columns of rock, rings and bridges of stone, amber crystals. In a server the host decides.");
         }
@@ -275,6 +275,7 @@ namespace DoggoLeveling
                 Wider();
                 Stations();
                 Titans();
+                try { Film(); } catch (Exception e) { Safe.WarnOnce("film", "the film: " + e.Message); }
             }
             fogWas = RenderSettings.fogColor; lightWas = RenderSettings.ambientLight; mistWas = RenderSettings.fogDensity; lit = true;
             RenderSettings.fogColor = up == 3 ? Smoke : Fog; RenderSettings.ambientLight = up == 3 ? Glow : Light; RenderSettings.fogDensity = Mist;
@@ -284,7 +285,7 @@ namespace DoggoLeveling
         }
 
         // ---- deeper than the game allows: it takes back to the start whoever leaves a box that ends at the ground ----
-        private const float Lowest = -520f;
+        private const float Lowest = -690f;
         private static Transform box;
         private static Vector3 boxAt, boxSize;
         private static void Wider()
@@ -319,6 +320,46 @@ namespace DoggoLeveling
         private static Mesh dropsMesh;
         private static float dropsDim = 1f;
 
+        // ---- the secret cinema: a film of 112 pictures, 7 a second, all on one sheet. Everyone sees the same moment, by the clock of the server ----
+        private const int Pictures = 112;
+        private static readonly Vector3 ScreenAt = new Vector3(-53.094f, -585.009f, 589.940f), ScreenLook = new Vector3(0.925f, -0.000f, -0.380f);      // both from deepmesh.py
+        private static GameObject film;
+        private static Material filmMat;
+        private static int filmAt = -1;
+        private static void Film()
+        {
+            var b = Forest.Bytes("cave_film.jpg");
+            var t = new Texture2D(2, 2, TextureFormat.RGB24, false);
+            if (b == null || !t.LoadImage(b, false)) throw new Exception("the film is missing");
+            t.name = "DoggoLeveling_film"; t.wrapMode = TextureWrapMode.Clamp; t.Apply(false, true); mine.Add(t);
+            var like = Shader.Find("Unlit/Texture");
+            filmMat = like != null ? new Material(like) { mainTexture = t } : Forest.Solid("Film", t, Color.white, false, 2000, null);
+            if (filmMat == null) return;
+            filmMat.name = "DoggoLeveling_Film"; mine.Add(filmMat);
+            Vector3 side = new Vector3(ScreenLook.z, 0f, -ScreenLook.x) * 8.80f, up_ = Vector3.up * 4.95f;
+            const float w = 254f / 2048f, h = 142f / 2048f;      // one picture, without its very edge
+            var m = new Mesh { name = "DoggoLeveling_Film", vertices = new[] { side - up_, side + up_, -side + up_, -side - up_ }, uv = new[] { new Vector2(0f, 0f), new Vector2(0f, h), new Vector2(w, h), new Vector2(w, 0f) }, triangles = new[] { 0, 1, 2, 0, 2, 3 } };
+            m.RecalculateBounds(); mine.Add(m);
+            film = new GameObject("DoggoLeveling_Film") { hideFlags = HideFlags.DontSave };
+            film.transform.position = ScreenAt + ScreenLook * 0.05f;
+            film.AddComponent<MeshFilter>().sharedMesh = m;
+            var r = film.AddComponent<MeshRenderer>(); r.sharedMaterial = filmMat; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false; r.enabled = false;
+            filmAt = -1;
+        }
+        private static void Play(Vector3 me)
+        {
+            if (film == null || filmMat == null) return;
+            bool near = (me - ScreenAt).sqrMagnitude < 60f * 60f;
+            var r = film.GetComponent<Renderer>(); if (r.enabled != near) r.enabled = near;
+            if (!near) { filmAt = -1; return; }
+            double now = PhotonNetwork.InRoom ? PhotonNetwork.Time : Time.unscaledTime;
+            int i = (int)(now * 7.0 % Pictures);
+            if (i == filmAt) return;
+            if (i == 0) Sfx.Play("cavefilm", ScreenAt, 0.9f, 14f);
+            filmAt = i;
+            filmMat.mainTextureOffset = new Vector2((i % 8 * 256 + 1) / 2048f, 1f - ((i / 8 + 1) * 144 - 1) / 2048f);
+        }
+
         /// <summary>The same box as the game's, unseen: what you see is an outpost of ours, in the file. There are few boxes, and they are always at the stations nearest to you.</summary>
         private const int Boxes = 6;
         private static readonly int[] boxOf = new int[Boxes];
@@ -328,7 +369,7 @@ namespace DoggoLeveling
             if (from == null) return;
             for (int i = 0; i < Boxes && i < plan.Fills.Length; i++)
             {
-                var o = Object.Instantiate(from, new Vector3(0f, -600f, 0f), from.transform.rotation);
+                var o = Object.Instantiate(from, new Vector3(0f, -660f, 0f), from.transform.rotation);
                 foreach (var r in o.GetComponentsInChildren<Renderer>(true)) r.enabled = false;
                 foreach (Transform k in o.transform) k.gameObject.SetActive(false);
                 o.transform.localScale = new Vector3(36f, 18f, 36f);
@@ -470,6 +511,8 @@ namespace DoggoLeveling
             Narrower();                                          // after that: who leaves the box is taken back by the game
             foreach (var o in fills) if (o != null) Object.Destroy(o);
             if (drops != null) Object.Destroy(drops);
+            if (film != null) Object.Destroy(film);
+            film = null; filmMat = null;
             if (plan != null) foreach (var q in plan.Pieces) Drop(q);
             foreach (var s in sums) Forest.Drop(s);
             foreach (var o in mine) if (o != null) Object.Destroy(o);
@@ -630,6 +673,7 @@ namespace DoggoLeveling
             nextLook = Time.unscaledTime + 0.06f;
             Look(eye);
             if (up != 2) return;
+            Play(eye);
             bool away = Gym.Inside || me.y > 250f;
             Deeper(away ? 0f : eye.y);
             if (!away && Time.unscaledTime > nextBox) { nextBox = Time.unscaledTime + 0.5f; Nearest(me); }

@@ -1047,6 +1047,14 @@ namespace DoggoLeveling
         // ---- hurting it ----
 
         /// <summary>The weak spot nearest to here that can be hurt now, or -1.</summary>
+        /// <summary>Where his own weak place is, and how far over his feet.</summary>
+        internal static bool Nape_(out Vector3 at, out float high)
+        {
+            at = Vector3.zero; high = 0f;
+            if (root == null || bone.Count == 0) return false;
+            at = bone['K'].position; high = at.y - root.transform.position.y;
+            return true;
+        }
         private static int Spot(Vector3 p, float reach)
         {
             if (!Ice || bone.Count == 0 || act == Moves.Rise && Time.time - actAt < 1.7f) return -1;
@@ -1122,6 +1130,7 @@ namespace DoggoLeveling
         /// <summary>A thunder spear went off here: it hurts what can be hurt there just now, the nape from a bit further.</summary>
         internal static void Speared(Vector3 p, int amount)
         {
+            Creeps.Thrown(p, 2.5f, amount);
             Kit.SpearNow = true; Kit.SpearHit = false;       // what it hurts shows the game's number, like a cut of that strength
             try
             {
@@ -1545,7 +1554,7 @@ namespace DoggoLeveling
                 case "frostgone":
                     if (from.IsMasterClient) Remove();
                     return true;
-                case "wrec":
+                case "wrec2":
                     WorldTimes.Message(from, d);
                     return true;
                 case "bosstime":

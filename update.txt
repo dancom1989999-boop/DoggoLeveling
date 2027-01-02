@@ -1,30 +1,30 @@
-2.2.0
-DoggoLeveling-2.2.0.zip
-ed98835048896cf17076e01cc6d44131b7d6ec2e830fb36c5230ab40abead079
-46318616
+2.3.0
+DoggoLeveling-2.3.0.zip
+fcac6b560d60e448d650ec21c99ba724113e1d28043f36b7998db677352fad71
+60536696
 maps
-1.87.0
-DoggoMaps-1.87.0.zip
-60f25ea37ace66ba16f800756f633a95953000d7a38862b1b572adaf602a9e3d
-77825835
+2.3.0
+DoggoMaps-2.3.0.zip
+66a08bbff16a426abde19c9715839ee9fb3df7ecb7b8ca06f3964116d467fae4
+79570754
 bosses
-2.2.0
-DoggoBosses-2.2.0.zip
-a5f591e95d8f672bc7449a734da4e227ebbb8fe85dc326f1fc6179c17caa850c
-39918906
+2.3.0
+DoggoBosses-2.3.0.zip
+8cdffe212f67c22cf7162d80d8e05191cc117e242dc87b58d44b55ce34415a86
+39918947
 games
 2.0.1
 DoggoGames-2.0.1.zip
 437be87240e7501eaa8e41f68aa0155afc8a0187bd86cb44e512648fdd3e9b2a
 98379
 dungeon
-1.98.0
-DoggoDungeon-1.98.0.zip
-c2e73b0c10727064be7a27fd3e0a3edad4bbc5088872aa63880f482a39be85fb
-134816
+2.3.0
+DoggoDungeon-2.3.0.zip
+0b1fdb1901a6ece3c6a0d6ae2dbba5e61a83615036be64a6b66bb9071b2d7889
+134861
 news
-Boss times: a new page, a world record for each boss, and times count much more often
-Join the servers of your friends and your clan by yourself. Switch it off on the page Friends
-The pages about the bosses show how much health each stage has
-Attack Titan: 5,000 damage to his legs brings him down. A minute without a hit makes him slow
-Dying to the Jaw Titan costs 1 minute. New rewards: red lightning and the Santa cat
+Better titans: new bodies, skin and faces, with the same hitboxes. You can switch them off
+Customize menu: new hairs, eyes, accessories, faces, skins and outfits
+Deeper, darker caverns with 5 secret rooms, a cinema and monsters (can be switched off)
+Every titan kill counts for your total kills. Thunder spears kill crawlers
+Quest: darker nights. All boss times start again

@@ -47,7 +47,7 @@ namespace DoggoLeveling
 
             UpdatesPage(menu.Page(Updater.Page, "Updates"));
             JoinPage(menu.Page("join", "Join a game"));
-            BetterBossesPage(menu.Page("betterbosses", "Better bosses"));
+            BetterBossesPage(menu.Page("betterbosses", "Better bosses and titans"));
             ForestPage(menu.Page("forest", "Titan Forest"));
             TrainingPage(menu.Page("training", "Training"));
             UtgardPage(menu.Page("utgard", "Utgard"));
@@ -222,7 +222,7 @@ namespace DoggoLeveling
                 .SubPage("Boss trophies and best times", "trophies").Pic("i_frost").Id("MeTrophies")
                 .SubPage("How it works, and what pays coins", "help").Pic("i_help").Id("MeHelp")
                 .Header("Does it count?")
-                .Status("Leaderboard", () => Paint(FairPlay.Status(), FairPlay.Counts ? Green : Grey)).Tip("Kills with perks, the boomerang or thunder spears never count there, and are not in the game's own total.")
+                .Status("Leaderboard", () => Paint(FairPlay.Status(), FairPlay.Counts ? Green : Grey)).Tip("Every titan kill counts for your own total. Kills with perks, the boomerang or thunder spears are only kept off the world leaderboard.")
                 .Status("Perks, boomerang", () => Link.Locked ? Paint("Locked: " + Link.LockedBy + " has no mod", Orange) : Paint("Unlocked", Green)).Id("LockState").Tip("They only work when everyone in the server has DoggoLeveling. Thunder spears always work.");
         }
 
@@ -301,7 +301,7 @@ namespace DoggoLeveling
             p = menu.Page("perks", "Perks");
             p.Status("Coins", Coins).Pic("i_coins").Id("PerkCoins")
                 .Toggle("Perks switched on", Progress.UsePerks).Tip("Off = you keep your perks, but they do nothing.")
-                .Text(Warning("While perks are on, your kills don't count for the leaderboard. Switch them off to make them count.")).Id("PerkBoard");
+                .Text(Warning("While perks are on, your kills count for your own total, but not for the world leaderboard. Switch them off to make them count.")).Id("PerkBoard");
             for (int i = 0; i < Perks.Groups.Length; i++)
             {
                 string group = Perks.Groups[i], id = "perks" + i;
@@ -310,7 +310,7 @@ namespace DoggoLeveling
                 var q = menu.Page(id, group);
                 q.Progress("Levels bought", () => Bought(mine) / (float)(mine.Length * Progress.MaxPerk), () => $"{Bought(mine)} / {mine.Length * Progress.MaxPerk}").Id("Bought" + i);
                 if (mine[0].NeedsBoomerang) q.Text(Paint("You need the Boomerang first.", Gold)).When(() => !Boomerang.Owned);
-                q.Text(Warning("With perks on, kills don't count for the leaderboard.")).Id("Warn" + i);
+                q.Text(Warning("With perks on, kills don't count for the world leaderboard, only for your own total.")).Id("Warn" + i);
                 foreach (var perk in mine) PerkRows(q, perk);
             }
             p.SubPage("Take perks off", "perksoff").Pic("i_remove");
@@ -348,7 +348,7 @@ namespace DoggoLeveling
             p.Trigger(name, buy, $"{cost:N0} coins").Pic(pic).Id("Buy_" + name).Confirm($"Buy the {name}? Kills with it never count for the leaderboard.").When(() => !owned()).EnabledWhen(() => Progress.Get("coins") >= cost, "Not enough coins yet")
                 .Status(name, () => Paint("Yours", Green)).Pic(pic).Id("Have_" + name).When(owned)
                 .Text(() => Small(owned() && button != null ? "Fires with " + button + ". Change that in Settings." : text)).Id("About_" + name)
-                .Text(Warning("Kills with it don't count for the leaderboard.")).Id("Warn_" + name);
+                .Text(Warning("Kills with it count for your own total, but not for the world leaderboard.")).Id("Warn_" + name);
         }
 
         /// <summary>One row to buy the next level, and what it does under it.</summary>
@@ -519,6 +519,10 @@ namespace DoggoLeveling
                 .Header("Only for you")
                 .Toggle("Better bosses, only for me", BossLooks.ForMe, BossLooks.SetMine).Id("BetterBossesMe").Tip("Only you see it, and it works on every server, also when the host has it off or does not have the mod.")
                 .Text(BossLooks.Status).Id("LooksText")
+                .Header("The normal titans")
+                .Toggle("Better titans", TitanLooks.ForAll, TitanLooks.SetAll).Flags(EntryFlags.MasterOnly).Id("BetterTitans").Tip("Normal titans, abnormal ones and crawlers with new skin, faces and hair. What you can hit stays the same. Off = as they always were.")
+                .Toggle("Better titans, only for me", TitanLooks.ForMe, TitanLooks.SetMine).Id("BetterTitansMe").Tip("Only you see it, and it works on every server.")
+                .Text(TitanLooks.Status).Id("TitanLooksText")
                 .Text(Small("Armoured Titan, Female Titan, Warhammer Titan with hammer, spear, sword and whip, and the Beast Titan. Only how they look changes: they are just as strong and as fast. Made from the models of Attack on Quest, with the permission of its makers.")).Id("LooksInfo");
         }
 

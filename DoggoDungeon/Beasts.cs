@@ -649,6 +649,7 @@ namespace DoggoLeveling
             Link.Announce($"The {K.Name} is beaten!");
             Link.SendOwn("beastdead");
             Die();
+            Extra.BossNape(SpotAt(Core), shown);
             Progress.WonFrost(K.Stat, K.Name);           // the reward is for every player in the server, also those who never got a cut in
             Link.SendOwn("beastwin", kind);
         }
@@ -1454,7 +1455,7 @@ namespace DoggoLeveling
             else if (what == "beastbar") { if (from.IsMasterClient && !Games.Host && d.Length > 1 && d[1] is int barrel) BarrelBack(barrel, 0); }
             else if (what == "beastdead") { if (from.IsMasterClient && on) Die(); }
             else if (what == "beastgone") { if (from.IsMasterClient) Remove(); }
-            else if (what == "beastwin") { if (from.IsMasterClient && d.Length > 1 && d[1] is int won && won >= 0 && won < kinds.Length && Link.Ready(from, "beastwin" + won, 4f)) Progress.WonFrost(kinds[won].Stat, kinds[won].Name); }
+            else if (what == "beastwin") { if (from.IsMasterClient && d.Length > 1 && d[1] is int won && won >= 0 && won < kinds.Length && Link.Ready(from, "beastwin" + won, 4f)) { if (won == kind && root != null) Extra.BossNape(SpotAt(Core), shown); Progress.WonFrost(kinds[won].Stat, kinds[won].Name); } }
             return true;
         }
     }

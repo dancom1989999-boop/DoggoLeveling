@@ -171,7 +171,9 @@ namespace DoggoLeveling
                 Earn(pay, 0, out _, out _);
                 Style(thrown);
                 KillPerks();
-                Extra.Kill(t.transform.position + Vector3.up * 6f);
+                var nape = Boomerang.Nape(t, true);
+                Vector3 feet = t.transform.position, there = nape != null ? nape.position : feet + Vector3.up * 6f;
+                Extra.Kill(there, there.y - feet.y);
                 Pets.Cheer();
                 CheckAwards();
             }
@@ -223,7 +225,7 @@ namespace DoggoLeveling
         internal static void MostHits(string stat, int hits) { if (hits <= Get(stat)) return; Set(stat, hits); CheckAwards(); }
 
         private static void Count(string stat) { Add(stat, 1); Task(stat, 1); }
-        private static void BossPostfix() { Add("bosses", 1); Task("boss", 1); Tell("The boss is dead! " + Give(More(Worth.GameBoss, "bounty"))); }
+        private static void BossPostfix() { Add("bosses", 1); Task("boss", 1); Tell("The boss is dead! " + Give(More(Worth.GameBoss, "bounty"))); Extra.GameBossKill(); }
 
         private static void DeathPostfix()
         {
@@ -317,6 +319,7 @@ namespace DoggoLeveling
             Add("all_bosses", 1);
             if (hard) { Add("hard_" + which, 1); BossPets.Beaten(which); }
             int pay = Worth.Tens(Worth.BossOf(i) * (hard ? 2 : 1) * DoggoLeveling.Records.ShareOf(i));
+            try { Extra.BossKill(which); } catch (Exception e) { Safe.WarnOnce("bosskillfx", "the effect of a boss: " + e.Message); }
             if (Games.Host) Frost.Won();
             Plugin.Show($"{name} beaten{(hard ? " on hard" : "")}! {Give(More(pay, "bounty"))}");
         }

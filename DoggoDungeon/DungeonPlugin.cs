@@ -7,7 +7,7 @@ using HarmonyLib;
 namespace DoggoLeveling
 {
     [BepInPlugin(Guid, "DoggoDungeon", DoggoDungeon.ModInfo.Version)]
-    [BepInDependency("doggo.aoq.leveling", "1.98.0")]
+    [BepInDependency("doggo.aoq.leveling", "2.3.0")]
     public class DungeonPlugin : BaseUnityPlugin
     {
         internal const string Guid = "doggo.aoq.dungeon";

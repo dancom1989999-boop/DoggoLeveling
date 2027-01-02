@@ -138,7 +138,7 @@ namespace DoggoLeveling
     internal static class Maps
     {
         /// <summary>The oldest Doggo Maps that this version can work with.</summary>
-        internal const string Needs = "1.87.0";
+        internal const string Needs = "2.3.0";
         internal static string Version = "";                     // which one is here, or ""
         private static Assembly from;
         private static float next;
